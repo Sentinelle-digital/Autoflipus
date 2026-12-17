@@ -127,19 +127,27 @@ jobs:
       - name: Build Debug APK
         run: |
           gradle :app:assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
-          cp app/build/outputs/apk/debug/app-debug.apk AutoFlip-Pro-BE-DE.apk
+          APK_NAME="AutoFlip-Pro-BE-DE-build-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          echo "BUILD_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AutoFlip-Pro-BE-DE-APK
-          path: AutoFlip-Pro-BE-DE.apk
+          name: AutoFlip-Pro-BE-DE-APK-build-${{ github.run_number }}
+          path: ${{ env.APK_NAME }}
 
       - name: Publish Direct Download Release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest-apk
-          name: AutoFlip Pro BE/DE (Dernier APK)
+          tag_name: apk-build-${{ github.run_number }}
+          name: AutoFlip Pro BE/DE - build ${{ github.run_number }} (${{ env.BUILD_DATE }})
+          body: |
+            Build number: ${{ github.run_number }}
+            Date: ${{ env.BUILD_DATE }}
+            Commit: ${{ github.sha }}
+            Branch: ${{ github.ref_name }}
           make_latest: true
-          files: AutoFlip-Pro-BE-DE.apk
+          files: ${{ env.APK_NAME }}
