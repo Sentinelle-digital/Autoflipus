@@ -1,0 +1,133 @@
+package com.example.domain.engine
+
+import com.example.domain.model.LiveWebListing
+import com.example.domain.model.LiveMarketComparable
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** Explainable commercial score. It deliberately requires real, close peers for a market badge. */
+object CommercialOpportunityEngine {
+    data class Weights(
+        val marketGap: Int = 25,
+        val dataQuality: Int = 20,
+        val vehicleCompleteness: Int = 15,
+        val freshness: Int = 10,
+        val sourceBreadth: Int = 10,
+        val lowScamRisk: Int = 20
+    ) {
+        val total: Int get() = marketGap + dataQuality + vehicleCompleteness + freshness + sourceBreadth + lowScamRisk
+    }
+
+    val defaultWeights = Weights()
+
+    /** Build same-model peers from the fetched results; duplicate adverts are collapsed before this call. */
+    fun annotateAll(listings: List<LiveWebListing>, nowMs: Long = System.currentTimeMillis(), targetMarket: String = "BE"): List<LiveWebListing> {
+        val uniquePool = ListingDedupEngine.deduplicate(listings).listings
+        return listings.map { listing ->
+            val peers = uniquePool.filter { it.id != listing.id && isComparable(listing, it, targetMarket) }
+            val median = if (peers.size >= 3) median(peers.map { it.askingPrice }) else null
+            assess(listing, median, peers.size, nowMs, comparableListings = peers, targetMarket = targetMarket)
+        }
+    }
+
+    fun assess(
+        listing: LiveWebListing,
+        marketMedian: Double? = null,
+        comparableCount: Int = 0,
+        nowMs: Long = System.currentTimeMillis(),
+        weights: Weights = defaultWeights,
+        comparableListings: List<LiveWebListing> = emptyList(),
+        targetMarket: String = "BE"
+    ): LiveWebListing {
+        require(weights.total > 0)
+        val comparableMarket = marketMedian?.takeIf { it > 0 && comparableCount >= 3 }
+        val gap = if (listing.askingPrice > 0 && comparableMarket != null) {
+            (comparableMarket - listing.askingPrice) / comparableMarket * 100.0
+        } else null
+        val marketPart = when {
+            gap == null -> 0
+            gap >= 20 -> weights.marketGap
+            gap >= 12 -> (weights.marketGap * .8).roundToInt()
+            gap >= 5 -> (weights.marketGap * .6).roundToInt()
+            gap >= 0 -> (weights.marketGap * .4).roundToInt()
+            else -> (weights.marketGap * .15).roundToInt()
+        }
+        val qualityPart = (weights.dataQuality * (listing.confidenceScore.coerceIn(0, 100) / 100.0)).roundToInt()
+        val completeness = listOf(
+            listing.brand.isNotBlank() && listing.model.isNotBlank(), listing.year in 1950..2035,
+            listing.mileageKm > 0, listing.fuel.isNotBlank() && !listing.fuel.contains("vérifier", true),
+            listing.gearbox.isNotBlank() && !listing.gearbox.contains("vérifier", true)
+        ).count { it }
+        val completenessPart = (weights.vehicleCompleteness * completeness / 5.0).roundToInt()
+        val timestamp = if (listing.publishedAtMs > 0) listing.publishedAtMs else listing.retrievedAtMs
+        val ageHours = if (timestamp > 0) ((nowMs - timestamp).coerceAtLeast(0) / 3_600_000.0) else Double.POSITIVE_INFINITY
+        val freshPart = when { ageHours <= 24 -> weights.freshness; ageHours <= 72 -> (weights.freshness * .7).roundToInt(); ageHours <= 168 -> (weights.freshness * .4).roundToInt(); else -> 0 }
+        val sourcePart = (weights.sourceBreadth * (listing.sourceCount.coerceAtMost(3) / 3.0)).roundToInt()
+        val riskPart = (weights.lowScamRisk * listing.scamScore.coerceIn(0, 100) / 100.0).roundToInt()
+        val raw = marketPart + qualityPart + completenessPart + freshPart + sourcePart + riskPart
+        // Missing market evidence caps the score: an attractive heuristic is not a verified deal.
+        // There is no completed-sale/stock-turnover feed, so demand and resale ease are unknown.
+        // Cross-border costs are likewise unknown unless the vehicle is sourced in the target market.
+        val evidenceCap = when {
+            comparableMarket == null -> 64
+            !listing.originCountry.equals(targetMarket, ignoreCase = true) -> 69
+            else -> 79
+        }
+        val score = minOf(raw, evidenceCap).coerceIn(0, 100)
+        val reasons = buildList {
+            if (gap != null) add("Prix ${gap.roundToInt()} % sous la médiane de $comparableCount comparables")
+            else add("Comparables proches insuffisants : aucun badge prix sous le marché")
+            add("Données annonce : ${listing.confidenceScore}/100")
+            if (listing.scamRiskLevel == "HIGH") add("Risque anti-arnaque élevé : contrôle avant contact ou paiement")
+            else if (listing.scamRiskLevel == "MODERATE") add("Signaux de vigilance anti-arnaque présents")
+            if (listing.year !in 1950..2035) add("Année manquante")
+            if (listing.mileageKm <= 0) add("Kilométrage manquant")
+            add("Demande et vitesse de revente non mesurées : aucune donnée de ventes conclues")
+            if (!listing.originCountry.equals(targetMarket, ignoreCase = true)) add("Frais et contraintes d'importation non chiffrés vers ${targetMarket.uppercase(Locale.ROOT)}")
+        }
+        val breakdown = listOf(
+            "Prix/marché $marketPart/${weights.marketGap}",
+            "Qualité des données $qualityPart/${weights.dataQuality}",
+            "Informations véhicule $completenessPart/${weights.vehicleCompleteness}",
+            "Fraîcheur $freshPart/${weights.freshness}",
+            "Sources $sourcePart/${weights.sourceBreadth}",
+            "Absence de signaux anti-arnaque $riskPart/${weights.lowScamRisk}",
+            "Demande/vitesse de revente non notées"
+        ) + if (!listing.originCountry.equals(targetMarket, ignoreCase = true)) listOf("Import vers ${targetMarket.uppercase(Locale.ROOT)} non chiffré : plafond appliqué") else emptyList()
+        val label = when {
+            listing.scamRiskLevel == "HIGH" -> "À vérifier — risque élevé"
+            score >= 80 -> "Excellente opportunité"
+            score >= 65 -> "Intéressante"
+            score >= 45 -> "À analyser"
+            else -> "Peu intéressante"
+        }
+        return listing.copy(commercialScore = score, commercialLabel = label, commercialReasons = reasons,
+            commercialBreakdown = breakdown,
+            marketMedianPrice = comparableMarket, comparableCount = if (comparableMarket != null) comparableCount else 0,
+            belowMarketPercent = gap,
+            marketTargetCountry = targetMarket.uppercase(Locale.ROOT),
+            marketComparables = if (comparableMarket != null) comparableListings.take(12).map {
+                LiveMarketComparable(it.title, it.askingPrice, it.year, it.mileageKm, it.fuel,
+                    it.originCountry, it.sourcePlatform, it.listingUrl, it.retrievedAtMs)
+            } else emptyList())
+    }
+
+    private fun isComparable(target: LiveWebListing, candidate: LiveWebListing, targetMarket: String): Boolean {
+        if (target.askingPrice <= 0 || candidate.askingPrice <= 0) return false
+        val brandA = norm(target.brand); val brandB = norm(candidate.brand)
+        if (brandA.isBlank() || brandA != brandB) return false
+        val modelA = norm(target.model.ifBlank { target.title }); val modelB = norm(candidate.model.ifBlank { candidate.title })
+        if (modelA.isBlank() || modelB.isBlank() || modelA != modelB) return false
+        if (!candidate.originCountry.equals(targetMarket, ignoreCase = true)) return false
+        if (target.year !in 1950..2035 || candidate.year !in 1950..2035 || kotlin.math.abs(target.year - candidate.year) > 2) return false
+        if (target.mileageKm > 0 && candidate.mileageKm > 0 && kotlin.math.abs(target.mileageKm - candidate.mileageKm) > maxOf(40_000.0, target.mileageKm * .35)) return false
+        if (target.fuel.isNotBlank() && candidate.fuel.isNotBlank() && norm(target.fuel) != norm(candidate.fuel)) return false
+        if (target.gearbox.isNotBlank() && candidate.gearbox.isNotBlank() && norm(target.gearbox) != norm(candidate.gearbox)) return false
+        if (target.version.isNotBlank() && candidate.version.isNotBlank() && norm(target.version) != norm(candidate.version)) return false
+        return true
+    }
+
+    private fun norm(value: String) = value.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
+    private fun median(values: List<Double>): Double { val s = values.sorted(); val m = s.size / 2; return if (s.size % 2 == 1) s[m] else (s[m - 1] + s[m]) / 2.0 }
+
+}

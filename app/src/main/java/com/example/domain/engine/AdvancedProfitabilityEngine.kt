@@ -36,6 +36,7 @@ data class CostLine(
 data class ProfitabilityAssumptions(
     val vatRegime: VatRegime = VatRegime.UNKNOWN,
     val vatRatePercent: Double = 21.0,
+    val targetMarketCountry: String = "BE",
     val capitalDays: Int = 45,
     val capitalAnnualRatePercent: Double = 6.0,
     val warrantyProvision: Double = 0.0,
@@ -146,12 +147,12 @@ object AdvancedProfitabilityEngine {
             lines += CostLine("warranty", "Garantie / provision SAV", null, CostStatus.UNKNOWN, "Vendeur pro : garantie légale éventuelle à chiffrer")
         }
 
-        val isCrossBorder = vehicle.originCountry.equals("BE", ignoreCase = true).not()
+        val isCrossBorder = !vehicle.originCountry.equals(assumptions.targetMarketCountry, ignoreCase = true)
         if (isCrossBorder) {
             if (assumptions.importCost > 0.0) {
                 lines += CostLine("import", "Frais d'importation / TVA import", assumptions.importCost, CostStatus.ESTIMATED, "Hypothèse utilisateur")
             } else {
-                lines += CostLine("import", "Frais d'importation / formalités", null, CostStatus.UNKNOWN, "Import ${vehicle.originCountry} → BE : montant à confirmer (E705, COC, plaques)")
+                lines += CostLine("import", "Frais d'importation / formalités", null, CostStatus.UNKNOWN, "Import ${vehicle.originCountry} → ${assumptions.targetMarketCountry.uppercase()} : montant à confirmer (immatriculation, conformité, taxes)")
             }
         }
         if (vehicle.sellingFees > 0.0) {
