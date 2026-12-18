@@ -103,6 +103,7 @@ private data class QuickSearchPreset(
 
 private val quickPresets = listOf(
     QuickSearchPreset("Bonnes affaires", "voitures occasion bonnes affaires", "Tous", "", true),
+    QuickSearchPreset("Pépites < 1k", "voiture occasion", "Tous", "1000", true),
     QuickSearchPreset("Citadines < 10k", "citadine essence diesel occasion", "Tous", "10000", false, VehicleCategory.CITADINE),
     QuickSearchPreset("Électriques / hybrides", "voiture électrique hybride occasion", "Tous", "", true, VehicleCategory.ELECTRIQUE_HYBRIDE),
     QuickSearchPreset("Utilitaires / Pro", "utilitaire fourgon camionnette trafic transit berlingo", "Tous", "", true, VehicleCategory.UTILITAIRE),
@@ -200,30 +201,36 @@ fun MarketplaceSearchScreen(
         item {
             SectionHeader(
                 title = "Annonces Web en Direct",
-                subtitle = "BE · NL · LU · FR · DE · ES • français, néerlandais, allemand, espagnol",
-                trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(
-                            onClick = onOpenCatalog,
-                            border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Icon(Icons.Filled.Public, contentDescription = null, modifier = Modifier.size(15.dp), tint = MarketCyan)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Catalogue", color = MarketCyan)
-                        }
-                        OutlinedButton(
-                            onClick = onGoToAnalyzer,
-                            border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(15.dp), tint = SignalOrange)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Analyser", color = SignalOrange)
-                        }
-                    }
-                }
+                subtitle = "BE · NL · LU · FR · DE · ES • français, néerlandais, allemand, espagnol"
             )
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onOpenCatalog,
+                    border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Public, contentDescription = null, modifier = Modifier.size(17.dp), tint = MarketCyan)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Catalogue", color = MarketCyan, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onGoToAnalyzer,
+                    border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(17.dp), tint = SignalOrange)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Analyser", color = SignalOrange, maxLines = 1)
+                }
+            }
         }
 
         // Ultra-simple 1-bar search card
