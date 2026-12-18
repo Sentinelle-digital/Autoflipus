@@ -57,6 +57,10 @@ import com.example.domain.engine.ListingFreshness
 import com.example.domain.engine.OpportunityGrade
 import com.example.domain.engine.OpportunityRadarEngine
 import com.example.domain.engine.ProfitabilityEngine
+import com.example.domain.marketplace.EuroNorm
+import com.example.domain.marketplace.EuroNormEngine
+import com.example.domain.marketplace.SourceKind
+import com.example.domain.marketplace.SourcingMarkets
 import com.example.domain.model.CrmStatus
 import com.example.domain.model.LiveWebListing
 import com.example.domain.model.RiskLevel
@@ -368,6 +372,14 @@ fun LiveWebListingCard(
     } else {
         null
     }
+    val euroEstimate = EuroNormEngine.infer(listing)
+    val sourceKind = SourceKind.fromListing(listing)
+    val networkBadge = when (sourceKind) {
+        SourceKind.FACEBOOK_GROUPE -> "Groupe FB"
+        SourceKind.FACEBOOK_MARKETPLACE -> "FB Marketplace"
+        SourceKind.WHATSAPP -> "WhatsApp"
+        else -> null
+    }
     TerminalCardContainer(
         modifier = modifier,
         borderColor = if (listing.isCommercialOrUtility) MarketCyan.copy(alpha = 0.45f) else TerminalBorder
@@ -458,10 +470,17 @@ fun LiveWebListingCard(
                         containerColor = TerminalObsidian.copy(alpha = 0.88f)
                     )
                     StatusPill(
-                        text = listing.originCountry,
+                        text = SourcingMarkets.labelFor(listing.originCountry),
                         textColor = MarketCyan,
                         containerColor = TerminalObsidian.copy(alpha = 0.88f)
                     )
+                    networkBadge?.let { badge ->
+                        StatusPill(
+                            text = badge,
+                            textColor = MarketCyan,
+                            containerColor = TerminalObsidian.copy(alpha = 0.88f)
+                        )
+                    }
                     if (listing.isFreshDrop) {
                         StatusPill(
                             text = "NOUVEAU",
@@ -510,10 +529,17 @@ fun LiveWebListingCard(
                         containerColor = SignalOrangeContainer
                     )
                     StatusPill(
-                        text = listing.originCountry,
+                        text = SourcingMarkets.labelFor(listing.originCountry),
                         textColor = MarketCyan,
                         containerColor = MarketCyanContainer
                     )
+                    networkBadge?.let { badge ->
+                        StatusPill(
+                            text = badge,
+                            textColor = MarketCyan,
+                            containerColor = MarketCyanContainer
+                        )
+                    }
                     if (listing.isFreshDrop) {
                         StatusPill(
                             text = "NOUVEAU",
@@ -558,6 +584,7 @@ fun LiveWebListingCard(
             if (listing.fuel.isNotBlank() && listing.fuel != "À vérifier") add(listing.fuel)
             if (listing.gearbox.isNotBlank() && listing.gearbox != "À vérifier") add(listing.gearbox)
             if (listing.powerHp > 0) add("${listing.powerHp} ch")
+            if (euroEstimate.norm != EuroNorm.INCONNUE) add(EuroNormEngine.label(euroEstimate))
             if (listing.location.isNotBlank()) add(listing.location)
         }.joinToString(" • ")
 
@@ -585,6 +612,8 @@ fun LiveWebListingCard(
         Text(
             text = buildString {
                 append(listing.sourcePlatform.ifBlank { "Source inconnue" })
+                val groupLabel = listing.groupName.ifBlank { SourceKind.groupNameFromUrl(listing.listingUrl) }
+                if (groupLabel.isNotBlank()) append(" • ").append(groupLabel)
                 append(" • ").append(ListingFreshness.freshnessLabel(listing))
                 append(" • Confiance ").append(listing.confidenceScore).append("/100 (")
                 append(listing.confidenceEnum.label).append(")")

@@ -14,7 +14,14 @@ import com.example.domain.engine.ListingParserEngine
 import com.example.domain.engine.ParsedListingDraft
 import com.example.domain.engine.ProfitabilityEngine
 import com.example.domain.engine.ProfitabilityReport
+import com.example.domain.marketplace.EuroFilter
 import com.example.domain.marketplace.SearchFilters
+import com.example.domain.marketplace.SourceKind
+import com.example.domain.marketplace.SourcingCatalogEngine
+import com.example.domain.marketplace.SourcingCriteria
+import com.example.domain.marketplace.SourcingLanguage
+import com.example.domain.marketplace.SourcingSort
+import com.example.domain.marketplace.VehicleCategory
 import com.example.domain.model.CrmStatus
 import com.example.domain.model.DocumentItem
 import com.example.domain.model.DocumentType
@@ -200,6 +207,39 @@ class AutoFlipViewModel(
     private val _liveIncludeCommercial = MutableStateFlow(true)
     val liveIncludeCommercial: StateFlow<Boolean> = _liveIncludeCommercial.asStateFlow()
 
+    private val _liveMinBudget = MutableStateFlow("")
+    val liveMinBudget: StateFlow<String> = _liveMinBudget.asStateFlow()
+
+    private val _liveCategory = MutableStateFlow(VehicleCategory.TOUTES)
+    val liveCategory: StateFlow<VehicleCategory> = _liveCategory.asStateFlow()
+
+    private val _liveEuroFilter = MutableStateFlow(EuroFilter.TOUTES)
+    val liveEuroFilter: StateFlow<EuroFilter> = _liveEuroFilter.asStateFlow()
+
+    private val _liveSort = MutableStateFlow(SourcingSort.PERTINENCE)
+    val liveSort: StateFlow<SourcingSort> = _liveSort.asStateFlow()
+
+    private val _liveSourceKind = MutableStateFlow(SourceKind.TOUTES)
+    val liveSourceKind: StateFlow<SourceKind> = _liveSourceKind.asStateFlow()
+
+    private val _liveLanguage = MutableStateFlow(SourcingLanguage.AUTO)
+    val liveLanguage: StateFlow<SourcingLanguage> = _liveLanguage.asStateFlow()
+
+    private val _liveFuel = MutableStateFlow("Tous")
+    val liveFuel: StateFlow<String> = _liveFuel.asStateFlow()
+
+    private val _liveGearbox = MutableStateFlow("Toutes")
+    val liveGearbox: StateFlow<String> = _liveGearbox.asStateFlow()
+
+    private val _liveSellerFilter = MutableStateFlow("Tous")
+    val liveSellerFilter: StateFlow<String> = _liveSellerFilter.asStateFlow()
+
+    private val _liveMinYear = MutableStateFlow("")
+    val liveMinYear: StateFlow<String> = _liveMinYear.asStateFlow()
+
+    private val _liveMaxMileage = MutableStateFlow("")
+    val liveMaxMileage: StateFlow<String> = _liveMaxMileage.asStateFlow()
+
     private val _liveListingsState = MutableStateFlow<AiTaskState<LiveWebSearchResult>>(AiTaskState.Loading)
     val liveListingsState: StateFlow<AiTaskState<LiveWebSearchResult>> = _liveListingsState.asStateFlow()
 
@@ -273,8 +313,78 @@ class AutoFlipViewModel(
         _liveMaxBudget.value = budget.filter(Char::isDigit)
     }
 
+    fun updateLiveMinBudget(budget: String) {
+        _liveMinBudget.value = budget.filter(Char::isDigit)
+    }
+
     fun updateLiveIncludeCommercial(include: Boolean) {
         _liveIncludeCommercial.value = include
+    }
+
+    fun updateLiveCategory(category: VehicleCategory) {
+        _liveCategory.value = category
+    }
+
+    fun updateLiveEuroFilter(filter: EuroFilter) {
+        _liveEuroFilter.value = filter
+    }
+
+    fun updateLiveSort(sort: SourcingSort) {
+        _liveSort.value = sort
+    }
+
+    fun updateLiveSourceKind(kind: SourceKind) {
+        _liveSourceKind.value = kind
+    }
+
+    fun updateLiveLanguage(language: SourcingLanguage) {
+        _liveLanguage.value = language
+    }
+
+    fun updateLiveFuel(fuel: String) {
+        _liveFuel.value = fuel
+    }
+
+    fun updateLiveGearbox(gearbox: String) {
+        _liveGearbox.value = gearbox
+    }
+
+    fun updateLiveSellerFilter(seller: String) {
+        _liveSellerFilter.value = seller
+    }
+
+    fun updateLiveMinYear(year: String) {
+        _liveMinYear.value = year.filter(Char::isDigit).take(4)
+    }
+
+    fun updateLiveMaxMileage(km: String) {
+        _liveMaxMileage.value = km.filter(Char::isDigit)
+    }
+
+    private fun currentSourcingCriteria(): SourcingCriteria = SourcingCriteria(
+        query = _liveSearchQuery.value,
+        country = _liveCountryFilter.value,
+        language = _liveLanguage.value,
+        category = _liveCategory.value,
+        minPrice = _liveMinBudget.value,
+        maxPrice = _liveMaxBudget.value,
+        minYear = _liveMinYear.value,
+        maxMileageKm = _liveMaxMileage.value,
+        fuel = _liveFuel.value,
+        gearbox = _liveGearbox.value,
+        sellerFilter = _liveSellerFilter.value,
+        euroFilter = _liveEuroFilter.value,
+        sourceKind = _liveSourceKind.value,
+        includeCommercial = _liveIncludeCommercial.value,
+        sort = _liveSort.value
+    )
+
+    private fun applySourcingFilters(result: LiveWebSearchResult): LiveWebSearchResult {
+        val filtered = SourcingCatalogEngine.filterAndSort(
+            listings = result.listings,
+            criteria = currentSourcingCriteria()
+        )
+        return result.copy(listings = filtered)
     }
 
     fun toggleDiscreetClientMode() {
@@ -328,14 +438,20 @@ class AutoFlipViewModel(
                 _liveListingsState.value = AiTaskState.Loading
             }
             try {
+                val expandedQuery = SourcingCatalogEngine.expandedQuery(
+                    rawQuery = query,
+                    category = _liveCategory.value,
+                    language = _liveLanguage.value,
+                    country = countryFilter
+                )
                 val res = aiService.searchLiveWebListings(
-                    query = query,
+                    query = expandedQuery,
                     countryFilter = countryFilter,
                     maxBudget = maxBudget,
                     includeCommercial = includeCommercial
                 )
                 res.onSuccess { result ->
-                    applyLiveSearchSuccess(result)
+                    applyLiveSearchSuccess(applySourcingFilters(result))
                 }.onFailure { err ->
                     if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
                         _liveListingsState.value = AiTaskState.Error(

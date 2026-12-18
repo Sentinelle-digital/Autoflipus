@@ -5,6 +5,7 @@ import com.example.domain.engine.ListingDataQuality
 import com.example.domain.engine.ListingDedupEngine
 import com.example.domain.engine.ListingParserEngine
 import com.example.domain.engine.SourcingCriteriaParser
+import com.example.domain.marketplace.SourceKind
 import com.example.domain.model.LiveWebListing
 import com.example.domain.model.LiveWebSearchResult
 import com.example.domain.model.SourceFetchReport
@@ -130,10 +131,19 @@ object LiveMarketplaceFetcher {
         val webSearchTerm = if (searchKeyword.isNotBlank()) searchKeyword else "Volkswagen OR BMW OR Audi OR Peugeot OR Renault"
 
         val tasks = buildList<SourceTask> {
-            val upperCountry = countryFilter.uppercase()
+            val upperCountry = when {
+                countryFilter.trim().uppercase().startsWith("TOUS") -> "TOUS"
+                else -> countryFilter.trim().uppercase()
+            }
+            val includeBe = upperCountry == "TOUS" || upperCountry == "BE" || upperCountry == "BENELUX"
+            val includeNl = upperCountry == "TOUS" || upperCountry == "NL" || upperCountry == "BENELUX"
+            val includeLu = upperCountry == "TOUS" || upperCountry == "LU" || upperCountry == "BENELUX"
+            val includeFr = upperCountry == "TOUS" || upperCountry == "FR"
+            val includeDe = upperCountry == "TOUS" || upperCountry == "DE"
+            val includeEs = upperCountry == "TOUS" || upperCountry == "ES"
 
-            // 1. Public multi-site Bing Search RSS feeds + Direct Portals (BE)
-            if (upperCountry == "TOUS" || upperCountry == "BE") {
+            // 1. Belgium: web RSS + direct portals
+            if (includeBe) {
                 add(SourceTask("bing_be", "Recherche web BE (Bing RSS)", "BE") {
                     fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:autoscout24.be/fr/offres OR site:2ememain.be/v/autos OR site:gocar.be/fr/voitures OR site:autovlan.be) -actu -essai -conseils",
@@ -179,8 +189,8 @@ object LiveMarketplaceFetcher {
                 })
             }
 
-            // 2. FR portals & search RSS
-            if (upperCountry == "TOUS" || upperCountry == "FR") {
+            // 2. France: web RSS + direct portals
+            if (includeFr) {
                 add(SourceTask("bing_fr", "Recherche web FR (Bing RSS)", "FR") {
                     fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:leboncoin.fr/ad/voitures OR site:lacentrale.fr/auto-occasion-annonce OR site:autoscout24.fr/offres OR site:paruvendu.fr/a/voiture-occasion) -actu -essai -guide",
@@ -192,7 +202,7 @@ object LiveMarketplaceFetcher {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.fr/lst?sort=age&desc=1&cy=F&atype=C$qParam$priceParam",
+                        url = "https://www.autoscout24.fr/fr/lst?sort=age&desc=1&cy=F&atype=C$qParam$priceParam",
                         sourceName = "AutoScout24.fr",
                         domain = "autoscout24.fr",
                         country = "FR"
@@ -213,13 +223,13 @@ object LiveMarketplaceFetcher {
                 })
             }
 
-            // 3. DE / NL portals & search RSS
-            if (upperCountry == "TOUS" || upperCountry == "DE" || upperCountry == "NL") {
-                add(SourceTask("bing_de_nl", "Recherche web DE/NL (Bing RSS)", if (upperCountry == "NL") "NL" else "DE") {
+            // 3. Germany: web RSS + direct portals
+            if (includeDe) {
+                add(SourceTask("bing_de", "Recherche web DE (Bing RSS)", "DE") {
                     val proExtra = if (includeCommercial) " OR site:truckscout24.de" else ""
                     fetchBingRssOrThrow(
-                        searchQuery = "($webSearchTerm) (site:mobile.de/fahrzeuge OR site:kleinanzeigen.de/s-anzeige OR site:autoscout24.de/angebote OR site:marktplaats.nl/v/auto-s$proExtra) -news -ratgeber -test",
-                        defaultCountry = if (upperCountry == "NL") "NL" else "DE",
+                        searchQuery = "($webSearchTerm) (site:mobile.de/fahrzeuge OR site:kleinanzeigen.de/s-anzeige OR site:autoscout24.de/angebote$proExtra) -news -ratgeber -test",
+                        defaultCountry = "DE",
                         budgetInt = budgetInt
                     )
                 })
@@ -248,49 +258,158 @@ object LiveMarketplaceFetcher {
                 })
             }
 
-            // 4. Commercial vehicles & utility portals
-            if (includeCommercial) {
-                add(SourceTask("bing_pro", "Recherche utilitaires (Bing RSS)", if (upperCountry == "TOUS") "BE" else upperCountry) {
-                    val proQuery = if (searchKeyword.isNotBlank()) {
-                        "($searchKeyword utilitaire OR fourgon)"
+            // 4. Netherlands: web RSS + Marktplaats + AutoScout24
+            if (includeNl) {
+                add(SourceTask("bing_nl", "Recherche web NL (Bing RSS)", "NL") {
+                    fetchBingRssOrThrow(
+                        searchQuery = "($webSearchTerm) (site:marktplaats.nl/v/auto-s OR site:autoscout24.nl OR site:gocar.be/nl OR site:2dehands.be/nl) -nieuws -test",
+                        defaultCountry = "NL",
+                        budgetInt = budgetInt
+                    )
+                })
+                add(SourceTask("marktplaats_nl", "Marktplaats.nl", "NL") {
+                    val url = if (encodedQuery.isNotBlank()) {
+                        "https://www.marktplaats.nl/l/auto-s/q/$encodedQuery/"
                     } else {
-                        "(utilitaire OR fourgon OR Sprinter OR Trafic OR Transit)"
+                        "https://www.marktplaats.nl/l/auto-s/"
+                    }
+                    fetchPortalHtmlOrThrow(
+                        url = url,
+                        sourceName = "Marktplaats.nl",
+                        domain = "marktplaats.nl",
+                        country = "NL"
+                    )
+                })
+                add(SourceTask("autoscout_nl", "AutoScout24.nl", "NL") {
+                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
+                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
+                    fetchPortalHtmlOrThrow(
+                        url = "https://www.autoscout24.nl/lst?sort=age&desc=1&cy=NL&atype=C$qParam$priceParam",
+                        sourceName = "AutoScout24.nl",
+                        domain = "autoscout24.nl",
+                        country = "NL"
+                    )
+                })
+            }
+
+            // 5. Luxembourg: web RSS + AutoScout24 LU + Luxauto
+            if (includeLu) {
+                add(SourceTask("bing_lu", "Recherche web LU (Bing RSS)", "LU") {
+                    fetchBingRssOrThrow(
+                        searchQuery = "($webSearchTerm) (site:autoscout24.lu OR site:luxauto.lu OR site:2ememain.be) -actualité -guide",
+                        defaultCountry = "LU",
+                        budgetInt = budgetInt
+                    )
+                })
+                add(SourceTask("autoscout_lu", "AutoScout24.lu", "LU") {
+                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
+                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
+                    fetchPortalHtmlOrThrow(
+                        url = "https://www.autoscout24.lu/fr/lst?sort=age&desc=1&cy=L&atype=C$qParam$priceParam",
+                        sourceName = "AutoScout24.lu",
+                        domain = "autoscout24.lu",
+                        country = "LU"
+                    )
+                })
+            }
+
+            // 6. Spain: web RSS + AutoScout24 ES
+            if (includeEs) {
+                add(SourceTask("bing_es", "Recherche web ES (Bing RSS)", "ES") {
+                    fetchBingRssOrThrow(
+                        searchQuery = "($webSearchTerm) (site:wallapop.com OR site:milanuncios.com OR site:coches.net OR site:autoscout24.es/offers) -noticias -prueba -guia",
+                        defaultCountry = "ES",
+                        budgetInt = budgetInt
+                    )
+                })
+                add(SourceTask("autoscout_es", "AutoScout24.es", "ES") {
+                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
+                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
+                    fetchPortalHtmlOrThrow(
+                        url = "https://www.autoscout24.es/es/lst?sort=age&desc=1&cy=E&atype=C$qParam$priceParam",
+                        sourceName = "AutoScout24.es",
+                        domain = "autoscout24.es",
+                        country = "ES"
+                    )
+                })
+            }
+
+            // 7. Commercial vehicles & utility portals (multilingual Benelux/FR/DE/ES)
+            if (includeCommercial) {
+                val proCountry = when (upperCountry) {
+                    "TOUS" -> "EU"
+                    "BENELUX" -> "BE"
+                    else -> upperCountry
+                }
+                add(SourceTask("bing_pro", "Recherche utilitaires (Bing RSS)", proCountry) {
+                    val proQuery = if (searchKeyword.isNotBlank()) {
+                        "($searchKeyword utilitaire OR fourgon OR bestelwagen OR Transporter OR furgoneta)"
+                    } else {
+                        "(utilitaire OR fourgon OR bestelwagen OR Sprinter OR Trafic OR Transit OR furgoneta)"
                     }
                     fetchBingRssOrThrow(
-                        searchQuery = "$proQuery (site:autoscout24.be OR site:2ememain.be OR site:leboncoin.fr OR site:truckscout24.de)",
-                        defaultCountry = if (upperCountry == "TOUS") "BE" else upperCountry,
+                        searchQuery = "$proQuery (site:autoscout24.be OR site:2ememain.be OR site:leboncoin.fr OR site:truckscout24.de OR site:marktplaats.nl OR site:wallapop.com)",
+                        defaultCountry = if (upperCountry == "TOUS" || upperCountry == "BENELUX") "BE" else upperCountry,
                         budgetInt = budgetInt
                     )
                 })
             }
 
-            // 5. Public Facebook Marketplace & public Facebook auto groups indexed on the web
-            add(SourceTask("bing_fb_public", "Facebook public (Bing RSS)", if (upperCountry == "TOUS") "BE" else upperCountry) {
-                val geoTerm = when (upperCountry) {
-                    "BE" -> "Belgique"
-                    "FR" -> "France"
-                    "DE" -> "Allemagne"
-                    "NL" -> "Nederland"
-                    else -> "Belgique OR France OR Allemagne"
-                }
-                val fbTerm = if (searchKeyword.isNotBlank()) searchKeyword else "voiture occasion OR auto"
+            // 8. Public Facebook Marketplace, public Facebook groups and public WhatsApp channels
+            val geoTerm = when (upperCountry) {
+                "BE" -> "Belgique OR België"
+                "FR" -> "France"
+                "DE" -> "Deutschland OR Allemagne"
+                "NL" -> "Nederland"
+                "LU" -> "Luxembourg OR Luxemburg"
+                "ES" -> "España OR Spain"
+                "BENELUX" -> "Belgique OR Nederland OR Luxemburg"
+                else -> "Benelux OR France OR Deutschland OR España"
+            }
+            val fbCountry = when (upperCountry) {
+                "ES" -> "ES"
+                "LU" -> "LU"
+                "NL" -> "NL"
+                "DE" -> "DE"
+                "FR" -> "FR"
+                else -> "BE"
+            }
+            val fbTerm = if (searchKeyword.isNotBlank()) searchKeyword else "voiture occasion OR auto occasion OR Gebrauchtwagen OR coche segunda mano"
+            add(SourceTask("bing_fb_public", "Facebook Marketplace public (Bing RSS)", fbCountry) {
                 fetchBingRssOrThrow(
-                    searchQuery = "($fbTerm) ($geoTerm) (site:facebook.com/marketplace OR site:facebook.com/groups)",
-                    defaultCountry = if (upperCountry == "TOUS") "BE" else upperCountry,
+                    searchQuery = "($fbTerm) ($geoTerm) site:facebook.com/marketplace",
+                    defaultCountry = fbCountry,
+                    budgetInt = budgetInt
+                )
+            })
+            add(SourceTask("bing_fb_groups", "Groupes Facebook publics (Bing RSS)", fbCountry) {
+                fetchBingRssOrThrow(
+                    searchQuery = "($fbTerm vente achat automobile) ($geoTerm) site:facebook.com/groups",
+                    defaultCountry = fbCountry,
+                    budgetInt = budgetInt
+                )
+            })
+            add(SourceTask("bing_whatsapp_public", "Canaux WhatsApp publics (Bing RSS)", fbCountry) {
+                fetchBingRssOrThrow(
+                    searchQuery = "($fbTerm) ($geoTerm) (site:whatsapp.com/channel OR site:chat.whatsapp.com)",
+                    defaultCountry = fbCountry,
                     budgetInt = budgetInt
                 )
             })
 
-            // 6. DuckDuckGo Lite HTML backup across all sites
+            // 9. DuckDuckGo Lite HTML backup across all selected markets
             add(SourceTask("ddg_all", "DuckDuckGo (recherche web)", "EU") {
                 val siteClause = when (upperCountry) {
                     "BE" -> "site:autoscout24.be OR site:2ememain.be OR site:gocar.be OR site:autovlan.be"
+                    "BENELUX" -> "site:autoscout24.be OR site:autoscout24.nl OR site:autoscout24.lu OR site:marktplaats.nl OR site:2ememain.be OR site:luxauto.lu"
                     "FR" -> "site:leboncoin.fr OR site:lacentrale.fr OR site:autoscout24.fr OR site:paruvendu.fr"
                     "DE" -> "site:mobile.de OR site:kleinanzeigen.de OR site:autoscout24.de"
                     "NL" -> "site:marktplaats.nl OR site:autoscout24.nl"
-                    else -> "site:autoscout24.be OR site:2ememain.be OR site:leboncoin.fr OR site:lacentrale.fr OR site:mobile.de OR site:kleinanzeigen.de OR site:marktplaats.nl"
+                    "LU" -> "site:autoscout24.lu OR site:luxauto.lu"
+                    "ES" -> "site:wallapop.com OR site:milanuncios.com OR site:coches.net OR site:autoscout24.es"
+                    else -> "site:autoscout24.be OR site:2ememain.be OR site:autoscout24.nl OR site:marktplaats.nl OR site:autoscout24.lu OR site:leboncoin.fr OR site:lacentrale.fr OR site:mobile.de OR site:kleinanzeigen.de OR site:wallapop.com OR site:coches.net OR site:autoscout24.es"
                 }
-                val ddgTerm = if (searchKeyword.isNotBlank()) searchKeyword else "occasion Golf BMW Peugeot"
+                val ddgTerm = if (searchKeyword.isNotBlank()) searchKeyword else "occasion Golf BMW Peugeot Renault"
                 fetchDuckDuckGoLiteOrThrow("$ddgTerm ($siteClause)", budgetInt)
             })
         }
@@ -369,7 +488,10 @@ object LiveMarketplaceFetcher {
             .toList()
 
         val pricedOrFb = baseFiltered.filter {
-            it.askingPrice >= 400.0 || "facebook" in it.sourceDomain.lowercase()
+            it.askingPrice >= 400.0 ||
+                "facebook" in it.sourceDomain.lowercase() ||
+                "whatsapp" in it.sourceDomain.lowercase() ||
+                SourceKind.fromListing(it) in setOf(SourceKind.FACEBOOK_GROUPE, SourceKind.WHATSAPP)
         }
         val orderedPool = if (pricedOrFb.size >= 5) pricedOrFb else baseFiltered
         val dedup = ListingDedupEngine.deduplicate(orderedPool)
@@ -972,7 +1094,9 @@ object LiveMarketplaceFetcher {
             sellerPhone = extractedPhone,
             summary = snippet.take(150).ifBlank { "Annonce trouvée sur $platform ($country)." },
             isCommercialOrUtility = isCommercialText("$combined $domain"),
-            publishedAtMs = publishedAtMs
+            publishedAtMs = publishedAtMs,
+            sourceKind = SourceKind.fromUrl(url).name,
+            groupName = SourceKind.groupNameFromUrl(url)
         ), method = method, publishedAtMs = publishedAtMs)
     }
 
@@ -1167,7 +1291,8 @@ object LiveMarketplaceFetcher {
         domain.endsWith(".fr") || "leboncoin" in domain || "lacentrale" in domain || "autosphere" in domain || "paruvendu" in domain -> "FR"
         domain.endsWith(".de") || "mobile.de" in domain || "kleinanzeigen" in domain || "truckscout" in domain -> "DE"
         domain.endsWith(".nl") || "marktplaats" in domain || "autotrack" in domain -> "NL"
-        domain.endsWith(".lu") -> "LU"
+        domain.endsWith(".lu") || "luxauto" in domain -> "LU"
+        domain.endsWith(".es") || "wallapop" in domain || "milanuncios" in domain || "coches.net" in domain -> "ES"
         else -> fallback
     }
 
@@ -1192,7 +1317,7 @@ object LiveMarketplaceFetcher {
 
         // 3. International BE/FR/DE/NL/LU format in text
         val text = if ('<' in raw && '>' in raw) stripTags(raw) else raw
-        val intlMatch = Regex("""(?<!\d)(\+(?:32|33|49|31|352)[\s.\-/]?(?:\(0\)[\s.\-/]?)?[1-9](?:[\s.\-/]?\d){7,10})(?!\d)""")
+        val intlMatch = Regex("""(?<!\d)(\+(?:32|33|49|31|352|34)[\s.\-/]?(?:\(0\)[\s.\-/]?)?[1-9](?:[\s.\-/]?\d){7,10})(?!\d)""")
             .find(text)
         if (intlMatch != null) {
             val cleaned = normalizeSellerPhone(intlMatch.groupValues[1])
@@ -1234,6 +1359,13 @@ object LiveMarketplaceFetcher {
         "autoscout24.fr" in domain -> "AutoScout24.fr"
         "autoscout24.de" in domain -> "AutoScout24.de"
         "autoscout24.nl" in domain -> "AutoScout24.nl"
+        "autoscout24.lu" in domain -> "AutoScout24.lu"
+        "autoscout24.es" in domain -> "AutoScout24.es"
+        "luxauto" in domain -> "Luxauto.lu"
+        "wallapop" in domain -> "Wallapop"
+        "milanuncios" in domain -> "Milanuncios"
+        "coches.net" in domain -> "Coches.net"
+        "whatsapp" in domain -> "WhatsApp (canal public)"
         "2ememain" in domain || "2dehands" in domain -> "2ememain.be"
         "gocar" in domain -> "Gocar.be"
         "vroom" in domain -> "Vroom.be"
@@ -1308,8 +1440,11 @@ object LiveMarketplaceFetcher {
     private fun isCommercialText(text: String): Boolean {
         val lower = text.lowercase()
         return listOf(
-            "utilitaire", "fourgon", "camion", "transit", "sprinter",
-            "crafter", "trafic", "berlingo", "partner", "truckscout", "bedrijfswagen"
+            "utilitaire", "fourgon", "camion", "camionnette", "transit", "sprinter",
+            "crafter", "trafic", "berlingo", "partner", "truckscout", "bedrijfswagen",
+            "bestelwagen", "bestelbus", "kastenwagen", "lieferwagen", "nutzfahrzeug",
+            "furgoneta", "furgón", "vehículo comercial", "vehiculo comercial", "ducato", "boxer",
+            "jumpy", "expert", "vivaro", "master", "doblo", "caddy"
         ).any { it in lower }
     }
 

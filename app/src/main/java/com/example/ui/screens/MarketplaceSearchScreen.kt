@@ -59,8 +59,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.domain.marketplace.EuroFilter
 import com.example.domain.marketplace.MarketplaceRegistry
 import com.example.domain.marketplace.SearchFilters
+import com.example.domain.marketplace.SourceKind
+import com.example.domain.marketplace.SourcingLanguage
+import com.example.domain.marketplace.SourcingMarkets
+import com.example.domain.marketplace.SourcingSort
+import com.example.domain.marketplace.VehicleCategory
 import com.example.domain.model.LiveWebListing
 import com.example.domain.model.LiveWebSearchResult
 import com.example.domain.model.SourceStatus
@@ -88,17 +94,28 @@ private data class QuickSearchPreset(
     val query: String,
     val country: String = "Tous",
     val maxBudget: String = "",
-    val includeCommercial: Boolean = true
+    val includeCommercial: Boolean = true,
+    val category: VehicleCategory = VehicleCategory.TOUTES,
+    val euroFilter: EuroFilter = EuroFilter.TOUTES,
+    val sourceKind: SourceKind = SourceKind.TOUTES,
+    val language: SourcingLanguage = SourcingLanguage.AUTO
 )
 
 private val quickPresets = listOf(
     QuickSearchPreset("Bonnes affaires", "voitures occasion bonnes affaires", "Tous", "", true),
-    QuickSearchPreset("Citadines < 10k", "citadine essence diesel occasion", "Tous", "10000", false),
-    QuickSearchPreset("Utilitaires / Pro", "utilitaire fourgon camionnette trafic transit berlingo", "Tous", "", true),
+    QuickSearchPreset("Citadines < 10k", "citadine essence diesel occasion", "Tous", "10000", false, VehicleCategory.CITADINE),
+    QuickSearchPreset("Électriques / hybrides", "voiture électrique hybride occasion", "Tous", "", true, VehicleCategory.ELECTRIQUE_HYBRIDE),
+    QuickSearchPreset("Utilitaires / Pro", "utilitaire fourgon camionnette trafic transit berlingo", "Tous", "", true, VehicleCategory.UTILITAIRE),
+    QuickSearchPreset("Euro 6 Pro", "voiture occasion pro", "Tous", "", true, VehicleCategory.TOUTES, EuroFilter.EURO_6_PLUS),
     QuickSearchPreset("Belgique Car-Pass", "voiture occasion Belgique Car-Pass", "BE", "", true),
+    QuickSearchPreset("Benelux", "auto occasion Benelux", "BENELUX", "", true),
+    QuickSearchPreset("Pays-Bas", "occasion auto bedrijfswagen Nederland", "NL", "", true, language = SourcingLanguage.NL),
+    QuickSearchPreset("Luxembourg", "voiture occasion Luxembourg", "LU", "", true),
     QuickSearchPreset("France", "voiture occasion France controle technique", "FR", "", true),
-    QuickSearchPreset("Allemagne", "voiture occasion Allemagne frontaliere", "DE", "", true),
-    QuickSearchPreset("Pays-Bas", "occasion auto bedrijfswagen Nederland", "NL", "", true)
+    QuickSearchPreset("Allemagne", "Gebrauchtwagen occasion Allemagne", "DE", "", true, language = SourcingLanguage.DE),
+    QuickSearchPreset("Espagne", "coche de segunda mano ocasión", "ES", "", true, language = SourcingLanguage.ES),
+    QuickSearchPreset("Groupes Facebook", "voiture occasion groupe", "Tous", "", true, sourceKind = SourceKind.FACEBOOK_GROUPE),
+    QuickSearchPreset("WhatsApp public", "voiture occasion", "Tous", "", true, sourceKind = SourceKind.WHATSAPP)
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -122,6 +139,29 @@ fun MarketplaceSearchScreen(
     isLiveWatchEnabled: Boolean = false,
     lastLiveSyncLabel: String = "En attente",
     onToggleLiveWatch: (Boolean) -> Unit = {},
+    minBudget: String = "",
+    category: VehicleCategory = VehicleCategory.TOUTES,
+    euroFilter: EuroFilter = EuroFilter.TOUTES,
+    sort: SourcingSort = SourcingSort.PERTINENCE,
+    sourceKind: SourceKind = SourceKind.TOUTES,
+    language: SourcingLanguage = SourcingLanguage.AUTO,
+    fuel: String = "Tous",
+    gearbox: String = "Toutes",
+    sellerFilter: String = "Tous",
+    minYear: String = "",
+    maxMileage: String = "",
+    onMinBudgetChange: (String) -> Unit = {},
+    onCategoryChange: (VehicleCategory) -> Unit = {},
+    onEuroFilterChange: (EuroFilter) -> Unit = {},
+    onSortChange: (SourcingSort) -> Unit = {},
+    onSourceKindChange: (SourceKind) -> Unit = {},
+    onLanguageChange: (SourcingLanguage) -> Unit = {},
+    onFuelChange: (String) -> Unit = {},
+    onGearboxChange: (String) -> Unit = {},
+    onSellerFilterChange: (String) -> Unit = {},
+    onMinYearChange: (String) -> Unit = {},
+    onMaxMileageChange: (String) -> Unit = {},
+    onOpenCatalog: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -129,11 +169,26 @@ fun MarketplaceSearchScreen(
     var showDirectPortals by remember { mutableStateOf(false) }
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
 
-    val quickFilters = remember(query, countryFilter, maxBudget) {
+    val quickFilters = remember(
+        query, countryFilter, minBudget, maxBudget, minYear, maxMileage, fuel, gearbox,
+        sellerFilter, includeCommercial, category, euroFilter, sort, sourceKind, language
+    ) {
         SearchFilters(
             brandAndModel = query,
+            minPrice = minBudget,
             maxPrice = maxBudget,
-            regionOrCountry = countryFilter
+            minYear = minYear,
+            maxMileageKm = maxMileage,
+            fuel = fuel,
+            gearbox = gearbox,
+            regionOrCountry = countryFilter,
+            sellerFilter = sellerFilter,
+            includeCommercial = includeCommercial,
+            category = category,
+            euroFilter = euroFilter,
+            sort = sort,
+            sourceKind = sourceKind,
+            language = language
         )
     }
 
@@ -145,15 +200,27 @@ fun MarketplaceSearchScreen(
         item {
             SectionHeader(
                 title = "Annonces Web en Direct",
-                subtitle = "Tous sites BE / FR / DE / NL & utilitaires en 1 recherche",
+                subtitle = "BE · NL · LU · FR · DE · ES • français, néerlandais, allemand, espagnol",
                 trailing = {
-                    OutlinedButton(
-                        onClick = onGoToAnalyzer,
-                        border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f))
-                    ) {
-                        Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(16.dp), tint = SignalOrange)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Analyser", color = SignalOrange)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = onOpenCatalog,
+                            border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(Icons.Filled.Public, contentDescription = null, modifier = Modifier.size(15.dp), tint = MarketCyan)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Catalogue", color = MarketCyan)
+                        }
+                        OutlinedButton(
+                            onClick = onGoToAnalyzer,
+                            border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(15.dp), tint = SignalOrange)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Analyser", color = SignalOrange)
+                        }
                     }
                 }
             )
@@ -197,6 +264,50 @@ fun MarketplaceSearchScreen(
                     }
                 }
 
+                // Market selector first: the user chooses where to buy before the category.
+                Text("Marché", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SourcingMarkets.options.forEach { market ->
+                        FilterChip(
+                            selected = countryFilter.equals(market.code, ignoreCase = true),
+                            onClick = { onCountryChange(market.code) },
+                            label = { Text(market.shortLabel, style = MaterialTheme.typography.labelSmall) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SignalOrangeContainer,
+                                selectedLabelColor = SignalOrange
+                            ),
+                            modifier = Modifier.testTag("market_chip_${market.code}")
+                        )
+                    }
+                }
+
+                // Category selector: one tap narrows the search and the local filter.
+                Text("Catégorie", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    VehicleCategory.entries.forEach { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { onCategoryChange(cat) },
+                            label = { Text("${cat.icon} ${cat.label}", style = MaterialTheme.typography.labelSmall) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MarketCyanContainer,
+                                selectedLabelColor = MarketCyan
+                            ),
+                            modifier = Modifier.testTag("category_chip_${cat.name}")
+                        )
+                    }
+                }
+
                 // 1-tap preset chips
                 Row(
                     modifier = Modifier
@@ -208,6 +319,10 @@ fun MarketplaceSearchScreen(
                         AssistChip(
                             onClick = {
                                 selectedSiteFilter = null
+                                onCategoryChange(preset.category)
+                                onEuroFilterChange(preset.euroFilter)
+                                onSourceKindChange(preset.sourceKind)
+                                onLanguageChange(preset.language)
                                 onQueryChange(preset.query)
                                 onCountryChange(preset.country)
                                 onMaxBudgetChange(preset.maxBudget)
@@ -263,34 +378,136 @@ fun MarketplaceSearchScreen(
 
                 AnimatedVisibility(visible = showAdvancedOptions) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Langue de recherche", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            listOf("Tous" to "Tous (BE/FR/DE/NL)", "BE" to "Belgique", "FR" to "France", "DE" to "Allemagne", "NL" to "Pays-Bas").forEach { (code, label) ->
-                                val selected = countryFilter == code
+                            SourcingLanguage.entries.forEach { lang ->
                                 FilterChip(
-                                    selected = selected,
-                                    onClick = { onCountryChange(code) },
-                                    label = { Text(label) },
+                                    selected = language == lang,
+                                    onClick = { onLanguageChange(lang) },
+                                    label = { Text(lang.label) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SignalOrangeContainer,
-                                        selectedLabelColor = SignalOrange
+                                        selectedContainerColor = MarketCyanContainer,
+                                        selectedLabelColor = MarketCyan
                                     )
                                 )
                             }
                         }
 
-                        OutlinedTextField(
-                            value = maxBudget,
-                            onValueChange = onMaxBudgetChange,
-                            label = { Text("Budget max (€)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Text("Budget", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = minBudget,
+                                onValueChange = onMinBudgetChange,
+                                label = { Text("Min (€)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = maxBudget,
+                                onValueChange = onMaxBudgetChange,
+                                label = { Text("Max (€)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Text("Année & kilométrage", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = minYear,
+                                onValueChange = onMinYearChange,
+                                label = { Text("Année min") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = maxMileage,
+                                onValueChange = onMaxMileageChange,
+                                label = { Text("Km max") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Text("Carburant", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Tous", "Essence", "Diesel", "Hybride", "Électrique", "GPL").forEach { option ->
+                                FilterChip(
+                                    selected = fuel == option,
+                                    onClick = { onFuelChange(option) },
+                                    label = { Text(option, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MarketCyanContainer, selectedLabelColor = MarketCyan)
+                                )
+                            }
+                        }
+
+                        Text("Boîte de vitesses", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Toutes", "Manuelle", "Automatique").forEach { option ->
+                                FilterChip(
+                                    selected = gearbox == option,
+                                    onClick = { onGearboxChange(option) },
+                                    label = { Text(option, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MarketCyanContainer, selectedLabelColor = MarketCyan)
+                                )
+                            }
+                        }
+
+                        Text("Vendeur", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Tous", "Particulier", "Professionnel").forEach { option ->
+                                FilterChip(
+                                    selected = sellerFilter == option,
+                                    onClick = { onSellerFilterChange(option) },
+                                    label = { Text(option, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = SignalOrangeContainer, selectedLabelColor = SignalOrange)
+                                )
+                            }
+                        }
+
+                        Text("Norme Euro (filtre pro)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            EuroFilter.entries.forEach { option ->
+                                FilterChip(
+                                    selected = euroFilter == option,
+                                    onClick = { onEuroFilterChange(option) },
+                                    label = { Text(option.shortLabel, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BullishGreenContainer, selectedLabelColor = BullishGreen)
+                                )
+                            }
+                        }
+
+                        Text("Provenance", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SourceKind.entries.forEach { option ->
+                                FilterChip(
+                                    selected = sourceKind == option,
+                                    onClick = { onSourceKindChange(option) },
+                                    label = { Text(option.label, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MarketCyanContainer, selectedLabelColor = MarketCyan)
+                                )
+                            }
+                        }
+
+                        Text("Tri des résultats", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SourcingSort.entries.forEach { option ->
+                                FilterChip(
+                                    selected = sort == option,
+                                    onClick = { onSortChange(option) },
+                                    label = { Text(option.shortLabel, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = SignalOrangeContainer, selectedLabelColor = SignalOrange),
+                                    modifier = Modifier.testTag("sort_chip_${option.name}")
+                                )
+                            }
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -341,6 +558,11 @@ fun MarketplaceSearchScreen(
             )
         }
 
+        // Facebook / WhatsApp groups directory with origin country
+        item {
+            CommunityGroupsSection()
+        }
+
         // Live Listings Feed
         when (liveListingsState) {
             is AiTaskState.Idle -> Unit
@@ -366,7 +588,7 @@ fun MarketplaceSearchScreen(
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "AutoScout24, 2ememain, Leboncoin, La Centrale, Gocar, Vroom, Kleinanzeigen, mobile.de, Marktplaats...",
+                                    text = "AutoScout24, 2ememain, Leboncoin, La Centrale, mobile.de, Kleinanzeigen, Marktplaats, AutoScout24 LU, Luxauto, Wallapop, Milanuncios, Coches.net, Facebook, WhatsApp public...",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -422,6 +644,11 @@ fun MarketplaceSearchScreen(
                                 color = TextSecondary
                             )
                         }
+                        Text(
+                            text = "Filtres actifs : ${SourcingMarkets.labelFor(countryFilter)} • ${category.label} • ${euroFilter.shortLabel} • Tri : ${sort.label}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
 
                         if (siteCounts.isNotEmpty()) {
                             Row(
@@ -568,28 +795,48 @@ fun MarketplaceSearchScreen(
                 }
 
                 AnimatedVisibility(visible = showDirectPortals) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        MarketplaceRegistry.adapters.forEach { adapter ->
-                            OutlinedButton(
-                                onClick = {
-                                    val url = adapter.buildSearchUrl(quickFilters)
-                                    runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MarketplaceRegistry.adapters
+                            .groupBy { it.platformId.countryTag }
+                            .forEach { (countryTag, adapters) ->
+                                Text(
+                                    text = when (countryTag) {
+                                        "EU" -> "Réseaux & Europe"
+                                        "BE" -> "Belgique"
+                                        "NL" -> "Pays-Bas"
+                                        "LU" -> "Luxembourg"
+                                        "FR" -> "France"
+                                        "DE" -> "Allemagne"
+                                        "ES" -> "Espagne"
+                                        else -> countryTag
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MarketCyan
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    adapters.forEach { adapter ->
+                                        OutlinedButton(
+                                            onClick = {
+                                                val url = adapter.buildSearchUrl(quickFilters)
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                }
+                                            },
+                                            border = BorderStroke(1.dp, TerminalBorder),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.testTag("open_marketplace_${adapter.platformId.name}")
+                                        ) {
+                                            Text(adapter.platformId.displayName, style = MaterialTheme.typography.labelSmall, color = TextPrimary)
+                                            Spacer(Modifier.width(4.dp))
+                                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(13.dp), tint = SignalOrange)
+                                        }
                                     }
-                                },
-                                border = BorderStroke(1.dp, TerminalBorder),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.testTag("open_marketplace_${adapter.platformId.name}")
-                            ) {
-                                Text("${adapter.platformId.displayName} (${adapter.platformId.countryTag})", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
-                                Spacer(Modifier.width(4.dp))
-                                Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(13.dp), tint = SignalOrange)
+                                }
                             }
-                        }
                     }
                 }
             }

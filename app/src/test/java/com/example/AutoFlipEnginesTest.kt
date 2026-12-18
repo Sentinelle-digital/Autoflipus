@@ -164,7 +164,7 @@ class AutoFlipEnginesTest {
     }
 
     @Test
-    fun `marketplace adapters build filtered URLs across all 17 automotive commercial and Facebook sites`() {
+    fun `marketplace adapters build filtered URLs across all 25 automotive commercial social and European sites`() {
         val filters = SearchFilters(
             brandAndModel = "VW Golf",
             minPrice = "10000",
@@ -174,7 +174,7 @@ class AutoFlipEnginesTest {
             fuel = "Essence"
         )
         val urls = MarketplaceRegistry.adapters.map { it.buildSearchUrl(filters) }
-        assertEquals(17, urls.size)
+        assertEquals(25, urls.size)
         assertTrue(urls.any { "autoscout24.be" in it && "pricefrom=10000" in it })
         assertTrue(urls.any { "2ememain.be" in it })
         assertTrue(urls.any { "gocar.be" in it })
@@ -186,6 +186,13 @@ class AutoFlipEnginesTest {
         assertTrue(urls.any { "truckscout24.de" in it })
         assertTrue(urls.any { "facebook.com/marketplace" in it })
         assertTrue(urls.any { "facebook.com/search/groups" in it })
+        assertTrue(urls.any { "autoscout24.lu" in it })
+        assertTrue(urls.any { "luxauto.lu" in it })
+        assertTrue(urls.any { "wallapop.com" in it })
+        assertTrue(urls.any { "milanuncios.com" in it })
+        assertTrue(urls.any { "coches.net" in it })
+        assertTrue(urls.any { "autoscout24.es" in it })
+        assertTrue(urls.any { "whatsapp.com%2Fchannel" in it })
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

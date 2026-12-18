@@ -8,8 +8,11 @@ import com.google.firebase.firestore.IgnoreExtraProperties
 
 enum class MarketCountry(val code: String, val label: String) {
     BE("BE", "Belgique"),
+    NL("NL", "Pays-Bas"),
+    LU("LU", "Luxembourg"),
     FR("FR", "France"),
     DE("DE", "Allemagne"),
+    ES("ES", "Espagne"),
     OTHER("OTHER", "Autre");
 
     companion object {
@@ -259,7 +262,7 @@ data class Vehicle(
             "powerHp" to powerHp.coerceIn(0, 2500),
             "gearbox" to gearbox.take(40).ifBlank { null },
             "euroStandard" to euroStandard.take(30).ifBlank { null },
-            "originCountry" to if (originCountry in listOf("BE", "FR", "DE", "OTHER")) originCountry else "OTHER",
+            "originCountry" to if (originCountry in listOf("BE", "NL", "LU", "FR", "DE", "ES", "OTHER")) originCountry else "OTHER",
             "location" to location.take(120).ifBlank { null },
             "sellerType" to if (sellerType in listOf("PRIVATE", "DEALER", "UNKNOWN")) sellerType else "UNKNOWN",
             "askingPrice" to askingPrice.coerceAtLeast(0.0),
@@ -468,7 +471,11 @@ data class LiveWebListing(
     /** Other source observations merged into this listing by the deduplication engine. */
     val alternativeSources: List<ListingProvenance> = emptyList(),
     /** True when the listing was present on an earlier same-query scan and missing from the latest one. */
-    val isPossiblyExpired: Boolean = false
+    val isPossiblyExpired: Boolean = false,
+    /** Origin type: PLATEFORME, FACEBOOK_MARKETPLACE, FACEBOOK_GROUPE, WHATSAPP... */
+    val sourceKind: String = "",
+    /** Public group or channel name when the listing comes from Facebook or WhatsApp. */
+    val groupName: String = ""
 ) {
     val confidenceEnum: DataConfidence
         get() = DataConfidence.fromScore(confidenceScore)
@@ -489,7 +496,8 @@ data class LiveWebListing(
     )
 
     fun toVehicle(targetMarginPercent: Double = 15.0): Vehicle {
-        val safeOrigin = if (originCountry.uppercase() in listOf("BE", "FR", "DE")) originCountry.uppercase() else "OTHER"
+        val safeOrigin = if (originCountry.uppercase() in listOf("BE", "NL", "LU", "FR", "DE", "ES")) originCountry.uppercase() else "OTHER"
+        val euroEstimate = com.example.domain.marketplace.EuroNormEngine.infer(this)
         val safeAsking = askingPrice.coerceAtLeast(0.0)
         val strategy = com.example.domain.engine.ProfitabilityEngine.suggestDealStrategy(
             askingPrice = safeAsking,
@@ -509,6 +517,7 @@ data class LiveWebListing(
             fuel = fuel.ifBlank { "À vérifier" },
             powerHp = powerHp.coerceAtLeast(0),
             gearbox = gearbox.ifBlank { "À vérifier" },
+            euroStandard = com.example.domain.marketplace.EuroNormEngine.label(euroEstimate),
             originCountry = safeOrigin,
             location = location,
             sellerType = if (sellerType in listOf("PRIVATE", "DEALER", "UNKNOWN")) sellerType else "UNKNOWN",
@@ -527,7 +536,7 @@ data class LiveWebListing(
                 if (year !in 1950..2035) add("Année")
                 if (mileageKm <= 0) add("Kilométrage")
                 add("VIN (17 caractères)")
-                add("Norme Euro")
+                if (euroEstimate.norm == com.example.domain.marketplace.EuroNorm.INCONNUE) add("Norme Euro")
                 if (extractionMethod in listOf("AI_SEARCH", "SEARCH_SNIPPET", "SEARCH_RSS", "UNKNOWN")) {
                     add("Données à confirmer sur l'annonce d'origine")
                 }

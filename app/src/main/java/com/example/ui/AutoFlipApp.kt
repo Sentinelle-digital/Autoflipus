@@ -79,6 +79,12 @@ import com.example.data.repository.AutoFlipDataSource
 import com.example.data.repository.AutoFlipRepository
 import com.example.data.repository.LocalAutoFlipDataSource
 import com.example.domain.engine.ProfitabilityEngine
+import com.example.domain.marketplace.EuroFilter
+import com.example.domain.marketplace.SearchFilters
+import com.example.domain.marketplace.SourceKind
+import com.example.domain.marketplace.SourcingLanguage
+import com.example.domain.marketplace.SourcingSort
+import com.example.domain.marketplace.VehicleCategory
 import com.example.notifications.OfferNotificationManager
 import com.example.ui.auth.onGoogleSignInClicked
 import com.example.ui.auth.signOutUser
@@ -90,6 +96,7 @@ import com.example.ui.screens.ListingAnalyzerScreen
 import com.example.ui.screens.MarketAndLezScreen
 import com.example.ui.screens.MarketplaceSearchScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SourcingCatalogScreen
 import com.example.ui.screens.TerminalDashboardScreen
 import com.example.ui.theme.AlertRed
 import com.example.ui.theme.MarketCyan
@@ -112,6 +119,7 @@ import kotlinx.serialization.Serializable
 sealed interface AutoFlipRoute {
     @Serializable data object Dashboard : AutoFlipRoute
     @Serializable data object Search : AutoFlipRoute
+    @Serializable data object Catalog : AutoFlipRoute
     @Serializable data object Analyzer : AutoFlipRoute
     @Serializable data object Radar : AutoFlipRoute
     @Serializable data object Market : AutoFlipRoute
@@ -268,6 +276,17 @@ private fun TerminalShell(
     val liveCountryFilter by viewModel.liveCountryFilter.collectAsStateWithLifecycle()
     val liveMaxBudget by viewModel.liveMaxBudget.collectAsStateWithLifecycle()
     val liveIncludeCommercial by viewModel.liveIncludeCommercial.collectAsStateWithLifecycle()
+    val liveMinBudget by viewModel.liveMinBudget.collectAsStateWithLifecycle()
+    val liveCategory by viewModel.liveCategory.collectAsStateWithLifecycle()
+    val liveEuroFilter by viewModel.liveEuroFilter.collectAsStateWithLifecycle()
+    val liveSort by viewModel.liveSort.collectAsStateWithLifecycle()
+    val liveSourceKind by viewModel.liveSourceKind.collectAsStateWithLifecycle()
+    val liveLanguage by viewModel.liveLanguage.collectAsStateWithLifecycle()
+    val liveFuel by viewModel.liveFuel.collectAsStateWithLifecycle()
+    val liveGearbox by viewModel.liveGearbox.collectAsStateWithLifecycle()
+    val liveSellerFilter by viewModel.liveSellerFilter.collectAsStateWithLifecycle()
+    val liveMinYear by viewModel.liveMinYear.collectAsStateWithLifecycle()
+    val liveMaxMileage by viewModel.liveMaxMileage.collectAsStateWithLifecycle()
     val liveListingsState by viewModel.liveListingsState.collectAsStateWithLifecycle()
     val isDiscreetClientMode by viewModel.isDiscreetClientMode.collectAsStateWithLifecycle()
     val isLiveWatchEnabled by viewModel.isLiveWatchEnabled.collectAsStateWithLifecycle()
@@ -613,7 +632,53 @@ private fun TerminalShell(
                                 isDiscreetClientMode = isDiscreetClientMode,
                                 isLiveWatchEnabled = isLiveWatchEnabled,
                                 lastLiveSyncLabel = lastLiveSyncLabel,
-                                onToggleLiveWatch = ::requestWatchToggle
+                                onToggleLiveWatch = ::requestWatchToggle,
+                                minBudget = liveMinBudget,
+                                category = liveCategory,
+                                euroFilter = liveEuroFilter,
+                                sort = liveSort,
+                                sourceKind = liveSourceKind,
+                                language = liveLanguage,
+                                fuel = liveFuel,
+                                gearbox = liveGearbox,
+                                sellerFilter = liveSellerFilter,
+                                minYear = liveMinYear,
+                                maxMileage = liveMaxMileage,
+                                onMinBudgetChange = viewModel::updateLiveMinBudget,
+                                onCategoryChange = viewModel::updateLiveCategory,
+                                onEuroFilterChange = viewModel::updateLiveEuroFilter,
+                                onSortChange = viewModel::updateLiveSort,
+                                onSourceKindChange = viewModel::updateLiveSourceKind,
+                                onLanguageChange = viewModel::updateLiveLanguage,
+                                onFuelChange = viewModel::updateLiveFuel,
+                                onGearboxChange = viewModel::updateLiveGearbox,
+                                onSellerFilterChange = viewModel::updateLiveSellerFilter,
+                                onMinYearChange = viewModel::updateLiveMinYear,
+                                onMaxMileageChange = viewModel::updateLiveMaxMileage,
+                                onOpenCatalog = { navigateSingleTop(AutoFlipRoute.Catalog) }
+                            )
+                        }
+
+                        composable<AutoFlipRoute.Catalog> {
+                            SourcingCatalogScreen(
+                                baseFilters = SearchFilters(
+                                    brandAndModel = liveSearchQuery,
+                                    minPrice = liveMinBudget,
+                                    maxPrice = liveMaxBudget,
+                                    minYear = liveMinYear,
+                                    maxMileageKm = liveMaxMileage,
+                                    fuel = liveFuel,
+                                    gearbox = liveGearbox,
+                                    regionOrCountry = liveCountryFilter,
+                                    sellerFilter = liveSellerFilter,
+                                    includeCommercial = liveIncludeCommercial,
+                                    category = liveCategory,
+                                    euroFilter = liveEuroFilter,
+                                    sort = liveSort,
+                                    sourceKind = liveSourceKind,
+                                    language = liveLanguage
+                                ),
+                                onBack = { navController.popBackStack() }
                             )
                         }
 
