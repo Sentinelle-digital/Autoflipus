@@ -65,7 +65,7 @@ object ListingParserEngine {
         val km = kmMatch?.groupValues?.get(1)?.replace(Regex("[^\\d]"), "")?.toIntOrNull() ?: 0
 
         val priceNumber = "(\\d{1,3}(?:[\\s.,']\\d{3})+|\\d{3,7})"
-        val priceBefore = Regex("$priceNumber\\s*(?:€|eur(?!\\w)|euros?)", RegexOption.IGNORE_CASE).find(text)
+        val priceBefore = Regex("$priceNumber\\s*(?:€|eur(?!\\w)|euros?|(?<=\\d)e\\b)", RegexOption.IGNORE_CASE).find(text)
         val priceAfter = Regex("(?:€|\\beur(?:os)?|prix|preis|prijs)\\s*$priceNumber", RegexOption.IGNORE_CASE).find(text)
         val askingPrice = (priceBefore ?: priceAfter)?.groupValues?.get(1)
             ?.replace(Regex("[^\\d]"), "")
