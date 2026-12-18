@@ -111,6 +111,7 @@ private data class AutoScanFocusPreset(
 private val autoScanPresets = listOf(
     AutoScanFocusPreset("Tout scanner", "voitures occasion et utilitaires bonnes affaires", "Tous", "", true),
     AutoScanFocusPreset("Bonnes affaires < 15k", "voiture occasion bonne affaire fiable", "Tous", "15000", false),
+    AutoScanFocusPreset("Pépites < 1000", "voiture occasion", "Tous", "1000", true),
     AutoScanFocusPreset("Utilitaires / Pro", "fourgon utilitaire camionnette trafic transit sprinter", "Tous", "", true),
     AutoScanFocusPreset("Belgique", "voiture occasion Belgique Car-Pass", "BE", "", true),
     AutoScanFocusPreset("France", "voiture occasion France controle technique", "FR", "", true),
