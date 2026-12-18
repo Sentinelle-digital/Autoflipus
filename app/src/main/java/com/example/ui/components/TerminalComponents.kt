@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,8 +38,14 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +63,9 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.example.domain.engine.ListingFreshness
+import com.example.domain.engine.OpportunityDossier
+import com.example.domain.engine.OpportunityDossierEngine
+import com.example.domain.engine.ListingScamGuard
 import com.example.domain.engine.OpportunityGrade
 import com.example.domain.engine.OpportunityRadarEngine
 import com.example.domain.engine.ProfitabilityEngine
@@ -92,13 +104,14 @@ fun TerminalCardContainer(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, borderColor)
+        border = BorderStroke(1.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
     }
@@ -112,9 +125,14 @@ fun SectionHeader(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        verticalAlignment = Alignment.Top
     ) {
+        Surface(
+            color = SignalOrange,
+            shape = RoundedCornerShape(3.dp),
+            modifier = Modifier.padding(top = 2.dp).width(3.dp).height(24.dp)
+        ) {}
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -130,7 +148,6 @@ fun SectionHeader(
             }
         }
         if (trailing != null) {
-            Spacer(Modifier.width(8.dp))
             trailing()
         }
     }
@@ -146,8 +163,8 @@ fun StatusPill(
     Surface(
         modifier = modifier,
         color = containerColor,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, textColor.copy(alpha = 0.35f))
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, textColor.copy(alpha = 0.24f))
     ) {
         Text(
             text = text,
@@ -155,7 +172,7 @@ fun StatusPill(
             color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
         )
     }
 }
@@ -357,27 +374,21 @@ fun LiveWebListingCard(
     isDiscreetClientMode: Boolean = false
 ) {
     val context = LocalContext.current
+    var showOpportunityDossier by remember(listing.id) { mutableStateOf(false) }
     val hasPhotoUrl = listing.imageUrl.startsWith("http")
-    val strategy = if (!isDiscreetClientMode && listing.askingPrice > 0.0) {
-        ProfitabilityEngine.suggestDealStrategy(
-            askingPrice = listing.askingPrice,
-            targetMarginPercent = targetMarginPercent,
-            originCountry = listing.originCountry
-        )
-    } else {
-        null
-    }
     val opportunity = if (listing.askingPrice > 0.0) {
         OpportunityRadarEngine.evaluateListing(listing, targetMarginPercent)
     } else {
         null
     }
+    val dossier = remember(listing, targetMarginPercent) { OpportunityDossierEngine.build(listing, targetMarginPercent) }
     val euroEstimate = EuroNormEngine.infer(listing)
     val sourceKind = SourceKind.fromListing(listing)
     val networkBadge = when (sourceKind) {
         SourceKind.FACEBOOK_GROUPE -> "Groupe FB"
         SourceKind.FACEBOOK_MARKETPLACE -> "FB Marketplace"
         SourceKind.WHATSAPP -> "WhatsApp"
+        SourceKind.TELEGRAM -> "Telegram"
         else -> null
     }
     TerminalCardContainer(
@@ -481,6 +492,13 @@ fun LiveWebListingCard(
                             containerColor = TerminalObsidian.copy(alpha = 0.88f)
                         )
                     }
+                    if (ListingScamGuard.isUnder1000Gem(listing)) {
+                        StatusPill(
+                            text = "Pépite < 1 000 €",
+                            textColor = BullishGreen,
+                            containerColor = TerminalObsidian.copy(alpha = 0.88f)
+                        )
+                    }
                     if (listing.isFreshDrop) {
                         StatusPill(
                             text = "NOUVEAU",
@@ -538,6 +556,13 @@ fun LiveWebListingCard(
                             text = badge,
                             textColor = MarketCyan,
                             containerColor = MarketCyanContainer
+                        )
+                    }
+                    if (ListingScamGuard.isUnder1000Gem(listing)) {
+                        StatusPill(
+                            text = "Pépite < 1 000 €",
+                            textColor = BullishGreen,
+                            containerColor = BullishGreenContainer
                         )
                     }
                     if (listing.isFreshDrop) {
@@ -632,8 +657,62 @@ fun LiveWebListingCard(
                 color = CautionAmber
             )
         }
+        if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE") {
+            StatusPill(
+                text = if (listing.scamRiskLevel == "HIGH") "⚠ Risque d'arnaque élevé" else "⚠ Vigilance arnaque",
+                textColor = if (listing.scamRiskLevel == "HIGH") AlertRed else CautionAmber,
+                containerColor = if (listing.scamRiskLevel == "HIGH") AlertRedContainer else TerminalElevated,
+                modifier = Modifier.testTag("scam_badge_${listing.id}")
+            )
+            if (listing.scamFlags.isNotEmpty()) {
+                Text(
+                    text = "${listing.scamFlags.size} signaux de vigilance détectés : ${listing.scamFlags.take(2).joinToString(" • ")}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CautionAmber,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("scam_signals_${listing.id}")
+                )
+            }
+        }
 
         if (!isDiscreetClientMode && opportunity != null) {
+            if (listing.commercialScore > 0) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    StatusPill(
+                        text = "Radar ${listing.commercialScore}/100",
+                        textColor = if (listing.scamRiskLevel == "HIGH") AlertRed else MarketCyan,
+                        containerColor = if (listing.scamRiskLevel == "HIGH") AlertRedContainer else MarketCyanContainer,
+                        modifier = Modifier.testTag("commercial_score_${listing.id}")
+                    )
+                    Text(
+                        text = listing.commercialLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = listing.commercialReasons.take(2).joinToString(" • "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (listing.scamRiskLevel == "HIGH") CautionAmber else TextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (listing.belowMarketPercent != null && listing.comparableCount >= 3) {
+                    StatusPill(
+                        text = "Prix sous le marché : ${ProfitabilityEngine.formatEuroInt(listing.askingPrice)} € vs ${ProfitabilityEngine.formatEuroInt(listing.marketMedianPrice ?: 0.0)} € (${listing.belowMarketPercent.toInt()} % sous • ${listing.comparableCount} annonces • confiance ${listing.confidenceScore}/100)",
+                        textColor = BullishGreen,
+                        containerColor = BullishGreenContainer,
+                        modifier = Modifier.testTag("below_market_${listing.id}")
+                    )
+                }
+            }
             val (gradeColor, gradeContainer) = when (opportunity.grade) {
                 OpportunityGrade.EXCELLENTE_OPPORTUNITE -> BullishGreen to BullishGreenContainer
                 OpportunityGrade.OPPORTUNITE_INTERESSANTE -> MarketCyan to MarketCyanContainer
@@ -676,72 +755,32 @@ fun LiveWebListingCard(
             }
         }
 
-        if (strategy != null) {
+        if (!isDiscreetClientMode && dossier.profitability != null) {
+            val report = dossier.profitability
             Surface(
                 color = TerminalElevated,
                 shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, BullishGreen.copy(alpha = 0.35f)),
+                border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.35f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("strategy_strip_${listing.id}")
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Négo visée", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Text(
-                            text = "${ProfitabilityEngine.formatEuroInt(strategy.recommendedNegotiatedBuy)} €",
-                            style = MaterialTheme.typography.labelLarge.merge(TerminalMonoNumberStyle),
-                            color = SignalOrange,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "-${strategy.sellerDiscountPercent}% • max ${ProfitabilityEngine.formatEuroInt(strategy.maxBuyCeiling)} €",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Scénarios basés sur ${listing.comparableCount} prix affichés du marché ${listing.marketTargetCountry} • estimations, pas de bénéfice garanti", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    Text("Prudent ${ProfitabilityEngine.formatEuroInt(report.pessimistic.netMargin)} € • Réaliste ${ProfitabilityEngine.formatEuroInt(report.realistic.netMargin)} € • Optimiste ${ProfitabilityEngine.formatEuroInt(report.optimistic.netMargin)} €", style = MaterialTheme.typography.labelMedium, color = MarketCyan)
+                    if (report.unknownCategories.isNotEmpty()) {
+                        Text("Frais non inclus, à chiffrer : ${report.unknownCategories.take(2).joinToString(" • ")}", style = MaterialTheme.typography.labelSmall, color = CautionAmber, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Revente client", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Text(
-                            text = "${ProfitabilityEngine.formatEuroInt(strategy.targetResaleClient)} €",
-                            style = MaterialTheme.typography.labelLarge.merge(TerminalMonoNumberStyle),
-                            color = MarketCyan,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "Prix naturel • estimé",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
-                            maxLines = 1
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        Text("Marge nette", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Text(
-                            text = "+${ProfitabilityEngine.formatEuroInt(strategy.estimatedCommissionEur)} €",
-                            style = MaterialTheme.typography.labelLarge.merge(TerminalMonoNumberStyle),
-                            color = BullishGreen,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = String.format("ROI %.0f %%", strategy.estimatedRoiPercent),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = BullishGreen.copy(alpha = 0.85f),
-                            maxLines = 1
-                        )
-                    }
+                    Text("Prix cible ${dossier.negotiationTarget?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "—"} • max achat ${dossier.maximumBuyPrice?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "—"}", style = MaterialTheme.typography.labelSmall, color = SignalOrange)
                 }
             }
+        } else if (!isDiscreetClientMode && listing.askingPrice > 0) {
+            Text(
+                text = "Estimation peu fiable : pas assez de comparables pour chiffrer une revente ou une marge.",
+                style = MaterialTheme.typography.labelSmall,
+                color = CautionAmber,
+                modifier = Modifier.testTag("profitability_unreliable_${listing.id}")
+            )
         }
 
         if (listing.sellerPhone.isNotBlank() || listing.sellerName.isNotBlank()) {
@@ -856,7 +895,94 @@ fun LiveWebListingCard(
                 }
             }
         }
+
+        TextButton(
+            onClick = { showOpportunityDossier = true },
+            modifier = Modifier.fillMaxWidth().testTag("opportunity_dossier_${listing.id}")
+        ) { Text("Fiche opportunité • comparables • négociation", color = MarketCyan) }
+
+        if (showOpportunityDossier) {
+            OpportunityDossierDialog(
+                dossier = dossier,
+                onDismiss = { showOpportunityDossier = false },
+                onAddToCrm = { onFollow(listing); showOpportunityDossier = false }
+            )
+        }
     }
+}
+
+@Composable
+private fun OpportunityDossierDialog(
+    dossier: OpportunityDossier,
+    onDismiss: () -> Unit,
+    onAddToCrm: () -> Unit
+) {
+    var draftMessage by remember(dossier.listing.id) { mutableStateOf(dossier.editableMessage) }
+    val listing = dossier.listing
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Fiche opportunité", color = TextPrimary) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("${listing.title} • ${SourcingMarkets.labelFor(listing.originCountry)}", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Prix demandé : ${ProfitabilityEngine.formatEuroInt(listing.askingPrice)} € • ${listing.year.takeIf { it > 0 } ?: "année inconnue"} • ${listing.mileageKm.takeIf { it > 0 }?.let { "${ProfitabilityEngine.formatEuroInt(it.toDouble())} km" } ?: "kilométrage inconnu"}", color = TextSecondary)
+                Text("Radar commercial ${listing.commercialScore}/100 • ${listing.commercialLabel}", color = MarketCyan, fontWeight = FontWeight.Bold)
+                if (listing.commercialBreakdown.isNotEmpty()) Text("Décomposition : ${listing.commercialBreakdown.joinToString(" • ")}", color = TextSecondary)
+                Text("Confiance extraction ${listing.confidenceScore}/100 • Risque anti-arnaque ${listing.scamScore}/100 (${listing.scamRiskLevel.ifBlank { "à évaluer" }})", color = TextSecondary)
+                if (listing.scamFlags.isNotEmpty()) Text("Vigilance : ${listing.scamFlags.joinToString(" • ")}", color = CautionAmber)
+                if (listing.commercialReasons.isNotEmpty()) Text(listing.commercialReasons.joinToString("\n"), color = TextSecondary)
+
+                Text(dossier.marketReliabilityLabel, color = if (dossier.profitability == null) CautionAmber else MarketCyan, fontWeight = FontWeight.SemiBold)
+                if (listing.marketComparables.isNotEmpty()) {
+                    Text("Comparables observés (prix affichés, même scan)", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    listing.marketComparables.forEachIndexed { index, comparable ->
+                        Text("${index + 1}. ${comparable.title} — ${ProfitabilityEngine.formatEuroInt(comparable.price)} € • ${comparable.year.takeIf { it > 0 } ?: "année ?"} • ${comparable.mileageKm.takeIf { it > 0 }?.let { "${ProfitabilityEngine.formatEuroInt(it.toDouble())} km" } ?: "km ?"} • ${comparable.source}", color = TextSecondary)
+                    }
+                }
+                dossier.profitability?.let { report ->
+                    Text("Scénarios indicatifs du marché ${listing.marketTargetCountry} (prix d'annonces comparables, pas prix de vente conclu)", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    listOf(report.pessimistic, report.realistic, report.optimistic).forEach { scenario ->
+                        Text("${scenario.name} : revente ${ProfitabilityEngine.formatEuroInt(scenario.resalePrice)} € • frais ${ProfitabilityEngine.formatEuroInt(scenario.otherCosts)} € • marge nette estimée ${ProfitabilityEngine.formatEuroInt(scenario.netMargin)} € • ROI ${scenario.roiPercent.toInt()} %", color = TextSecondary)
+                    }
+                    Text("${report.vatNote} ${report.assumptionsNote}", color = CautionAmber)
+                    if (report.unknownCategories.isNotEmpty()) Text("À chiffrer : ${report.unknownCategories.joinToString(" • ")}", color = CautionAmber)
+                } ?: Text("Estimation peu fiable : prix de revente et scénarios non calculés sans au moins 3 comparables distincts.", color = CautionAmber)
+
+                Text("Repère de négociation", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Prix cible indicatif : ${dossier.negotiationTarget?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "non calculé"} • Maximum d'achat : ${dossier.maximumBuyPrice?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "indisponible"}", color = TextSecondary)
+                Text(dossier.negotiationBasis, color = TextSecondary)
+                Text("Arguments et questions", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                dossier.sellerQuestions.forEach { Text("• $it", color = TextSecondary) }
+                Text("Avant achat", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                dossier.beforePurchaseChecks.forEach { Text("• $it", color = TextSecondary) }
+                if (dossier.strengths.isNotEmpty()) Text("Points favorables : ${dossier.strengths.joinToString(" • ")}", color = BullishGreen)
+                if (dossier.risks.isNotEmpty()) Text("Points de vigilance : ${dossier.risks.joinToString(" • ")}", color = CautionAmber)
+                Text("Source : ${listing.sourcePlatform} • ${ListingFreshness.freshnessLabel(listing)}", color = TextSecondary)
+                val context = LocalContext.current
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) }
+                }, enabled = listing.listingUrl.startsWith("http")) {
+                    Text("Ouvrir la source d'origine", color = MarketCyan)
+                }
+                OutlinedTextField(
+                    value = draftMessage,
+                    onValueChange = { draftMessage = it },
+                    label = { Text("Message de négociation modifiable (non envoyé)") },
+                    modifier = Modifier.fillMaxWidth().testTag("negotiation_draft_${listing.id}")
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onAddToCrm, modifier = Modifier.testTag("dossier_add_crm_${listing.id}")) {
+                Text("Ajouter au CRM")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
+        containerColor = TerminalCard
+    )
 }
 
 internal fun buildWhatsAppUri(phone: String, originCountry: String = "BE"): Uri {
