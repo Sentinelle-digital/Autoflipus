@@ -122,8 +122,8 @@ fun TerminalDashboardScreen(
         // 1. Visual Hero Banner — Explains immediately what AutoFlip Pro does + 1-Tap CTA
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.45f)),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.52f)),
                 colors = CardDefaults.cardColors(containerColor = TerminalCard),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -134,7 +134,7 @@ fun TerminalDashboardScreen(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .matchParentSize()
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(22.dp))
                     )
                     Box(
                         modifier = Modifier
@@ -151,33 +151,33 @@ fun TerminalDashboardScreen(
                     )
 
                     Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             StatusPill(
-                                text = "BE • FR • DE • NL",
+                            text = "BE  /  DE  /  FR  /  NL  /  LU  /  ES",
                                 textColor = SignalOrange,
                                 containerColor = SignalOrangeContainer
                             )
                             StatusPill(
-                                text = "Voitures & Utilitaires",
+                            text = "MARCHÉS EUROPÉENS",
                                 textColor = MarketCyan,
                                 containerColor = MarketCyanContainer
                             )
                         }
 
                         Text(
-                            text = "Trouvez les meilleures affaires auto en 1 clic",
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            text = "Votre prochain achat commence ici.",
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                             color = TextPrimary
                         )
                         Text(
-                            text = "L'app scanne tous les sites d'annonces en direct, vérifie les risques d'arnaque et calcule votre bénéfice net avant d'acheter.",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Comparez les annonces, estimez les coûts et priorisez les opportunités selon les données disponibles.",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary.copy(alpha = 0.86f)
                         )
 
@@ -192,7 +192,7 @@ fun TerminalDashboardScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .height(52.dp)
                                 .testTag("dashboard_auto_analyze_button")
                         ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -224,24 +224,24 @@ fun TerminalDashboardScreen(
                     HowItWorksTile(
                         icon = Icons.Filled.Search,
                         accent = SignalOrange,
-                        title = "1. Scan Web",
-                        subtitle = "Tous les sites BE/FR/DE d'un coup",
+                        title = "Scan multi-marché",
+                        subtitle = "BE • FR • DE • NL • LU • ES",
                         onClick = onGoToAnalyzer,
                         modifier = Modifier.weight(1f)
                     )
                     HowItWorksTile(
                         icon = Icons.Filled.Calculate,
                         accent = MarketCyan,
-                        title = "2. Marge & Risque",
-                        subtitle = "Coûts, revente & anti-arnaque",
+                        title = "Marge & risque",
+                        subtitle = "Coûts, marché, anti-arnaque",
                         onClick = onGoToMarket,
                         modifier = Modifier.weight(1f)
                     )
                     HowItWorksTile(
                         icon = Icons.Filled.BusinessCenter,
                         accent = BullishGreen,
-                        title = "3. Vos Gains",
-                        subtitle = "Suivi négo, achats & profits",
+                        title = "Suivi commercial",
+                        subtitle = "Négociation, achats, stock",
                         onClick = onGoToCrm,
                         modifier = Modifier.weight(1f)
                     )
@@ -374,18 +374,55 @@ fun TerminalDashboardScreen(
                 }
             }
             is AiTaskState.Success -> {
-                val topLive = liveListingsState.data.listings.take(12)
+                val allLive = liveListingsState.data.listings
+                val bestLive = allLive.asSequence()
+                    .filter { it.askingPrice > 0 && it.commercialScore >= 70 && it.scamRiskLevel != "HIGH" }
+                    .sortedWith(compareByDescending<LiveWebListing> { it.commercialScore }.thenByDescending { it.confidenceScore })
+                    .take(2).toList()
+                val bestIds = bestLive.map { it.id }.toSet()
+                val watchLive = allLive.asSequence()
+                    .filter { it.id !in bestIds && it.scamRiskLevel != "HIGH" && (it.isFreshDrop || it.commercialScore in 45..69) }
+                    .sortedWith(compareByDescending<LiveWebListing> { it.isFreshDrop }.thenByDescending { it.commercialScore })
+                    .take(2).toList()
+                val surfacedIds = (bestLive + watchLive).map { it.id }.toSet()
+                val topLive = allLive.filterNot { it.id in surfacedIds }.take(4)
                 if (topLive.isEmpty()) {
                     item {
-                        EmptyTerminalState(
-                            icon = Icons.Filled.Public,
-                            title = "Aucune offre détectée pour l'instant",
-                            subtitle = "Touchez le bouton ci-dessous pour scanner tous les sites d'annonces.",
-                            actionLabel = "Analyser tous les sites",
-                            onAction = onAutoAnalyzeAllSites
+                        if (bestLive.isEmpty() && watchLive.isEmpty()) EmptyTerminalState(
+                                icon = Icons.Filled.Public,
+                                title = "Aucune offre détectée pour l'instant",
+                                subtitle = "Touchez le bouton ci-dessous pour scanner tous les sites d'annonces.",
+                                actionLabel = "Analyser tous les sites",
+                                onAction = onAutoAnalyzeAllSites
+                            )
+                    }
+                }
+                if (bestLive.isNotEmpty()) {
+                    item { SectionHeader("Meilleures affaires du moment", "Annonces réelles du dernier scan • score commercial ≥ 70 • hors risque élevé") }
+                    items(bestLive, key = { "dash_best_${it.id}" }) { listing ->
+                        LiveWebListingCard(
+                            listing = listing,
+                            isSaving = isSaving,
+                            onFollow = onFollowLiveListing,
+                            targetMarginPercent = targetMarginPercent,
+                            isDiscreetClientMode = isDiscreetClientMode
                         )
                     }
-                } else {
+                }
+                if (watchLive.isNotEmpty()) {
+                    item { SectionHeader("Opportunités à surveiller", "Nouvelles annonces ou potentiel à confirmer avec plus de données") }
+                    items(watchLive, key = { "dash_watch_${it.id}" }) { listing ->
+                        LiveWebListingCard(
+                            listing = listing,
+                            isSaving = isSaving,
+                            onFollow = onFollowLiveListing,
+                            targetMarginPercent = targetMarginPercent,
+                            isDiscreetClientMode = isDiscreetClientMode
+                        )
+                    }
+                }
+                if (topLive.isNotEmpty()) {
+                    item { SectionHeader("Autres annonces du scan", "Sélection issue des résultats réellement récupérés") }
                     items(topLive, key = { "dash_live_${it.id}" }) { listing ->
                         LiveWebListingCard(
                             listing = listing,
@@ -643,13 +680,13 @@ private fun HowItWorksTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.height(148.dp),
         color = TerminalCard,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.26f))
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(11.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Surface(
@@ -665,7 +702,7 @@ private fun HowItWorksTile(
                 text = title,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = TextPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
