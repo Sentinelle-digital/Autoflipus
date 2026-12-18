@@ -157,6 +157,19 @@ data class ListingProvenance(
     val confidenceScore: Int = 0
 )
 
+/** A distinct advert from the current scan used as a market comparable. */
+data class LiveMarketComparable(
+    val title: String,
+    val price: Double,
+    val year: Int,
+    val mileageKm: Int,
+    val fuel: String,
+    val country: String,
+    val source: String,
+    val url: String,
+    val retrievedAtMs: Long
+)
+
 /** Per-source outcome of a multi-site fetch. Failed sources never fail the whole search. */
 data class SourceFetchReport(
     val sourceId: String,
@@ -475,7 +488,23 @@ data class LiveWebListing(
     /** Origin type: PLATEFORME, FACEBOOK_MARKETPLACE, FACEBOOK_GROUPE, WHATSAPP... */
     val sourceKind: String = "",
     /** Public group or channel name when the listing comes from Facebook or WhatsApp. */
-    val groupName: String = ""
+    val groupName: String = "",
+    /** 0..100 scam-risk score: 100 = no visible signal, lower = riskier. */
+    val scamScore: Int = 100,
+    /** LOW, MODERATE or HIGH (from ListingScamGuard). */
+    val scamRiskLevel: String = "",
+    /** Human-readable scam signals detected in the listing text or price. */
+    val scamFlags: List<String> = emptyList(),
+    /** Commercial opportunity score; distinct from the scam score. 0 means not assessed. */
+    val commercialScore: Int = 0,
+    val commercialLabel: String = "",
+    val commercialReasons: List<String> = emptyList(),
+    val commercialBreakdown: List<String> = emptyList(),
+    val marketMedianPrice: Double? = null,
+    val comparableCount: Int = 0,
+    val belowMarketPercent: Double? = null,
+    val marketComparables: List<LiveMarketComparable> = emptyList(),
+    val marketTargetCountry: String = "BE"
 ) {
     val confidenceEnum: DataConfidence
         get() = DataConfidence.fromScore(confidenceScore)

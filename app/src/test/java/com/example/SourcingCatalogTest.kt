@@ -21,6 +21,31 @@ import org.junit.Test
 
 class SourcingCatalogTest {
 
+    @Test
+    fun `new radar sort modes prioritize supported evidence and put high scam risk last`() {
+        val recentSafe = listing("safe-new", "Toyota Yaris", price = 12_000.0).copy(
+            retrievedAtMs = 3_000, scamScore = 92, scamRiskLevel = "LOW", confidenceScore = 85,
+            commercialScore = 76, commercialLabel = "Intéressante"
+        )
+        val marketDeal = listing("market-deal", "Toyota Yaris", price = 13_000.0).copy(
+            retrievedAtMs = 1_000, scamScore = 78, scamRiskLevel = "MODERATE", confidenceScore = 85,
+            commercialScore = 82, comparableCount = 4, marketMedianPrice = 18_000.0,
+            belowMarketPercent = 27.7
+        )
+        val riskyCheap = listing("risky", "Toyota Yaris", price = 500.0).copy(
+            retrievedAtMs = 4_000, scamScore = 20, scamRiskLevel = "HIGH", confidenceScore = 90,
+            commercialScore = 35, comparableCount = 4, marketMedianPrice = 18_000.0,
+            belowMarketPercent = 97.2
+        )
+        val all = listOf(recentSafe, marketDeal, riskyCheap)
+        val byMarket = SourcingCatalogEngine.filterAndSort(all, SourcingCriteria(sort = SourcingSort.PRIX_SOUS_MARCHE))
+        assertEquals("market-deal", byMarket.first().id)
+        val byRisk = SourcingCatalogEngine.filterAndSort(all, SourcingCriteria(sort = SourcingSort.RISQUE_FAIBLE))
+        assertEquals("risky", byRisk.last().id)
+        val byNew = SourcingCatalogEngine.filterAndSort(all, SourcingCriteria(sort = SourcingSort.NOUVEAUTES))
+        assertEquals("risky", byNew.first().id)
+    }
+
     private fun listing(
         id: String,
         title: String,
