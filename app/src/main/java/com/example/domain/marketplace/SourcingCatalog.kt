@@ -1,6 +1,7 @@
 package com.example.domain.marketplace
 
 import com.example.domain.engine.OpportunityRadarEngine
+import com.example.domain.engine.OpportunityDossierEngine
 import com.example.domain.model.LiveWebListing
 import java.util.Locale
 
@@ -328,6 +329,7 @@ enum class SourceKind(val label: String) {
     FACEBOOK_MARKETPLACE("Facebook Marketplace"),
     FACEBOOK_GROUPE("Groupes Facebook"),
     WHATSAPP("WhatsApp / canaux publics"),
+    TELEGRAM("Canaux Telegram"),
     AUTRE("Autres web");
 
     companion object {
@@ -344,6 +346,7 @@ enum class SourceKind(val label: String) {
                 "facebook.com/groups" in lower -> FACEBOOK_GROUPE
                 "facebook.com/marketplace" in lower -> FACEBOOK_MARKETPLACE
                 "whatsapp.com" in lower || "wa.me" in lower -> WHATSAPP
+                "t.me/" in lower || "telegram.me/" in lower -> TELEGRAM
                 else -> PLATEFORME
             }
         }
@@ -369,6 +372,18 @@ enum class SourceKind(val label: String) {
                         .take(30)
                 }
                 "chat.whatsapp.com/" in lower -> "Invitation WhatsApp"
+                "t.me/s/" in lower -> {
+                    url.substringAfter("t.me/s/", "")
+                        .substringBefore("/")
+                        .substringBefore("?")
+                        .take(40)
+                }
+                "t.me/" in lower -> {
+                    url.substringAfter("t.me/", "")
+                        .substringBefore("/")
+                        .substringBefore("?")
+                        .take(40)
+                }
                 else -> ""
             }
         }
@@ -380,7 +395,11 @@ enum class SourcingSort(val label: String, val shortLabel: String) {
     PRIX_CROISSANT("Prix croissant", "Prix ↑"),
     PRIX_DECROISSANT("Prix décroissant", "Prix ↓"),
     MEILLEURE_AFFAIRE("Meilleures affaires", "Meilleures"),
+    PRIX_SOUS_MARCHE("Prix sous le marché", "Sous marché"),
     MARGE_ESTIMEE("Marge nette estimée", "Marge"),
+    ROI_ESTIME("ROI estimé (indicatif)", "ROI"),
+    RISQUE_FAIBLE("Risque anti-arnaque le plus faible", "Risque faible"),
+    NOUVEAUTES("Annonces les plus récentes", "Nouveautés"),
     ANNEE_RECENTE("Année la plus récente", "Année ↓"),
     KILOMETRAGE_CROISSANT("Kilométrage croissant", "Km ↑"),
     PUISSANCE_DESC("Puissance décroissante", "Puissance ↓");
@@ -486,12 +505,33 @@ object SourcingCatalogEngine {
                     .thenByDescending { it.askingPrice }
             )
             SourcingSort.MEILLEURE_AFFAIRE -> filtered.sortedWith(
-                compareByDescending<LiveWebListing> { bestDealScore(it, targetMarginPercent) }
+                compareByDescending<LiveWebListing> { it.commercialScore }
+                    .thenByDescending { bestDealScore(it, targetMarginPercent) }
                     .thenByDescending { it.confidenceScore }
             )
             SourcingSort.MARGE_ESTIMEE -> filtered.sortedWith(
-                compareByDescending<LiveWebListing> { estimatedMargin(it, targetMarginPercent) }
+                compareByDescending<LiveWebListing> { comparableMargin(it, targetMarginPercent) }
                     .thenByDescending { it.confidenceScore }
+            )
+            SourcingSort.PRIX_SOUS_MARCHE -> filtered.sortedWith(
+                compareBy<LiveWebListing> { if (it.scamRiskLevel == "HIGH") 1 else 0 }
+                    .thenBy { if (it.comparableCount >= 3 && it.belowMarketPercent != null) 0 else 1 }
+                    .thenByDescending { it.belowMarketPercent ?: Double.NEGATIVE_INFINITY }
+                    .thenByDescending { it.commercialScore }
+            )
+            SourcingSort.ROI_ESTIME -> filtered.sortedWith(
+                compareBy<LiveWebListing> { if (it.scamRiskLevel == "HIGH") 1 else 0 }
+                    .thenByDescending { comparableRoi(it, targetMarginPercent) }
+                    .thenByDescending { it.confidenceScore }
+            )
+            SourcingSort.RISQUE_FAIBLE -> filtered.sortedWith(
+                compareBy<LiveWebListing> { if (it.scamRiskLevel == "HIGH") 1 else 0 }
+                    .thenByDescending { it.scamScore }
+                    .thenByDescending { it.confidenceScore }
+            )
+            SourcingSort.NOUVEAUTES -> filtered.sortedWith(
+                compareByDescending<LiveWebListing> { if (it.publishedAtMs > 0L) it.publishedAtMs else it.retrievedAtMs }
+                    .thenByDescending { it.isFreshDrop }
             )
             SourcingSort.ANNEE_RECENTE -> filtered.sortedWith(
                 compareByDescending<LiveWebListing> { it.year }
@@ -506,7 +546,8 @@ object SourcingCatalogEngine {
                     .thenByDescending { it.confidenceScore }
             )
             SourcingSort.PERTINENCE -> filtered.sortedWith(
-                compareByDescending<LiveWebListing> { relevanceScore(it) }
+                compareByDescending<LiveWebListing> { it.commercialScore }
+                    .thenByDescending { relevanceScore(it) }
             )
         }
     }
@@ -543,6 +584,7 @@ object SourcingCatalogEngine {
             SourceKind.FACEBOOK_MARKETPLACE -> actual == SourceKind.FACEBOOK_MARKETPLACE
             SourceKind.FACEBOOK_GROUPE -> actual == SourceKind.FACEBOOK_GROUPE
             SourceKind.WHATSAPP -> actual == SourceKind.WHATSAPP
+            SourceKind.TELEGRAM -> actual == SourceKind.TELEGRAM
             SourceKind.AUTRE -> actual == SourceKind.AUTRE
         }
     }
@@ -555,6 +597,9 @@ object SourcingCatalogEngine {
         if (listing.mileageKm > 0) score += 10
         if (listing.originCountry.isNotBlank()) score += 5
         if (listing.isPossiblyExpired) score -= 15
+        if (com.example.domain.engine.ListingScamGuard.isUnder1000Gem(listing)) score += 15
+        score += (listing.scamScore - 100) / 2
+        if (listing.scamRiskLevel == "HIGH") score -= 40
         return score
     }
 
@@ -576,6 +621,14 @@ object SourcingCatalogEngine {
         if (listing.askingPrice <= 0.0) return -1_000_000.0
         return OpportunityRadarEngine.evaluateListing(listing, targetMarginPercent).potentialNetMargin
     }
+
+    private fun comparableMargin(listing: LiveWebListing, targetMarginPercent: Double): Double =
+        OpportunityDossierEngine.build(listing, targetMarginPercent).profitability?.realistic?.netMargin
+            ?: Double.NEGATIVE_INFINITY
+
+    private fun comparableRoi(listing: LiveWebListing, targetMarginPercent: Double): Double =
+        OpportunityDossierEngine.build(listing, targetMarginPercent).profitability?.realistic?.roiPercent
+            ?: Double.NEGATIVE_INFINITY
 
     fun catalogPages(filters: SearchFilters, country: String = filters.regionOrCountry): List<CatalogPage> {
         val adapters = MarketplaceRegistry.adaptersFor(country)
