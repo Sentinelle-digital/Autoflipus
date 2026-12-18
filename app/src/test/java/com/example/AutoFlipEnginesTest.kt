@@ -251,6 +251,87 @@ class AutoFlipEnginesTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `changing a live filter refilters instantly without a new network call`() {
+        val dispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        try {
+            runTest(dispatcher) {
+                var fetchCount = 0
+                val fakeRepo = FakeAutoFlipDataSource()
+                val fakeAi = object : com.example.data.ai.AutoFlipAiService() {
+                    override suspend fun searchLiveWebListings(
+                        query: String,
+                        countryFilter: String,
+                        maxBudget: String,
+                        includeCommercial: Boolean
+                    ): Result<com.example.domain.model.LiveWebSearchResult> {
+                        fetchCount += 1
+                        return Result.success(
+                            com.example.domain.model.LiveWebSearchResult(
+                                queryUsed = query,
+                                listings = listOf(
+                                    com.example.domain.model.LiveWebListing(
+                                        id = "recent",
+                                        title = "Peugeot 208 1.2 PureTech 2021",
+                                        brand = "Peugeot",
+                                        model = "208",
+                                        year = 2021,
+                                        askingPrice = 950.0,
+                                        sourcePlatform = "Leboncoin",
+                                        sourceDomain = "leboncoin.fr",
+                                        listingUrl = "https://www.leboncoin.fr/ad/voitures/1.htm"
+                                    ),
+                                    com.example.domain.model.LiveWebListing(
+                                        id = "old",
+                                        title = "Renault Clio 1.5 dCi 2014",
+                                        brand = "Renault",
+                                        model = "Clio",
+                                        year = 2014,
+                                        askingPrice = 5000.0,
+                                        sourcePlatform = "Leboncoin",
+                                        sourceDomain = "leboncoin.fr",
+                                        listingUrl = "https://www.leboncoin.fr/ad/voitures/2.htm"
+                                    )
+                                ),
+                                verifiedWebSources = listOf("leboncoin.fr"),
+                                searchQueriesExecuted = emptyList()
+                            )
+                        )
+                    }
+                }
+                val vm = com.example.ui.viewmodel.AutoFlipViewModel(
+                    repository = fakeRepo,
+                    aiService = fakeAi,
+                    currentUserId = "local_filter_user"
+                )
+                fun shownIds() = (vm.liveListingsState.value as com.example.ui.viewmodel.AiTaskState.Success)
+                    .data.listings.map { it.id }
+                assertEquals(2, shownIds().size)
+                val afterInit = fetchCount
+
+                vm.updateLiveEuroFilter(com.example.domain.marketplace.EuroFilter.EURO_6_PLUS)
+                assertEquals(listOf("recent"), shownIds())
+                assertEquals(afterInit, fetchCount)
+
+                vm.updateLiveEuroFilter(com.example.domain.marketplace.EuroFilter.TOUTES)
+                assertEquals(2, shownIds().size)
+
+                vm.updateLiveMaxBudget("1000")
+                assertEquals(listOf("recent"), shownIds())
+                assertEquals(afterInit, fetchCount)
+
+                vm.updateLiveMaxBudget("")
+                vm.updateLiveSort(com.example.domain.marketplace.SourcingSort.PRIX_CROISSANT)
+                assertEquals(listOf("recent", "old"), shownIds())
+                assertEquals(afterInit, fetchCount)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun `live marketplace fetcher parses Bing RSS XML DuckDuckGo Lite and JSON-LD across sites`() {
         val rssXml = """
