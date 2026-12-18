@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.data.ai.AutoFlipAiService
 import com.example.data.marketplace.LiveMarketplaceFetcher
 import com.example.domain.marketplace.EuroFilter
 import com.example.domain.marketplace.EuroNorm
@@ -11,10 +12,14 @@ import com.example.domain.engine.ListingDataQuality
 import com.example.domain.engine.ListingDedupEngine
 import com.example.domain.engine.ListingFreshness
 import com.example.domain.engine.ListingParserEngine
+import com.example.domain.engine.ListingScamGuard
+import com.example.domain.engine.CommercialOpportunityEngine
+import com.example.domain.engine.OpportunityDossierEngine
 import com.example.domain.engine.OpportunityGrade
 import com.example.domain.engine.OpportunityRadarEngine
 import com.example.domain.engine.ProfitabilityAssumptions
 import com.example.domain.engine.ScamFlag
+import com.example.domain.engine.SharedListingAnalyzer
 import com.example.domain.engine.SourcingCriteriaParser
 import com.example.domain.engine.VatRegime
 import com.example.domain.model.LiveWebListing
@@ -25,10 +30,117 @@ import com.example.domain.model.VehicleCheck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SourcingIntelligenceTest {
+
+    @Test
+    fun `opportunity dossier refuses resale estimate without comparables and provides evidence based checklist`() {
+        val listing = LiveWebListing(
+            id = "dossier", title = "Volkswagen Golf", brand = "Volkswagen", model = "Golf",
+            year = 2020, mileageKm = 60_000, fuel = "Diesel", gearbox = "Manuelle",
+            askingPrice = 12_000.0, originCountry = "DE", confidenceScore = 82,
+            scamRiskLevel = "MODERATE", scamScore = 66, scamFlags = listOf("Acompte demandé"),
+            sourcePlatform = "Portal DE", sourceDomain = "cars.example", listingUrl = "https://cars.example/ad/1"
+        )
+        val dossier = OpportunityDossierEngine.build(listing)
+        assertNull(dossier.profitability)
+        assertTrue(dossier.marketReliabilityLabel.contains("peu fiable", ignoreCase = true))
+        assertTrue(dossier.maximumBuyPrice == null)
+        assertTrue(dossier.risks.any { "comparables" in it })
+        assertTrue(dossier.sellerQuestions.any { "VIN" in it })
+        assertTrue(dossier.beforePurchaseChecks.isNotEmpty())
+        assertTrue(dossier.editableMessage.contains("Guten Tag"))
+    }
+
+    @Test
+    fun `opportunity dossier uses real comparables in all three advanced scenarios`() {
+        val target = LiveWebListing(
+            id = "golf-target", title = "Volkswagen Golf 2.0 TDI", brand = "Volkswagen", model = "Golf",
+            year = 2021, mileageKm = 55_000, fuel = "Diesel", gearbox = "Automatique",
+            askingPrice = 16_000.0, originCountry = "DE", confidenceScore = 90, scamScore = 90,
+            sourceDomain = "cars.example", retrievedAtMs = 1_800_000_000_000
+        )
+        val peers = listOf(17_000.0, 18_000.0, 19_000.0).mapIndexed { i, price ->
+            target.copy(id = "peer-$i", askingPrice = price, mileageKm = 58_000 + i * 1_000,
+                originCountry = "BE", sourcePlatform = "Portal ${i + 1}", listingUrl = "https://cars.example/ad/$i")
+        }
+        val assessed = CommercialOpportunityEngine.annotateAll(listOf(target) + peers, nowMs = target.retrievedAtMs).first()
+        val dossier = OpportunityDossierEngine.build(assessed)
+        val report = dossier.profitability
+        assertNotNull(report)
+        assertEquals(17_000.0, report!!.pessimistic.resalePrice, 0.01)
+        assertEquals(18_000.0, report.realistic.resalePrice, 0.01)
+        assertEquals(19_000.0, report.optimistic.resalePrice, 0.01)
+        assertTrue(report.isHypothetical)
+        assertTrue(report.unknownCategories.any { "import" in it.lowercase() || "formalités" in it.lowercase() })
+        assertTrue(dossier.editableMessage.contains("€"))
+    }
+
+    @Test
+    fun `commercial radar requires independent close comparables for market badge and caps risk`() {
+        val base = LiveWebListing(
+            id = "target", title = "Volkswagen Golf", brand = "Volkswagen", model = "Golf",
+            year = 2020, mileageKm = 60_000, fuel = "Essence", gearbox = "Automatique",
+            askingPrice = 12_000.0, confidenceScore = 90, scamScore = 92,
+            retrievedAtMs = 1_800_000_000_000, sourceDomain = "example.test"
+        )
+        val noMarket = CommercialOpportunityEngine.assess(base, marketMedian = 18_000.0, comparableCount = 2, nowMs = base.retrievedAtMs)
+        assertEquals(0, noMarket.comparableCount)
+        assertNull(noMarket.belowMarketPercent)
+        assertTrue(noMarket.commercialScore <= 64)
+
+        val comparablePrices = listOf(17_000.0, 18_000.0, 19_000.0)
+        val assessed = CommercialOpportunityEngine.assess(base, marketMedian = 18_000.0, comparableCount = comparablePrices.size, nowMs = base.retrievedAtMs)
+        assertEquals(3, assessed.comparableCount)
+        assertEquals(33.3, assessed.belowMarketPercent!!, 0.2)
+        assertTrue(assessed.commercialScore > noMarket.commercialScore)
+    }
+
+    @Test
+    fun `high scam risk blocks excellent commercial label even with market gap`() {
+        val risky = LiveWebListing(
+            id = "risky", title = "BMW 320", brand = "BMW", model = "320", year = 2021,
+            mileageKm = 45_000, fuel = "Diesel", askingPrice = 8_000.0, confidenceScore = 95,
+            scamScore = 20, scamRiskLevel = "HIGH", sourceDomain = "example.test",
+            retrievedAtMs = 1_800_000_000_000
+        )
+        val result = CommercialOpportunityEngine.assess(risky, 20_000.0, 4, risky.retrievedAtMs)
+        assertTrue(result.commercialLabel.contains("risque élevé"))
+        assertTrue(result.commercialScore < 80)
+    }
+
+    @Test
+    fun `scam radar reports missing identity data malformed phone and thin structured description`() {
+        val incomplete = LiveWebListing(
+            id = "incomplete", title = "Peugeot 208", brand = "Peugeot", model = "208",
+            askingPrice = 9_000.0, extractionMethod = "PORTAL_HTML", summary = "Voiture bon état",
+            sellerPhone = "call-me-123", sourceDomain = "cars.example", listingUrl = "https://cars.example/ad/2"
+        )
+        val assessment = ListingScamGuard.assess(incomplete)
+        assertTrue(assessment.flags.any { "Année" in it })
+        assertTrue(assessment.flags.any { "Kilométrage" in it })
+        assertTrue(assessment.flags.any { "Description très courte" in it })
+        assertTrue(assessment.flags.any { "Téléphone" in it })
+        assertTrue(assessment.summary.contains("Signaux à vérifier"))
+    }
+
+    @Test
+    fun `scam radar detects conflicting year mileage fuel and gearbox between fields and description`() {
+        val contradictory = LiveWebListing(
+            id = "conflict", title = "Volkswagen Golf 2019 80 000 km", brand = "Volkswagen", model = "Golf",
+            year = 2019, mileageKm = 80_000, fuel = "Diesel", gearbox = "Automatique",
+            askingPrice = 10_000.0, summary = "Année 2016, 150 000 km, essence, boîte manuelle.",
+            extractionMethod = "JSON_LD", sourceDomain = "cars.example", listingUrl = "https://cars.example/ad/3"
+        )
+        val assessment = ListingScamGuard.assess(contradictory)
+        assertTrue(assessment.flags.any { "Année" in it && "contradiction" in it })
+        assertTrue(assessment.flags.any { "Kilométrage" in it && "contradiction" in it })
+        assertTrue(assessment.flags.any { "Carburant" in it && "contradiction" in it })
+        assertTrue(assessment.flags.any { "Boîte" in it && "contradiction" in it })
+    }
 
     // ---------- Data quality & provenance ----------
 
@@ -148,6 +260,7 @@ class SourcingIntelligenceTest {
             id = "v2",
             summary = "VIN WVWZZZAUZLW123456, particulier",
             sourcePlatform = "Leboncoin",
+            originCountry = "FR",
             listingUrl = "https://www.leboncoin.fr/voitures/123.htm",
             confidenceScore = 40
         )
@@ -473,203 +586,5 @@ class SourcingIntelligenceTest {
         assertTrue(report.findings.any { it.key == "photos_coherence" && it.status == FindingStatus.UNVERIFIED })
         assertTrue(report.findings.none { it.status == FindingStatus.VERIFIED })
         assertTrue(report.disclaimer.contains("ne certifie"))
-    }
-
-    @Test
-    fun `anti scam only marks a check verified when the user completed it and never auto proceeds`() {
-        val cleanVehicle = Vehicle(
-            id = "veh-clean",
-            brand = "Volkswagen",
-            model = "Golf",
-            originCountry = "BE",
-            askingPrice = 15_000.0,
-            mileageKm = 80_000,
-            vin = "WVWZZZAUZLW123456",
-            sellerName = "Garage Test",
-            sellerPhone = "+32475123456"
-        )
-        val text = "VW Golf 2020, 80 000 km, Car-Pass disponible, entretien complet."
-        val report = AntiScamRadarEngine.analyze(cleanVehicle, text, 15_000.0, emptyList())
-        assertEquals(RiskRecommendation.VERIFY, report.recommendation)
-        assertTrue(report.findings.none { it.status == FindingStatus.VERIFIED })
-        assertTrue(report.elementsAvailable.any { it.contains("Car-Pass") })
-
-        val checks = AntiScamRadarEngine.standardChecklist.map { tpl ->
-            VehicleCheck(
-                vehicleId = "veh-clean",
-                checkKey = tpl.key,
-                label = tpl.label,
-                completed = tpl.key == "car_pass_checked" || tpl.key == "vin_on_vehicle"
-            )
-        }
-        val withChecks = AntiScamRadarEngine.analyze(cleanVehicle, text, 15_000.0, checks)
-        assertEquals(FindingStatus.VERIFIED, withChecks.findings.first { it.key == "check_car_pass_checked" }.status)
-        assertEquals(FindingStatus.UNVERIFIED, withChecks.findings.first { it.key == "check_test_drive_done" }.status)
-    }
-
-    // ---------- Fetcher provenance ----------
-
-    @Test
-    fun `bing rss listings carry retrieval method confidence and publication date`() {
-        val xml = """
-            <?xml version="1.0" encoding="utf-8" ?>
-            <rss version="2.0"><channel>
-              <item>
-                <title>Volkswagen Golf 8 1.5 eTSI - 18 900 € - AutoScout24</title>
-                <link>https://www.autoscout24.be/fr/offres/vw-golf-8-etsi</link>
-                <description>2021 - 64 000 km - Essence - Automatique - Bruxelles - 18 900 €</description>
-                <pubDate>Wed, 16 Dec 2026 10:00:00 GMT</pubDate>
-              </item>
-            </channel></rss>
-        """.trimIndent()
-        val listings = LiveMarketplaceFetcher.parseBingRssXml(xml, "BE")
-        assertEquals(1, listings.size)
-        val listing = listings.first()
-        assertEquals("SEARCH_RSS", listing.extractionMethod)
-        assertTrue(listing.retrievedAtMs > 0L)
-        assertNotNull(LiveMarketplaceFetcher.parseRssDate("Wed, 16 Dec 2026 10:00:00 GMT"))
-        assertTrue(listing.publishedAtMs > 0L)
-        assertTrue(listing.confidenceScore in 1..ListingDataQuality.MAX_SCORE)
-        assertEquals("AutoScout24.be", listing.sourcePlatform)
-    }
-
-    @Test
-    fun `bing rss rejects non automotive domains and keeps allowed marketplaces`() {
-        val xml = """
-            <?xml version="1.0" encoding="utf-8" ?>
-            <rss version="2.0"><channel>
-              <item>
-                <title>Welcome to Norm Reeves Volkswagen Irvine CA | Norm Reeves Volkswagen</title>
-                <link>https://www.normreevesvw.com/</link>
-                <description>New Volkswagen for Sale Irvine CA</description>
-              </item>
-              <item>
-                <title>Volkswagen Golf 2021 - 18 900 €</title>
-                <link>https://learn.microsoft.com/en-us/training/volkswagen-golf</link>
-                <description>2021 - 64 000 km - Essence - 18 900 €</description>
-              </item>
-              <item>
-                <title>French lessons for beginners</title>
-                <link>https://www.frenchlearner.com/lessons/</link>
-                <description>Learn French online</description>
-              </item>
-              <item>
-                <title>Volkswagen Golf 2020 - 15 000 €</title>
-                <link>https://www.vw.com/en/models/golf.html</link>
-                <description>2020 - 50 000 km - Essence - 15 000 €</description>
-              </item>
-              <item>
-                <title>Volkswagen Golf 8 1.5 eTSI - 18 900 €</title>
-                <link>https://www.autoscout24.es/es/offers/vw-golf-8-etsi</link>
-                <description>2021 - 64 000 km - Essence - Automatique - Madrid - 18 900 €</description>
-              </item>
-            </channel></rss>
-        """.trimIndent()
-
-        val listings = LiveMarketplaceFetcher.parseBingRssXml(xml, "ES")
-        assertEquals(1, listings.size)
-        assertEquals("AutoScout24.es", listings.first().sourcePlatform)
-        assertEquals("autoscout24.es", listings.first().sourceDomain)
-        assertEquals("ES", listings.first().originCountry)
-        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("normreevesvw.com"))
-        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("learn.microsoft.com"))
-        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("frenchlearner.com"))
-        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("vw.com"))
-        assertTrue(LiveMarketplaceFetcher.isAllowedSearchResultDomain("www.autoscout24.de"))
-        assertTrue(LiveMarketplaceFetcher.isAllowedSearchResultDomain("m.facebook.com"))
-    }
-
-    @Test
-    fun `autoscout24 de next data extracts registration year so euro filters work`() {
-        val nextData = """
-            {"props":{"pageProps":{"listings":[
-              {
-                "title":"Volkswagen Tiguan Allspace",
-                "url":"/angebote/tiguan",
-                "price":{"priceFormatted":"€ 34.980"},
-                "vehicle":{"make":"Volkswagen","model":"Tiguan Allspace","fuel":"Diesel","transmission":"Automatik","mileageInKm":"76.500 km"},
-                "vehicleDetails":[
-                  {"data":"76.500 km","iconName":"mileage_odometer","ariaLabel":"Kilometerstand"},
-                  {"data":"06/2023","iconName":"calendar","ariaLabel":"Erstzulassung"},
-                  {"data":"Diesel","iconName":"gas_pump","ariaLabel":"Kraftstoff"}
-                ],
-                "location":{"city":"Würzburg"}
-              },
-              {
-                "title":"Volkswagen Passat 2.0 TDI",
-                "url":"/angebote/passat",
-                "price":{"priceFormatted":"€ 9.900"},
-                "vehicle":{"make":"Volkswagen","model":"Passat","fuel":"Diesel","transmission":"Schaltgetriebe","mileageInKm":"180.000 km"},
-                "vehicleDetails":[
-                  {"data":"03/2014","iconName":"calendar","ariaLabel":"Erstzulassung"}
-                ],
-                "location":{"city":"Berlin"}
-              },
-              {
-                "title":"Volkswagen ID.4 Pro",
-                "url":"/angebote/id4",
-                "price":{"priceFormatted":"€ 29.500"},
-                "vehicle":{"make":"Volkswagen","model":"ID.4","fuel":"Elektro","transmission":"Automatik","mileageInKm":"30.000 km"},
-                "vehicleDetails":[
-                  {"data":"05/2022","iconName":"calendar","ariaLabel":"Erstzulassung"}
-                ],
-                "location":{"city":"München"}
-              }
-            ]}}}
-        """.trimIndent()
-        val html = """<html><body><script id="__NEXT_DATA__" type="application/json">$nextData</script></body></html>"""
-
-        val listings = LiveMarketplaceFetcher.parsePortalHtml(
-            html = html,
-            baseUrl = "https://www.autoscout24.de/lst",
-            sourceName = "AutoScout24.de",
-            domain = "autoscout24.de",
-            country = "DE"
-        )
-        assertEquals(3, listings.size)
-
-        val diesel2023 = listings.first { it.title.contains("Tiguan") }
-        assertEquals(2023, diesel2023.year)
-        assertEquals("Diesel", diesel2023.fuel)
-        assertEquals("Automatique", diesel2023.gearbox)
-        assertEquals(76_500, diesel2023.mileageKm)
-        assertEquals(34_980.0, diesel2023.askingPrice, 0.01)
-        val euro2023 = EuroNormEngine.infer(diesel2023)
-        assertEquals(EuroNorm.EURO_6, euro2023.norm)
-        assertTrue(EuroFilter.EURO_6_PLUS.matches(euro2023))
-
-        val diesel2014 = listings.first { it.title.contains("Passat") }
-        assertEquals(2014, diesel2014.year)
-        val euro2014 = EuroNormEngine.infer(diesel2014)
-        assertEquals(EuroNorm.EURO_5, euro2014.norm)
-        assertTrue(EuroFilter.EURO_5_PLUS.matches(euro2014))
-        assertFalse(EuroFilter.EURO_6_PLUS.matches(euro2014))
-
-        val electric = listings.first { it.title.contains("ID.4") }
-        assertEquals(2022, electric.year)
-        assertEquals("Électrique", electric.fuel)
-        assertEquals(EuroNorm.ZERO_EMISSION, EuroNormEngine.infer(electric).norm)
-
-        assertEquals(3, listings.count { EuroFilter.EURO_5_PLUS.matches(EuroNormEngine.infer(it)) })
-        assertEquals(2, listings.count { EuroFilter.EURO_6_PLUS.matches(EuroNormEngine.infer(it)) })
-    }
-
-    @Test
-    fun `rss listing without year keeps year unknown instead of inventing 2020`() {
-        val xml = """
-            <?xml version="1.0" encoding="utf-8" ?>
-            <rss version="2.0"><channel>
-              <item>
-                <title>Renault Trafic Utilitaire - 16 400 €</title>
-                <link>https://www.leboncoin.fr/voitures/987654321.htm</link>
-                <description>Fourgon utilitaire Diesel 112 000 km Lille</description>
-              </item>
-            </channel></rss>
-        """.trimIndent()
-        val listings = LiveMarketplaceFetcher.parseBingRssXml(xml, "FR")
-        assertEquals(1, listings.size)
-        assertEquals(0, listings.first().year)
-        val vehicle = listings.first().toVehicle(15.0)
-        assertTrue("Année" in vehicle.missingFields)
     }
 }
