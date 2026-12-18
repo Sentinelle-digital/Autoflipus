@@ -203,7 +203,7 @@ object LiveMarketplaceFetcher {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.fr/fr/lst?sort=age&desc=1&cy=F&atype=C$qParam$priceParam",
+                        url = "https://www.autoscout24.fr/lst?sort=age&desc=1&cy=F&atype=C$qParam$priceParam",
                         sourceName = "AutoScout24.fr",
                         domain = "autoscout24.fr",
                         country = "FR"
@@ -306,7 +306,7 @@ object LiveMarketplaceFetcher {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.lu/fr/lst?sort=age&desc=1&cy=L&atype=C$qParam$priceParam",
+                        url = "https://www.autoscout24.lu/lst?sort=age&desc=1&cy=L&atype=C$qParam$priceParam",
                         sourceName = "AutoScout24.lu",
                         domain = "autoscout24.lu",
                         country = "LU"
@@ -327,7 +327,7 @@ object LiveMarketplaceFetcher {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.es/es/lst?sort=age&desc=1&cy=E&atype=C$qParam$priceParam",
+                        url = "https://www.autoscout24.es/lst?sort=age&desc=1&cy=E&atype=C$qParam$priceParam",
                         sourceName = "AutoScout24.es",
                         domain = "autoscout24.es",
                         country = "ES"
