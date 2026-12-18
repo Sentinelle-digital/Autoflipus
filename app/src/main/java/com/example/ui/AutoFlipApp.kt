@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -79,6 +82,9 @@ import com.example.data.repository.AutoFlipDataSource
 import com.example.data.repository.AutoFlipRepository
 import com.example.data.repository.LocalAutoFlipDataSource
 import com.example.domain.engine.ProfitabilityEngine
+import com.example.domain.engine.SharedListingAnalyzer
+import com.example.domain.engine.SharedListingAssessment
+import com.example.domain.engine.SharedListingIntake
 import com.example.domain.marketplace.EuroFilter
 import com.example.domain.marketplace.SearchFilters
 import com.example.domain.marketplace.SourceKind
@@ -99,6 +105,8 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SourcingCatalogScreen
 import com.example.ui.screens.TerminalDashboardScreen
 import com.example.ui.theme.AlertRed
+import com.example.ui.theme.BullishGreen
+import com.example.ui.theme.CautionAmber
 import com.example.ui.theme.MarketCyan
 import com.example.ui.theme.SignalOrange
 import com.example.ui.theme.SignalOrangeContainer
@@ -293,6 +301,16 @@ private fun TerminalShell(
     val lastLiveSyncLabel by viewModel.lastLiveSyncLabel.collectAsStateWithLifecycle()
     val newDealsCount by viewModel.newDealsCount.collectAsStateWithLifecycle()
 
+    val pendingSharedText by SharedListingIntake.pendingText.collectAsStateWithLifecycle()
+    var sharedAssessment by remember { mutableStateOf<SharedListingAssessment?>(null) }
+
+    LaunchedEffect(pendingSharedText) {
+        val raw = pendingSharedText?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        SharedListingIntake.consume()
+        sharedAssessment = SharedListingAnalyzer.assess(raw)
+        viewModel.analyzeListingLocally(raw, "Partage Android")
+    }
+
     val userProfile = (userProfileState as? StreamState.Success)?.data
     val targetMarginPercent = userProfile?.targetMarginPercent ?: 15.0
     val vehicles = (vehiclesState as? StreamState.Success)?.data.orEmpty()
@@ -405,16 +423,25 @@ private fun TerminalShell(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
-                            text = "AUTOFLIP PRO BE/DE",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                            Text(
+                                text = "AUTOFLIP",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "PRO  •  BE / DE / FR / NL / LU / ES",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = TerminalSurface,
+                        containerColor = TerminalObsidian,
                         titleContentColor = TextPrimary
                     ),
                     actions = {
@@ -493,7 +520,8 @@ private fun TerminalShell(
                 if (!useRail) {
                     NavigationBar(
                         containerColor = TerminalSurface,
-                        contentColor = TextPrimary
+                        contentColor = TextPrimary,
+                        tonalElevation = 6.dp
                     ) {
                         primaryDestinations.forEach { item ->
                             val selected = currentDestinationRoute.contains(item.route::class.simpleName ?: "")
@@ -830,6 +858,17 @@ private fun TerminalShell(
                         }
                     }
                 }
+            }
+
+            sharedAssessment?.let { assessment ->
+                SharedListingAlertDialog(
+                    assessment = assessment,
+                    onOpenAnalyzer = {
+                        sharedAssessment = null
+                        navigateSingleTop(AutoFlipRoute.Analyzer)
+                    },
+                    onDismiss = { sharedAssessment = null }
+                )
             }
         }
     }
