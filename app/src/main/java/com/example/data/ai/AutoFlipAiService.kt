@@ -62,6 +62,18 @@ data class BilingualNegotiationDraft(
 
 open class AutoFlipAiService {
 
+    companion object {
+        /** True when the optional Firebase AI search cannot run on this build (not a listing source failure). */
+        internal fun isAiConfigurationError(t: Throwable): Boolean {
+            val raw = (t.localizedMessage.orEmpty() + " " + t.cause?.localizedMessage.orEmpty()).lowercase()
+            return listOf(
+                "not initialized", "firebaseapp", "firebase", "app check",
+                "api key", "permission_denied", "permission denied",
+                "unauthenticated", "credentials", "no default"
+            ).any { it in raw }
+        }
+    }
+
     private val listingExtractionSchema = Schema.obj(
         properties = mapOf(
             "brand" to Schema.string(description = "Marque du véhicule (ex: Volkswagen, BMW)"),
@@ -459,16 +471,23 @@ open class AutoFlipAiService {
                             directSearch?.searchQueriesExecuted.orEmpty()
                         ).filter(String::isNotBlank).distinct()
 
+                    val aiFailure = aiResult.exceptionOrNull()
+                    val aiConfigUnavailable = aiSearch == null && aiFailure?.let { isAiConfigurationError(it) } == true
                     val aiReport = SourceFetchReport(
                         sourceId = "ai_google_search",
                         label = "Recherche IA Google Search",
                         country = countryFilter,
                         status = when {
                             aiSearch != null -> if (aiListings.isEmpty()) SourceStatus.EMPTY else SourceStatus.OK
+                            aiConfigUnavailable -> SourceStatus.EMPTY
                             else -> SourceStatus.NETWORK_ERROR
                         },
                         resultCount = aiListings.size,
-                        message = aiResult.exceptionOrNull()?.let { formatAiErrorSummary(it) }.orEmpty()
+                        message = when {
+                            aiResult.isSuccess -> ""
+                            aiConfigUnavailable -> "Recherche IA facultative indisponible sur ce build (sources directes actives)."
+                            else -> aiFailure?.let { formatAiErrorSummary(it) }.orEmpty()
+                        }
                     )
 
                     Result.success(
@@ -483,11 +502,13 @@ open class AutoFlipAiService {
                     )
                 } else {
                     val directErr = directResult.exceptionOrNull()?.localizedMessage
-                    val aiErr = aiResult.exceptionOrNull()?.let { formatAiErrorSummary(it) }
+                    val aiFailure = aiResult.exceptionOrNull()
+                    val aiConfigUnavailable = aiFailure?.let { isAiConfigurationError(it) } == true
+                    val aiErr = aiFailure?.let { formatAiErrorSummary(it) }
                     Log.w(TAG, "Both direct & AI search failed/empty. direct=$directErr | ai=$aiErr")
                     val message = buildString {
                         append(directErr ?: "Aucune annonce trouvée sur les portails web.")
-                        if (!aiErr.isNullOrBlank()) {
+                        if (!aiErr.isNullOrBlank() && !aiConfigUnavailable) {
                             append(" ($aiErr)")
                         }
                     }
@@ -617,6 +638,7 @@ open class AutoFlipAiService {
     }
 
     private fun formatAiErrorSummary(t: Throwable): String {
+        if (isAiConfigurationError(t)) return "Recherche IA facultative indisponible sur ce build"
         val raw = t.localizedMessage.orEmpty()
         val lower = raw.lowercase()
         return when {
