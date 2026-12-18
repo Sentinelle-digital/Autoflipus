@@ -8,9 +8,11 @@ import com.example.data.ai.BilingualNegotiationDraft
 import com.example.data.repository.AutoFlipDataSource
 import com.example.data.repository.AutoFlipRepository
 import com.example.domain.engine.AntiScamRadarEngine
+import com.example.domain.engine.CommercialOpportunityEngine
 import com.example.domain.engine.ListingDedupEngine
 import com.example.domain.engine.ListingFreshness
 import com.example.domain.engine.ListingParserEngine
+import com.example.domain.engine.OpportunityDossierEngine
 import com.example.domain.engine.ParsedListingDraft
 import com.example.domain.engine.ProfitabilityEngine
 import com.example.domain.engine.ProfitabilityReport
@@ -242,6 +244,8 @@ class AutoFlipViewModel(
 
     private val _liveListingsState = MutableStateFlow<AiTaskState<LiveWebSearchResult>>(AiTaskState.Loading)
     val liveListingsState: StateFlow<AiTaskState<LiveWebSearchResult>> = _liveListingsState.asStateFlow()
+    /** Last unfiltered fetch result, so filter/sort changes apply instantly without a new network call. */
+    private var lastRawSearchResult: LiveWebSearchResult? = null
 
     private val _isDiscreetClientMode = MutableStateFlow(false)
     val isDiscreetClientMode: StateFlow<Boolean> = _isDiscreetClientMode.asStateFlow()
@@ -311,54 +315,87 @@ class AutoFlipViewModel(
 
     fun updateLiveMaxBudget(budget: String) {
         _liveMaxBudget.value = budget.filter(Char::isDigit)
+        reapplyLiveFilters()
     }
 
     fun updateLiveMinBudget(budget: String) {
         _liveMinBudget.value = budget.filter(Char::isDigit)
+        reapplyLiveFilters()
     }
 
     fun updateLiveIncludeCommercial(include: Boolean) {
         _liveIncludeCommercial.value = include
+        reapplyLiveFilters()
     }
 
     fun updateLiveCategory(category: VehicleCategory) {
         _liveCategory.value = category
+        reapplyLiveFilters()
     }
 
     fun updateLiveEuroFilter(filter: EuroFilter) {
         _liveEuroFilter.value = filter
+        reapplyLiveFilters()
     }
 
     fun updateLiveSort(sort: SourcingSort) {
         _liveSort.value = sort
+        reapplyLiveFilters()
     }
 
     fun updateLiveSourceKind(kind: SourceKind) {
         _liveSourceKind.value = kind
+        reapplyLiveFilters()
     }
 
     fun updateLiveLanguage(language: SourcingLanguage) {
         _liveLanguage.value = language
+        reapplyLiveFilters()
     }
 
     fun updateLiveFuel(fuel: String) {
         _liveFuel.value = fuel
+        reapplyLiveFilters()
     }
 
     fun updateLiveGearbox(gearbox: String) {
         _liveGearbox.value = gearbox
+        reapplyLiveFilters()
     }
 
     fun updateLiveSellerFilter(seller: String) {
         _liveSellerFilter.value = seller
+        reapplyLiveFilters()
     }
 
     fun updateLiveMinYear(year: String) {
         _liveMinYear.value = year.filter(Char::isDigit).take(4)
+        reapplyLiveFilters()
     }
 
     fun updateLiveMaxMileage(km: String) {
         _liveMaxMileage.value = km.filter(Char::isDigit)
+        reapplyLiveFilters()
+    }
+
+    /**
+     * Re-applies local filters and sorting on the last fetched result, without a network call.
+     * Keeps "NOUVEAU / expirée" flags already attached to visible listings.
+     */
+    internal fun reapplyLiveFilters() {
+        val raw = lastRawSearchResult ?: return
+        val state = _liveListingsState.value as? AiTaskState.Success ?: return
+        val filtered = applySourcingFilters(raw).listings
+        val previous = state.data.listings.associateBy { it.id }
+        val merged = filtered.map { item ->
+            val prev = previous[item.id]
+            if (prev != null) {
+                item.copy(isFreshDrop = prev.isFreshDrop, isPossiblyExpired = prev.isPossiblyExpired)
+            } else {
+                item
+            }
+        }
+        _liveListingsState.value = state.copy(data = state.data.copy(listings = merged))
     }
 
     private fun currentSourcingCriteria(): SourcingCriteria = SourcingCriteria(
@@ -451,7 +488,12 @@ class AutoFlipViewModel(
                     includeCommercial = includeCommercial
                 )
                 res.onSuccess { result ->
-                    applyLiveSearchSuccess(applySourcingFilters(result))
+                    val targetMarket = (userProfileState.value as? StreamState.Success)?.data?.defaultMarket ?: "BE"
+                    val marketScored = result.copy(
+                        listings = CommercialOpportunityEngine.annotateAll(result.listings, targetMarket = targetMarket)
+                    )
+                    lastRawSearchResult = marketScored
+                    applyLiveSearchSuccess(applySourcingFilters(marketScored))
                 }.onFailure { err ->
                     if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
                         _liveListingsState.value = AiTaskState.Error(
@@ -526,14 +568,33 @@ class AutoFlipViewModel(
 
     fun followLiveListing(listing: LiveWebListing, onSaved: (String) -> Unit = {}) {
         val targetMargin = (userProfileState.value as? StreamState.Success)?.data?.targetMarginPercent ?: 15.0
-        val vehicle = listing.toVehicle(targetMarginPercent = targetMargin)
-        val rawSummary = "${listing.title} | ${listing.sourcePlatform} | ${listing.askingPrice.toInt()} EUR | ${listing.mileageKm} km | ${listing.location} | ${listing.summary} | ${listing.listingUrl}"
+        val dossier = OpportunityDossierEngine.build(listing, targetMargin)
+        val vehicle = listing.toVehicle(targetMarginPercent = targetMargin).copy(
+            negotiatedPrice = dossier.negotiationTarget ?: 0.0,
+            resalePrudent = dossier.profitability?.pessimistic?.resalePrice ?: 0.0,
+            resaleRealistic = dossier.profitability?.realistic?.resalePrice ?: 0.0,
+            resaleAmbitious = dossier.profitability?.optimistic?.resalePrice ?: 0.0,
+            riskScore = listing.scamScore.coerceIn(0, 100),
+            riskLevel = listing.scamRiskLevel.ifBlank { "MODERATE" },
+            missingFields = (listing.toVehicle(targetMargin).missingFields + buildList {
+                if (dossier.profitability == null) add("Prix de revente fiable : comparables insuffisants")
+                if (listing.scamFlags.isNotEmpty()) addAll(listing.scamFlags.map { "Vigilance : $it" })
+            }).distinct(),
+            reminderText = buildString {
+                append("Score commercial ${listing.commercialScore}/100 • anti-arnaque ${listing.scamScore}/100. ")
+                append("Source ${listing.sourcePlatform} • ${listing.listingUrl}. ")
+                if (listing.comparableCount >= 3) append("${listing.comparableCount} comparables observés au scan. ")
+                else append("Revente/marge non chiffrées : comparables insuffisants. ")
+                if (listing.scamFlags.isNotEmpty()) append("Signaux : ${listing.scamFlags.joinToString(" ; ")}")
+            }
+        )
+        val rawSummary = "${listing.title} | ${listing.sourcePlatform} | ${listing.askingPrice.toInt()} EUR | ${listing.mileageKm} km | ${listing.location} | Score commercial ${listing.commercialScore}/100 | anti-arnaque ${listing.scamScore}/100 ${listing.scamFlags.joinToString("; ")} | Comparables ${listing.comparableCount} | ${listing.summary} | ${listing.listingUrl}"
         saveVehicleFromAnalyzer(
             vehicle = vehicle,
             rawListingText = rawSummary,
             sourceFormat = ListingSourceFormat.TEXT,
             extractionMode = "LIVE_WEB_GROUNDED",
-            scamHintLabels = emptyList(),
+            scamHintLabels = listing.scamFlags,
             attachedDocs = emptyList(),
             onSaved = onSaved
         )
