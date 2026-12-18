@@ -32,6 +32,7 @@ import org.xml.sax.InputSource
 import java.io.StringReader
 import java.net.URLEncoder
 import java.net.UnknownHostException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -930,6 +931,13 @@ object LiveMarketplaceFetcher {
                     val heuristic = ListingParserEngine.parseFromTextHeuristic(combinedText, sourceName)
                     val v = heuristic.vehicle
                     val parsedPrice = priceRaw.replace(Regex("[^0-9]"), "").toDoubleOrNull() ?: v.askingPrice
+                    val structuredYear = extractNextDataYear(item, vehicleObj)
+                    val structuredMileage = vehicleObj?.str("mileageInKm")
+                        ?.replace(Regex("[^0-9]"), "")
+                        ?.toIntOrNull()
+                        ?: 0
+                    val structuredFuel = normalizeNextDataFuel(vehicleObj?.str("fuel").orEmpty())
+                    val structuredGearbox = normalizeNextDataGearbox(vehicleObj?.str("transmission").orEmpty())
 
                     val locCity = item.obj("location")?.str("city").orEmpty()
                     val fullListingUrl = resolveUrl(baseUrl, rawUrl).ifBlank { baseUrl }
@@ -966,10 +974,10 @@ object LiveMarketplaceFetcher {
                             brand = make.ifBlank { v.brand },
                             model = model.ifBlank { v.model },
                             version = version,
-                            year = if (heuristic.hasYear) v.year else 0,
-                            mileageKm = if (heuristic.hasMileage) v.mileageKm else 0,
-                            fuel = if (heuristic.hasFuel) v.fuel else "À vérifier",
-                            gearbox = if (heuristic.hasGearbox) v.gearbox else "À vérifier",
+                            year = structuredYear.takeIf { it > 0 } ?: if (heuristic.hasYear) v.year else 0,
+                            mileageKm = structuredMileage.takeIf { it > 0 } ?: if (heuristic.hasMileage) v.mileageKm else 0,
+                            fuel = structuredFuel.ifBlank { if (heuristic.hasFuel) v.fuel else "À vérifier" },
+                            gearbox = structuredGearbox.ifBlank { if (heuristic.hasGearbox) v.gearbox else "À vérifier" },
                             powerHp = if (heuristic.hasPower) v.powerHp else 0,
                             askingPrice = parsedPrice,
                             originCountry = country,
@@ -1062,8 +1070,9 @@ object LiveMarketplaceFetcher {
         method: String = "SEARCH_SNIPPET",
         publishedAtMs: Long = 0L
     ): LiveWebListing? {
-        if (isEditorialOrNewsResult(url, title, snippet)) return null
         val domain = extractDomain(url)
+        if (!isAllowedSearchResultDomain(domain)) return null
+        if (isEditorialOrNewsResult(url, title, snippet)) return null
 
         val platform = prettyPlatformName(domain, url)
         val country = inferCountryFromDomain(domain, fallbackCountry)
@@ -1283,7 +1292,84 @@ object LiveMarketplaceFetcher {
             .removePrefix("www.")
             .substringBefore("/")
             .substringBefore("?")
-            .lowercase()
+            .substringBefore(":")
+            .lowercase(Locale.ROOT)
+    }
+
+    private val allowedSearchResultDomains = listOf(
+        "autoscout24.be", "autoscout24.fr", "autoscout24.de", "autoscout24.nl", "autoscout24.lu", "autoscout24.es",
+        "2ememain.be", "2dehands.be", "gocar.be", "autovlan.be", "vroom.be",
+        "leboncoin.fr", "lacentrale.fr", "autosphere.fr", "paruvendu.fr",
+        "mobile.de", "kleinanzeigen.de", "truckscout24.de",
+        "marktplaats.nl", "luxauto.lu",
+        "wallapop.com", "milanuncios.com", "coches.net",
+        "facebook.com", "whatsapp.com", "wa.me"
+    )
+
+    internal fun isAllowedSearchResultDomain(domain: String): Boolean {
+        val normalized = domain.lowercase(Locale.ROOT).removePrefix("www.")
+        if (normalized.isBlank()) return false
+        return allowedSearchResultDomains.any { allowed ->
+            normalized == allowed || normalized.endsWith(".$allowed")
+        }
+    }
+
+    private fun extractNextDataYear(item: JsonObject, vehicleObj: JsonObject?): Int {
+        val directKeys = listOf(
+            "year", "modelYear", "constructionYear", "firstRegistration",
+            "firstRegistrationDate", "registrationDate"
+        )
+        for (key in directKeys) {
+            parseYearValue(vehicleObj?.str(key).orEmpty())?.let { return it }
+            parseYearValue(item.str(key))?.let { return it }
+        }
+        val details = item.arr("vehicleDetails") ?: vehicleObj?.arr("vehicleDetails")
+        if (details != null) {
+            for (el in details) {
+                val detail = el as? JsonObject ?: continue
+                val label = detail.str("ariaLabel").lowercase(Locale.ROOT)
+                val icon = detail.str("iconName").lowercase(Locale.ROOT)
+                val isRegistration = icon == "calendar" ||
+                    "erstzulassung" in label ||
+                    "first registration" in label ||
+                    "mise en circulation" in label ||
+                    "matricul" in label ||
+                    "immatricul" in label
+                if (isRegistration) {
+                    parseYearValue(detail.str("data"))?.let { return it }
+                }
+            }
+        }
+        return 0
+    }
+
+    private fun parseYearValue(raw: String): Int? {
+        if (raw.isBlank()) return null
+        val year = Regex("""\b(19[5-9]\d|20[0-3]\d)\b""")
+            .find(raw)?.groupValues?.get(1)?.toIntOrNull()
+        return year?.takeIf { it in 1950..2035 }
+    }
+
+    private fun normalizeNextDataFuel(raw: String): String {
+        val lower = raw.lowercase(Locale.ROOT)
+        return when {
+            lower.isBlank() -> ""
+            "elektro" in lower || "electric" in lower || "élect" in lower || "elect" in lower -> "Électrique"
+            "hybrid" in lower || "hybr" in lower || "phev" in lower -> "Hybride"
+            "diesel" in lower -> "Diesel"
+            "benzin" in lower || "petrol" in lower || "essence" in lower || "gasoline" in lower -> "Essence"
+            else -> ""
+        }
+    }
+
+    private fun normalizeNextDataGearbox(raw: String): String {
+        val lower = raw.lowercase(Locale.ROOT)
+        return when {
+            lower.isBlank() -> ""
+            "automat" in lower || "dsg" in lower || "s-tronic" in lower || "tiptronic" in lower -> "Automatique"
+            "schalt" in lower || "manual" in lower || "manuell" in lower -> "Manuelle"
+            else -> ""
+        }
     }
 
     private fun inferCountryFromDomain(domain: String, fallback: String): String = when {

@@ -1,6 +1,9 @@
 package com.example
 
 import com.example.data.marketplace.LiveMarketplaceFetcher
+import com.example.domain.marketplace.EuroFilter
+import com.example.domain.marketplace.EuroNorm
+import com.example.domain.marketplace.EuroNormEngine
 import com.example.domain.engine.AdvancedProfitabilityEngine
 import com.example.domain.engine.AntiScamRadarEngine
 import com.example.domain.engine.FindingStatus
@@ -528,6 +531,127 @@ class SourcingIntelligenceTest {
         assertTrue(listing.publishedAtMs > 0L)
         assertTrue(listing.confidenceScore in 1..ListingDataQuality.MAX_SCORE)
         assertEquals("AutoScout24.be", listing.sourcePlatform)
+    }
+
+    @Test
+    fun `bing rss rejects non automotive domains and keeps allowed marketplaces`() {
+        val xml = """
+            <?xml version="1.0" encoding="utf-8" ?>
+            <rss version="2.0"><channel>
+              <item>
+                <title>Welcome to Norm Reeves Volkswagen Irvine CA | Norm Reeves Volkswagen</title>
+                <link>https://www.normreevesvw.com/</link>
+                <description>New Volkswagen for Sale Irvine CA</description>
+              </item>
+              <item>
+                <title>Volkswagen Golf 2021 - 18 900 €</title>
+                <link>https://learn.microsoft.com/en-us/training/volkswagen-golf</link>
+                <description>2021 - 64 000 km - Essence - 18 900 €</description>
+              </item>
+              <item>
+                <title>French lessons for beginners</title>
+                <link>https://www.frenchlearner.com/lessons/</link>
+                <description>Learn French online</description>
+              </item>
+              <item>
+                <title>Volkswagen Golf 2020 - 15 000 €</title>
+                <link>https://www.vw.com/en/models/golf.html</link>
+                <description>2020 - 50 000 km - Essence - 15 000 €</description>
+              </item>
+              <item>
+                <title>Volkswagen Golf 8 1.5 eTSI - 18 900 €</title>
+                <link>https://www.autoscout24.es/es/offers/vw-golf-8-etsi</link>
+                <description>2021 - 64 000 km - Essence - Automatique - Madrid - 18 900 €</description>
+              </item>
+            </channel></rss>
+        """.trimIndent()
+
+        val listings = LiveMarketplaceFetcher.parseBingRssXml(xml, "ES")
+        assertEquals(1, listings.size)
+        assertEquals("AutoScout24.es", listings.first().sourcePlatform)
+        assertEquals("autoscout24.es", listings.first().sourceDomain)
+        assertEquals("ES", listings.first().originCountry)
+        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("normreevesvw.com"))
+        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("learn.microsoft.com"))
+        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("frenchlearner.com"))
+        assertFalse(LiveMarketplaceFetcher.isAllowedSearchResultDomain("vw.com"))
+        assertTrue(LiveMarketplaceFetcher.isAllowedSearchResultDomain("www.autoscout24.de"))
+        assertTrue(LiveMarketplaceFetcher.isAllowedSearchResultDomain("m.facebook.com"))
+    }
+
+    @Test
+    fun `autoscout24 de next data extracts registration year so euro filters work`() {
+        val nextData = """
+            {"props":{"pageProps":{"listings":[
+              {
+                "title":"Volkswagen Tiguan Allspace",
+                "url":"/angebote/tiguan",
+                "price":{"priceFormatted":"€ 34.980"},
+                "vehicle":{"make":"Volkswagen","model":"Tiguan Allspace","fuel":"Diesel","transmission":"Automatik","mileageInKm":"76.500 km"},
+                "vehicleDetails":[
+                  {"data":"76.500 km","iconName":"mileage_odometer","ariaLabel":"Kilometerstand"},
+                  {"data":"06/2023","iconName":"calendar","ariaLabel":"Erstzulassung"},
+                  {"data":"Diesel","iconName":"gas_pump","ariaLabel":"Kraftstoff"}
+                ],
+                "location":{"city":"Würzburg"}
+              },
+              {
+                "title":"Volkswagen Passat 2.0 TDI",
+                "url":"/angebote/passat",
+                "price":{"priceFormatted":"€ 9.900"},
+                "vehicle":{"make":"Volkswagen","model":"Passat","fuel":"Diesel","transmission":"Schaltgetriebe","mileageInKm":"180.000 km"},
+                "vehicleDetails":[
+                  {"data":"03/2014","iconName":"calendar","ariaLabel":"Erstzulassung"}
+                ],
+                "location":{"city":"Berlin"}
+              },
+              {
+                "title":"Volkswagen ID.4 Pro",
+                "url":"/angebote/id4",
+                "price":{"priceFormatted":"€ 29.500"},
+                "vehicle":{"make":"Volkswagen","model":"ID.4","fuel":"Elektro","transmission":"Automatik","mileageInKm":"30.000 km"},
+                "vehicleDetails":[
+                  {"data":"05/2022","iconName":"calendar","ariaLabel":"Erstzulassung"}
+                ],
+                "location":{"city":"München"}
+              }
+            ]}}}
+        """.trimIndent()
+        val html = """<html><body><script id="__NEXT_DATA__" type="application/json">$nextData</script></body></html>"""
+
+        val listings = LiveMarketplaceFetcher.parsePortalHtml(
+            html = html,
+            baseUrl = "https://www.autoscout24.de/lst",
+            sourceName = "AutoScout24.de",
+            domain = "autoscout24.de",
+            country = "DE"
+        )
+        assertEquals(3, listings.size)
+
+        val diesel2023 = listings.first { it.title.contains("Tiguan") }
+        assertEquals(2023, diesel2023.year)
+        assertEquals("Diesel", diesel2023.fuel)
+        assertEquals("Automatique", diesel2023.gearbox)
+        assertEquals(76_500, diesel2023.mileageKm)
+        assertEquals(34_980.0, diesel2023.askingPrice, 0.01)
+        val euro2023 = EuroNormEngine.infer(diesel2023)
+        assertEquals(EuroNorm.EURO_6, euro2023.norm)
+        assertTrue(EuroFilter.EURO_6_PLUS.matches(euro2023))
+
+        val diesel2014 = listings.first { it.title.contains("Passat") }
+        assertEquals(2014, diesel2014.year)
+        val euro2014 = EuroNormEngine.infer(diesel2014)
+        assertEquals(EuroNorm.EURO_5, euro2014.norm)
+        assertTrue(EuroFilter.EURO_5_PLUS.matches(euro2014))
+        assertFalse(EuroFilter.EURO_6_PLUS.matches(euro2014))
+
+        val electric = listings.first { it.title.contains("ID.4") }
+        assertEquals(2022, electric.year)
+        assertEquals("Électrique", electric.fuel)
+        assertEquals(EuroNorm.ZERO_EMISSION, EuroNormEngine.infer(electric).norm)
+
+        assertEquals(3, listings.count { EuroFilter.EURO_5_PLUS.matches(EuroNormEngine.infer(it)) })
+        assertEquals(2, listings.count { EuroFilter.EURO_6_PLUS.matches(EuroNormEngine.infer(it)) })
     }
 
     @Test
