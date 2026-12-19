@@ -1,6 +1,6 @@
 {
   "name": "AutoFlip Pro",
-  "description": "AutoFlip Pro BE/DE - Copilote d'achat-revente automobile : analyse d'annonces, radar anti-arnaque, comparateur BE/FR/DE, calculateur de marge nette, LEZ/import et CRM.",
+  "description": "Copilote Android d'achat-revente automobile pour les pros de l'import-export : sourcing multi-marchés BE/NL/LU/FR/DE/ES, tous types de véhicules, analyse de marge, radar anti-arnaque, formalités d'import et LEZ, négociation FR/NL et stock/CRM.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

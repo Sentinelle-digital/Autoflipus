@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.sentinelledigital.autoflip"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.autoflip.bxde7k"
+    applicationId = "com.sentinelledigital.autoflip"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
