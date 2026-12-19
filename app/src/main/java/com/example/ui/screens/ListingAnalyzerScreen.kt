@@ -244,20 +244,14 @@ fun ListingAnalyzerScreen(
     ) {
         item {
             SectionHeader(
-                title = "Analyse Automatique Tous Sites",
-                subtitle = "1 clic : l'app scanne tous les sites et ramène les vraies offres en cours"
+                title = "Analyse tous sites",
+                subtitle = "Un clic : les offres réelles des portails BE · NL · LU · FR · DE · ES"
             )
         }
 
         // PRIMARY 1-TAP AUTOMATIC MULTI-SITE ANALYZER CARD (Zero mandatory form!)
         item {
             TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.55f)) {
-                Text(
-                    text = "Aucun formulaire à remplir : appuyez simplement sur le bouton pour scanner AutoScout24, 2ememain, Leboncoin, La Centrale, Gocar, Vroom, mobile.de, Kleinanzeigen, Marktplaats...",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-
                 OutlinedTextField(
                     value = liveSearchQuery,
                     onValueChange = onQueryChange,

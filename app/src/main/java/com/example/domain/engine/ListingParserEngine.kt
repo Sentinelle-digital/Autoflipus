@@ -1,5 +1,6 @@
 package com.example.domain.engine
 
+import com.example.domain.model.MarketCountry
 import com.example.domain.model.MarketComparable
 import com.example.domain.model.Vehicle
 import org.json.JSONArray
@@ -219,7 +220,7 @@ object ListingParserEngine {
                 powerHp = obj.optInt("powerHp", obj.optInt("power", 0)),
                 gearbox = gearbox,
                 euroStandard = euro,
-                originCountry = if (origin in listOf("BE", "FR", "DE", "OTHER")) origin else "OTHER",
+                originCountry = MarketCountry.normalizeOrigin(origin),
                 location = location,
                 askingPrice = price.coerceAtLeast(0.0),
                 negotiatedPrice = (price * 0.94).coerceAtLeast(0.0),
@@ -263,7 +264,7 @@ object ListingParserEngine {
                 powerHp = col("power", "puissance", "hp", "ch").replace(Regex("[^\\d]"), "").toIntOrNull() ?: 0,
                 gearbox = col("gearbox", "boite", "boîte").ifBlank { "À vérifier" },
                 euroStandard = col("euro").ifBlank { "Inconnue" },
-                originCountry = if (origin in listOf("BE", "FR", "DE", "OTHER")) origin else "BE",
+                originCountry = MarketCountry.normalizeOrigin(origin, fallback = "BE"),
                 location = col("location", "ville", "city"),
                 askingPrice = price,
                 negotiatedPrice = price * 0.94,
@@ -291,7 +292,7 @@ object ListingParserEngine {
                 if (price.isNaN() || price <= 0.0) return@mapNotNull null
                 MarketComparable(
                     vehicleId = vehicleId,
-                    market = obj.optString("market", defaultMarket).uppercase().let { if (it in listOf("BE", "FR", "DE")) it else defaultMarket },
+                    market = obj.optString("market", defaultMarket).uppercase().let { if (it in MarketCountry.SUPPORTED_CODES) it else defaultMarket },
                     title = obj.optString("title", obj.optString("titre", "Comparable importé")).take(160),
                     year = obj.optInt("year", obj.optInt("annee", 2020)).coerceIn(1950, 2035),
                     mileageKm = obj.optInt("mileageKm", obj.optInt("km", 0)).coerceAtLeast(0),
@@ -317,7 +318,7 @@ object ListingParserEngine {
             }
             val price = col("price", "prix").replace(Regex("[^\\d.]"), "").toDoubleOrNull() ?: 0.0
             if (price <= 0.0) return@mapNotNull null
-            val mkt = col("market", "pays", "country").uppercase().let { if (it in listOf("BE", "FR", "DE")) it else defaultMarket }
+            val mkt = col("market", "pays", "country").uppercase().let { if (it in MarketCountry.SUPPORTED_CODES) it else defaultMarket }
             MarketComparable(
                 vehicleId = vehicleId,
                 market = mkt,

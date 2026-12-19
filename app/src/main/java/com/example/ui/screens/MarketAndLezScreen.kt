@@ -161,8 +161,8 @@ fun MarketAndLezScreen(
     ) {
         item {
             SectionHeader(
-                title = "Marché, Rentabilité & LEZ",
-                subtitle = "Comparateur BE/FR/DE, marge 3 scénarios et conformité import"
+                title = "Marché, marge & import",
+                subtitle = "Comparables, 3 scénarios de marge et formalités par pays"
             )
         }
 
@@ -212,8 +212,11 @@ fun MarketAndLezScreen(
                     item {
                         TerminalCardContainer {
                             Text("Sélection du marché cible", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("BE" to "Belgique", "FR" to "France", "DE" to "Allemagne frontalière").forEach { (code, label) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf("BE" to "Belgique", "NL" to "Pays-Bas", "LU" to "Luxembourg", "FR" to "France", "DE" to "Allemagne", "ES" to "Espagne").forEach { (code, label) ->
                                     FilterChip(
                                         selected = selectedMarket == code,
                                         onClick = { selectedMarket = code },
@@ -412,7 +415,11 @@ fun MarketAndLezScreen(
                         TerminalCardContainer {
                             SectionHeader(
                                 title = "Importation ${importInfo.originCountry} → ${importInfo.targetCountry}",
-                                subtitle = "Source officielle • Vérifié le ${importInfo.verificationDate}"
+                                subtitle = if (importInfo.verificationDate.isBlank()) {
+                                    "Repères à confirmer sur la source officielle"
+                                } else {
+                                    "Source officielle • Vérifié le ${importInfo.verificationDate}"
+                                }
                             )
                             Text("1ère immatriculation : ${selectedVehicle.firstRegistration.ifBlank { "À vérifier" }}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             Text("Frais estimés : ${importInfo.estimatedFeesRange}", style = MaterialTheme.typography.bodyMedium, color = SignalOrange)

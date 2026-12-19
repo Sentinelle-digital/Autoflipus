@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -14,18 +19,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,8 +72,10 @@ import com.example.ui.theme.MarketCyan
 import com.example.ui.theme.MarketCyanContainer
 import com.example.ui.theme.SignalOrange
 import com.example.ui.theme.TerminalBorder
+import com.example.ui.theme.TerminalCard
 import com.example.ui.theme.TerminalObsidian
 import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextSecondary
 
 @Composable
@@ -78,6 +89,7 @@ fun SettingsScreen(
     onSaveSettings: (String, String, Double) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onBuildBackupJson: () -> String,
+    onImportBackupJson: (String) -> Unit = {},
     onConnectGoogle: () -> Unit,
     onSignOut: () -> Unit,
     isLiveWatchEnabled: Boolean = false,
@@ -87,6 +99,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var showWatchHelp by remember { mutableStateOf(false) }
+    var showNotifications by remember { mutableStateOf(false) }
     var displayName by remember { mutableStateOf(userProfile?.displayName ?: "") }
     var defaultMarket by remember { mutableStateOf(userProfile?.defaultMarket ?: "BE") }
     var targetMarginStr by remember { mutableStateOf((userProfile?.targetMarginPercent ?: 15.0).toInt().toString()) }
@@ -99,15 +113,76 @@ fun SettingsScreen(
         }
     }
 
+    val fileScope = rememberCoroutineScope()
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
         if (uri != null) {
-            val json = onBuildBackupJson()
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
+            // Building and writing a full backup can take a while on a big stock or a cloud provider: keep it off the UI thread.
+            fileScope.launch {
+                val written = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val json = onBuildBackupJson()
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
+                            ?: error("Fichier inaccessible")
+                    }
+                }
+                Toast.makeText(
+                    context,
+                    if (written.isSuccess) "Sauvegarde exportée." else "Export impossible : ${written.exceptionOrNull()?.localizedMessage}",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
+    }
+    var pendingImportJson by remember { mutableStateOf<String?>(null) }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            fileScope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            // Read one byte past the cap to detect oversized files without loading them whole.
+                            val bytes = input.readNBytesCompat(MAX_BACKUP_BYTES + 1)
+                            if (bytes.size > MAX_BACKUP_BYTES) null else bytes.toString(Charsets.UTF_8)
+                        }
+                    }.getOrNull()
+                }
+                if (text.isNullOrBlank()) {
+                    Toast.makeText(context, "Fichier vide, illisible ou trop volumineux (max 10 Mo).", Toast.LENGTH_LONG).show()
+                } else {
+                    pendingImportJson = text
+                }
+            }
+        }
+    }
+    pendingImportJson?.let { json ->
+        AlertDialog(
+            onDismissRequest = { pendingImportJson = null },
+            title = { Text("Importer cette sauvegarde ?") },
+            text = {
+                Text(
+                    "Les véhicules et leur suivi (dépenses, notes, comparables, transactions) seront ajoutés " +
+                        (if (isCloudSynced) "à votre compte cloud." else "à cet appareil.") +
+                        " Les véhicules déjà présents sont ignorés. Les dates d'ajout repartent du jour de l'import."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingImportJson = null
+                        onImportBackupJson(json)
+                    },
+                    modifier = Modifier.testTag("confirm_import_backup")
+                ) { Text("Importer", color = BullishGreen) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImportJson = null }) { Text("Annuler", color = TextSecondary) }
+            },
+            containerColor = TerminalCard
+        )
     }
 
     LazyColumn(
@@ -117,8 +192,8 @@ fun SettingsScreen(
     ) {
         item {
             SectionHeader(
-                title = "Paramètres & Sécurité",
-                subtitle = "Profil, préférences marché, sauvegardes et journal"
+                title = "Espace professionnel",
+                subtitle = "Votre activité, vos marchés et vos préférences"
             )
         }
 
@@ -174,13 +249,18 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Marché principal par défaut", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("BE" to "Belgique", "FR" to "France", "DE" to "Allemagne").forEach { (code, label) ->
+                Text("Marché cible de revente", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                Text("Référence pour vos comparables et vos estimations.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("BE" to "Belgique", "DE" to "Allemagne", "FR" to "France", "NL" to "Pays-Bas", "LU" to "Luxembourg", "ES" to "Espagne").forEach { (code, label) ->
                         FilterChip(
                             selected = defaultMarket == code,
                             onClick = { defaultMarket = code },
-                            label = { Text(label) }
+                            label = { Text(label, maxLines = 1) },
+                            modifier = Modifier.testTag("profile_market_$code")
                         )
                     }
                 }
@@ -207,6 +287,40 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Enregistrer les préférences")
+                }
+
+                if (isCloudSynced) {
+                    OutlinedButton(
+                        onClick = onSignOut,
+                        border = BorderStroke(1.dp, TerminalBorder),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("sign_out_button")
+                    ) {
+                        Text("Déconnecter ce compte", color = TextSecondary)
+                    }
+                } else {
+                    Button(
+                        onClick = onConnectGoogle,
+                        enabled = !isConnectingGoogle,
+                        colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = TerminalObsidian),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("optional_google_sign_in_button")
+                    ) {
+                        if (isConnectingGoogle) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = TerminalObsidian, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Connexion...")
+                        } else {
+                            Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Créer / connecter mon compte pro")
+                        }
+                    }
+                    Text(
+                        "Facultatif : la recherche fonctionne sans compte. La connexion active le cloud ; vos données locales existantes ne sont pas transférées automatiquement.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
                 }
             }
         }
@@ -241,15 +355,17 @@ fun SettingsScreen(
                     )
                 }
 
-                Text(
-                    text = "• Minute par minute : dans l'app ouverte, la veille scanne toutes les 60 s et déclenche une pop-up dès qu'une nouvelle offre apparaît.\n" +
-                        "• Arrière-plan Android : le système limite WorkManager à un minimum de 15 min lorsque l'app est fermée (économie batterie).\n" +
-                        "• Facebook & WhatsApp : les groupes publics indexés ressortent en direct ; les groupes privés Facebook/WhatsApp doivent être copiés-collés dans Analyse (Meta bloque l'accès auto).\n" +
-                        "• Numéros de téléphone : extraits automatiquement s'ils sont visibles dans l'annonce ; s'ils sont masqués par le site, touchez « Voir » puis Appeler / WhatsApp.\n" +
-                        "• Limites d'utilisation : flux directs des 17 portails illimités (hors ralentissement IP temporaire) ; recherche IA soumise au quota Gemini du projet.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
+                Text("Alertes nouvelles annonces · $lastLiveSyncLabel", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                TextButton(onClick = { showWatchHelp = !showWatchHelp }) {
+                    Text(if (showWatchHelp) "Masquer les précisions" else "Comprendre la veille et ses limites", color = MarketCyan)
+                }
+                AnimatedVisibility(showWatchHelp) {
+                    Text(
+                        "La veille en premier plan vérifie environ chaque minute. En arrière-plan, Android peut espacer les vérifications (minimum généralement 15 min). Les groupes privés ne sont pas lus automatiquement. Les quotas de recherche IA dépendent du projet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
 
                 OutlinedButton(
                     onClick = onTestPopupNotification,
@@ -271,17 +387,13 @@ fun SettingsScreen(
             TerminalCardContainer {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Filled.Security, contentDescription = null, tint = BullishGreen)
-                    Text("Sauvegarde & Synchronisation", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                    Text("Compte & sauvegarde", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 }
                 Text(
                     text = if (isCloudSynced) {
-                        "• Base persistante isolée par utilisateur (Firestore + règles zéro-trust).\n" +
-                            "• Veille web & Analyseur IA via Firebase AI Logic + App Check.\n" +
-                            "• Vous pouvez repasser en mode ouvert local à tout moment."
+                        "Vos données sont synchronisées sur votre compte. Vous pouvez vous déconnecter depuis votre profil."
                     } else {
-                        "• Accès ouvert actif : aucune connexion requise au lancement, vos véhicules et analyses sont sauvegardés localement sur l'appareil.\n" +
-                            "• Veille web & Analyseur IA actifs sans compte via Firebase AI Logic + App Check.\n" +
-                            "• Optionnel : connectez Google plus tard pour synchroniser sur le cloud."
+                        "Vos données restent sur cet appareil tant que vous n'activez pas la synchronisation Google."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
@@ -313,63 +425,46 @@ fun SettingsScreen(
                     Spacer(Modifier.width(8.dp))
                     Text("Exporter une sauvegarde JSON", color = MarketCyan)
                 }
-
-                if (isCloudSynced) {
-                    OutlinedButton(
-                        onClick = onSignOut,
-                        border = BorderStroke(1.dp, AlertRed.copy(alpha = 0.6f)),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("sign_out_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = AlertRed, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Déconnecter (revenir en mode ouvert local)", color = AlertRed)
-                    }
-                } else {
-                    Button(
-                        onClick = onConnectGoogle,
-                        enabled = !isConnectingGoogle,
-                        colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = TerminalObsidian),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("optional_google_sign_in_button")
-                    ) {
-                        if (isConnectingGoogle) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                color = TerminalObsidian,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("Connexion Google...")
-                        } else {
-                            Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Connecter Google (Sync Cloud optionnel)")
-                        }
-                    }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    border = BorderStroke(1.dp, BullishGreen.copy(alpha = 0.6f)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("import_backup_button")
+                ) {
+                    Icon(Icons.Filled.Upload, contentDescription = null, tint = BullishGreen, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Importer une sauvegarde", color = BullishGreen)
                 }
+                Text(
+                    "Astuce : exportez en mode local, connectez Google, puis importez pour transférer votre stock sur votre compte.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted
+                )
+
             }
         }
 
-        // Operational Notifications & Audit Log
+        // Notifications are secondary to the professional setup.
         item {
-            SectionHeader(
-                title = "Journal & Notifications (${notifications.size})",
-                subtitle = "Historique des opérations importantes et rappels"
-            )
+            OutlinedButton(
+                onClick = { showNotifications = !showNotifications },
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, TerminalBorder)
+            ) {
+                Text(
+                    if (showNotifications) "Masquer les alertes" else "Alertes et historique (${notifications.size})",
+                    color = TextSecondary
+                )
+            }
         }
 
-        if (notifications.isEmpty()) {
+        if (showNotifications && notifications.isEmpty()) {
             item {
                 TerminalCardContainer {
                     Text("Aucune notification enregistrée.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
             }
-        } else {
+        } else if (showNotifications) {
             items(notifications, key = { it.id }) { notif ->
                 TerminalCardContainer(
                     borderColor = if (!notif.readFlag) SignalOrange.copy(alpha = 0.5f) else TerminalBorder
@@ -403,4 +498,18 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+private const val MAX_BACKUP_BYTES = 10 * 1024 * 1024
+
+/** InputStream.readNBytes needs API 33; this reads at most [limit] bytes on every supported version. */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    while (out.size() < limit) {
+        val read = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (read < 0) break
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
 }

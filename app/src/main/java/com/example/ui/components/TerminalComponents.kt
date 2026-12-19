@@ -5,10 +5,12 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +67,7 @@ import com.example.domain.engine.OpportunityDossierEngine
 import com.example.domain.engine.ListingScamGuard
 import com.example.domain.engine.OpportunityGrade
 import com.example.domain.engine.OpportunityRadarEngine
+import com.example.domain.engine.PhoneNumberNormalizer
 import com.example.domain.engine.ProfitabilityEngine
 import com.example.domain.marketplace.EuroNorm
 import com.example.domain.marketplace.EuroNormEngine
@@ -89,6 +92,7 @@ import com.example.ui.theme.TerminalCard
 import com.example.ui.theme.TerminalElevated
 import com.example.ui.theme.TerminalMonoNumberStyle
 import com.example.ui.theme.TerminalObsidian
+import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 
@@ -372,6 +376,7 @@ fun LiveWebListingCard(
 ) {
     val context = LocalContext.current
     var showOpportunityDossier by remember(listing.id) { mutableStateOf(false) }
+    var showCardBack by remember(listing.id) { mutableStateOf(false) }
     val hasPhotoUrl = listing.imageUrl.startsWith("http")
     val opportunity = if (listing.askingPrice > 0.0) {
         OpportunityRadarEngine.evaluateListing(listing, targetMarginPercent)
@@ -389,7 +394,7 @@ fun LiveWebListingCard(
         else -> null
     }
     TerminalCardContainer(
-        modifier = modifier,
+        modifier = modifier.animateContentSize(),
         borderColor = if (listing.isCommercialOrUtility) MarketCyan.copy(alpha = 0.45f) else TerminalBorder
     ) {
         if (hasPhotoUrl) {
@@ -620,6 +625,53 @@ fun LiveWebListingCard(
             )
         }
 
+        if (!showCardBack) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!isDiscreetClientMode && listing.commercialScore > 0) {
+                    StatusPill(
+                        text = "Radar ${listing.commercialScore}/100",
+                        textColor = if (listing.scamRiskLevel == "HIGH") AlertRed else MarketCyan,
+                        containerColor = if (listing.scamRiskLevel == "HIGH") AlertRedContainer else MarketCyanContainer,
+                        modifier = Modifier.testTag("commercial_score_${listing.id}")
+                    )
+                }
+                if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE") {
+                    StatusPill(
+                        text = if (listing.scamRiskLevel == "HIGH") "Risque élevé" else "Vigilance",
+                        textColor = if (listing.scamRiskLevel == "HIGH") AlertRed else CautionAmber,
+                        containerColor = if (listing.scamRiskLevel == "HIGH") AlertRedContainer else TerminalElevated,
+                        modifier = Modifier.testTag("scam_badge_${listing.id}")
+                    )
+                }
+            }
+            if (!isDiscreetClientMode && listing.askingPrice > 0) {
+                val target = dossier.negotiationTarget
+                val ceiling = dossier.maximumBuyPrice
+                Text(
+                    text = if (target == null && ceiling == null) {
+                        "Prix cible : comparables insuffisants"
+                    } else {
+                        "Cible ${target?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "—"}  ·  plafond ${ceiling?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "—"}"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (target == null && ceiling == null) TextMuted else SignalOrange,
+                    modifier = Modifier.testTag("buying_power_${listing.id}")
+                )
+            }
+            TextButton(
+                onClick = { showCardBack = true },
+                modifier = Modifier.fillMaxWidth().testTag("flip_listing_${listing.id}")
+            ) { Text("Retourner la carte · détails & risques", color = MarketCyan) }
+        } else {
+            TextButton(
+                onClick = { showCardBack = false },
+                modifier = Modifier.fillMaxWidth().testTag("flip_listing_${listing.id}")
+            ) { Text("← Recto · résumé", color = MarketCyan) }
+
         if (listing.summary.isNotBlank()) {
             Text(
                 text = listing.summary,
@@ -803,6 +855,7 @@ fun LiveWebListingCard(
                 )
             }
         }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -827,7 +880,7 @@ fun LiveWebListingCard(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (isDiscreetClientMode) "Enregistrer la fiche" else "Suivre & Calculer",
+                    text = if (isDiscreetClientMode) "Enregistrer" else "Suivre",
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -841,6 +894,7 @@ fun LiveWebListingCard(
                     },
                     border = BorderStroke(1.dp, BullishGreen.copy(alpha = 0.65f)),
                     shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("call_live_${listing.id}")
                 ) {
                     Icon(
@@ -859,6 +913,7 @@ fun LiveWebListingCard(
                     },
                     border = BorderStroke(1.dp, BullishGreen.copy(alpha = 0.65f)),
                     shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("wa_live_${listing.id}")
                 ) {
                     Icon(
@@ -878,6 +933,7 @@ fun LiveWebListingCard(
                     },
                     border = BorderStroke(1.dp, TerminalBorder),
                     shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("open_live_${listing.id}")
                 ) {
                     Icon(
@@ -908,21 +964,7 @@ fun LiveWebListingCard(
 }
 
 internal fun buildWhatsAppUri(phone: String, originCountry: String = "BE"): Uri {
-    val cleanDigits = phone.filter(Char::isDigit)
-    val intlDigits = when {
-        phone.trim().startsWith("+") -> cleanDigits
-        cleanDigits.startsWith("00") -> cleanDigits.removePrefix("00")
-        cleanDigits.startsWith("0") -> {
-            val prefix = when (originCountry.uppercase()) {
-                "FR" -> "33"
-                "DE" -> "49"
-                "NL" -> "31"
-                else -> "32"
-            }
-            prefix + cleanDigits.drop(1)
-        }
-        else -> cleanDigits
-    }
+    val intlDigits = PhoneNumberNormalizer.toInternationalDigits(phone, originCountry) ?: phone.filter(Char::isDigit)
     return Uri.parse("https://wa.me/$intlDigits")
 }
 

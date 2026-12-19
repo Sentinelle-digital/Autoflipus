@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,6 +27,8 @@ import com.example.domain.marketplace.SourcingLanguage
 import com.example.domain.marketplace.SourcingSort
 import com.example.domain.marketplace.VehicleCategory
 import com.example.domain.model.CrmStatus
+import com.example.data.repository.AutoFlipBackupImporter
+import com.example.data.repository.AutoFlipBackupReader
 import com.example.domain.model.DocumentItem
 import com.example.domain.model.DocumentType
 import com.example.domain.model.Expense
@@ -48,6 +52,8 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -580,13 +586,12 @@ class AutoFlipViewModel(
                 if (dossier.profitability == null) add("Prix de revente fiable : comparables insuffisants")
                 if (listing.scamFlags.isNotEmpty()) addAll(listing.scamFlags.map { "Vigilance : $it" })
             }).distinct(),
-            reminderText = buildString {
-                append("Score commercial ${listing.commercialScore}/100 • anti-arnaque ${listing.scamScore}/100. ")
-                append("Source ${listing.sourcePlatform} • ${listing.listingUrl}. ")
-                if (listing.comparableCount >= 3) append("${listing.comparableCount} comparables observés au scan. ")
-                else append("Revente/marge non chiffrées : comparables insuffisants. ")
-                if (listing.scamFlags.isNotEmpty()) append("Signaux : ${listing.scamFlags.joinToString(" ; ")}")
-            }
+            // Short, actionable reminder only: source, scores and URL already live in the listing record.
+            reminderText = when {
+                listing.scamFlags.isNotEmpty() -> "Vérifier avant contact : ${listing.scamFlags.take(2).joinToString(" ; ")}"
+                listing.comparableCount < 3 -> "Ajouter des comparables avant de fixer l'offre"
+                else -> ""
+            }.take(160)
         )
         val rawSummary = "${listing.title} | ${listing.sourcePlatform} | ${listing.askingPrice.toInt()} EUR | ${listing.mileageKm} km | ${listing.location} | Score commercial ${listing.commercialScore}/100 | anti-arnaque ${listing.scamScore}/100 ${listing.scamFlags.joinToString("; ")} | Comparables ${listing.comparableCount} | ${listing.summary} | ${listing.listingUrl}"
         saveVehicleFromAnalyzer(
@@ -1060,9 +1065,44 @@ class AutoFlipViewModel(
     fun buildBackupJson(
         profile: UserProfile?,
         vehicles: List<Vehicle>,
+        listings: List<Listing>,
         comparables: List<MarketComparable>,
+        riskAssessments: List<RiskAssessment>,
+        vehicleChecks: List<VehicleCheck>,
         expenses: List<Expense>,
         transactions: List<Transaction>,
-        notes: List<Note>
-    ): String = repository.buildBackupJson(profile, vehicles, comparables, expenses, transactions, notes)
+        documents: List<DocumentItem>,
+        notes: List<Note>,
+        notifications: List<NotificationItem>
+    ): String = repository.buildBackupJson(
+        profile, vehicles, listings, comparables, riskAssessments, vehicleChecks,
+        expenses, transactions, documents, notes, notifications
+    )
+
+    /** Restores a JSON export into the active store (local or cloud account). */
+    fun importBackupJson(json: String) {
+        if (_isSaving.value) return
+        viewModelScope.launch {
+            _isSaving.value = true
+            _feedbackMessage.value = try {
+                val backup = withContext(Dispatchers.Default) { AutoFlipBackupReader.parse(json) }
+                // The duplicate check needs the real stock: never compare against a list that is still loading.
+                val loaded = withTimeoutOrNull(15_000) {
+                    vehiclesState.first { it !is StreamState.Loading }
+                }
+                val existingVehicles = (loaded as? StreamState.Success)?.data
+                    ?: throw IllegalArgumentException("Stock pas encore chargé : réessayez dans quelques secondes.")
+                val summary = AutoFlipBackupImporter.import(repository, backup, existingVehicles)
+                "Import terminé : ${summary.label}."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalArgumentException) {
+                e.message ?: "Sauvegarde invalide."
+            } catch (e: Exception) {
+                "Import impossible : ${e.localizedMessage ?: "erreur inconnue"}"
+            } finally {
+                _isSaving.value = false
+            }
+        }
+    }
 }

@@ -97,9 +97,14 @@ interface AutoFlipDataSource {
     fun buildBackupJson(
         profile: UserProfile?,
         vehicles: List<Vehicle>,
+        listings: List<Listing>,
         comparables: List<MarketComparable>,
+        riskAssessments: List<RiskAssessment>,
+        vehicleChecks: List<VehicleCheck>,
         expenses: List<Expense>,
         transactions: List<Transaction>,
-        notes: List<Note>
+        documents: List<DocumentItem>,
+        notes: List<Note>,
+        notifications: List<NotificationItem>
     ): String
 }

@@ -737,9 +737,14 @@ private class FakeAutoFlipDataSource : com.example.data.repository.AutoFlipDataS
     override fun buildBackupJson(
         profile: com.example.domain.model.UserProfile?,
         vehicles: List<Vehicle>,
+        listings: List<com.example.domain.model.Listing>,
         comparables: List<MarketComparable>,
+        riskAssessments: List<com.example.domain.model.RiskAssessment>,
+        vehicleChecks: List<com.example.domain.model.VehicleCheck>,
         expenses: List<Expense>,
         transactions: List<com.example.domain.model.Transaction>,
-        notes: List<com.example.domain.model.Note>
+        documents: List<com.example.domain.model.DocumentItem>,
+        notes: List<com.example.domain.model.Note>,
+        notifications: List<com.example.domain.model.NotificationItem>
     ) = "{}"
 }

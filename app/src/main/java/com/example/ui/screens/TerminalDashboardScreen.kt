@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -57,7 +59,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.text.KeyboardOptions
@@ -108,10 +109,9 @@ fun TerminalDashboardScreen(
     onAutoAnalyzeAllSites: () -> Unit,
     onRefreshLiveListings: () -> Unit,
     onFollowLiveListing: (LiveWebListing) -> Unit,
-    onGoToAnalyzer: () -> Unit,
     onGoToSearch: () -> Unit,
-    onGoToMarket: () -> Unit,
-    onGoToCrm: () -> Unit,
+    onGoToProfile: () -> Unit,
+    isProfileConfigured: Boolean,
     onOpenVehicleInCrm: (String) -> Unit,
     onOpenVehicleInRadar: (String) -> Unit,
     onOpenVehicleInMarket: (String) -> Unit,
@@ -121,13 +121,102 @@ fun TerminalDashboardScreen(
     lastLiveSyncLabel: String = "En attente",
     newDealsCount: Int = 0,
     onToggleLiveWatch: (Boolean) -> Unit = {},
+    onGoToStock: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    fun LazyListScope.activitySummary() {
+            // 4. Compact Activity & Profit Summary (masked in Discreet Client Mode)
+            item {
+                SectionHeader(
+                    title = if (isDiscreetClientMode) "Catalogue Véhicules" else "Mon activité Achat-Revente",
+                    subtitle = when {
+                        isDiscreetClientMode -> "Vue Client active : vos marges et prix d'achat sont masqués"
+                        kpis.analyzedCount == 0 -> "Touchez « Suivre & Calculer » sur une offre pour suivre votre marge"
+                        else -> "Suivi en temps réel de votre stock et bénéfices nets"
+                    }
+                )
+            }
+
+            item {
+                TerminalCardContainer(borderColor = TerminalBorder) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isDiscreetClientMode) "DOSSIERS EN COURS" else "BÉNÉFICE RÉALISÉ (VENTES CLÔTURÉES)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = if (isDiscreetClientMode) "•••• € (Vue Client)" else "${ProfitabilityEngine.formatEuroInt(kpis.cumulativeNetProfit)} €",
+                                style = MaterialTheme.typography.headlineSmall.merge(TerminalMonoNumberStyle),
+                                color = when {
+                                    isDiscreetClientMode -> MarketCyan
+                                    kpis.cumulativeNetProfit >= 0 -> BullishGreen
+                                    else -> AlertRed
+                                }
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            MiniStat("Suivis", kpis.analyzedCount.toString(), MarketCyan)
+                            MiniStat("Négo", kpis.negotiatingCount.toString(), SignalOrange)
+                            MiniStat("Vendus", kpis.soldCount.toString(), BullishGreen)
+                        }
+                    }
+                    if (!isDiscreetClientMode && kpis.estimatedPipelinePotential != 0.0) {
+                        Text(
+                            text = "Potentiel pipeline estimé : +${ProfitabilityEngine.formatEuroInt(kpis.estimatedPipelinePotential)} € — estimation, pas un bénéfice garanti",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MarketCyan
+                        )
+                    }
+                    if (!isDiscreetClientMode && kpis.analyzedCount > 0) {
+                        Text(
+                            text = "Visites prévues : ${kpis.visitsPlannedCount} • En préparation : ${kpis.inPreparationCount} • En vente : ${kpis.forSaleCount}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                    }
+                    if (kpis.analyzedCount > 0 && !isDiscreetClientMode) {
+                        PipelinePerformanceBar(kpis = kpis)
+                    }
+                    if (kpis.analyzedCount > 0) {
+                        TextButton(onClick = onGoToStock, modifier = Modifier.testTag("dashboard_open_stock")) {
+                            Text("Ouvrir mon stock →", color = SignalOrange)
+                        }
+                    }
+                }
+            }
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (!isProfileConfigured) {
+            item {
+                TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.45f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Configurez votre espace pro", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                            Text("Société, marché de revente et marge cible.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        }
+                        OutlinedButton(onClick = onGoToProfile, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                            Text("Configurer", color = SignalOrange)
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. Visual Hero Banner — Explains immediately what AutoFlip Pro does + 1-Tap CTA
         item {
             Card(
@@ -218,45 +307,7 @@ fun TerminalDashboardScreen(
             }
         }
 
-        // 2. Simple "What we do" 3-Step Visual Guide (clickable shortcuts)
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Ce que fait l'application pour vous",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HowItWorksTile(
-                        icon = Icons.Filled.Search,
-                        accent = SignalOrange,
-                        title = "Scan multi-marché",
-                        subtitle = "BE • FR • DE • NL • LU • ES",
-                        onClick = onGoToAnalyzer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HowItWorksTile(
-                        icon = Icons.Filled.Calculate,
-                        accent = MarketCyan,
-                        title = "Marge & risque",
-                        subtitle = "Coûts, marché, anti-arnaque",
-                        onClick = onGoToMarket,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HowItWorksTile(
-                        icon = Icons.Filled.BusinessCenter,
-                        accent = BullishGreen,
-                        title = "Suivi commercial",
-                        subtitle = "Négociation, achats, stock",
-                        onClick = onGoToCrm,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
+        if (kpis.analyzedCount > 0) activitySummary()
 
         // 3. Minute-by-minute Live Watch & Pop-Up Alerts Card
         item {
@@ -298,13 +349,11 @@ fun TerminalDashboardScreen(
                                 }
                             }
                             Text(
-                                text = if (isLiveWatchEnabled) {
-                                    "Actif : scan auto toutes les 60 s • $lastLiveSyncLabel"
-                                } else {
-                                    "Activez pour recevoir une alerte pop-up dès qu'une offre sort • $lastLiveSyncLabel"
-                                },
+                                text = if (isLiveWatchEnabled) "Actif · $lastLiveSyncLabel" else "Alerte sur les nouvelles offres · $lastLiveSyncLabel",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -393,17 +442,25 @@ fun TerminalDashboardScreen(
                     .filter { it.id !in bestIds && it.scamRiskLevel != "HIGH" && (it.isFreshDrop || it.commercialScore in 45..69) }
                     .sortedWith(compareByDescending<LiveWebListing> { it.isFreshDrop }.thenByDescending { it.commercialScore })
                     .take(2).toList()
-                val surfacedIds = (bestLive + watchLive).map { it.id }.toSet()
-                val topLive = allLive.filterNot { it.id in surfacedIds }.take(4)
-                if (topLive.isEmpty()) {
+                if (bestLive.isEmpty() && watchLive.isEmpty()) {
                     item {
-                        if (bestLive.isEmpty() && watchLive.isEmpty()) EmptyTerminalState(
+                        if (allLive.isEmpty()) {
+                            EmptyTerminalState(
                                 icon = Icons.Filled.Public,
                                 title = "Aucune offre détectée pour l'instant",
-                                subtitle = "Touchez le bouton ci-dessous pour scanner tous les sites d'annonces.",
-                                actionLabel = "Analyser tous les sites",
+                                subtitle = "Lancez un scan pour trouver des véhicules.",
+                                actionLabel = "Scanner les marchés",
                                 onAction = onAutoAnalyzeAllSites
                             )
+                        } else {
+                            EmptyTerminalState(
+                                icon = Icons.Filled.Public,
+                                title = "${allLive.size} annonce(s) trouvée(s), aucune affaire nette",
+                                subtitle = "Aucune ne dépasse le seuil d'opportunité. Parcourez-les dans Sourcing.",
+                                actionLabel = "Voir dans Sourcing",
+                                onAction = onGoToSearch
+                            )
+                        }
                     }
                 }
                 if (bestLive.isNotEmpty()) {
@@ -430,81 +487,10 @@ fun TerminalDashboardScreen(
                         )
                     }
                 }
-                if (topLive.isNotEmpty()) {
-                    item { SectionHeader("Autres annonces du scan", "Sélection issue des résultats réellement récupérés") }
-                    items(topLive, key = { "dash_live_${it.id}" }) { listing ->
-                        LiveWebListingCard(
-                            listing = listing,
-                            isSaving = isSaving,
-                            onFollow = onFollowLiveListing,
-                            targetMarginPercent = targetMarginPercent,
-                            isDiscreetClientMode = isDiscreetClientMode
-                        )
-                    }
-                }
             }
         }
 
-        // 4. Compact Activity & Profit Summary (masked in Discreet Client Mode)
-        item {
-            SectionHeader(
-                title = if (isDiscreetClientMode) "Catalogue Véhicules" else "Mon activité Achat-Revente",
-                subtitle = when {
-                    isDiscreetClientMode -> "Vue Client active : vos marges et prix d'achat sont masqués"
-                    kpis.analyzedCount == 0 -> "Touchez « Suivre & Calculer » sur une offre pour suivre votre marge"
-                    else -> "Suivi en temps réel de votre stock et bénéfices nets"
-                }
-            )
-        }
-
-        item {
-            TerminalCardContainer(borderColor = TerminalBorder) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (isDiscreetClientMode) "DOSSIERS EN COURS" else "BÉNÉFICE RÉALISÉ (VENTES CLÔTURÉES)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary
-                        )
-                        Text(
-                            text = if (isDiscreetClientMode) "•••• € (Vue Client)" else "${ProfitabilityEngine.formatEuroInt(kpis.cumulativeNetProfit)} €",
-                            style = MaterialTheme.typography.headlineSmall.merge(TerminalMonoNumberStyle),
-                            color = when {
-                                isDiscreetClientMode -> MarketCyan
-                                kpis.cumulativeNetProfit >= 0 -> BullishGreen
-                                else -> AlertRed
-                            }
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        MiniStat("Suivis", kpis.analyzedCount.toString(), MarketCyan)
-                        MiniStat("Négo", kpis.negotiatingCount.toString(), SignalOrange)
-                        MiniStat("Vendus", kpis.soldCount.toString(), BullishGreen)
-                    }
-                }
-                if (!isDiscreetClientMode && kpis.estimatedPipelinePotential != 0.0) {
-                    Text(
-                        text = "Potentiel pipeline estimé : +${ProfitabilityEngine.formatEuroInt(kpis.estimatedPipelinePotential)} € — estimation, pas un bénéfice garanti",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MarketCyan
-                    )
-                }
-                if (!isDiscreetClientMode && kpis.analyzedCount > 0) {
-                    Text(
-                        text = "Visites prévues : ${kpis.visitsPlannedCount} • En préparation : ${kpis.inPreparationCount} • En vente : ${kpis.forSaleCount}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
-                    )
-                }
-                if (kpis.analyzedCount > 0 && !isDiscreetClientMode) {
-                    PipelinePerformanceBar(kpis = kpis)
-                }
-            }
-        }
+        if (kpis.analyzedCount == 0) activitySummary()
 
         if (!isDiscreetClientMode) {
             item { ProfessionalValuePanel(kpis) }
@@ -720,53 +706,6 @@ private fun ProfessionalValuePanel(kpis: DashboardKpis) {
             } else {
                 Text("Renseignez les quatre champs pour calculer votre seuil. Aucun tarif AutoFlip n'est présumé.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             }
-        }
-    }
-}
-
-@Composable
-private fun HowItWorksTile(
-    icon: ImageVector,
-    accent: Color,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(148.dp),
-        color = TerminalCard,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.26f))
-    ) {
-        Column(
-            modifier = Modifier.padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Surface(
-                color = accent.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.size(32.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                }
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

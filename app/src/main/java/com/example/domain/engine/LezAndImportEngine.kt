@@ -28,6 +28,8 @@ data class ImportChecklistResult(
 object LezAndImportEngine {
 
     const val VERIFICATION_DATE = "2026-12-13"
+    /** Marker for checklists not yet checked against the official source. */
+    const val UNVERIFIED = ""
 
     fun evaluateBelgianLez(vehicle: Vehicle): List<CityLezResult> {
         val fuel = vehicle.fuel.lowercase()
@@ -160,13 +162,16 @@ object LezAndImportEngine {
                 officialSourceUrl = when (target) {
                     "BE" -> "https://mobilit.belgium.be/fr/circulation-routiere/immatriculation-des-vehicules"
                     "FR" -> "https://immatriculation.ants.gouv.fr/"
+                    "NL" -> "https://www.rdw.nl/"
+                    "LU" -> "https://www.snca.lu/"
+                    "ES" -> "https://sede.dgt.gob.es/"
                     else -> "https://www.kba.de/"
                 },
                 verificationDate = VERIFICATION_DATE
             )
         }
 
-        return when (target) {
+        val checklist = when (target) {
             "BE" -> ImportChecklistResult(
                 originCountry = origin,
                 targetCountry = "BE",
@@ -195,6 +200,46 @@ object LezAndImportEngine {
                 officialSourceUrl = "https://www.service-public.fr/particuliers/vosdroits/F1050",
                 verificationDate = VERIFICATION_DATE
             )
+            "NL" -> ImportChecklistResult(
+                originCountry = origin,
+                targetCountry = "NL",
+                estimatedFeesRange = "À vérifier : BPM selon CO₂ et âge (souvent le poste principal), contrôle d'identification RDW, plaques",
+                formalities = listOf(
+                    "1. Facture + certificat d'immatriculation étranger complet + COC",
+                    "2. Contrôle d'identification (keuring) dans une station RDW",
+                    "3. Déclaration et paiement de la BPM auprès de la Belastingdienst (forfait ou rapport d'expertise)",
+                    "4. Immatriculation RDW puis assurance avant de rouler"
+                ),
+                officialSourceUrl = "https://www.rdw.nl/",
+                verificationDate = UNVERIFIED
+            )
+            "LU" -> ImportChecklistResult(
+                originCountry = origin,
+                targetCountry = "LU",
+                estimatedFeesRange = "À vérifier : contrôle technique SNCT, vignette 705 (douanes), taxe d'immatriculation",
+                formalities = listOf(
+                    "1. Facture + certificat d'immatriculation étranger + COC",
+                    "2. Vignette 705 auprès de l'Administration des douanes et accises",
+                    "3. Contrôle technique du véhicule importé (SNCT)",
+                    "4. Immatriculation auprès de la SNCA avec attestation d'assurance"
+                ),
+                officialSourceUrl = "https://www.snca.lu/",
+                verificationDate = UNVERIFIED
+            )
+            "ES" -> ImportChecklistResult(
+                originCountry = origin,
+                targetCountry = "ES",
+                estimatedFeesRange = "À vérifier : impôt d'immatriculation (modelo 576) selon CO₂, ITV, taxe DGT, impôt de circulation municipal",
+                formalities = listOf(
+                    "1. Facture + certificat d'immatriculation étranger + COC",
+                    "2. Inspection ITV pour obtenir la fiche technique espagnole",
+                    "3. Modelo 576 (impuesto de matriculación) auprès de l'AEAT",
+                    "4. Impuesto de circulación (IVTM) à la mairie",
+                    "5. Demande d'immatriculation à la DGT"
+                ),
+                officialSourceUrl = "https://sede.dgt.gob.es/",
+                verificationDate = UNVERIFIED
+            )
             else -> ImportChecklistResult(
                 originCountry = origin,
                 targetCountry = target,
@@ -208,5 +253,26 @@ object LezAndImportEngine {
                 verificationDate = VERIFICATION_DATE
             )
         }
+        if (origin in EU_MEMBER_CODES) return checklist
+        // "OTHER" only means "not one of our six markets": it can still be Italy or Poland.
+        if (origin.isBlank() || origin == "OTHER") return checklist.copy(
+            formalities = listOf(
+                "0. Si le véhicule vient d'un pays hors UE (Suisse, Royaume-Uni…) : dédouanement, droits ~10 % et TVA à l'importation avant immatriculation"
+            ) + checklist.formalities
+        )
+        return checklist.copy(
+            estimatedFeesRange = "Hors UE : droits de douane (~10 % pour une voiture) + TVA à l'importation du pays d'arrivée, en plus de : " +
+                checklist.estimatedFeesRange,
+            formalities = listOf(
+                "0. Véhicule hors UE : dédouanement obligatoire (déclaration en douane, droits ~10 % et TVA à l'importation) avant toute immatriculation",
+                "0. Conserver la quittance douanière (ex. formulaire 705 en Belgique, 846 A en France) : elle est exigée par l'administration"
+            ) + checklist.formalities,
+            verificationDate = UNVERIFIED
+        )
     }
+
+    private val EU_MEMBER_CODES = setOf(
+        "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT",
+        "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"
+    )
 }

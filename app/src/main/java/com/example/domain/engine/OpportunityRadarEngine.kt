@@ -1,5 +1,6 @@
 package com.example.domain.engine
 
+import com.example.domain.model.MarketCountry
 import com.example.domain.model.LiveWebListing
 import com.example.domain.model.MarketComparable
 import com.example.domain.model.RiskLevel
@@ -90,7 +91,7 @@ object OpportunityRadarEngine {
         }
         if (year !in 1950..2035) missing += "Année"
         if (mileageKm <= 0) missing += "Kilométrage"
-        if (originCountry.uppercase() !in listOf("BE", "FR", "DE")) {
+        if (originCountry.uppercase() !in MarketCountry.SUPPORTED_CODES) {
             risks += "Véhicule hors marché local : frais et formalités d'import à confirmer."
         }
         if (riskLevel == RiskLevel.HIGH || riskScore < 50) {
@@ -229,7 +230,7 @@ object OpportunityRadarEngine {
         comparables: List<MarketComparable>,
         targetMarginPercent: Double = 15.0
     ): OpportunityAssessment {
-        val market = vehicle.originEnum.code.takeIf { it in listOf("BE", "FR", "DE") } ?: "BE"
+        val market = vehicle.originEnum.code.takeIf { it in MarketCountry.SUPPORTED_CODES } ?: "BE"
         val relevant = comparables.filter {
             it.vehicleId == vehicle.id && it.market.equals(market, ignoreCase = true) && it.price > 0.0
         }

@@ -144,20 +144,18 @@ private data class NavDestinationItem(
 
 private val primaryDestinations = listOf(
     NavDestinationItem(AutoFlipRoute.Dashboard, "Accueil", Icons.Filled.Dashboard, "nav_dashboard"),
-    NavDestinationItem(AutoFlipRoute.Search, "Recherche", Icons.Filled.Search, "nav_search"),
-    NavDestinationItem(AutoFlipRoute.Analyzer, "Analyse", Icons.Filled.Analytics, "nav_analyzer"),
-    NavDestinationItem(AutoFlipRoute.Market, "Marché", Icons.Filled.CompareArrows, "nav_market"),
-    NavDestinationItem(AutoFlipRoute.Crm, "CRM", Icons.Filled.BusinessCenter, "nav_crm")
+    NavDestinationItem(AutoFlipRoute.Search, "Sourcing", Icons.Filled.Search, "nav_search"),
+    NavDestinationItem(AutoFlipRoute.Crm, "Stock", Icons.Filled.BusinessCenter, "nav_crm"),
+    NavDestinationItem(AutoFlipRoute.Settings, "Profil", Icons.Filled.Settings, "nav_profile")
 )
 
 private val allRailDestinations = listOf(
     NavDestinationItem(AutoFlipRoute.Dashboard, "Accueil", Icons.Filled.Dashboard, "rail_dashboard"),
-    NavDestinationItem(AutoFlipRoute.Search, "Recherche", Icons.Filled.Search, "rail_search"),
-    NavDestinationItem(AutoFlipRoute.Analyzer, "Analyse", Icons.Filled.Analytics, "rail_analyzer"),
+    NavDestinationItem(AutoFlipRoute.Search, "Sourcing", Icons.Filled.Search, "rail_search"),
+    NavDestinationItem(AutoFlipRoute.Crm, "Stock", Icons.Filled.BusinessCenter, "rail_crm"),
     NavDestinationItem(AutoFlipRoute.Radar, "Radar", Icons.Filled.Shield, "rail_radar"),
     NavDestinationItem(AutoFlipRoute.Market, "Marché", Icons.Filled.CompareArrows, "rail_market"),
-    NavDestinationItem(AutoFlipRoute.Crm, "CRM", Icons.Filled.BusinessCenter, "rail_crm"),
-    NavDestinationItem(AutoFlipRoute.Settings, "Paramètres", Icons.Filled.Settings, "rail_settings")
+    NavDestinationItem(AutoFlipRoute.Settings, "Profil", Icons.Filled.Settings, "rail_settings")
 )
 
 @Composable
@@ -266,6 +264,7 @@ private fun TerminalShell(
 
     val userProfileState by viewModel.userProfileState.collectAsStateWithLifecycle()
     val vehiclesState by viewModel.vehiclesState.collectAsStateWithLifecycle()
+    val listingRecordsState by viewModel.listingsState.collectAsStateWithLifecycle()
     val comparablesState by viewModel.comparablesState.collectAsStateWithLifecycle()
     val riskAssessmentsState by viewModel.riskAssessmentsState.collectAsStateWithLifecycle()
     val vehicleChecksState by viewModel.vehicleChecksState.collectAsStateWithLifecycle()
@@ -314,6 +313,7 @@ private fun TerminalShell(
     val userProfile = (userProfileState as? StreamState.Success)?.data
     val targetMarginPercent = userProfile?.targetMarginPercent ?: 15.0
     val vehicles = (vehiclesState as? StreamState.Success)?.data.orEmpty()
+    val listingRecords = (listingRecordsState as? StreamState.Success)?.data.orEmpty()
     val comparables = (comparablesState as? StreamState.Success)?.data.orEmpty()
     val riskAssessments = (riskAssessmentsState as? StreamState.Success)?.data.orEmpty()
     val vehicleChecks = (vehicleChecksState as? StreamState.Success)?.data.orEmpty()
@@ -492,26 +492,6 @@ private fun TerminalShell(
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = { navigateSingleTop(AutoFlipRoute.Settings) },
-                                modifier = Modifier.testTag("topbar_settings_button")
-                            ) {
-                                BadgedBox(
-                                    badge = {
-                                        if (unreadCount > 0) {
-                                            Badge(containerColor = SignalOrange) {
-                                                Text(unreadCount.toString())
-                                            }
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Settings,
-                                        contentDescription = "Paramètres",
-                                        tint = if (currentDestinationRoute.contains("Settings")) SignalOrange else TextPrimary
-                                    )
-                                }
-                            }
                         }
                     }
                 )
@@ -529,11 +509,15 @@ private fun TerminalShell(
                                 selected = selected,
                                 onClick = { navigateSingleTop(item.route) },
                                 icon = {
-                                    Icon(
-                                        imageVector = item.icon,
-                                        contentDescription = item.label,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                    if (item.route == AutoFlipRoute.Settings) {
+                                        BadgedBox(badge = {
+                                            if (unreadCount > 0) Badge(containerColor = SignalOrange) { Text(unreadCount.toString()) }
+                                        }) {
+                                            Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(22.dp))
+                                        }
+                                    } else {
+                                        Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(22.dp))
+                                    }
                                 },
                                 label = {
                                     Text(
@@ -612,10 +596,11 @@ private fun TerminalShell(
                                         navigateSingleTop(AutoFlipRoute.Market)
                                     }
                                 },
-                                onGoToAnalyzer = { navigateSingleTop(AutoFlipRoute.Analyzer) },
                                 onGoToSearch = { navigateSingleTop(AutoFlipRoute.Search) },
-                                onGoToMarket = { navigateSingleTop(AutoFlipRoute.Market) },
-                                onGoToCrm = { navigateSingleTop(AutoFlipRoute.Crm) },
+                                onGoToProfile = { navigateSingleTop(AutoFlipRoute.Settings) },
+                                isProfileConfigured = userProfile?.displayName
+                                    ?.takeUnless { it.contains("Accès Ouvert", ignoreCase = true) }
+                                    ?.isNotBlank() == true,
                                 onOpenVehicleInCrm = { id ->
                                     viewModel.selectVehicle(id)
                                     navigateSingleTop(AutoFlipRoute.Crm)
@@ -633,7 +618,8 @@ private fun TerminalShell(
                                 isLiveWatchEnabled = isLiveWatchEnabled,
                                 lastLiveSyncLabel = lastLiveSyncLabel,
                                 newDealsCount = newDealsCount,
-                                onToggleLiveWatch = ::requestWatchToggle
+                                onToggleLiveWatch = ::requestWatchToggle,
+                                onGoToStock = { navigateSingleTop(AutoFlipRoute.Crm) }
                             )
                         }
 
@@ -803,7 +789,15 @@ private fun TerminalShell(
                                 onGenerateNegotiation = viewModel::generateNegotiationMessages,
                                 onDeleteVehicle = viewModel::deleteVehicle,
                                 onGoToAnalyzer = { navigateSingleTop(AutoFlipRoute.Analyzer) },
-                                isDiscreetClientMode = isDiscreetClientMode
+                                isDiscreetClientMode = isDiscreetClientMode,
+                                onOpenMarket = { id ->
+                                    viewModel.selectVehicle(id)
+                                    navigateSingleTop(AutoFlipRoute.Market)
+                                },
+                                onOpenRadar = { id ->
+                                    viewModel.selectVehicle(id)
+                                    navigateSingleTop(AutoFlipRoute.Radar)
+                                }
                             )
                         }
 
@@ -821,12 +815,18 @@ private fun TerminalShell(
                                     viewModel.buildBackupJson(
                                         profile = userProfile,
                                         vehicles = vehicles,
+                                        listings = listingRecords,
                                         comparables = comparables,
+                                        riskAssessments = riskAssessments,
+                                        vehicleChecks = vehicleChecks,
                                         expenses = expenses,
                                         transactions = transactions,
-                                        notes = notes
+                                        documents = documents,
+                                        notes = notes,
+                                        notifications = notifications
                                     )
                                 },
+                                onImportBackupJson = viewModel::importBackupJson,
                                 onConnectGoogle = {
                                     googleConnectError = null
                                     isConnectingGoogle = true

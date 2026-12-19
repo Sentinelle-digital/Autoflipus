@@ -13,6 +13,7 @@ import com.example.domain.model.Expense
 import com.example.domain.model.Listing
 import com.example.domain.model.ListingSourceFormat
 import com.example.domain.model.MarketComparable
+import com.example.domain.model.MarketCountry
 import com.example.domain.model.Note
 import com.example.domain.model.NoteType
 import com.example.domain.model.NotificationItem
@@ -177,7 +178,7 @@ class AutoFlipRepository(
         return try {
             val uid = requireUserId()
             path = "users/$uid"
-            val market = if (defaultMarket in listOf("BE", "FR", "DE")) defaultMarket else "BE"
+            val market = defaultMarket.uppercase().takeIf { it in MarketCountry.SUPPORTED_CODES } ?: "BE"
             val name = displayName.trim().ifBlank { "Acheteur Pro" }.take(120)
             val margin = targetMarginPercent.coerceIn(0.0, 100.0)
             userDoc(uid).update(
@@ -353,7 +354,7 @@ class AutoFlipRepository(
             val payload = mutableMapOf<String, Any?>(
                 "userId" to uid,
                 "vehicleId" to comparable.vehicleId.take(128),
-                "market" to if (comparable.market in listOf("BE", "FR", "DE")) comparable.market else "BE",
+                "market" to (comparable.market.uppercase().takeIf { it in MarketCountry.SUPPORTED_CODES } ?: "BE"),
                 "title" to comparable.title.ifBlank { "Comparable" }.take(160),
                 "year" to comparable.year.coerceIn(1950, 2035),
                 "mileageKm" to comparable.mileageKm.coerceIn(0, 2_000_000),
@@ -389,7 +390,7 @@ class AutoFlipRepository(
                 val payload = mutableMapOf<String, Any?>(
                     "userId" to uid,
                     "vehicleId" to comparable.vehicleId.take(128),
-                    "market" to if (comparable.market in listOf("BE", "FR", "DE")) comparable.market else "BE",
+                    "market" to (comparable.market.uppercase().takeIf { it in MarketCountry.SUPPORTED_CODES } ?: "BE"),
                     "title" to comparable.title.ifBlank { "Comparable" }.take(160),
                     "year" to comparable.year.coerceIn(1950, 2035),
                     "mileageKm" to comparable.mileageKm.coerceIn(0, 2_000_000),
@@ -707,40 +708,26 @@ class AutoFlipRepository(
     override fun buildBackupJson(
         profile: UserProfile?,
         vehicles: List<Vehicle>,
+        listings: List<Listing>,
         comparables: List<MarketComparable>,
+        riskAssessments: List<RiskAssessment>,
+        vehicleChecks: List<VehicleCheck>,
         expenses: List<Expense>,
         transactions: List<Transaction>,
-        notes: List<Note>
-    ): String {
-        val root = JSONObject()
-        root.put("app", "AutoFlip Pro BE/DE")
-        root.put("userId", profile?.userId ?: auth.currentUser?.uid ?: "")
-        root.put("displayName", profile?.displayName ?: "")
-        root.put("defaultMarket", profile?.defaultMarket ?: "BE")
-        root.put("vehicles", JSONArray().apply {
-            vehicles.forEach { v ->
-                put(JSONObject().apply {
-                    put("id", v.id)
-                    put("brand", v.brand)
-                    put("model", v.model)
-                    put("version", v.version)
-                    put("year", v.year)
-                    put("mileageKm", v.mileageKm)
-                    put("fuel", v.fuel)
-                    put("euroStandard", v.euroStandard)
-                    put("originCountry", v.originCountry)
-                    put("askingPrice", v.askingPrice)
-                    put("negotiatedPrice", v.negotiatedPrice)
-                    put("salePrice", v.salePrice ?: 0.0)
-                    put("crmStatus", v.crmStatus)
-                    put("riskScore", v.riskScore)
-                })
-            }
-        })
-        root.put("comparablesCount", comparables.size)
-        root.put("expensesCount", expenses.size)
-        root.put("transactionsCount", transactions.size)
-        root.put("notesCount", notes.size)
-        return root.toString(2)
-    }
+        documents: List<DocumentItem>,
+        notes: List<Note>,
+        notifications: List<NotificationItem>
+    ): String = AutoFlipBackupWriter.build(
+        profile,
+        vehicles,
+        listings,
+        comparables,
+        riskAssessments,
+        vehicleChecks,
+        expenses,
+        transactions,
+        documents,
+        notes,
+        notifications
+    )
 }

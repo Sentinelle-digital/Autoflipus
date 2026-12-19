@@ -46,6 +46,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -168,6 +169,9 @@ fun MarketplaceSearchScreen(
     val context = LocalContext.current
     var showAdvancedOptions by remember { mutableStateOf(false) }
     var showDirectPortals by remember { mutableStateOf(false) }
+    var showCommunityDirectory by remember { mutableStateOf(false) }
+    var showSavedSearches by remember { mutableStateOf(false) }
+    var showSourceDetails by remember { mutableStateOf(false) }
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
 
     val quickFilters = remember(
@@ -555,19 +559,37 @@ fun MarketplaceSearchScreen(
             }
         }
 
-        // Saved searches & automatic alerts
+        // Saved searches are useful, but secondary to a first sourcing pass.
         item {
-            SavedSearchesSection(
-                query = query,
-                countryFilter = countryFilter,
-                maxBudget = maxBudget,
-                includeCommercial = includeCommercial
-            )
+            OutlinedButton(
+                onClick = { showSavedSearches = !showSavedSearches },
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, TerminalBorder)
+            ) {
+                Text(if (showSavedSearches) "Masquer mes recherches sauvegardées" else "Mes recherches sauvegardées & alertes", color = TextSecondary)
+            }
+            AnimatedVisibility(visible = showSavedSearches) {
+                SavedSearchesSection(
+                    query = query,
+                    countryFilter = countryFilter,
+                    maxBudget = maxBudget,
+                    includeCommercial = includeCommercial
+                )
+            }
         }
 
-        // Facebook / WhatsApp groups directory with origin country
+        // Keep the community directory out of the main sourcing flow until requested.
         item {
-            CommunityGroupsSection()
+            OutlinedButton(
+                onClick = { showCommunityDirectory = !showCommunityDirectory },
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, TerminalBorder)
+            ) {
+                Text(if (showCommunityDirectory) "Masquer les groupes" else "Ouvrir le répertoire de groupes", color = TextSecondary)
+            }
+            AnimatedVisibility(visible = showCommunityDirectory) {
+                CommunityGroupsSection()
+            }
         }
 
         // Live Listings Feed
@@ -732,7 +754,13 @@ fun MarketplaceSearchScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (failed.isNotEmpty()) AlertRed else TextSecondary
                             )
-                            result.sourceReports.forEach { report ->
+                            TextButton(
+                                onClick = { showSourceDetails = !showSourceDetails },
+                                modifier = Modifier.testTag("toggle_source_details")
+                            ) {
+                                Text(if (showSourceDetails) "Masquer le détail technique" else "Détail des sources", color = MarketCyan)
+                            }
+                            if (showSourceDetails) result.sourceReports.forEach { report ->
                                 val color = when (report.status) {
                                     SourceStatus.OK -> BullishGreen
                                     SourceStatus.EMPTY -> TextSecondary
@@ -761,7 +789,7 @@ fun MarketplaceSearchScreen(
                     }
                 }
 
-                if (result.verifiedWebSources.isNotEmpty()) {
+                if (showSourceDetails && result.verifiedWebSources.isNotEmpty()) {
                     item {
                         TerminalCardContainer {
                             Text(

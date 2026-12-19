@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -30,11 +34,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
@@ -50,6 +52,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +97,22 @@ import com.example.ui.theme.TerminalObsidian
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.viewmodel.AiTaskState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.domain.engine.StockPortfolio
+import com.example.domain.engine.StockPortfolioEngine
+import com.example.domain.engine.StockStage
+import com.example.ui.theme.TextMuted
+import android.widget.Toast
+import androidx.compose.material.icons.filled.Download
+import com.example.domain.engine.StockRegisterExporter
 
 @Composable
 fun CrmPipelineScreen(
@@ -115,67 +134,124 @@ fun CrmPipelineScreen(
     onDeleteVehicle: (String) -> Unit,
     onGoToAnalyzer: () -> Unit,
     isDiscreetClientMode: Boolean = false,
+    onOpenMarket: (String) -> Unit = {},
+    onOpenRadar: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var statusFilter by remember { mutableStateOf<CrmStatus?>(null) }
-    val filteredVehicles = if (statusFilter == null) vehicles else vehicles.filter { it.statusEnum == statusFilter }
-    val selectedVehicle = filteredVehicles.firstOrNull { it.id == selectedVehicleId }
-        ?: vehicles.firstOrNull { it.id == selectedVehicleId }
+    var stageFilter by rememberSaveable { mutableStateOf<StockStage?>(null) }
+    var selectedTab by rememberSaveable { mutableStateOf(DossierTab.SUMMARY) }
+    var showAllStatuses by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Vehicle?>(null) }
+    val portfolio = remember(vehicles, expenses) { StockPortfolioEngine.summarize(vehicles, expenses) }
+    val filteredVehicles = if (stageFilter == null) vehicles else vehicles.filter { StockStage.of(it.statusEnum) == stageFilter }
+    // An explicit selection always wins over the stage filter: a vehicle that just moved to the
+    // next stage, or one opened from another screen, must stay on screen.
+    val selectedVehicle = vehicles.firstOrNull { it.id == selectedVehicleId }
         ?: filteredVehicles.firstOrNull()
         ?: vehicles.firstOrNull()
+    // Keep the ViewModel selection in sync only when nothing valid is selected,
+    // so the shared negotiation draft always belongs to the dossier on screen.
+    LaunchedEffect(selectedVehicle?.id) {
+        if (vehicles.none { it.id == selectedVehicleId }) selectedVehicle?.id?.let(onSelectVehicle)
+    }
+    val tabs = if (isDiscreetClientMode) listOf(DossierTab.SUMMARY, DossierTab.NOTES) else DossierTab.entries
+    val fileScope = rememberCoroutineScope()
+    val registerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri: Uri? ->
+        if (uri != null) {
+            val snapshotVehicles = vehicles
+            val snapshotExpenses = expenses
+            fileScope.launch {
+                val written = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                            it.write(StockRegisterExporter.toCsv(snapshotVehicles, snapshotExpenses))
+                        } ?: error("Fichier inaccessible")
+                    }
+                }
+                Toast.makeText(
+                    context,
+                    if (written.isSuccess) "Registre exporté (${snapshotVehicles.size} véhicule(s))." else "Export impossible.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+    val activeTab = selectedTab.takeIf { it in tabs } ?: DossierTab.SUMMARY
+
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Supprimer ce dossier ?") },
+            text = { Text("${target.displayTitle} et son suivi (frais, notes, documents) seront supprimés.") },
+            confirmButton = {
+                TextButton(onClick = { pendingDelete = null; onDeleteVehicle(target.id) }) { Text("Supprimer", color = AlertRed) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Annuler", color = TextSecondary) } },
+            containerColor = TerminalCard
+        )
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            SectionHeader(
-                title = "CRM Achat-Revente",
-                subtitle = "Pipeline complet du 1er contact à la marge réalisée"
-            )
-        }
-
-        // Status filter strip across all 8 statuses
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = statusFilter == null,
-                    onClick = { statusFilter = null },
-                    label = { Text("Tous (${vehicles.size})") }
-                )
-                CrmStatus.entries.forEach { st ->
-                    val count = vehicles.count { it.statusEnum == st }
-                    FilterChip(
-                        selected = statusFilter == st,
-                        onClick = { statusFilter = if (statusFilter == st) null else st },
-                        label = { Text("${st.label} ($count)") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SignalOrangeContainer,
-                            selectedLabelColor = SignalOrange
-                        )
-                    )
-                }
-            }
-        }
+        item { SectionHeader(title = "Stock & dossiers", subtitle = "Du premier contact à la vente") }
 
         if (vehicles.isEmpty() || selectedVehicle == null) {
             item {
                 EmptyTerminalState(
                     icon = Icons.Filled.DirectionsCar,
-                    title = "Pipeline CRM vide",
-                    subtitle = "Ajoutez un véhicule dans l'Analyseur pour suivre la négociation, les dépenses, les documents et la vente.",
+                    title = "Aucun véhicule suivi",
+                    subtitle = "Suivez une annonce depuis Sourcing ou analysez-en une pour ouvrir un dossier.",
                     actionLabel = "Analyser une annonce",
                     onAction = onGoToAnalyzer
                 )
             }
             return@LazyColumn
+        }
+
+        if (!isDiscreetClientMode) {
+            item {
+                PortfolioStrip(portfolio)
+                TextButton(
+                    onClick = { registerLauncher.launch("registre_stock_autoflip.csv") },
+                    modifier = Modifier.testTag("export_stock_register")
+                ) {
+                    Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp), tint = MarketCyan)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Exporter le registre (Excel/CSV)", color = MarketCyan)
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = stageFilter == null,
+                    onClick = { stageFilter = null },
+                    label = { Text("Tous (${vehicles.size})") }
+                )
+                StockStage.entries.forEach { stage ->
+                    val count = portfolio.countByStage[stage] ?: 0
+                    if (count > 0 || stage != StockStage.DROPPED) {
+                        FilterChip(
+                            selected = stageFilter == stage,
+                            onClick = { stageFilter = if (stageFilter == stage) null else stage },
+                            label = { Text("${stage.label} ($count)") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SignalOrangeContainer,
+                                selectedLabelColor = SignalOrange
+                            ),
+                            modifier = Modifier.testTag("stock_stage_${stage.name}")
+                        )
+                    }
+                }
+            }
         }
 
         item {
@@ -195,7 +271,6 @@ fun CrmPipelineScreen(
             sale - profitReport.totalCost - profitReport.sellingFees
         }
 
-        // Dossier Header + 8 Status Switcher
         item {
             TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.45f)) {
                 Row(
@@ -204,15 +279,22 @@ fun CrmPipelineScreen(
                     verticalAlignment = Alignment.Top
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(selectedVehicle.displayTitle, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                         Text(
-                            "${selectedVehicle.year} • ${ProfitabilityEngine.formatEuroInt(selectedVehicle.mileageKm.toDouble())} km • ${selectedVehicle.originCountry} • ${selectedVehicle.location.ifBlank { "Localisation à préciser" }}",
+                            selectedVehicle.displayTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            "${selectedVehicle.year} • ${ProfitabilityEngine.formatEuroInt(selectedVehicle.mileageKm.toDouble())} km • ${selectedVehicle.originCountry}" +
+                                selectedVehicle.location.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                     }
-                    IconButton(onClick = { onDeleteVehicle(selectedVehicle.id) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer véhicule", tint = AlertRed)
+                    IconButton(onClick = { pendingDelete = selectedVehicle }) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer véhicule", tint = AlertRed.copy(alpha = 0.8f))
                     }
                 }
 
@@ -222,161 +304,142 @@ fun CrmPipelineScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CrmStatusBadge(status = selectedVehicle.statusEnum)
-                    if (isDiscreetClientMode) {
-                        StatusPill(
+                    when {
+                        isDiscreetClientMode -> StatusPill(
                             text = "Vue Client • Clé en main",
                             textColor = MarketCyan,
                             containerColor = com.example.ui.theme.MarketCyanContainer
                         )
-                    } else if (realizedMargin != null) {
-                        StatusPill(
-                            text = "Marge réalisée : ${if (realizedMargin >= 0) "+" else ""}${ProfitabilityEngine.formatEuroInt(realizedMargin)} €",
+                        realizedMargin != null -> StatusPill(
+                            text = "Réalisée : ${signedEuro(realizedMargin)}",
                             textColor = if (realizedMargin >= 0) BullishGreen else AlertRed,
                             containerColor = if (realizedMargin >= 0) BullishGreenContainer else AlertRedContainer
                         )
-                    } else {
-                        StatusPill(
-                            text = "Marge réaliste est. : +${ProfitabilityEngine.formatEuroInt(profitReport.realistic.netMargin)} €",
-                            textColor = BullishGreen,
-                            containerColor = BullishGreenContainer
-                        )
-                    }
-                }
-
-                if (!isDiscreetClientMode && (selectedVehicle.sellerPhone.isNotBlank() || selectedVehicle.sellerName.isNotBlank() || selectedVehicle.listingUrl.startsWith("http"))) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val contactLine = listOfNotNull(
-                            selectedVehicle.sellerName.takeIf { it.isNotBlank() },
-                            selectedVehicle.sellerPhone.takeIf { it.isNotBlank() }
-                        ).joinToString(" • ")
-                        if (contactLine.isNotBlank()) {
-                            Text(
-                                text = "Vendeur : $contactLine",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MarketCyan
+                        else -> {
+                            val m = profitReport.realistic.netMargin
+                            StatusPill(
+                                text = "Marge est. : ${signedEuro(m)}",
+                                textColor = if (m >= 0) BullishGreen else AlertRed,
+                                containerColor = if (m >= 0) BullishGreenContainer else AlertRedContainer
                             )
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (selectedVehicle.sellerPhone.isNotBlank()) {
-                                OutlinedButton(
-                                    onClick = {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:${selectedVehicle.sellerPhone}"))
-                                            )
-                                        }
-                                    },
-                                    border = BorderStroke(1.dp, BullishGreen.copy(alpha = 0.6f)),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("crm_call_seller_button")
-                                ) {
-                                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp), tint = BullishGreen)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Appeler", color = BullishGreen, maxLines = 1)
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(
-                                                    Intent.ACTION_VIEW,
-                                                    buildWhatsAppUri(selectedVehicle.sellerPhone, selectedVehicle.originCountry)
-                                                )
-                                            )
-                                        }
-                                    },
-                                    border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("crm_whatsapp_seller_button")
-                                ) {
-                                    Icon(Icons.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp), tint = MarketCyan)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("WhatsApp", color = MarketCyan, maxLines = 1)
-                                }
-                            }
-                            if (selectedVehicle.listingUrl.startsWith("http")) {
-                                OutlinedButton(
-                                    onClick = {
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(selectedVehicle.listingUrl)))
-                                        }
-                                    },
-                                    border = BorderStroke(1.dp, TerminalBorder),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier.testTag("crm_open_listing_button")
-                                ) {
-                                    Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp), tint = SignalOrange)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Annonce", color = TextPrimary, maxLines = 1)
-                                }
-                            }
-                        }
                     }
                 }
 
-                Text("Changer le statut CRM :", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                if (!isDiscreetClientMode) {
+                    SellerContactRow(selectedVehicle)
+                }
+
+                val nextStatus = StockPortfolioEngine.nextStatus(selectedVehicle.statusEnum)
+                val nextLabel = StockPortfolioEngine.nextActionLabel(selectedVehicle.statusEnum)
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CrmStatus.entries.forEach { st ->
-                        val active = selectedVehicle.statusEnum == st
-                        FilterChip(
-                            selected = active,
-                            onClick = { onUpdateCrmStatus(selectedVehicle, st) },
-                            label = { Text(st.label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SignalOrange,
-                                selectedLabelColor = TerminalObsidian,
-                                containerColor = TerminalElevated,
-                                labelColor = TextPrimary
-                            ),
-                            modifier = Modifier.testTag("crm_status_${st.name}")
-                        )
+                    if (nextStatus != null && nextLabel != null) {
+                        Button(
+                            onClick = { onUpdateCrmStatus(selectedVehicle, nextStatus) },
+                            colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = TerminalObsidian),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).testTag("crm_next_step_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(nextLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    TextButton(onClick = { showAllStatuses = !showAllStatuses }, modifier = Modifier.testTag("crm_other_status_button")) {
+                        Text(if (showAllStatuses) "Fermer" else "Autre statut", color = TextSecondary)
+                    }
+                }
+                AnimatedVisibility(visible = showAllStatuses) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CrmStatus.entries.forEach { st ->
+                            FilterChip(
+                                selected = selectedVehicle.statusEnum == st,
+                                onClick = { onUpdateCrmStatus(selectedVehicle, st); showAllStatuses = false },
+                                label = { Text(st.label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = SignalOrange,
+                                    selectedLabelColor = TerminalObsidian,
+                                    containerColor = TerminalElevated,
+                                    labelColor = TextPrimary
+                                ),
+                                modifier = Modifier.testTag("crm_status_${st.name}")
+                            )
+                        }
                     }
                 }
             }
         }
 
-        if (!isDiscreetClientMode) {
-            // Financials, VIN, Euro, Reminder Card
-            item {
-                CrmFinancialsCard(
-                    vehicle = selectedVehicle,
-                    onSave = onUpdateCrmFinancials
-                )
+        item {
+            ScrollableTabRow(
+                selectedTabIndex = tabs.indexOf(activeTab).coerceAtLeast(0),
+                containerColor = TerminalObsidian,
+                contentColor = SignalOrange,
+                edgePadding = 0.dp,
+                divider = {}
+            ) {
+                tabs.forEach { tab ->
+                    Tab(
+                        selected = tab == activeTab,
+                        onClick = { selectedTab = tab },
+                        text = {
+                            Text(
+                                tab.label(vExpenses.size + vTransactions.size, vDocs.size + vNotes.size),
+                                color = if (tab == activeTab) SignalOrange else TextSecondary,
+                                maxLines = 1
+                            )
+                        },
+                        modifier = Modifier.testTag("dossier_tab_${tab.name}")
+                    )
+                }
             }
+        }
 
-            // Bilingual FR / NL Negotiation Message Generator
-            item {
-                NegotiationGeneratorCard(
-                    vehicle = selectedVehicle,
-                    draftState = negotiationDraftState,
-                    onGenerate = onGenerateNegotiation,
-                    onSaveMessageToLog = { noteType, text ->
-                        onAddNote(selectedVehicle.id, noteType, text)
-                    },
-                    onCopyText = { text ->
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("AutoFlip Message", text))
+        when (activeTab) {
+            DossierTab.SUMMARY -> item {
+                if (isDiscreetClientMode) {
+                    TerminalCardContainer(borderColor = MarketCyan.copy(alpha = 0.45f)) {
+                        Text("Informations client du dossier", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        val displayRetail = selectedVehicle.salePrice ?: profitReport.realistic.resalePrice
+                        if (displayRetail > 0.0) {
+                            Text(
+                                text = "Prix clé en main : ${ProfitabilityEngine.formatEuroInt(displayRetail)} €",
+                                style = MaterialTheme.typography.titleMedium.merge(TerminalMonoNumberStyle),
+                                color = BullishGreen
+                            )
+                        }
+                        Text(
+                            text = "VIN : ${selectedVehicle.vin.ifBlank { "En cours de vérification" }} • Norme : ${selectedVehicle.euroStandard}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
                     }
-                )
+                } else {
+                    DossierSummaryCard(
+                        vehicle = selectedVehicle,
+                        report = profitReport,
+                        loggedCosts = vExpenses.sumOf { it.amount },
+                        paid = vTransactions
+                            .filter { it.txType == TransactionType.DEPOSIT.name || it.txType == TransactionType.PURCHASE.name }
+                            .sumOf { it.amount },
+                        followUpCount = vExpenses.size + vTransactions.size + vDocs.size + vNotes.size,
+                        onOpenTab = { selectedTab = it },
+                        onOpenMarket = { onOpenMarket(selectedVehicle.id) },
+                        onOpenRadar = { onOpenRadar(selectedVehicle.id) }
+                    )
+                }
             }
-
-            // Expenses & Transactions
-            item {
+            DossierTab.FIGURES -> item {
+                CrmFinancialsCard(vehicle = selectedVehicle, onSave = onUpdateCrmFinancials)
+            }
+            DossierTab.COSTS -> item {
                 ExpensesAndTransactionsCard(
                     vehicle = selectedVehicle,
                     expenses = vExpenses,
@@ -385,44 +448,238 @@ fun CrmPipelineScreen(
                     onAddTransaction = onAddTransaction
                 )
             }
-        } else {
-            item {
-                TerminalCardContainer(borderColor = MarketCyan.copy(alpha = 0.45f)) {
-                    Text("Informations client du dossier", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    val displayRetail = selectedVehicle.salePrice ?: profitReport.realistic.resalePrice
-                    if (displayRetail > 0.0) {
-                        Text(
-                            text = "Prix clé en main : ${ProfitabilityEngine.formatEuroInt(displayRetail)} €",
-                            style = MaterialTheme.typography.titleMedium.merge(TerminalMonoNumberStyle),
-                            color = BullishGreen
-                        )
+            DossierTab.NEGOTIATION -> item {
+                NegotiationGeneratorCard(
+                    vehicle = selectedVehicle,
+                    draftState = negotiationDraftState,
+                    onGenerate = onGenerateNegotiation,
+                    onSaveMessageToLog = { noteType, text -> onAddNote(selectedVehicle.id, noteType, text) },
+                    onCopyText = { text ->
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("AutoFlip Message", text))
                     }
-                    Text(
-                        text = "VIN : ${selectedVehicle.vin.ifBlank { "En cours de vérification" }} • Norme : ${selectedVehicle.euroStandard}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
+                )
+            }
+            DossierTab.NOTES -> {
+                item { NotesAndExchangesCard(vehicle = selectedVehicle, notes = vNotes, onAddNote = onAddNote) }
+                item { DocumentsCard(vehicle = selectedVehicle, documents = vDocs, onAddDocument = onAddDocument) }
             }
         }
+    }
+}
 
-        // Photos & Documents (Photo Picker + SAF)
-        item {
-            DocumentsCard(
-                vehicle = selectedVehicle,
-                documents = vDocs,
-                onAddDocument = onAddDocument
+private enum class DossierTab {
+    SUMMARY, FIGURES, COSTS, NEGOTIATION, NOTES;
+
+    fun label(costCount: Int, notesCount: Int): String = when (this) {
+        SUMMARY -> "Résumé"
+        FIGURES -> "Chiffres"
+        COSTS -> if (costCount > 0) "Frais ($costCount)" else "Frais"
+        NEGOTIATION -> "Négo"
+        NOTES -> if (notesCount > 0) "Notes & docs ($notesCount)" else "Notes & docs"
+    }
+}
+
+private fun signedEuro(value: Double): String =
+    "${if (value >= 0) "+" else "−"}${ProfitabilityEngine.formatEuroInt(kotlin.math.abs(value))} €"
+
+@Composable
+private fun PortfolioStrip(portfolio: StockPortfolio) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PortfolioTile("Capital engagé", "${ProfitabilityEngine.formatEuroInt(portfolio.capitalEngaged)} €", TextPrimary, Modifier.weight(1f))
+            PortfolioTile(
+                "Marge latente",
+                signedEuro(portfolio.latentMargin),
+                if (portfolio.latentMargin >= 0) BullishGreen else AlertRed,
+                Modifier.weight(1f)
+            )
+            PortfolioTile(
+                "Marge réalisée",
+                if (portfolio.soldWithPriceCount == 0) "—" else signedEuro(portfolio.realizedMargin),
+                if (portfolio.realizedMargin >= 0) BullishGreen else AlertRed,
+                Modifier.weight(1f)
             )
         }
+        val stale = portfolio.staleVehicleIds.size
+        if (stale > 0) {
+            StatusPill(
+                text = "$stale véhicule(s) en stock, suivi(s) depuis plus de ${StockPortfolioEngine.STALE_DAYS} jours",
+                textColor = SignalOrange,
+                containerColor = SignalOrangeContainer
+            )
+        } else portfolio.averageDaysInStock?.let { days ->
+            Text("Stock moyen : $days jour(s) depuis l'ajout", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+        }
+    }
+}
 
-        // Notes & Exchanges Log
-        item {
-            NotesAndExchangesCard(
-                vehicle = selectedVehicle,
-                notes = vNotes,
-                onAddNote = onAddNote
+@Composable
+private fun PortfolioTile(label: String, value: String, valueColor: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Surface(
+        color = TerminalCard,
+        border = BorderStroke(1.dp, TerminalBorder),
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleSmall.merge(TerminalMonoNumberStyle),
+                color = valueColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+private fun DossierSummaryCard(
+    vehicle: Vehicle,
+    report: com.example.domain.engine.ProfitabilityReport,
+    loggedCosts: Double,
+    paid: Double,
+    followUpCount: Int,
+    onOpenTab: (DossierTab) -> Unit,
+    onOpenMarket: () -> Unit,
+    onOpenRadar: () -> Unit
+) {
+    TerminalCardContainer {
+        Text("Bilan du dossier", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        SummaryLine("Achat retenu", report.purchasePrice)
+        SummaryLine("Frais & remise en état", report.totalFeesAndRepairs, hint = if (loggedCosts > 0) "dont ${ProfitabilityEngine.formatEuroInt(loggedCosts)} € saisis" else null)
+        SummaryLine("Coût de revient", report.totalCost, emphasize = true)
+        SummaryLine(
+            when {
+                vehicle.salePrice != null -> "Vente"
+                vehicle.resaleRealistic > 0.0 -> "Revente réaliste"
+                else -> "Revente estimée"
+            },
+            vehicle.salePrice ?: report.realistic.resalePrice,
+            hint = if (vehicle.salePrice == null && vehicle.resaleRealistic <= 0.0) "formule indicative, sans comparables" else null
+        )
+        val margin = vehicle.salePrice?.let { it - report.totalCost - report.sellingFees } ?: report.realistic.netMargin
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Marge nette", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+            Text(
+                "${signedEuro(margin)} • ROI ${if (report.totalCost > 0) (margin / report.totalCost * 100).toInt() else 0} %",
+                style = MaterialTheme.typography.bodyMedium.merge(TerminalMonoNumberStyle),
+                color = if (margin >= 0) BullishGreen else AlertRed
+            )
+        }
+        if (paid > 0) {
+            Text("Acomptes et achat payés : ${ProfitabilityEngine.formatEuroInt(paid)} €", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+        }
+        if (vehicle.reminderText.isNotBlank()) {
+            Surface(color = SignalOrangeContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "Rappel : ${vehicle.reminderText}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SignalOrange,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+        }
+        val missing = buildList {
+            if (vehicle.vin.isBlank()) add("VIN")
+            if (vehicle.finalPurchasePrice == null && vehicle.statusEnum.order >= CrmStatus.PURCHASED.order && vehicle.statusEnum != CrmStatus.ABANDONED) add("prix d'achat final")
+            if (vehicle.resaleRealistic <= 0.0) add("prix de revente")
+        }
+        if (missing.isNotEmpty()) {
+            Text("À compléter : ${missing.joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onOpenTab(DossierTab.FIGURES) }, border = BorderStroke(1.dp, TerminalBorder), shape = RoundedCornerShape(10.dp)) {
+                Text("Modifier les chiffres", color = TextPrimary, maxLines = 1)
+            }
+            OutlinedButton(onClick = { onOpenTab(DossierTab.COSTS) }, border = BorderStroke(1.dp, TerminalBorder), shape = RoundedCornerShape(10.dp)) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = SignalOrange)
+                Spacer(Modifier.width(4.dp))
+                Text("Frais", color = TextPrimary, maxLines = 1)
+            }
+        }
+        if (followUpCount == 0) {
+            Text("Aucun suivi enregistré pour l'instant.", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = onOpenMarket, modifier = Modifier.testTag("dossier_open_market")) {
+                Text("Comparables & import →", color = MarketCyan)
+            }
+            TextButton(onClick = onOpenRadar, modifier = Modifier.testTag("dossier_open_radar")) {
+                Text("Radar arnaque →", color = MarketCyan)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryLine(label: String, value: Double, hint: String? = null, emphasize: Boolean = false) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = if (emphasize) TextPrimary else TextSecondary)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+        }
+        Text(
+            "${ProfitabilityEngine.formatEuroInt(value)} €",
+            style = MaterialTheme.typography.bodySmall.merge(TerminalMonoNumberStyle),
+            color = TextPrimary
+        )
+    }
+}
+
+@Composable
+private fun SellerContactRow(vehicle: Vehicle) {
+    val context = LocalContext.current
+    val hasPhone = vehicle.sellerPhone.isNotBlank()
+    val hasUrl = vehicle.listingUrl.startsWith("http")
+    if (!hasPhone && !hasUrl && vehicle.sellerName.isBlank()) return
+    val contactLine = listOfNotNull(
+        vehicle.sellerName.takeIf { it.isNotBlank() },
+        vehicle.sellerPhone.takeIf { it.isNotBlank() }
+    ).joinToString(" • ")
+    if (contactLine.isNotBlank()) {
+        Text(text = "Vendeur : $contactLine", style = MaterialTheme.typography.bodySmall, color = MarketCyan)
+    }
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (hasPhone) {
+            ContactButton("Appeler", Icons.Filled.Call, BullishGreen, "crm_call_seller_button", Modifier.weight(1f)) {
+                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${vehicle.sellerPhone}")))
+            }
+            ContactButton("WhatsApp", Icons.AutoMirrored.Filled.Chat, MarketCyan, "crm_whatsapp_seller_button", Modifier.weight(1f)) {
+                context.startActivity(Intent(Intent.ACTION_VIEW, buildWhatsAppUri(vehicle.sellerPhone, vehicle.originCountry)))
+            }
+        }
+        if (hasUrl) {
+            ContactButton("Annonce", Icons.AutoMirrored.Filled.OpenInNew, SignalOrange, "crm_open_listing_button") {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(vehicle.listingUrl)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: androidx.compose.ui.graphics.Color,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = { runCatching(onClick) },
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.6f)),
+        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+        modifier = modifier.testTag(tag)
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
+        Spacer(Modifier.width(4.dp))
+        Text(label, color = TextPrimary, maxLines = 1)
     }
 }
 

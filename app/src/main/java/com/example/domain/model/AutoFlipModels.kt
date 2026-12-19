@@ -16,8 +16,15 @@ enum class MarketCountry(val code: String, val label: String) {
     OTHER("OTHER", "Autre");
 
     companion object {
+        /** Country codes of the six supported resale/sourcing markets. */
+        val SUPPORTED_CODES: Set<String> = setOf("BE", "NL", "LU", "FR", "DE", "ES")
+
         fun fromRaw(raw: String?): MarketCountry =
             entries.firstOrNull { it.name == raw } ?: BE
+
+        /** Origin code for storage: one of the six markets, else [fallback] ("OTHER" by default). */
+        fun normalizeOrigin(raw: String?, fallback: String = "OTHER"): String =
+            raw?.trim()?.uppercase()?.takeIf { it in SUPPORTED_CODES || it == "OTHER" } ?: fallback
     }
 }
 
@@ -275,7 +282,7 @@ data class Vehicle(
             "powerHp" to powerHp.coerceIn(0, 2500),
             "gearbox" to gearbox.take(40).ifBlank { null },
             "euroStandard" to euroStandard.take(30).ifBlank { null },
-            "originCountry" to if (originCountry in listOf("BE", "NL", "LU", "FR", "DE", "ES", "OTHER")) originCountry else "OTHER",
+            "originCountry" to MarketCountry.normalizeOrigin(originCountry),
             "location" to location.take(120).ifBlank { null },
             "sellerType" to if (sellerType in listOf("PRIVATE", "DEALER", "UNKNOWN")) sellerType else "UNKNOWN",
             "askingPrice" to askingPrice.coerceAtLeast(0.0),

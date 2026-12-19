@@ -401,3 +401,59 @@ test("Owner can write and list supporting collections (listings, comparables, ri
     aliceDb.collection("users").doc(ALICE_UID).collection("notifications").get()
   );
 });
+
+test("All six sourcing markets (BE, NL, LU, FR, DE, ES) are accepted, others are rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const now = new Date(Date.now() - 5000);
+  const user = aliceDb.collection("users").doc(ALICE_UID);
+
+  await assertSucceeds(
+    user.set({
+      userId: ALICE_UID,
+      displayName: "Import NL",
+      defaultMarket: "NL",
+      targetMarginPercent: 15,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertFails(user.update({ defaultMarket: "IT", updatedAt: new Date(Date.now() - 1000) }));
+
+  const vehicle = (id, originCountry) => ({
+    userId: ALICE_UID,
+    brand: "Seat",
+    model: "Leon",
+    year: 2020,
+    mileageKm: 70000,
+    fuel: "Essence",
+    originCountry,
+    sellerType: "DEALER",
+    askingPrice: 14000,
+    negotiatedPrice: 0,
+    crmStatus: "TO_CONTACT",
+    riskScore: 80,
+    riskLevel: "LOW",
+    createdAt: now,
+    updatedAt: now,
+  });
+  for (const code of ["ES", "LU", "NL"]) {
+    await assertSucceeds(user.collection("vehicles").doc(`veh_${code}`).set(vehicle(`veh_${code}`, code)));
+  }
+  await assertFails(user.collection("vehicles").doc("veh_IT").set(vehicle("veh_IT", "IT")));
+
+  await assertSucceeds(
+    user.collection("marketComparables").doc("mc_lu").set({
+      userId: ALICE_UID,
+      vehicleId: "veh_LU",
+      market: "LU",
+      title: "Seat Leon 2020",
+      year: 2020,
+      mileageKm: 65000,
+      price: 15900,
+      sourceName: "Luxauto.lu",
+      importedDate: "2026-12-19",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});

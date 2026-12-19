@@ -31,14 +31,13 @@ fun handleFirestoreError(
 
     val providerInfoList = currentUser?.providerData?.map { provider ->
         JSONObject().apply {
+            // No emails: this JSON goes to logcat, which other tools on the device can read.
             put("providerId", provider.providerId)
-            put("email", provider.email)
         }
     } ?: emptyList()
 
     val authInfoJson = JSONObject().apply {
         put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
         put("emailVerified", currentUser?.isEmailVerified)
         put("tenantId", currentUser?.tenantId)
         put("providerInfo", JSONArray(providerInfoList))

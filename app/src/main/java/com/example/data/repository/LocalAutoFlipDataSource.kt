@@ -89,7 +89,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
         defaultMarket: String,
         targetMarginPercent: Double
     ): Result<Unit> = runCatchingMutation {
-        val market = if (defaultMarket in listOf("BE", "FR", "DE")) defaultMarket else "BE"
+        val market = defaultMarket.uppercase().takeIf { it in setOf("BE", "DE", "FR", "NL", "LU", "ES") } ?: "BE"
         _profile.value = _profile.value.copy(
             displayName = displayName.trim().ifBlank { "Acheteur Pro" }.take(120),
             defaultMarket = market,
@@ -228,6 +228,9 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
         _transactions.value = _transactions.value.filterNot { it.vehicleId == vehicleId }
         _documents.value = _documents.value.filterNot { it.vehicleId == vehicleId }
         _notes.value = _notes.value.filterNot { it.vehicleId == vehicleId }
+        // The raw ad text holds the seller's name and phone: it must not outlive the dossier.
+        _listings.value = _listings.value.filterNot { it.vehicleId == vehicleId }
+        _notifications.value = _notifications.value.filterNot { it.vehicleId == vehicleId }
     }
 
     override suspend fun addComparable(comparable: MarketComparable): Result<Unit> = runCatchingMutation {
@@ -424,25 +427,28 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
     override fun buildBackupJson(
         profile: UserProfile?,
         vehicles: List<Vehicle>,
+        listings: List<Listing>,
         comparables: List<MarketComparable>,
+        riskAssessments: List<RiskAssessment>,
+        vehicleChecks: List<VehicleCheck>,
         expenses: List<Expense>,
         transactions: List<Transaction>,
-        notes: List<Note>
-    ): String {
-        val root = JSONObject()
-        root.put("app", "AutoFlip Pro BE/DE")
-        root.put("mode", "local_open_access")
-        root.put("displayName", profile?.displayName ?: _profile.value.displayName)
-        root.put("defaultMarket", profile?.defaultMarket ?: _profile.value.defaultMarket)
-        root.put("vehicles", JSONArray().apply {
-            vehicles.forEach { put(vehicleToJson(it)) }
-        })
-        root.put("comparablesCount", comparables.size)
-        root.put("expensesCount", expenses.size)
-        root.put("transactionsCount", transactions.size)
-        root.put("notesCount", notes.size)
-        return root.toString(2)
-    }
+        documents: List<DocumentItem>,
+        notes: List<Note>,
+        notifications: List<NotificationItem>
+    ): String = AutoFlipBackupWriter.build(
+        profile ?: _profile.value,
+        vehicles,
+        listings,
+        comparables,
+        riskAssessments,
+        vehicleChecks,
+        expenses,
+        transactions,
+        documents,
+        notes,
+        notifications
+    )
 
     private suspend inline fun <T> runCatchingMutation(crossinline block: () -> T): Result<T> {
         return try {
@@ -473,6 +479,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     _comparables.value.forEach { c ->
                         put(JSONObject().apply {
                             put("id", c.id)
+                            putTimestamps(c.createdAt, c.updatedAt)
                             put("vehicleId", c.vehicleId)
                             put("market", c.market)
                             put("title", c.title)
@@ -483,6 +490,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                             put("sourceUrl", c.sourceUrl)
                             put("region", c.region)
                             put("importedDate", c.importedDate)
+                            put("conditionNote", c.conditionNote)
                         })
                     }
                 })
@@ -490,6 +498,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     _riskAssessments.value.forEach { r ->
                         put(JSONObject().apply {
                             put("id", r.id)
+                            putTimestamps(r.createdAt, r.updatedAt)
                             put("vehicleId", r.vehicleId)
                             put("vigilanceScore", r.vigilanceScore)
                             put("riskLevel", r.riskLevel)
@@ -508,6 +517,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                             put("checkKey", ch.checkKey)
                             put("label", ch.label)
                             put("completed", ch.completed)
+                            put("detailNote", ch.detailNote)
                         })
                     }
                 })
@@ -515,6 +525,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     _expenses.value.forEach { e ->
                         put(JSONObject().apply {
                             put("id", e.id)
+                            putTimestamps(e.createdAt, e.updatedAt)
                             put("vehicleId", e.vehicleId)
                             put("category", e.category)
                             put("label", e.label)
@@ -527,6 +538,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     _transactions.value.forEach { t ->
                         put(JSONObject().apply {
                             put("id", t.id)
+                            putTimestamps(t.createdAt, t.updatedAt)
                             put("vehicleId", t.vehicleId)
                             put("txType", t.txType)
                             put("amount", t.amount)
@@ -539,6 +551,7 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     _documents.value.forEach { d ->
                         put(JSONObject().apply {
                             put("id", d.id)
+                            putTimestamps(d.createdAt, d.updatedAt)
                             put("vehicleId", d.vehicleId)
                             put("docType", d.docType)
                             put("title", d.title)
@@ -551,19 +564,49 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     _notes.value.forEach { n ->
                         put(JSONObject().apply {
                             put("id", n.id)
+                            putTimestamps(n.createdAt, n.updatedAt)
                             put("vehicleId", n.vehicleId)
                             put("noteType", n.noteType)
                             put("content", n.content)
                         })
                     }
                 })
+                put("listings", JSONArray().apply {
+                    _listings.value.forEach { l ->
+                        put(JSONObject().apply {
+                            put("id", l.id)
+                            putTimestamps(l.createdAt, l.updatedAt)
+                            put("vehicleId", l.vehicleId)
+                            put("sourcePlatform", l.sourcePlatform)
+                            put("sourceFormat", l.sourceFormat)
+                            put("rawContent", l.rawContent)
+                            put("extractionMode", l.extractionMode)
+                        })
+                    }
+                })
+                put("notifications", JSONArray().apply {
+                    _notifications.value.take(200).forEach { n ->
+                        put(JSONObject().apply {
+                            put("id", n.id)
+                            putTimestamps(n.createdAt, n.updatedAt)
+                            put("vehicleId", n.vehicleId)
+                            put("severity", n.severity)
+                            put("title", n.title)
+                            put("message", n.message)
+                            put("readFlag", n.readFlag)
+                        })
+                    }
+                })
             }
             val tmp = File(storageFile.parentFile, "$LOCAL_DB_FILE.tmp")
             tmp.writeText(root.toString())
-            tmp.renameTo(storageFile)
+            if (!tmp.renameTo(storageFile)) {
+                tmp.copyTo(storageFile, overwrite = true)
+                tmp.delete()
+            }
         }.onFailure {
             Log.w(TAG, "Could not persist local state", it)
-        }
+        }.getOrThrow() // A full disk must surface as a failed mutation, not as a silent success.
     }
 
     private fun loadFromDisk() {
@@ -587,6 +630,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     arr.optJSONObject(i)?.let { o ->
                         MarketComparable(
                             id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
                             userId = LOCAL_UID,
                             vehicleId = o.optString("vehicleId"),
                             market = o.optString("market", "BE"),
@@ -597,7 +642,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                             sourceName = o.optString("sourceName"),
                             sourceUrl = o.optString("sourceUrl"),
                             region = o.optString("region"),
-                            importedDate = o.optString("importedDate")
+                            importedDate = o.optString("importedDate"),
+                            conditionNote = o.optString("conditionNote")
                         )
                     }
                 }
@@ -607,6 +653,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     arr.optJSONObject(i)?.let { o ->
                         RiskAssessment(
                             id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
                             userId = LOCAL_UID,
                             vehicleId = o.optString("vehicleId"),
                             vigilanceScore = o.optInt("vigilanceScore", 75),
@@ -624,11 +672,14 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     arr.optJSONObject(i)?.let { o ->
                         VehicleCheck(
                             id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
                             userId = LOCAL_UID,
                             vehicleId = o.optString("vehicleId"),
                             checkKey = o.optString("checkKey"),
                             label = o.optString("label"),
-                            completed = o.optBoolean("completed", false)
+                            completed = o.optBoolean("completed", false),
+                            detailNote = o.optString("detailNote")
                         )
                     }
                 }
@@ -638,6 +689,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     arr.optJSONObject(i)?.let { o ->
                         Expense(
                             id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
                             userId = LOCAL_UID,
                             vehicleId = o.optString("vehicleId"),
                             category = o.optString("category"),
@@ -653,6 +706,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     arr.optJSONObject(i)?.let { o ->
                         Transaction(
                             id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
                             userId = LOCAL_UID,
                             vehicleId = o.optString("vehicleId"),
                             txType = o.optString("txType", "PURCHASE"),
@@ -668,6 +723,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     arr.optJSONObject(i)?.let { o ->
                         DocumentItem(
                             id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
                             userId = LOCAL_UID,
                             vehicleId = o.optString("vehicleId"),
                             docType = o.optString("docType", "DOCUMENT"),
@@ -683,10 +740,46 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                     arr.optJSONObject(i)?.let { o ->
                         Note(
                             id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
                             userId = LOCAL_UID,
                             vehicleId = o.optString("vehicleId"),
                             noteType = o.optString("noteType", "NOTE"),
                             content = o.optString("content")
+                        )
+                    }
+                }
+            }
+            root.optJSONArray("listings")?.let { arr ->
+                _listings.value = (0 until arr.length()).mapNotNull { i ->
+                    arr.optJSONObject(i)?.let { o ->
+                        Listing(
+                            id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
+                            userId = LOCAL_UID,
+                            vehicleId = o.optString("vehicleId"),
+                            sourcePlatform = o.optString("sourcePlatform"),
+                            sourceFormat = o.optString("sourceFormat", "TEXT"),
+                            rawContent = o.optString("rawContent"),
+                            extractionMode = o.optString("extractionMode", "LOCAL")
+                        )
+                    }
+                }
+            }
+            root.optJSONArray("notifications")?.let { arr ->
+                _notifications.value = (0 until arr.length()).mapNotNull { i ->
+                    arr.optJSONObject(i)?.let { o ->
+                        NotificationItem(
+                            id = o.optString("id"),
+                            createdAt = o.timestamp("createdAt"),
+                            updatedAt = o.timestamp("updatedAt"),
+                            userId = LOCAL_UID,
+                            vehicleId = o.optString("vehicleId"),
+                            severity = o.optString("severity", "INFO"),
+                            title = o.optString("title"),
+                            message = o.optString("message"),
+                            readFlag = o.optBoolean("readFlag", false)
                         )
                     }
                 }
@@ -701,10 +794,20 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
         return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
     }
 
+    private fun JSONObject.putTimestamps(createdAt: Timestamp?, updatedAt: Timestamp?) {
+        createdAt?.let { put("createdAtMs", it.toDate().time) }
+        updatedAt?.let { put("updatedAtMs", it.toDate().time) }
+    }
+
+    /** Older local files have no dates: they stay null rather than being reset to "now". */
+    private fun JSONObject.timestamp(name: String): Timestamp? =
+        optLong("${name}Ms", 0L).takeIf { it > 0L }?.let { Timestamp(Date(it)) }
+
     private fun safeDouble(value: Double): Double = if (value.isFinite()) value else 0.0
 
     private fun vehicleToJson(v: Vehicle): JSONObject = JSONObject().apply {
         put("id", v.id)
+        putTimestamps(v.createdAt, v.updatedAt)
         put("brand", v.brand)
         put("model", v.model)
         put("version", v.version)
@@ -753,6 +856,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
 
     private fun vehicleFromJson(o: JSONObject): Vehicle = Vehicle(
         id = o.optString("id"),
+        createdAt = o.timestamp("createdAt"),
+        updatedAt = o.timestamp("updatedAt"),
         userId = LOCAL_UID,
         brand = o.optString("brand"),
         model = o.optString("model"),
