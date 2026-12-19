@@ -17,6 +17,7 @@ import com.example.domain.engine.CommercialOpportunityEngine
 import com.example.domain.engine.OpportunityDossierEngine
 import com.example.domain.engine.OpportunityGrade
 import com.example.domain.engine.OpportunityRadarEngine
+import com.example.domain.engine.ProfessionalValueEngine
 import com.example.domain.engine.ProfitabilityAssumptions
 import com.example.domain.engine.ScamFlag
 import com.example.domain.engine.SharedListingAnalyzer
@@ -50,9 +51,32 @@ class SourcingIntelligenceTest {
         assertTrue(dossier.marketReliabilityLabel.contains("peu fiable", ignoreCase = true))
         assertTrue(dossier.maximumBuyPrice == null)
         assertTrue(dossier.risks.any { "comparables" in it })
-        assertTrue(dossier.sellerQuestions.any { "VIN" in it })
+        assertTrue(dossier.sellerQuestions.any { "FIN" in it })
         assertTrue(dossier.beforePurchaseChecks.isNotEmpty())
         assertTrue(dossier.editableMessage.contains("Guten Tag"))
+        assertFalse(dossier.editableMessage.contains("Zielpreis"))
+    }
+
+    @Test
+    fun `seller negotiation prompts follow seller language and avoid an invented offer price`() {
+        val base = LiveWebListing(
+            id = "language", title = "Volkswagen Golf", brand = "Volkswagen", model = "Golf",
+            year = 2020, mileageKm = 60_000, askingPrice = 12_000.0, confidenceScore = 80,
+            sourcePlatform = "Portal", listingUrl = "https://example.test/ad"
+        )
+        val german = OpportunityDossierEngine.build(base.copy(originCountry = "DE", marketTargetCountry = "DE"))
+        assertTrue(german.sellerQuestions.any { it.startsWith("Können Sie") })
+        assertTrue(german.editableMessage.contains("Nach Besichtigung"))
+        assertFalse(german.sellerQuestions.any { it.contains("Ausfuhrunterlagen") })
+
+        val dutch = OpportunityDossierEngine.build(base.copy(originCountry = "NL", marketTargetCountry = "BE"))
+        assertTrue(dutch.sellerQuestions.any { it.startsWith("Kunt u") })
+        assertTrue(dutch.sellerQuestions.any { it.contains("exportdocumenten") })
+        assertTrue(dutch.editableMessage.contains("Na bezichtiging"))
+
+        val spanish = OpportunityDossierEngine.build(base.copy(originCountry = "ES", marketTargetCountry = "BE"))
+        assertTrue(spanish.sellerQuestions.any { it.startsWith("¿Puede") })
+        assertTrue(spanish.editableMessage.contains("Después de revisar"))
     }
 
     @Test
@@ -77,6 +101,26 @@ class SourcingIntelligenceTest {
         assertTrue(report.isHypothetical)
         assertTrue(report.unknownCategories.any { "import" in it.lowercase() || "formalités" in it.lowercase() })
         assertTrue(dossier.editableMessage.contains("€"))
+        assertEquals("COMPARABLES", dossier.pricingBasis)
+        assertNotNull(dossier.negotiationTarget)
+        assertNotNull(dossier.maximumBuyPrice)
+        assertTrue(dossier.negotiationBasis.contains("prix affichés"))
+    }
+
+    @Test
+    fun `professional value calculator uses operator assumptions and exposes break even`() {
+        val estimate = ProfessionalValueEngine.estimate(
+            monthlySubscriptionFee = 99.0,
+            dealsPerMonth = 5,
+            hoursSavedPerDeal = 2.0,
+            loadedHourlyCost = 35.0
+        )!!
+        assertEquals(70.0, estimate.valuePerDeal, 0.001)
+        assertEquals(350.0, estimate.monthlyTimeValue, 0.001)
+        assertEquals(251.0, estimate.estimatedNetValue, 0.001)
+        assertEquals(2, estimate.dealsToBreakEven)
+        assertNull(ProfessionalValueEngine.estimate(99.0, 0, 2.0, 35.0))
+        assertNull(ProfessionalValueEngine.estimate(99.0, 5, 2.0, 0.0))
     }
 
     @Test
@@ -475,6 +519,8 @@ class SourcingIntelligenceTest {
         assertEquals(4_800.0, excellent.potentialNetMargin, 0.01)
         assertTrue(excellent.targetBuyPrice > 0.0)
         assertTrue(excellent.maxRecommendedBuyPrice > 0.0)
+        assertEquals(16_150.0, excellent.targetBuyPrice, 0.01)
+        assertEquals(17_300.0, excellent.maxRecommendedBuyPrice, 0.01)
         assertTrue(excellent.isHypothetical)
         assertTrue(excellent.explanation.contains("pas un bénéfice garanti"))
 
