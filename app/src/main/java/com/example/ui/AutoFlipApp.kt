@@ -1,5 +1,17 @@
 package com.example.ui
 
+import com.example.ui.components.glassSurface
+import com.example.ui.components.AutoFlipLogo
+import com.example.ui.components.AutoFlipIntro
+import com.example.ui.components.AuroraBackground
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -342,7 +354,7 @@ private fun TerminalShell(
         val sent = OfferNotificationManager.showNewOfferPopup(
             context = context,
             title = "Alerte Test AutoFlip Pro BE/DE",
-            message = "Pop-up prêt ! Dès qu'une nouvelle voiture ou utilitaire sort, vous recevez cette alerte en direct.",
+            message = "C'est parti ! Dès qu'une nouvelle voiture ou un utilitaire sort, tu es prévenu direct.",
             listingUrl = ""
         )
         if (!sent) {
@@ -414,34 +426,30 @@ private fun TerminalShell(
         }
     }
 
+    var showIntro by rememberSaveable { mutableStateOf(true) }
+
+    AuroraBackground {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
 
         Scaffold(
-            containerColor = TerminalObsidian,
+            containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(
                     title = {
-                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                            Text(
-                                text = "AUTOFLIP",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "PRO  •  BE / DE / FR / NL / LU / ES",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        // Idle sway of the logo arrows: alive without being distracting.
+                        val sway = rememberInfiniteTransition(label = "logoSway")
+                        val orbit by sway.animateFloat(
+                            initialValue = -10f,
+                            targetValue = 10f,
+                            animationSpec = infiniteRepeatable(tween(2_800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                            label = "logoSpin"
+                        )
+                        AutoFlipLogo(height = 40.dp, orbit = orbit, modifier = Modifier.testTag("topbar_logo"))
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = TerminalObsidian,
+                        containerColor = Color.Transparent,
                         titleContentColor = TextPrimary
                     ),
                     actions = {
@@ -499,9 +507,10 @@ private fun TerminalShell(
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
-                        containerColor = TerminalSurface,
+                        containerColor = TerminalObsidian.copy(alpha = 0.72f),
                         contentColor = TextPrimary,
-                        tonalElevation = 6.dp
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.glassSurface(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), strength = 0.9f)
                     ) {
                         primaryDestinations.forEach { item ->
                             val selected = currentDestinationRoute.contains(item.route::class.simpleName ?: "")
@@ -547,7 +556,7 @@ private fun TerminalShell(
             ) {
                 if (useRail) {
                     NavigationRail(
-                        containerColor = TerminalSurface,
+                        containerColor = Color.Transparent,
                         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)
                     ) {
                         allRailDestinations.forEach { item ->
@@ -871,5 +880,7 @@ private fun TerminalShell(
                 )
             }
         }
+    }
+    if (showIntro) AutoFlipIntro(onFinished = { showIntro = false })
     }
 }

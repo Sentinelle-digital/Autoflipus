@@ -69,7 +69,7 @@ internal object LiveMarketplaceEmbeddedAdParsers {
                 listingUrl = fullUrl,
                 imageUrl = LiveMarketplaceFetcher.extractImgFromHtmlFragment(windowHtml, fullUrl),
                 sellerPhone = LiveMarketplaceFetcher.extractSellerPhone(windowHtml),
-                summary = "Annonce directe $sourceName — touchez pour ouvrir ou calculer la marge.",
+                summary = "Annonce trouvée sur $sourceName, sans description récupérée : ouvre-la pour tout lire.",
                 isCommercialOrUtility = LiveMarketplaceFetcher.isCommercialText("$text $sourceName")
             ), method = "PORTAL_HTML")
             if (out.size >= 25) break
@@ -300,7 +300,7 @@ internal object LiveMarketplaceEmbeddedAdParsers {
             imageUrl = image,
             sellerPhone = phone,
             sellerName = sellerName,
-            summary = description.take(150).ifBlank { "Annonce directe $sourceName — touchez pour ouvrir ou calculer la marge." },
+            summary = description.take(150).ifBlank { "Annonce trouvée sur $sourceName, sans description récupérée : ouvre-la pour tout lire." },
             isCommercialOrUtility = LiveMarketplaceFetcher.isCommercialText("$title $description $sourceName")
         ), method = method)
     }

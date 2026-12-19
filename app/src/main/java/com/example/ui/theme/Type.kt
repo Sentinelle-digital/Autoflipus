@@ -28,8 +28,9 @@ val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
 
+// Figures use Space Grotesk with tabular digits: aligned like a mono, without the "terminal" look.
 val TerminalMonoNumberStyle = TextStyle(
-    fontFamily = JetBrainsMonoFontFamily,
+    fontFamily = SpaceGroteskFontFamily,
     fontWeight = FontWeight.Bold,
     fontFeatureSettings = "tnum"
 )

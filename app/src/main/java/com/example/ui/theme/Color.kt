@@ -2,30 +2,39 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Atelier palette: deep graphite, warm brass and restrained eucalyptus.
-val TerminalObsidian = Color(0xFF0C1110)
-val TerminalSurface = Color(0xFF121918)
-val TerminalCard = Color(0xFF17201E)
-val TerminalElevated = Color(0xFF202B28)
-val TerminalBorder = Color(0xFF2B3935)
-val TerminalBorderBright = Color(0xFF40524B)
+// "Mojito Night": near-black canvas, vivid mint as the single action colour,
+// the logo's orange kept for the brand mark. Glass surfaces are drawn as translucent white.
+val TerminalObsidian = Color(0xFF05080A)
+val TerminalSurface = Color(0xFF0B1013)
+val TerminalCard = Color(0xFF10171B)
+val TerminalElevated = Color(0xFF172126)
+val TerminalBorder = Color(0x26FFFFFF)
+val TerminalBorderBright = Color(0x40FFFFFF)
 
-val SignalOrange = Color(0xFFD6A66B)
-val SignalOrangeGlow = Color(0xFFE7C08F)
-val SignalOrangeContainer = Color(0xFF30251A)
+val MojitoGreen = Color(0xFF3DF5A0)
+val MojitoLime = Color(0xFFB6FF5C)
+val MojitoContainer = Color(0xFF0C2A1D)
 
-val BullishGreen = Color(0xFFA8C98D)
-val BullishGreenContainer = Color(0xFF202B1D)
+val BrandOrange = Color(0xFFFF6A13)
+val BrandOrangeLight = Color(0xFFFFB23E)
 
-val CautionAmber = Color(0xFFD9B978)
-val CautionAmberContainer = Color(0xFF30291D)
+// Historical names, kept so every screen picks up the new palette: "SignalOrange" is the primary accent.
+val SignalOrange = MojitoGreen
+val SignalOrangeGlow = MojitoLime
+val SignalOrangeContainer = MojitoContainer
 
-val AlertRed = Color(0xFFD77D75)
-val AlertRedContainer = Color(0xFF321F1D)
+val BullishGreen = Color(0xFF52F7AA)
+val BullishGreenContainer = Color(0xFF0C2A1D)
 
-val MarketCyan = Color(0xFF8DBCAF)
-val MarketCyanContainer = Color(0xFF1C2A26)
+val CautionAmber = Color(0xFFFFC547)
+val CautionAmberContainer = Color(0xFF2E230C)
 
-val TextPrimary = Color(0xFFF0F2EC)
-val TextSecondary = Color(0xFFA8B3AD)
-val TextMuted = Color(0xFF76837D)
+val AlertRed = Color(0xFFFF5D73)
+val AlertRedContainer = Color(0xFF35121A)
+
+val MarketCyan = Color(0xFF62D9FF)
+val MarketCyanContainer = Color(0xFF0C2330)
+
+val TextPrimary = Color(0xFFF5F8F6)
+val TextSecondary = Color(0xFFA7B3AE)
+val TextMuted = Color(0xFF6E7B76)

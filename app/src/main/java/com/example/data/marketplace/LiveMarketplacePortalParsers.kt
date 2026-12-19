@@ -66,7 +66,7 @@ internal object LiveMarketplacePortalParsers {
                         powerHp = if (heuristic.hasPower) v.powerHp else 0, askingPrice = parsedPrice, originCountry = country,
                         location = locCity, sellerType = v.sellerType, sourcePlatform = sourceName, sourceDomain = domain,
                         listingUrl = fullListingUrl, imageUrl = nextImage, sellerPhone = nextPhone, sellerName = nextSellerName,
-                        summary = "Annonce directe $sourceName — touchez pour ouvrir ou calculer la marge.",
+                        summary = "Annonce trouvée sur $sourceName, sans description récupérée : ouvre-la pour tout lire.",
                         isCommercialOrUtility = LiveMarketplaceFetcher.isCommercialText(title)
                     ), method = "NEXT_DATA"))
                 }

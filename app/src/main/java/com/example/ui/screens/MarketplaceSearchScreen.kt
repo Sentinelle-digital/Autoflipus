@@ -204,7 +204,7 @@ fun MarketplaceSearchScreen(
     ) {
         item {
             SectionHeader(
-                title = "Annonces Web en Direct",
+                title = "Les annonces en direct",
                 subtitle = "BE · NL · LU · FR · DE · ES • français, néerlandais, allemand, espagnol"
             )
         }
@@ -248,7 +248,7 @@ fun MarketplaceSearchScreen(
                     OutlinedTextField(
                         value = query,
                         onValueChange = onQueryChange,
-                        placeholder = { Text("Ex: Golf 7, BMW 320d, Trafic...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        placeholder = { Text("Golf 7, BMW 320d, Trafic…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = SignalOrange) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -540,7 +540,7 @@ fun MarketplaceSearchScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Veille Live (1 min) + Pop-up",
+                            text = "Alertes en direct",
                             style = MaterialTheme.typography.labelLarge,
                             color = TextPrimary
                         )
@@ -566,7 +566,7 @@ fun MarketplaceSearchScreen(
                 modifier = Modifier.fillMaxWidth(),
                 border = BorderStroke(1.dp, TerminalBorder)
             ) {
-                Text(if (showSavedSearches) "Masquer mes recherches sauvegardées" else "Mes recherches sauvegardées & alertes", color = TextSecondary)
+                Text(if (showSavedSearches) "Cacher mes recherches" else "Mes recherches & alertes", color = TextSecondary)
             }
             AnimatedVisibility(visible = showSavedSearches) {
                 SavedSearchesSection(
@@ -585,7 +585,7 @@ fun MarketplaceSearchScreen(
                 modifier = Modifier.fillMaxWidth(),
                 border = BorderStroke(1.dp, TerminalBorder)
             ) {
-                Text(if (showCommunityDirectory) "Masquer les groupes" else "Ouvrir le répertoire de groupes", color = TextSecondary)
+                Text(if (showCommunityDirectory) "Cacher les groupes" else "Mes groupes Facebook & WhatsApp", color = TextSecondary)
             }
             AnimatedVisibility(visible = showCommunityDirectory) {
                 CommunityGroupsSection()
@@ -612,7 +612,7 @@ fun MarketplaceSearchScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Recherche en direct sur Internet...",
+                                    text = "Je fouille les sites pour toi…",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = TextPrimary
                                 )

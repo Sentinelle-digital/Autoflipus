@@ -328,7 +328,7 @@ fun ListingAnalyzerScreen(
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Analyser tous les sites automatiquement",
+                            text = "Scanner tous les sites",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -450,7 +450,7 @@ fun ListingAnalyzerScreen(
                             icon = Icons.Filled.Search,
                             title = "Aucune offre retournée",
                             subtitle = "Appuyez sur « Analyser tous les sites automatiquement » pour relancer le scan.",
-                            actionLabel = "Relancer le scan",
+                            actionLabel = "Réessayer",
                             onAction = {
                                 selectedSiteFilter = null
                                 onAutoScanAllSites("voitures occasion et utilitaires bonnes affaires", "Tous", "", true)
@@ -547,7 +547,7 @@ fun ListingAnalyzerScreen(
                             OutlinedTextField(
                                 value = pastedText,
                                 onValueChange = { pastedText = it },
-                                label = { Text("Collez ici le texte d'une annonce...") },
+                                label = { Text("Colle ici le texte d'une annonce…") },
                                 minLines = 4,
                                 maxLines = 8,
                                 modifier = Modifier

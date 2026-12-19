@@ -61,7 +61,7 @@ internal fun SharedListingAlertDialog(
                 )
                 if (assessment.isSub1000Gem) {
                     Text(
-                        text = "PÉPITE : prix sous 1 000 €. Vérifiez l'annonce et le vendeur avant tout paiement.",
+                        text = "Pépite à moins de 1 000 € ! Vérifie bien l'annonce et le vendeur avant de payer quoi que ce soit.",
                         style = MaterialTheme.typography.bodySmall,
                         color = BullishGreen,
                         modifier = Modifier.testTag("shared_listing_gem_alert")

@@ -260,42 +260,16 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.autoflip_icon_fg_1797217514840),
-                    contentDescription = "Logo AutoFlip Pro",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                com.example.ui.components.AutoFlipLogo(height = 84.dp)
+                Text(
+                    text = "Ton copilote pour acheter et revendre des voitures en Europe",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
                 )
-                Column {
-                    Surface(
-                        color = SignalOrangeContainer,
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Text(
-                            text = "TERMINAL BE / FR / DE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SignalOrange,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "AutoFlip Pro BE/DE",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "Copilote opérationnel d'achat-revente automobile",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                }
             }
 
             Card(

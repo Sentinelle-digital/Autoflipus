@@ -96,7 +96,7 @@ fun AntiScamRadarScreen(
                 EmptyTerminalState(
                     icon = Icons.Filled.Shield,
                     title = "Aucun véhicule à auditer",
-                    subtitle = "Analysez d'abord une annonce pour activer le radar anti-arnaque et la checklist de vérification.",
+                    subtitle = "Analyse d'abord une annonce pour lancer le radar anti-arnaque et la checklist.",
                     actionLabel = "Ouvrir l'Analyseur",
                     onAction = onGoToAnalyzer
                 )
@@ -378,7 +378,7 @@ fun AntiScamRadarScreen(
             item {
                 SectionHeader(
                     title = "Signaux de vigilance vérifiables",
-                    subtitle = "Activez tout signal observé lors de l'annonce ou des échanges"
+                    subtitle = "Coche chaque signal repéré dans l'annonce ou avec le vendeur"
                 )
             }
 

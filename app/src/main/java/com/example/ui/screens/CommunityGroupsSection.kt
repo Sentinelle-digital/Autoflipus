@@ -258,7 +258,7 @@ fun CommunityGroupsSection(modifier: Modifier = Modifier) {
 
                 if (groups.isEmpty()) {
                     Text(
-                        text = "Aucun groupe enregistré. Ajoutez vos groupes Facebook/WhatsApp avec leur pays pour retrouver et ouvrir leurs annonces.",
+                        text = "Aucun groupe pour l'instant. Ajoute tes groupes Facebook/WhatsApp avec leur pays pour retrouver leurs annonces.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )

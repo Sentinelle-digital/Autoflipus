@@ -165,7 +165,7 @@ fun SettingsScreen(
             text = {
                 Text(
                     "Les véhicules et leur suivi (dépenses, notes, comparables, transactions) seront ajoutés " +
-                        (if (isCloudSynced) "à votre compte cloud." else "à cet appareil.") +
+                        (if (isCloudSynced) "à ton compte cloud." else "à cet appareil.") +
                         " Les véhicules déjà présents sont ignorés. Les dates d'ajout repartent du jour de l'import."
                 )
             },
@@ -192,8 +192,8 @@ fun SettingsScreen(
     ) {
         item {
             SectionHeader(
-                title = "Espace professionnel",
-                subtitle = "Votre activité, vos marchés et vos préférences"
+                title = "Ton espace",
+                subtitle = "Ton activité, tes marchés, tes réglages"
             )
         }
 
@@ -227,7 +227,7 @@ fun SettingsScreen(
                                 text = if (isCloudSynced) {
                                     userEmail ?: "Synchronisation cloud active"
                                 } else {
-                                    "Sans connexion obligatoire • Stockage appareil"
+                                    "Sans compte · tout reste sur ton téléphone"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
@@ -235,7 +235,7 @@ fun SettingsScreen(
                         }
                     }
                     StatusPill(
-                        text = if (isCloudSynced) "Cloud Sync" else "Mode Ouvert",
+                        text = if (isCloudSynced) "Synchro cloud" else "Sans compte",
                         textColor = if (isCloudSynced) BullishGreen else MarketCyan,
                         containerColor = if (isCloudSynced) BullishGreenContainer else MarketCyanContainer
                     )
@@ -244,13 +244,13 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = displayName,
                     onValueChange = { displayName = it },
-                    label = { Text("Nom affiché / Société") },
+                    label = { Text("Ton nom ou ta société") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Marché cible de revente", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                Text("Référence pour vos comparables et vos estimations.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Text("Où tu revends", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                Text("Sert de base pour tes comparables et tes estimations.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -268,7 +268,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = targetMarginStr,
                     onValueChange = { targetMarginStr = it.filter(Char::isDigit) },
-                    label = { Text("Objectif ROI / Marge minimum (%)") },
+                    label = { Text("Marge visée (%)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -286,7 +286,7 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Enregistrer les préférences")
+                    Text("Enregistrer")
                 }
 
                 if (isCloudSynced) {
@@ -313,11 +313,11 @@ fun SettingsScreen(
                         } else {
                             Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Créer / connecter mon compte pro")
+                            Text("Créer mon compte / me connecter")
                         }
                     }
                     Text(
-                        "Facultatif : la recherche fonctionne sans compte. La connexion active le cloud ; vos données locales existantes ne sont pas transférées automatiquement.",
+                        "Pas obligatoire : tout marche sans compte. Te connecter active le cloud, mais tes données déjà sur le téléphone ne sont pas transférées toutes seules.",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -340,7 +340,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Filled.Notifications, contentDescription = null, tint = SignalOrange)
                         Column {
-                            Text("Veille Live, Pop-ups & Limites", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text("Alertes en direct & limites", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Text(
                                 text = if (isLiveWatchEnabled) "Veille active • $lastLiveSyncLabel" else "Veille en pause • $lastLiveSyncLabel",
                                 style = MaterialTheme.typography.bodySmall,
@@ -391,9 +391,9 @@ fun SettingsScreen(
                 }
                 Text(
                     text = if (isCloudSynced) {
-                        "Vos données sont synchronisées sur votre compte. Vous pouvez vous déconnecter depuis votre profil."
+                        "Tes données sont synchronisées sur ton compte. Tu peux te déconnecter depuis ton profil."
                     } else {
-                        "Vos données restent sur cet appareil tant que vous n'activez pas la synchronisation Google."
+                        "Tes données restent sur ce téléphone tant que tu n'actives pas la synchro Google."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
@@ -436,7 +436,7 @@ fun SettingsScreen(
                     Text("Importer une sauvegarde", color = BullishGreen)
                 }
                 Text(
-                    "Astuce : exportez en mode local, connectez Google, puis importez pour transférer votre stock sur votre compte.",
+                    "Astuce : exporte en local, connecte-toi avec Google, puis importe pour passer ton stock sur ton compte.",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted
                 )

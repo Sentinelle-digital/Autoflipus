@@ -197,14 +197,14 @@ fun CrmPipelineScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { SectionHeader(title = "Stock & dossiers", subtitle = "Du premier contact à la vente") }
+        item { SectionHeader(title = "Ton stock", subtitle = "Du premier appel à la vente") }
 
         if (vehicles.isEmpty() || selectedVehicle == null) {
             item {
                 EmptyTerminalState(
                     icon = Icons.Filled.DirectionsCar,
-                    title = "Aucun véhicule suivi",
-                    subtitle = "Suivez une annonce depuis Sourcing ou analysez-en une pour ouvrir un dossier.",
+                    title = "Aucune voiture suivie",
+                    subtitle = "Suis une annonce depuis Sourcing ou analyse-en une pour ouvrir un dossier.",
                     actionLabel = "Analyser une annonce",
                     onAction = onGoToAnalyzer
                 )

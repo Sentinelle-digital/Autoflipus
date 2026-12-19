@@ -171,7 +171,7 @@ fun MarketAndLezScreen(
                 EmptyTerminalState(
                     icon = Icons.Filled.DirectionsCar,
                     title = "Aucun véhicule sélectionné",
-                    subtitle = "Ajoutez d'abord un véhicule via l'Analyseur pour comparer son marché, simuler la marge nette et vérifier la LEZ.",
+                    subtitle = "Ajoute d'abord une voiture via l'analyse pour comparer son marché, simuler ta marge et vérifier la zone basses émissions.",
                     actionLabel = "Ouvrir l'Analyseur",
                     onAction = onGoToAnalyzer
                 )

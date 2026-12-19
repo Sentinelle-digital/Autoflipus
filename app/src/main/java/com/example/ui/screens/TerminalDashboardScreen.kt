@@ -130,9 +130,9 @@ fun TerminalDashboardScreen(
                 SectionHeader(
                     title = if (isDiscreetClientMode) "Catalogue Véhicules" else "Mon activité Achat-Revente",
                     subtitle = when {
-                        isDiscreetClientMode -> "Vue Client active : vos marges et prix d'achat sont masqués"
-                        kpis.analyzedCount == 0 -> "Touchez « Suivre & Calculer » sur une offre pour suivre votre marge"
-                        else -> "Suivi en temps réel de votre stock et bénéfices nets"
+                        isDiscreetClientMode -> "Vue client : tes marges et prix d'achat sont cachés"
+                        kpis.analyzedCount == 0 -> "Appuie sur « Suivre » sur une annonce pour suivre ta marge"
+                        else -> "Ton stock et tes bénéfices, en temps réel"
                     }
                 )
             }
@@ -206,8 +206,8 @@ fun TerminalDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("Configurez votre espace pro", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                            Text("Société, marché de revente et marge cible.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            Text("Configure ton espace", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                            Text("Ton nom, ton marché de revente et ta marge visée.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         }
                         OutlinedButton(onClick = onGoToProfile, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
                             Text("Configurer", color = SignalOrange)
@@ -262,19 +262,19 @@ fun TerminalDashboardScreen(
                                 containerColor = SignalOrangeContainer
                             )
                             StatusPill(
-                            text = "MARCHÉS EUROPÉENS",
+                            text = "6 PAYS",
                                 textColor = MarketCyan,
                                 containerColor = MarketCyanContainer
                             )
                         }
 
                         Text(
-                            text = "Votre prochain achat commence ici.",
+                            text = "Ta prochaine bonne affaire t'attend.",
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                             color = TextPrimary
                         )
                         Text(
-                            text = "Comparez les annonces, estimez les coûts et priorisez les opportunités selon les données disponibles.",
+                            text = "On fouille les annonces de 6 pays, on calcule tes frais et on te sort les meilleurs plans.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary.copy(alpha = 0.86f)
                         )
@@ -296,7 +296,7 @@ fun TerminalDashboardScreen(
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Analyser tous les sites automatiquement",
+                                text = "Scanner tous les sites",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -336,7 +336,7 @@ fun TerminalDashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Veille Live (1 min) + Pop-up",
+                                    text = "Alertes en direct",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = TextPrimary
                                 )
@@ -349,7 +349,7 @@ fun TerminalDashboardScreen(
                                 }
                             }
                             Text(
-                                text = if (isLiveWatchEnabled) "Actif · $lastLiveSyncLabel" else "Alerte sur les nouvelles offres · $lastLiveSyncLabel",
+                                text = if (isLiveWatchEnabled) "Actif · $lastLiveSyncLabel" else "Je te préviens dès qu'une annonce sort · $lastLiveSyncLabel",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary,
                                 maxLines = 1,
@@ -370,7 +370,7 @@ fun TerminalDashboardScreen(
         item {
             val totalLiveCount = (liveListingsState as? AiTaskState.Success)?.data?.listings?.size ?: 0
             SectionHeader(
-                title = if (totalLiveCount > 0) "Offres en direct ($totalLiveCount)" else "Offres trouvées en direct",
+                title = if (totalLiveCount > 0) "Annonces en direct ($totalLiveCount)" else "Annonces en direct",
                 subtitle = "AutoScout24, 2ememain, Leboncoin, La Centrale, Gocar, mobile.de, FB...",
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -424,9 +424,9 @@ fun TerminalDashboardScreen(
                 item {
                     EmptyTerminalState(
                         icon = Icons.Filled.Public,
-                        title = "Scan automatique temporairement indisponible",
+                        title = "Le scan ne répond pas pour l'instant",
                         subtitle = liveListingsState.message,
-                        actionLabel = "Relancer le scan",
+                        actionLabel = "Réessayer",
                         onAction = onRefreshLiveListings
                     )
                 }
@@ -447,16 +447,16 @@ fun TerminalDashboardScreen(
                         if (allLive.isEmpty()) {
                             EmptyTerminalState(
                                 icon = Icons.Filled.Public,
-                                title = "Aucune offre détectée pour l'instant",
-                                subtitle = "Lancez un scan pour trouver des véhicules.",
-                                actionLabel = "Scanner les marchés",
+                                title = "Rien trouvé pour l'instant",
+                                subtitle = "Lance un scan pour dénicher des voitures.",
+                                actionLabel = "Lancer un scan",
                                 onAction = onAutoAnalyzeAllSites
                             )
                         } else {
                             EmptyTerminalState(
                                 icon = Icons.Filled.Public,
                                 title = "${allLive.size} annonce(s) trouvée(s), aucune affaire nette",
-                                subtitle = "Aucune ne dépasse le seuil d'opportunité. Parcourez-les dans Sourcing.",
+                                subtitle = "Rien d'exceptionnel pour l'instant. Jette un œil dans Sourcing.",
                                 actionLabel = "Voir dans Sourcing",
                                 onAction = onGoToSearch
                             )
@@ -464,7 +464,7 @@ fun TerminalDashboardScreen(
                     }
                 }
                 if (bestLive.isNotEmpty()) {
-                    item { SectionHeader("Meilleures affaires du moment", "Annonces réelles du dernier scan • score commercial ≥ 70 • hors risque élevé") }
+                    item { SectionHeader("Les meilleurs plans du moment", "Vraies annonces du dernier scan, triées pour toi") }
                     items(bestLive, key = { "dash_best_${it.id}" }) { listing ->
                         LiveWebListingCard(
                             listing = listing,
@@ -476,7 +476,7 @@ fun TerminalDashboardScreen(
                     }
                 }
                 if (watchLive.isNotEmpty()) {
-                    item { SectionHeader("Opportunités à surveiller", "Nouvelles annonces ou potentiel à confirmer avec plus de données") }
+                    item { SectionHeader("À garder à l'œil", "Nouveautés ou bons plans à confirmer") }
                     items(watchLive, key = { "dash_watch_${it.id}" }) { listing ->
                         LiveWebListingCard(
                             listing = listing,
@@ -689,10 +689,10 @@ private fun ProfessionalValuePanel(kpis: DashboardKpis) {
         TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.42f)) {
             Text("Pourquoi un marchand l'utilise", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
             Text("Repérer sur plusieurs marchés • comparer les prix collectés • voir une cible et un plafond d'achat • préparer les questions de négociation • suivre le dossier dans le CRM.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-            Text("Votre activité réelle dans l'app : ${kpis.analyzedCount} dossiers suivis • ${kpis.soldCount} ventes clôturées • ${kpis.negotiatingCount} en négociation", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
-            Text("Le tableau de bord ci-dessus reflète vos dossiers réels. Les estimations dépendent des annonces récupérées et ne garantissent ni une marge ni une vente.", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
-            Text("Vérifiez votre seuil de rentabilité", style = MaterialTheme.typography.titleSmall, color = TextPrimary, fontWeight = FontWeight.SemiBold)
-            Text("Saisissez vos propres hypothèses. Le temps économisé est votre estimation, pas une mesure de l'application.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+            Text("Ton activité : ${kpis.analyzedCount} voitures suivies · ${kpis.soldCount} vendues · ${kpis.negotiatingCount} en négo", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
+            Text("Ces chiffres viennent de tes vrais dossiers. Les estimations dépendent des annonces trouvées : ce n'est ni une marge ni une vente garantie.", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
+            Text("Calcule ton seuil de rentabilité", style = MaterialTheme.typography.titleSmall, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Mets tes propres chiffres. Le temps gagné, c'est toi qui l'estimes, l'app ne le mesure pas.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(subscription, { subscription = it }, label = { Text("Tarif €/mois") }, modifier = Modifier.weight(1f).testTag("pro_value_fee"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 OutlinedTextField(deals, { deals = it }, label = { Text("Dossiers/mois") }, modifier = Modifier.weight(1f).testTag("pro_value_deals"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -704,7 +704,7 @@ private fun ProfessionalValuePanel(kpis: DashboardKpis) {
             if (estimate != null) {
                 Text("Valeur temps estimée : ${ProfitabilityEngine.formatEuroInt(estimate.monthlyTimeValue)} €/mois • seuil atteint à ${estimate.dealsToBreakEven} dossiers/mois • solde indicatif après abonnement : ${ProfitabilityEngine.formatEuroInt(estimate.estimatedNetValue)} €", style = MaterialTheme.typography.labelMedium, color = if (estimate.estimatedNetValue >= 0) BullishGreen else CautionAmber, modifier = Modifier.testTag("pro_value_result"))
             } else {
-                Text("Renseignez les quatre champs pour calculer votre seuil. Aucun tarif AutoFlip n'est présumé.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Text("Remplis les quatre champs pour voir ton seuil. Aucun tarif AutoFlip n'est supposé.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             }
         }
     }

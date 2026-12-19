@@ -434,7 +434,7 @@ class AutoFlipViewModel(
         val next = !_isDiscreetClientMode.value
         _isDiscreetClientMode.value = next
         _feedbackMessage.value = if (next) {
-            "Mode Client discret activé : vos marges et prix d'achat sont masqués."
+            "Vue client activée : tes marges et tes prix d'achat sont cachés."
         } else {
             "Mode Pro activé : affichage des marges et seuils de négociation."
         }
@@ -446,7 +446,7 @@ class AutoFlipViewModel(
         liveWatchJob = null
         syncWatchPrefs()
         if (enabled) {
-            _feedbackMessage.value = "Veille Live activée : actualisation chaque minute + pop-up nouvelles offres."
+            _feedbackMessage.value = "Alertes activées : je regarde chaque minute et je te préviens dès qu'une annonce sort."
             liveWatchJob = viewModelScope.launch {
                 while (isActive) {
                     delay(60_000L)
@@ -454,7 +454,7 @@ class AutoFlipViewModel(
                 }
             }
         } else {
-            _feedbackMessage.value = "Veille Live mise en pause."
+            _feedbackMessage.value = "Alertes en pause."
         }
     }
 
@@ -674,7 +674,7 @@ class AutoFlipViewModel(
 
     fun analyzeListingWithGemini(rawText: String, sourcePlatform: String) {
         if (rawText.isBlank()) {
-            _aiExtractionState.value = AiTaskState.Error("Collez le texte de l'annonce avant de lancer l'analyse.")
+            _aiExtractionState.value = AiTaskState.Error("Colle d'abord le texte de l'annonce, puis lance l'analyse.")
             return
         }
         viewModelScope.launch {
@@ -692,7 +692,7 @@ class AutoFlipViewModel(
 
     fun analyzeListingLocally(rawText: String, sourcePlatform: String) {
         if (rawText.isBlank()) {
-            _aiExtractionState.value = AiTaskState.Error("Collez le texte de l'annonce avant de lancer l'analyse.")
+            _aiExtractionState.value = AiTaskState.Error("Colle d'abord le texte de l'annonce, puis lance l'analyse.")
             return
         }
         val draft = ListingParserEngine.parseFromTextHeuristic(rawText, sourcePlatform)

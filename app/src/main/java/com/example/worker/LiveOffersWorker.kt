@@ -191,7 +191,7 @@ class LiveOffersWorker(
             } else {
                 "${fresh.size} nouvelles offres auto"
             }
-            val body = "${top.title} ($priceLabel) • ${top.originCountry} — Touchez pour analyser."
+            val body = "${top.title} ($priceLabel) • ${top.originCountry} — appuie pour voir si ça vaut le coup."
             OfferNotificationManager.showNewOfferPopup(
                 context = applicationContext,
                 title = title,

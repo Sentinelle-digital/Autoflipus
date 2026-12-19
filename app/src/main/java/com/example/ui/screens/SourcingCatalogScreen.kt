@@ -176,7 +176,7 @@ fun SourcingCatalogScreen(
             item {
                 TerminalCardContainer {
                     Text(
-                        "Aucune plateforme pour ce marché. Choisissez « Tous » ou « Benelux ».",
+                        "Aucun site pour ce marché. Choisis « Tous » ou « Benelux ».",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )

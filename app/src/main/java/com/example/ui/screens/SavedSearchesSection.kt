@@ -391,7 +391,7 @@ fun SavedSearchesSection(
                             ).normalized()
                             SavedSearchStore.upsertSearch(context, search)
                             LiveOffersScheduler.scheduleIfNeeded(context)
-                            feedback = "Recherche « ${search.name} » sauvegardée. Activez les notifications pour recevoir les alertes."
+                            feedback = "Recherche « ${search.name} » enregistrée. Active les notifs pour recevoir les alertes."
                             reload()
                             showForm = false
                             resetForm()
@@ -489,7 +489,7 @@ fun SavedSearchesSection(
                             search.frequency == AlertFrequency.DESACTIVEE -> "Fréquence désactivée."
                             state.lastError.isNotBlank() -> "Dernier essai en échec : ${state.lastError}"
                             state.lastSuccessAtMs > 0L -> "Dernière vérification : ${formatAlertTime(state.lastSuccessAtMs)} • ${state.lastStatusMessage}"
-                            else -> "Pas encore vérifiée. Lancez-la une première fois pour créer la base."
+                            else -> "Pas encore lancée. Lance-la une première fois pour démarrer le suivi."
                         }
                     )
                     Text(
