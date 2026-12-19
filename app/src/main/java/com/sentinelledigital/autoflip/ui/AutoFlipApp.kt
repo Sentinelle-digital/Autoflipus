@@ -323,16 +323,22 @@ private fun TerminalShell(
     LaunchedEffect(pendingSharedText) {
         val raw = pendingSharedText?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         SharedListingIntake.consume()
-        viewModel.analyzeListingLocally(raw, "Partage Android")
+        val wasLikelyAd = GroupWatchEngine.isLikelyVehicleAd(raw)
         val captured = GroupWatchStore.record(context, raw)
-        if (captured != null && GroupWatchStore.isAutoImportEnabled(context)) {
-            // Veille groupes : l'annonce partagée entre directement dans le stock.
+        if (captured == null && wasLikelyAd) {
+            // Annonce véhicule déjà captée : doublon ignoré sans boîte d'analyse.
             sharedAssessment = null
-            viewModel.importSharedAds(listOf(raw)) { listingId, vehicleId ->
-                GroupWatchStore.markImported(context, listingId, vehicleId)
-            }
         } else {
-            sharedAssessment = SharedListingAnalyzer.assess(raw)
+            viewModel.analyzeListingLocally(raw, "Partage Android")
+            if (captured != null && GroupWatchStore.isAutoImportEnabled(context)) {
+                // Veille groupes : l'annonce partagée entre directement dans le stock.
+                sharedAssessment = null
+                viewModel.importSharedAds(listOf(raw)) { listingId, vehicleId ->
+                    GroupWatchStore.markImported(context, listingId, vehicleId)
+                }
+            } else {
+                sharedAssessment = SharedListingAnalyzer.assess(raw)
+            }
         }
     }
 

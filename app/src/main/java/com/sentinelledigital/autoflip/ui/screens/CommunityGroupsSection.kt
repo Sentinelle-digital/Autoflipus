@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ import com.sentinelledigital.autoflip.ui.theme.TerminalCard
 import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
 
 @Composable
 fun CommunityGroupsSection(
@@ -115,6 +117,31 @@ fun CommunityGroupsSection(
         formUrl = ""
         error = null
         showForm = false
+    }
+
+    fun submitPastedAds(ads: List<String>, automatic: Boolean) {
+        val newCaptures = ads.count { GroupWatchStore.record(context, it, "Collé dans l'app") != null }
+        posts = GroupWatchStore.loadPosts(context)
+        pasteText = ""
+        pasteFeedback = when {
+            newCaptures == 0 -> "Doublon ignoré : aucune nouvelle annonce à ajouter."
+            automatic -> "Ajout auto : $newCaptures annonce(s) envoyée(s) dans ton stock."
+            else -> "${ads.size} annonce(s) envoyée(s) dans ton stock."
+        }
+        onImportSharedAds(ads) {
+            // Refresh the captured list so imported ads show "ajoutée au stock".
+            posts = GroupWatchStore.loadPosts(context)
+        }
+    }
+
+    // Mode automatique : un collage stable est importé sans appui sur le bouton.
+    LaunchedEffect(autoImport, pasteText) {
+        if (!autoImport || pasteText.isBlank()) return@LaunchedEffect
+        delay(700)
+        val ads = GroupWatchEngine.splitAds(pasteText)
+        if (ads.isNotEmpty()) {
+            submitPastedAds(ads, automatic = true)
+        }
     }
 
     TerminalCardContainer(modifier = modifier, borderColor = MarketCyan.copy(alpha = 0.35f)) {
@@ -226,14 +253,7 @@ fun CommunityGroupsSection(
                                 if (ads.isEmpty()) {
                                     pasteFeedback = "Aucune annonce reconnue. Vérifie le prix et sépare les annonces par une ligne vide."
                                 } else {
-                                    ads.forEach { GroupWatchStore.record(context, it, "Collé dans l'app") }
-                                    posts = GroupWatchStore.loadPosts(context)
-                                    onImportSharedAds(ads) {
-                                        // Refresh the captured list so imported ads show "ajoutée au stock".
-                                        posts = GroupWatchStore.loadPosts(context)
-                                    }
-                                    pasteText = ""
-                                    pasteFeedback = "${ads.size} annonce(s) envoyée(s) dans ton stock."
+                                    submitPastedAds(ads, automatic = false)
                                 }
                             },
                             enabled = pasteText.isNotBlank(),
