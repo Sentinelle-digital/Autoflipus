@@ -112,7 +112,7 @@ object OpportunityRadarEngine {
         // resale - (P + prep + fee) = targetRoi/100 * (P + prep + fee)
         val targetProfit = if (resale > 0.0) {
             val fixedCosts = prepReserve + estimatedSellingFee
-            val rawCeiling = (resale - fixedCosts) / (1.0 + targetRoi / 100.0) - fixedCosts
+            val rawCeiling = resale / (1.0 + targetRoi / 100.0) - fixedCosts
             if (rawCeiling > 0.0) rawCeiling else 0.0
         } else 0.0
 
@@ -120,7 +120,7 @@ object OpportunityRadarEngine {
         val maxBuy = if (resale > 0.0) {
             val fixedCosts = prepReserve + estimatedSellingFee
             val minMarginCeiling = resale - fixedCosts - resale * 0.05
-            val minRoiCeiling = (resale - fixedCosts) / 1.08 - fixedCosts
+            val minRoiCeiling = resale / 1.08 - fixedCosts
             maxOf(0.0, minOf(minMarginCeiling, minRoiCeiling))
         } else 0.0
 
@@ -183,7 +183,7 @@ object OpportunityRadarEngine {
         )
     }
 
-    /** Evaluation for a live web listing (no imported comparables yet). */
+    /** Evaluation for a live listing, using close same-scan comparables when available. */
     fun evaluateListing(
         listing: LiveWebListing,
         targetMarginPercent: Double = 15.0
@@ -202,17 +202,25 @@ object OpportunityRadarEngine {
         }
         val base = evaluate(
             askingPrice = listing.askingPrice,
-            marketMedianPrice = null,
-            comparablesCount = 0,
+            marketMedianPrice = listing.marketMedianPrice,
+            comparablesCount = listing.comparableCount,
             year = listing.year,
             mileageKm = listing.mileageKm,
             originCountry = listing.originCountry,
-            riskLevel = RiskLevel.MODERATE,
-            riskScore = 75,
+            riskLevel = when (listing.scamRiskLevel.uppercase()) {
+                "HIGH" -> RiskLevel.HIGH
+                "LOW" -> RiskLevel.LOW
+                else -> RiskLevel.MODERATE
+            },
+            riskScore = (100 - listing.scamScore).coerceIn(0, 100),
             targetMarginPercent = targetMarginPercent,
             missingData = missing
         )
-        return base.copy(risks = (base.risks + risks).distinct())
+        val crossBorderRisks = if (
+            listing.marketTargetCountry.isNotBlank() &&
+            !listing.originCountry.equals(listing.marketTargetCountry, ignoreCase = true)
+        ) listOf("Transport, immatriculation et fiscalité vers ${listing.marketTargetCountry} à chiffrer") else emptyList()
+        return base.copy(risks = (base.risks + risks + crossBorderRisks).distinct())
     }
 
     /** Evaluation for a saved vehicle with its imported comparables for one market. */

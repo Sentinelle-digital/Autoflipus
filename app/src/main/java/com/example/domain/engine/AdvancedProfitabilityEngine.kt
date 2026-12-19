@@ -252,7 +252,7 @@ object AdvancedProfitabilityEngine {
             } else {
                 fallbackRealistic
             }
-            val raw = (netResale - fixedOtherCosts) / (1.0 + targetRoi / 100.0) - fixedOtherCosts
+            val raw = netResale / (1.0 + targetRoi / 100.0) - fixedOtherCosts
             floor(raw.coerceAtLeast(0.0) / 50.0) * 50.0
         } else 0.0
 
@@ -264,7 +264,7 @@ object AdvancedProfitabilityEngine {
                 else -> fallbackRealistic
             }
             val ceilingMargin = conservativeResale - fixedOtherCosts - fallbackRealistic * 0.05
-            val ceilingRoi = (conservativeResale - fixedOtherCosts) / 1.08 - fixedOtherCosts
+            val ceilingRoi = conservativeResale / 1.08 - fixedOtherCosts
             floor(minOf(ceilingMargin, ceilingRoi).coerceAtLeast(0.0) / 50.0) * 50.0
         } else 0.0
 
