@@ -92,11 +92,11 @@ import com.sentinelledigital.autoflip.R
 import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
 import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
 import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
+import com.sentinelledigital.autoflip.data.groups.GroupWatchShareRouter
 import com.sentinelledigital.autoflip.data.groups.GroupWatchStore
 import com.sentinelledigital.autoflip.data.repository.LocalAutoFlipDataSource
 import com.sentinelledigital.autoflip.domain.engine.GroupWatchEngine
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
-import com.sentinelledigital.autoflip.domain.engine.SharedListingAnalyzer
 import com.sentinelledigital.autoflip.domain.engine.SharedListingAssessment
 import com.sentinelledigital.autoflip.domain.engine.SharedListingIntake
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
@@ -323,23 +323,16 @@ private fun TerminalShell(
     LaunchedEffect(pendingSharedText) {
         val raw = pendingSharedText?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         SharedListingIntake.consume()
-        val wasLikelyAd = GroupWatchEngine.isLikelyVehicleAd(raw)
-        val captured = GroupWatchStore.record(context, raw)
-        if (captured == null && wasLikelyAd) {
-            // Annonce véhicule déjà captée : doublon ignoré sans boîte d'analyse.
-            sharedAssessment = null
-        } else {
-            viewModel.analyzeListingLocally(raw, "Partage Android")
-            if (captured != null && GroupWatchStore.isAutoImportEnabled(context)) {
-                // Veille groupes : l'annonce partagée entre directement dans le stock.
-                sharedAssessment = null
-                viewModel.importSharedAds(listOf(raw)) { listingId, vehicleId ->
+        sharedAssessment = GroupWatchShareRouter.route(
+            context = context,
+            raw = raw,
+            analyze = viewModel::analyzeListingLocally,
+            importToStock = { text ->
+                viewModel.importSharedAds(listOf(text)) { listingId, vehicleId ->
                     GroupWatchStore.markImported(context, listingId, vehicleId)
                 }
-            } else {
-                sharedAssessment = SharedListingAnalyzer.assess(raw)
             }
-        }
+        )
     }
 
     val userProfile = (userProfileState as? StreamState.Success)?.data

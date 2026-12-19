@@ -159,7 +159,7 @@ La migration depuis `com.example` et `com.aistudio.autoflip.bxde7k` est faite. U
 - Stock, CRM, registre CSV, sauvegarde JSON complète et import.
 - Veille live, veille groupes (partage/collage) et ajout automatique au stock.
 - Refonte visuelle « Mojito Night » avec cartes recto-verso en verre animé.
-- 97 tests unitaires et règles Firestore testées.
+- 102 tests unitaires et règles Firestore testées.
 
 ### À faire
 

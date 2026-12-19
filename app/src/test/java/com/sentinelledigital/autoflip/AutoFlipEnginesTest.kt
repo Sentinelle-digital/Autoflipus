@@ -807,7 +807,7 @@ class AutoFlipEnginesTest {
     }
 }
 
-private class FakeAutoFlipDataSource : com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource {
+internal class FakeAutoFlipDataSource : com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource {
     private val profile = kotlinx.coroutines.flow.MutableStateFlow<com.sentinelledigital.autoflip.domain.model.UserProfile?>(
         com.sentinelledigital.autoflip.domain.model.UserProfile(id = "local_open_user", userId = "local_open_user")
     )
