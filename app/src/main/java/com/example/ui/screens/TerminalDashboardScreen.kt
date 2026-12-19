@@ -40,10 +40,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,12 +60,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.engine.ProfitabilityEngine
+import com.example.domain.engine.ProfessionalValueEngine
 import com.example.domain.model.LiveWebListing
 import com.example.domain.model.LiveWebSearchResult
 import com.example.domain.model.NotificationItem
@@ -76,6 +84,7 @@ import com.example.ui.components.VehicleThumbnail
 import com.example.ui.theme.AlertRed
 import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.BullishGreenContainer
+import com.example.ui.theme.CautionAmber
 import com.example.ui.theme.MarketCyan
 import com.example.ui.theme.MarketCyanContainer
 import com.example.ui.theme.SignalOrange
@@ -497,6 +506,10 @@ fun TerminalDashboardScreen(
             }
         }
 
+        if (!isDiscreetClientMode) {
+            item { ProfessionalValuePanel(kpis) }
+        }
+
         if (kpis.bestOpportunities.isNotEmpty()) {
             item {
                 SectionHeader(
@@ -664,6 +677,48 @@ fun TerminalDashboardScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfessionalValuePanel(kpis: DashboardKpis) {
+    var subscription by remember { mutableStateOf("") }
+    var deals by remember { mutableStateOf("") }
+    var hoursSaved by remember { mutableStateOf("") }
+    var hourlyCost by remember { mutableStateOf("") }
+    val estimate = ProfessionalValueEngine.estimate(
+        monthlySubscriptionFee = subscription.replace(',', '.').toDoubleOrNull() ?: -1.0,
+        dealsPerMonth = deals.toIntOrNull() ?: 0,
+        hoursSavedPerDeal = hoursSaved.replace(',', '.').toDoubleOrNull() ?: 0.0,
+        loadedHourlyCost = hourlyCost.replace(',', '.').toDoubleOrNull() ?: 0.0
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeader(
+            title = "Valeur professionnelle",
+            subtitle = "Du sourcing à une décision d'achat documentée"
+        )
+        TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.42f)) {
+            Text("Pourquoi un marchand l'utilise", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
+            Text("Repérer sur plusieurs marchés • comparer les prix collectés • voir une cible et un plafond d'achat • préparer les questions de négociation • suivre le dossier dans le CRM.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text("Votre activité réelle dans l'app : ${kpis.analyzedCount} dossiers suivis • ${kpis.soldCount} ventes clôturées • ${kpis.negotiatingCount} en négociation", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
+            Text("Le tableau de bord ci-dessus reflète vos dossiers réels. Les estimations dépendent des annonces récupérées et ne garantissent ni une marge ni une vente.", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
+            Text("Vérifiez votre seuil de rentabilité", style = MaterialTheme.typography.titleSmall, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Saisissez vos propres hypothèses. Le temps économisé est votre estimation, pas une mesure de l'application.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(subscription, { subscription = it }, label = { Text("Tarif €/mois") }, modifier = Modifier.weight(1f).testTag("pro_value_fee"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(deals, { deals = it }, label = { Text("Dossiers/mois") }, modifier = Modifier.weight(1f).testTag("pro_value_deals"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(hoursSaved, { hoursSaved = it }, label = { Text("h/dossier") }, modifier = Modifier.weight(1f).testTag("pro_value_hours"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(hourlyCost, { hourlyCost = it }, label = { Text("Coût €/h") }, modifier = Modifier.weight(1f).testTag("pro_value_hourly_cost"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
+            if (estimate != null) {
+                Text("Valeur temps estimée : ${ProfitabilityEngine.formatEuroInt(estimate.monthlyTimeValue)} €/mois • seuil atteint à ${estimate.dealsToBreakEven} dossiers/mois • solde indicatif après abonnement : ${ProfitabilityEngine.formatEuroInt(estimate.estimatedNetValue)} €", style = MaterialTheme.typography.labelMedium, color = if (estimate.estimatedNetValue >= 0) BullishGreen else CautionAmber, modifier = Modifier.testTag("pro_value_result"))
+            } else {
+                Text("Renseignez les quatre champs pour calculer votre seuil. Aucun tarif AutoFlip n'est présumé.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             }
         }
     }
