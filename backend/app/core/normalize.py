@@ -37,6 +37,18 @@ _INT_RE = re.compile(r"[-+]?\d+")
 def clean_text(value: Any) -> str:
     if value is None:
         return ""
+    if isinstance(value, (dict, list, tuple, set)):
+        if isinstance(value, dict):
+            for key in ("text", "description", "value", "content", "name", "title", "summary"):
+                if key in value and value[key] is not None:
+                    value = value[key]
+                    break
+            else:
+                value = " "
+        elif isinstance(value, (list, tuple, set)):
+            value = " ".join(str(v) for v in value if v is not None)
+    if isinstance(value, (dict, list, tuple, set)):
+        return ""
     text = html_lib.unescape(str(value))
     for ch in _SPACE_CHARS:
         text = text.replace(ch, " ")

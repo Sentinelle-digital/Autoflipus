@@ -13,6 +13,7 @@ import com.sentinelledigital.autoflip.domain.marketplace.SourcingCriteria
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingLanguage
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingSort
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceSourcePlanner
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import kotlinx.coroutines.CancellationException
@@ -273,6 +274,7 @@ internal class LiveMarketplaceController(
         isAutoPoll: Boolean = false
     ) {
         scope.launch {
+            LiveMarketplaceSourcePlanner.selectedCategoryOverride = _liveCategory.value
             if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
                 _liveListingsState.value = AiTaskState.Loading
             }
@@ -329,6 +331,7 @@ internal class LiveMarketplaceController(
                     )
                 }
             }
+            LiveMarketplaceSourcePlanner.selectedCategoryOverride = null
         }
     }
 

@@ -281,16 +281,18 @@ private fun ColumnScope.ListingFront(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
-                text = listing.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
-                maxLines = 2,
+                text = if (listing.askingPrice > 0.0) euro(listing.askingPrice) else "Prix sur l'annonce",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                color = if (listing.askingPrice > 0.0) MojitoGreen else CautionAmber,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = if (listing.askingPrice > 0.0) euro(listing.askingPrice) else "Prix sur l'annonce",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                color = if (listing.askingPrice > 0.0) MojitoGreen else CautionAmber
+                text = listing.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -314,7 +316,7 @@ private fun ColumnScope.ListingFront(
             }
             if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE") {
                 AccentPill(
-                    if (listing.scamRiskLevel == "HIGH") "Ça sent l'arnaque" else "Reste prudent",
+                    if (listing.scamRiskLevel == "HIGH") "Risque élevé" else "Vigilance",
                     if (listing.scamRiskLevel == "HIGH") AlertRed else CautionAmber,
                     if (listing.scamRiskLevel == "HIGH") AlertRedContainer else CautionAmberContainer,
                     Modifier.testTag("scam_badge_${listing.id}")
@@ -327,13 +329,13 @@ private fun ColumnScope.ListingFront(
         if (listing.askingPrice > 0) {
             val target = dossier.negotiationTarget
             val ceiling = dossier.maximumBuyPrice
-            Text(
+                            Text(
                 text = if (target == null && ceiling == null) {
-                    "Pas assez d'annonces comparables pour te donner un prix cible"
+                    "Prix cible non disponible (peu de comparables)"
                 } else {
-                    "Vise ${target?.let(::euro) ?: "—"}  ·  pas plus de ${ceiling?.let(::euro) ?: "—"}"
+                    "Vise ${target?.let(::euro) ?: "—"}  ·  max ${ceiling?.let(::euro) ?: "—"}"
                 },
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = if (target == null && ceiling == null) TextMuted else MojitoGreen,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.testTag("buying_power_${listing.id}")
@@ -390,7 +392,7 @@ private fun ColumnScope.ListingBack(
 
     BackSection("Description") {
         Text(
-            text = listing.summary.ifBlank { "Pas de description récupérée. Ouvre l'annonce pour la lire en entier." },
+            text = cleanDescription(listing.summary).ifBlank { "Aucune description récupérée. Ouvre l'annonce pour la lire en entier." },
             style = MaterialTheme.typography.bodyMedium,
             color = if (listing.summary.isBlank()) TextMuted else TextPrimary.copy(alpha = 0.9f),
             maxLines = 8,
@@ -427,7 +429,7 @@ private fun ColumnScope.ListingBack(
             listing.scamFlags.take(4).forEach {
                 Text("• $it", style = MaterialTheme.typography.labelMedium, color = if (listing.scamRiskLevel == "HIGH") AlertRed else CautionAmber)
             }
-            if (listing.scamFlags.isEmpty()) Text("Quelques signaux faibles : demande le VIN et vois la voiture avant de payer.", style = MaterialTheme.typography.labelMedium, color = CautionAmber)
+            if (listing.scamFlags.isEmpty()) Text("Demande le VIN et vois le véhicule avant tout paiement.", style = MaterialTheme.typography.labelMedium, color = CautionAmber)
         }
     }
 
@@ -453,7 +455,7 @@ private fun ColumnScope.ListingBack(
                 }
                 Text("Estimations sur les prix affichés, pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = TextMuted)
             } else {
-                Text("Pas encore assez de données pour estimer ta marge sans risque.", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                Text("Marge non calculée (données insuffisantes)", style = MaterialTheme.typography.labelSmall, color = TextMuted)
             }
             listing.commercialReasons.take(2).forEach {
                 Text("• $it", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
@@ -564,6 +566,14 @@ private fun GlassIconButton(
     ) {
         Icon(icon, contentDescription = description, modifier = Modifier.size(19.dp))
     }
+}
+
+private fun cleanDescription(raw: String): String {
+    if (raw.isBlank()) return ""
+    // Strip accidental JSON / HTML that sometimes leaks from source parsers.
+    val noJson = raw.replace(Regex("\\{[^}]*\\}"), " ").replace(Regex("\\[[^]]*\\]"), " ")
+    val noTags = noJson.replace(Regex("<[^>]+>"), " ")
+    return noTags.replace(Regex("\\s+"), " ").trim().take(400)
 }
 
 private fun networkLabel(listing: LiveWebListing): String? = when (SourceKind.fromListing(listing)) {

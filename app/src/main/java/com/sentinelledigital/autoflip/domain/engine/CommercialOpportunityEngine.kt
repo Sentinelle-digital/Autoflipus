@@ -76,7 +76,7 @@ object CommercialOpportunityEngine {
         val score = minOf(raw, evidenceCap).coerceIn(0, 100)
         val reasons = buildList {
             if (gap != null) add("Prix ${gap.roundToInt()} % sous la médiane de $comparableCount comparables")
-            else add("Comparables proches insuffisants : aucun badge prix sous le marché")
+            else add("Peu de comparables : pas de badge prix sous le marché")
             add("Données annonce : ${listing.confidenceScore}/100")
             if (listing.scamRiskLevel == "HIGH") add("Risque anti-arnaque élevé : contrôle avant contact ou paiement")
             else if (listing.scamRiskLevel == "MODERATE") add("Signaux de vigilance anti-arnaque présents")
