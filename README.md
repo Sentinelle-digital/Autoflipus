@@ -4,7 +4,7 @@ Copilote d'achat-revente automobile pour les professionnels et semi-professionne
 
 AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la détection d'arnaques, la négociation, les formalités d'import et le suivi du stock dans une application Android native.
 
-> **Statut :** développement actif. Le socle métier, les tests unitaires et l'APK debug sont opérationnels. Le paiement, le compte professionnel complet et le backend de scraping restent à construire (voir [Roadmap](#roadmap)).
+> **Statut :** développement actif. Le socle métier, les tests unitaires, l'APK debug et une v1 du backend de scraping (`backend/`) sont opérationnels. Le paiement, le compte professionnel complet et les alertes push serveur restent à construire (voir [Roadmap](#roadmap)).
 
 ---
 
@@ -31,7 +31,8 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 |---|---|
 | Langage et UI | Kotlin 2.4, Jetpack Compose, Material 3 |
 | Architecture | Data / Domain / UI, ViewModel, StateFlow, Flow |
-| Backend | Firebase Auth, Firestore, App Check, Firebase AI (Gemini) |
+| Backend mobile | Firebase Auth, Firestore, App Check, Firebase AI (Gemini) |
+| Backend scraping | Python 3.12, FastAPI, SQLite, httpx, BeautifulSoup — voir [backend/README.md](backend/README.md) |
 | Réseau et parsing | OkHttp, Retrofit, Moshi, kotlinx.serialization |
 | Arrière-plan | WorkManager |
 | Images | Coil |
@@ -160,12 +161,13 @@ La migration depuis `com.example` et `com.aistudio.autoflip.bxde7k` est faite. U
 - Veille live, veille groupes (partage/collage) et ajout automatique au stock.
 - Refonte visuelle « Mojito Night » avec cartes recto-verso en verre animé.
 - 102 tests unitaires et règles Firestore testées.
+- Backend de scraping production-ready : FastAPI, 8 adaptateurs (dont viaBOVAG et AutoTrack), clé API obligatoire + mode dev explicite, Docker Compose + blueprint Render, proxy conforme validé, API Android paginée/filtrée (`/listings`, `/latest`, `/search`), scheduler par source, logs JSON, healthchecks, déduplication URL + hash (hors pages de recherche), soft mode et rate limiting persistés, 62 tests pytest.
 
 ### À faire
 
 - **Compte pro** : inscription par e-mail, vérification du statut professionnel, transfert local → cloud et restauration complète de la sauvegarde.
 - **Monétisation** : plans Free / Pro / Business, quotas IA, paywall et Google Play Billing ou RevenueCat.
-- **Backend** : scraping serveur pour les portails bloqués, alertes push serveur, historique de prix.
+- **Backend (suite)** : alertes push serveur, synchronisation Firestore, migration PostgreSQL, déploiement effectif (Docker/Render/Railway) et sources protégées via API/flux ou autorisation partenaire (AutoScout24, Mobile.de, Gocar, Leboncoin).
 - **Cote marché** : données de ventes réelles en complément des annonces.
 - **Production** : tests sur téléphone réel, multi-utilisateur/équipe, version iOS ou web, RGPD/CGU, fiche et publication Play Store.
 

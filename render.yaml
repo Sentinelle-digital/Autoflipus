@@ -1,0 +1,31 @@
+# Render Blueprint (optional one-click deployment).
+# In Render: New > Blueprint, select this repository, then fill the secret env vars.
+services:
+  - type: web
+    name: autoflip-scraper
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: AUTOFLIP_API_KEY
+        sync: false
+      - key: AUTOFLIP_DEV_MODE
+        value: "false"
+      - key: ENVIRONMENT
+        value: production
+      - key: AUTOFLIP_DATABASE_PATH
+        value: /data/autoflip_scraper.db
+      - key: AUTOFLIP_LOG_JSON
+        value: "true"
+      - key: AUTOFLIP_ROBOTS_ENFORCE
+        value: "true"
+      - key: AUTOFLIP_PROXY_URL
+        sync: false
+      - key: AUTOFLIP_SCHEDULER_ENABLED
+        value: "false"
+    disk:
+      name: autoflip-data
+      mountPath: /data
+      sizeGB: 1

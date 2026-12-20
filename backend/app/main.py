@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+import uuid
+from contextlib import asynccontextmanager, suppress
+from typing import Any
+
+from fastapi import FastAPI, Response
+from fastapi.middleware.cors import CORSMiddleware
+
+from .api.routes import router as api_router
+from .config import Settings, get_settings
+from .core.logging import configure_logging
+from .runtime import build_runtime
+from .services.scheduler import ScrapeScheduler
+from .storage.repository import Repository
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    fetcher=None,
+    repository: Repository | None = None,
+) -> FastAPI:
+    app_settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        configure_logging(app_settings.log_level, app_settings.log_json)
+        if app_settings.is_dev_mode:
+            logger.warning("Development mode enabled: X-API-Key is not required")
+        elif not app_settings.api_key:
+            logger.warning(
+                "AUTOFLIP_API_KEY is not set: all /v1 endpoints will return 401 "
+                "until a key is configured (or use explicit development mode)"
+            )
+        runtime = build_runtime(app_settings, fetcher=fetcher, repository=repository)
+        app.state.runtime = runtime
+        scheduler_task: asyncio.Task | None = None
+        if app_settings.scheduler_enabled:
+            scheduler = ScrapeScheduler(runtime.service, app_settings)
+            scheduler_task = asyncio.create_task(scheduler.run(), name="autoflip-scraper-scheduler")
+            logger.info(
+                "scheduler_started",
+                extra={
+                    "event": "scheduler_started",
+                    "interval_minutes": app_settings.scheduler_interval_minutes,
+                    "source_intervals": app_settings.scheduler_source_intervals,
+                },
+            )
+        try:
+            yield
+        finally:
+            if scheduler_task is not None:
+                scheduler_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await scheduler_task
+            await runtime.aclose()
+
+    app = FastAPI(
+        title=app_settings.app_name,
+        version=app_settings.version,
+        description="Backend de scraping d'annonces automobiles publiques pour AutoFlip Pro.",
+        lifespan=lifespan,
+    )
+
+    if app_settings.cors_origins.strip():
+        origins = [origin.strip() for origin in app_settings.cors_origins.split(",") if origin.strip()]
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins or ["*"],
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+
+    @app.middleware("http")
+    async def request_logging(request, call_next):
+        request_id = (request.headers.get("X-Request-ID") or "").strip()[:64] or uuid.uuid4().hex
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception(
+                "http_request_failed",
+                extra={
+                    "event": "http_request",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": 500,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                },
+            )
+            raise
+        response.headers["X-Request-ID"] = request_id
+        logger.info(
+            "http_request",
+            extra={
+                "event": "http_request",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            },
+        )
+        return response
+
+    app.include_router(api_router)
+
+    @app.get("/")
+    def root() -> dict[str, str]:
+        return {
+            "name": app_settings.app_name,
+            "version": app_settings.version,
+            "docs": "/docs",
+            "health": "/health",
+        }
+
+    def _health_payload() -> tuple[dict[str, Any], bool]:
+        runtime = app.state.runtime
+        database_ok = runtime.repository.ping()
+        payload = {
+            "status": "ok" if database_ok else "degraded",
+            "version": app_settings.version,
+            "database": "ok" if database_ok else "error",
+            "proxy_configured": app_settings.proxy_configured,
+            "auth_mode": "development" if app_settings.is_dev_mode else "api_key",
+            "scheduler_enabled": bool(app_settings.scheduler_enabled),
+            "sources_total": len(runtime.service.adapters),
+        }
+        return payload, database_ok
+
+    @app.get("/health")
+    def health(response: Response) -> dict[str, Any]:
+        payload, ok = _health_payload()
+        if not ok:
+            response.status_code = 503
+        return payload
+
+    @app.get("/health/ready")
+    def health_ready(response: Response) -> dict[str, Any]:
+        payload, ok = _health_payload()
+        if not ok:
+            response.status_code = 503
+        return payload
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,121 @@
+from functools import lru_cache
+
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from .core.proxy import normalize_proxy_url
+
+_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+
+
+class Settings(BaseSettings):
+    """Runtime configuration. All values can be overridden with AUTOFLIP_* env vars."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_prefix="AUTOFLIP_",
+        populate_by_name=True,
+        extra="ignore",
+    )
+
+    app_name: str = "AutoFlip Scraping Backend"
+    version: str = "0.3.0"
+
+    # Storage
+    database_path: str = "data/autoflip_scraper.db"
+
+    # API auth: production requires AUTOFLIP_API_KEY. Dev mode must be explicit.
+    api_key: str = ""
+    dev_mode: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("AUTOFLIP_DEV_MODE", "DEV_MODE"),
+    )
+    environment: str = Field(
+        default="production",
+        validation_alias=AliasChoices("AUTOFLIP_ENVIRONMENT", "ENVIRONMENT"),
+    )
+    cors_origins: str = "*"
+
+    # Logging
+    log_level: str = "INFO"
+    log_json: bool = False
+
+    # HTTP / scraping behaviour
+    user_agent: str = "AutoFlipBot/1.0 (public listings; +https://autoflip.example)"
+    rotate_user_agents: bool = True
+    robots_enforce: bool = True
+    robots_cache_ttl_seconds: int = Field(default=3600, ge=0, le=86400)
+    http_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+    http_max_retries: int = Field(default=2, ge=0, le=5)
+    retry_base_delay_seconds: float = Field(default=1.5, ge=0, le=60)
+    # Optional compliant/authorised HTTP proxy for every adapter (for example a paid proxy plan).
+    proxy_url: str = ""
+    rate_limit_multiplier: float = Field(default=1.0, ge=0.05, le=100)
+    jitter_seconds: float = Field(default=1.5, ge=0, le=60)
+    max_pages_per_run: int = Field(default=3, ge=1, le=20)
+
+    # Soft mode: slow down, then pause a source when it keeps failing or blocking us.
+    soft_slow_after_failures: int = Field(default=2, ge=1, le=100)
+    soft_pause_after_failures: int = Field(default=3, ge=1, le=100)
+    soft_cooldown_seconds: int = Field(default=900, ge=1, le=86400)
+    soft_slow_multiplier: float = Field(default=2.0, ge=1.0, le=100)
+    soft_slow_duration_seconds: int = Field(default=1800, ge=1, le=86400)
+
+    # Optional periodic ingestion inside the API process.
+    scheduler_enabled: bool = False
+    scheduler_interval_minutes: int = Field(default=15, ge=1, le=1440)
+    # Per-source overrides: "2dehands:15,vroom:60" (minutes).
+    scheduler_source_intervals: str = ""
+    scheduler_sources: str = ""
+    scheduler_countries: str = ""
+    scheduler_query: str = ""
+    scheduler_max_pages: int = Field(default=1, ge=1, le=5)
+
+    @field_validator("api_key")
+    @classmethod
+    def _strip_api_key(cls, value: str) -> str:
+        return (value or "").strip()
+
+    @field_validator("database_path", "user_agent")
+    @classmethod
+    def _non_empty(cls, value: str) -> str:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            raise ValueError("must not be empty")
+        return cleaned
+
+    @field_validator("proxy_url")
+    @classmethod
+    def _validate_proxy(cls, value: str) -> str:
+        return normalize_proxy_url(value)
+
+    @field_validator("log_level")
+    @classmethod
+    def _validate_log_level(cls, value: str) -> str:
+        level = (value or "INFO").strip().upper()
+        if level not in _LOG_LEVELS:
+            raise ValueError(f"must be one of: {', '.join(sorted(_LOG_LEVELS))}")
+        return level
+
+    @field_validator("scheduler_source_intervals")
+    @classmethod
+    def _validate_scheduler_source_intervals(cls, value: str) -> str:
+        from .services.scheduler import parse_source_intervals
+
+        cleaned = (value or "").strip()
+        parse_source_intervals(cleaned)
+        return cleaned
+
+    @property
+    def is_dev_mode(self) -> bool:
+        """True only when development mode is explicitly requested."""
+        return bool(self.dev_mode) or self.environment.strip().lower() in {"development", "dev"}
+
+    @property
+    def proxy_configured(self) -> bool:
+        return bool(self.proxy_url)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
