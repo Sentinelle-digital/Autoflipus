@@ -307,6 +307,10 @@ private fun ColumnScope.ListingFront(
     if (specs.isNotEmpty()) {
         Text(specs.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+    val missingCore = listOf(listing.year <= 1990, listing.mileageKm <= 0, listing.fuel.isBlank() || listing.fuel == "À vérifier").count { it }
+    if (missingCore >= 2) {
+        Text("Données partielles — vérifie sur l'annonce", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+    }
 
     if (!isDiscreetClientMode) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
