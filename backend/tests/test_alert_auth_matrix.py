@@ -1,15 +1,16 @@
-"""Matrice d'autorisation des écritures /v1/alerts (jeton Firebase + propriétaire).
+"""Matrice d'autorisation de /v1/alerts (jeton Firebase + propriétaire).
 
 Chaque cas paramétré est un scénario d'attaque ou de fonctionnement réel :
-- POST /v1/alerts : jeton absent/invalide, compte Free, compte Pro, usurpation de userId.
-- PATCH /v1/alerts/{id} : jeton, propriétaire, réattribution, mode legacy.
+- POST /v1/alerts : jeton absent/invalide, compte Free, compte Pro, usurpation de userId, alias userId.
+- GET /v1/alerts* : lecture limitée au propriétaire authentifié (règles et événements).
+- PATCH /v1/alerts/{id} : jeton, propriétaire, réattribution, règle sans propriétaire, mode legacy.
 - DELETE /v1/alerts/{id} : jeton, propriétaire, règle sans propriétaire, ancien propriétaire downgradé, mode legacy.
 """
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.firebase_auth import TokenVerificationError
+from app.core.firebase_auth import TokenVerificationError, TokenVerificationUnavailable
 from app.main import create_app
 from app.models import AlertRuleCreate
 from app.services.alerts import alert_rule_row
@@ -132,6 +133,15 @@ PATCH_BODIES = {
     "reassign-empty": {"user_id": ""},
     "clear-user-null": {"user_id": None},
     "reassign-self": {"user_id": PRO_OWNER},
+    "reassign-camel-other": {"userId": PRO_OTHER},
+    "reassign-camel-self": {"userId": PRO_OWNER},
+}
+OWNER_CHANGE_KINDS = {
+    "reassign-other",
+    "reassign-free",
+    "reassign-empty",
+    "clear-user-null",
+    "reassign-camel-other",
 }
 
 
@@ -148,31 +158,32 @@ def test_patch_alerts_authorization_matrix(tmp_path, token_kind, patch_kind):
         response = client.patch(f"/v1/alerts/{alert_id}", json=body, headers=auth_headers(token_kind))
         stored = repo.get_alert(alert_id)
 
-        # A rule with an owner can never be reassigned, whatever the caller or mode.
-        owner_change = patch_kind in {"reassign-other", "reassign-free", "reassign-empty", "clear-user-null"}
-        if owner_change:
-            assert response.status_code == 403
-            assert "owner_change_forbidden" in response.json()["detail"]
-            assert stored["user_id"] == PRO_OWNER
-            assert entitlements.calls == []
-            return
-
+        # Authentication runs first: no body or owner-change oracle without a valid token.
         if token_kind in {"none", "malformed", "wrong-scheme", "bad"}:
             assert response.status_code == 401
-            assert entitlements.calls == []
-            return
-        if token_kind == "pro-other":
-            assert response.status_code == 403
-            assert "not_alert_owner" in response.json()["detail"]
+            assert stored["user_id"] == PRO_OWNER
             assert stored["name"] == "Audi"
             assert entitlements.calls == []
             return
-        if token_kind == "free":
-            # Ownership is checked before the plan: a Free account never owns a Pro rule here.
+
+        # Ownership runs before owner-change and plan checks: a non-owner learns nothing else.
+        if token_kind in {"pro-other", "free"}:
             assert response.status_code == 403
             assert "not_alert_owner" in response.json()["detail"]
+            assert stored["user_id"] == PRO_OWNER
+            assert stored["name"] == "Audi"
             assert entitlements.calls == []
             return
+
+        # A rule with an owner can never be reassigned, whatever the owner sends.
+        if patch_kind in OWNER_CHANGE_KINDS:
+            assert response.status_code == 403
+            assert "owner_change_forbidden" in response.json()["detail"]
+            assert stored["user_id"] == PRO_OWNER
+            assert stored["name"] == "Audi"
+            assert entitlements.calls == []
+            return
+
         assert response.status_code == 200
         assert stored["user_id"] == PRO_OWNER
         if patch_kind == "rename":
@@ -191,7 +202,7 @@ def test_patch_alerts_legacy_mode_owner_rules(tmp_path, patch_kind):
         )
         response = client.patch(f"/v1/alerts/{alert_id}", json=body, headers=HEADERS)
         stored = repo.get_alert(alert_id)
-        if patch_kind in {"reassign-other", "reassign-free", "reassign-empty", "clear-user-null"}:
+        if patch_kind in OWNER_CHANGE_KINDS:
             assert response.status_code == 403
             assert "owner_change_forbidden" in response.json()["detail"]
             assert stored["user_id"] == PRO_OWNER
@@ -201,27 +212,22 @@ def test_patch_alerts_legacy_mode_owner_rules(tmp_path, patch_kind):
 
 
 @pytest.mark.parametrize("token_kind", ["none", "bad", "free", "pro-owner", "pro-other"])
-def test_legacy_unowned_rule_claiming_matrix(tmp_path, token_kind):
+def test_legacy_unowned_rule_cannot_be_claimed_under_enforcement(tmp_path, token_kind):
+    # A rule with no owner cannot be claimed or edited through the API: no takeover by id guess.
     app, entitlements = build_app(tmp_path)
     with TestClient(app) as client:
         repo = client.app.state.runtime.repository
         alert_id = repo.create_alert(alert_rule_row(AlertRuleCreate(name="Legacy", query="audi").model_dump()))
         response = client.patch(f"/v1/alerts/{alert_id}", json={"name": "Legacy 2"}, headers=auth_headers(token_kind))
         stored = repo.get_alert(alert_id)
+        assert stored["user_id"] == ""
+        assert stored["name"] == "Legacy"
         if token_kind in {"none", "bad"}:
             assert response.status_code == 401
-            assert stored["user_id"] == ""
-        elif token_kind == "free":
-            assert response.status_code == 403
-            assert "plan_upgrade_required" in response.json()["detail"]
-            assert stored["user_id"] == ""
-            assert entitlements.calls == [FREE_USER]
         else:
-            expected_uid = TOKEN_UIDS[token_kind]
-            assert response.status_code == 200
-            assert stored["user_id"] == expected_uid
-            assert stored["name"] == "Legacy 2"
-            assert entitlements.calls == [expected_uid]
+            assert response.status_code == 403
+            assert "not_alert_owner" in response.json()["detail"]
+        assert entitlements.calls == []
 
 
 @pytest.mark.parametrize(
@@ -303,3 +309,135 @@ def test_delete_alert_legacy_mode_keeps_api_key_only(tmp_path, with_token):
         assert client.delete(f"/v1/alerts/{alert_id}", headers=headers).status_code == 204
         assert repo.get_alert(alert_id) is None
         assert client.delete("/v1/alerts/9999", headers=HEADERS).status_code == 404
+
+
+def test_user_id_accepts_camel_case_alias_and_rejects_ambiguity(tmp_path):
+    # The Android client sends userId (camelCase); the API must accept it exactly like user_id.
+    app, entitlements = build_app(tmp_path)
+    with TestClient(app) as client:
+        created = client.post(
+            "/v1/alerts", json={**BASE, "userId": PRO_OWNER}, headers=auth_headers("pro-owner")
+        )
+        assert created.status_code == 201
+        alert_id = created.json()["id"]
+        assert client.app.state.runtime.repository.get_alert(alert_id)["user_id"] == PRO_OWNER
+
+        spoof = client.post(
+            "/v1/alerts", json={**BASE, "userId": PRO_OTHER}, headers=auth_headers("pro-owner")
+        )
+        assert spoof.status_code == 403
+        assert "user_id_mismatch" in spoof.json()["detail"]
+
+        ambiguous = client.post(
+            "/v1/alerts",
+            json={**BASE, "user_id": PRO_OWNER, "userId": PRO_OWNER},
+            headers=auth_headers("pro-owner"),
+        )
+        assert ambiguous.status_code == 422
+
+        reassign = client.patch(
+            f"/v1/alerts/{alert_id}", json={"userId": PRO_OTHER}, headers=auth_headers("pro-owner")
+        )
+        assert reassign.status_code == 403
+        assert "owner_change_forbidden" in reassign.json()["detail"]
+
+        patched = client.patch(
+            f"/v1/alerts/{alert_id}",
+            json={"name": "Audi camel", "userId": PRO_OWNER},
+            headers=auth_headers("pro-owner"),
+        )
+        assert patched.status_code == 200
+        assert patched.json()["name"] == "Audi camel"
+        assert entitlements.calls == [PRO_OWNER, PRO_OWNER]
+
+
+def test_alert_reads_are_scoped_to_the_authenticated_owner(tmp_path):
+    app, entitlements = build_app(tmp_path)
+    with TestClient(app) as client:
+        repo = client.app.state.runtime.repository
+        own_id = repo.create_alert(
+            alert_rule_row(AlertRuleCreate(name="Audi", query="audi", user_id=PRO_OWNER).model_dump())
+        )
+        other_id = repo.create_alert(
+            alert_rule_row(AlertRuleCreate(name="BMW", query="bmw", user_id=PRO_OTHER).model_dump())
+        )
+        legacy_id = repo.create_alert(
+            alert_rule_row(AlertRuleCreate(name="Legacy", query="ford").model_dump())
+        )
+        for alert_id in (own_id, other_id, legacy_id):
+            repo.create_alert_event(
+                alert_id=alert_id,
+                channel="fcm",
+                source="2dehands",
+                source_listing_id=f"listing-{alert_id}",
+                title="Listing",
+                listing_url="https://example.test/listing",
+                price=15000.0,
+                currency="EUR",
+                status="sent",
+            )
+
+        for path in (
+            "/v1/alerts",
+            f"/v1/alerts/{own_id}",
+            f"/v1/alerts/{own_id}/events",
+            "/v1/alert-events",
+        ):
+            assert client.get(path, headers=HEADERS).status_code == 401
+            assert client.get(path, headers=auth_headers("bad")).status_code == 401
+
+        listed = client.get("/v1/alerts", headers=auth_headers("pro-owner"))
+        assert listed.status_code == 200
+        assert listed.json()["total"] == 1
+        assert [rule["id"] for rule in listed.json()["alerts"]] == [own_id]
+
+        listed_other = client.get("/v1/alerts", headers=auth_headers("pro-other"))
+        assert listed_other.json()["total"] == 1
+        assert [rule["id"] for rule in listed_other.json()["alerts"]] == [other_id]
+
+        assert client.get(f"/v1/alerts/{own_id}", headers=auth_headers("pro-owner")).status_code == 200
+        for hidden_id in (other_id, legacy_id):
+            denied = client.get(f"/v1/alerts/{hidden_id}", headers=auth_headers("pro-owner"))
+            assert denied.status_code == 403
+            assert "not_alert_owner" in denied.json()["detail"]
+            events_denied = client.get(
+                f"/v1/alerts/{hidden_id}/events", headers=auth_headers("pro-owner")
+            )
+            assert events_denied.status_code == 403
+        assert client.get("/v1/alerts/9999", headers=auth_headers("pro-owner")).status_code == 404
+
+        own_events = client.get(f"/v1/alerts/{own_id}/events", headers=auth_headers("pro-owner"))
+        assert own_events.status_code == 200
+        assert own_events.json()["total"] == 1
+
+        events = client.get("/v1/alert-events", headers=auth_headers("pro-owner"))
+        assert events.status_code == 200
+        assert events.json()["total"] == 1
+        assert events.json()["events"][0]["alert_id"] == own_id
+        filtered = client.get(
+            f"/v1/alert-events?alert_id={other_id}", headers=auth_headers("pro-owner")
+        )
+        assert filtered.json()["total"] == 0
+        assert entitlements.calls == []
+
+
+class UnavailableVerifier:
+    async def verify(self, token: str) -> str:
+        raise TokenVerificationUnavailable("JWKS HTTP 500")
+
+
+def test_firebase_jwks_outage_returns_503_not_401(tmp_path):
+    settings = make_settings(tmp_path / "matrix.db", plan_enforcement_enabled=True)
+    entitlements = FakeEntitlements(pro_users={PRO_OWNER})
+    app = create_app(
+        settings,
+        fetcher=QueueFetcher([]),
+        entitlements=entitlements,
+        token_verifier=UnavailableVerifier(),
+    )
+    with TestClient(app) as client:
+        response = client.post("/v1/alerts", json=BASE, headers=auth_headers("pro-owner"))
+        assert response.status_code == 503
+        assert response.json()["detail"] == "firebase_auth_unavailable"
+        assert response.headers.get("Retry-After") == "5"
+        assert entitlements.calls == []

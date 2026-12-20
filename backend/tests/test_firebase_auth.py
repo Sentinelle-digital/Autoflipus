@@ -7,7 +7,7 @@ import httpx
 import pytest
 import rsa
 
-from app.core.firebase_auth import FirebaseTokenVerifier, TokenVerificationError
+from app.core.firebase_auth import FirebaseTokenVerifier, TokenVerificationError, TokenVerificationUnavailable
 
 _KEYS = rsa.newkeys(2048)
 _PRIVATE = _KEYS[1]
@@ -231,18 +231,19 @@ def test_missing_project_id_is_rejected_before_network():
     asyncio.run(scenario())
 
 
-def test_jwks_errors_are_wrapped_as_verification_errors():
+def test_jwks_outages_are_reported_as_unavailable():
+    # Google JWKS outages are infrastructure errors (mapped to HTTP 503), not invalid tokens (401).
     async def scenario():
         state = JWKSState()
         state.status = 500
         verifier, client = make_verifier(state)
-        with pytest.raises(TokenVerificationError):
+        with pytest.raises(TokenVerificationUnavailable):
             await verifier.verify(make_token())
         await client.aclose()
 
         state.payload_override = {"keys": []}
         verifier, client = make_verifier(state)
-        with pytest.raises(TokenVerificationError):
+        with pytest.raises(TokenVerificationUnavailable):
             await verifier.verify(make_token())
         await client.aclose()
 
@@ -251,7 +252,7 @@ def test_jwks_errors_are_wrapped_as_verification_errors():
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(failing))
         verifier = FirebaseTokenVerifier(PROJECT, client=client, jwks_url="https://jwks.test/keys", clock=lambda: CLOCK)
-        with pytest.raises(TokenVerificationError):
+        with pytest.raises(TokenVerificationUnavailable):
             await verifier.verify(make_token())
         await client.aclose()
 

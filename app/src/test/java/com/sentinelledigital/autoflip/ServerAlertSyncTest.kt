@@ -493,6 +493,31 @@ class ServerAlertSyncTest {
     }
 
     @Test
+    fun `sync is skipped between beginSignOut and endSignOut`() = runBlocking {
+        SavedSearchStore.upsertSearch(
+            context,
+            SavedSearch(id = "srch_7", name = "Audi", query = "audi", countryFilter = "BE").normalized()
+        )
+        val client = OkHttpClient.Builder().addInterceptor {
+            throw AssertionError("network must not be called during sign-out")
+        }.build()
+        val config = ServerAlertConfig("https://backend.test", "api-key")
+        ServerAlertSync.beginSignOut()
+        try {
+            val skipped = ServerAlertSync.sync(
+                context = context,
+                config = config,
+                client = client,
+                idTokenProvider = { "signout-token" }
+            )
+            assertTrue(skipped.skipped)
+            assertEquals(0, skipped.created + skipped.updated + skipped.deleted + skipped.failed)
+        } finally {
+            ServerAlertSync.endSignOut()
+        }
+    }
+
+    @Test
     fun `deleteAllRemote is a no-op when the backend is not configured`() = runBlocking {
         val client = OkHttpClient.Builder().addInterceptor {
             throw AssertionError("network must not be called")

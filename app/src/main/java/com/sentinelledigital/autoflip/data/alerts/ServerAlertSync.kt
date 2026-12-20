@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -59,6 +61,21 @@ object ServerAlertSync {
     private const val REMOTE_ID_PREFIX = "remote_alert_"
     private const val KEY_FCM_TOKEN = "fcm_token"
     private const val SIGN_OUT_DELETE_TIMEOUT_MS = 5_000L
+    private const val SIGN_OUT_TOTAL_BUDGET_MS = 8_000L
+    private const val SIGN_OUT_MIN_REQUEST_MS = 250L
+
+    // Serialises sync and sign-out cleanup so a late sync cannot recreate a rule after deletion.
+    private val syncMutex = Mutex()
+    @Volatile private var signOutInProgress = false
+
+    /** Blocks new [sync] calls while the account signs out; must be paired with [endSignOut]. */
+    fun beginSignOut() {
+        signOutInProgress = true
+    }
+
+    fun endSignOut() {
+        signOutInProgress = false
+    }
 
     private val json = Json { ignoreUnknownKeys = true }
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -106,6 +123,7 @@ object ServerAlertSync {
         if (!isConfigured()) return
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
+            if (uid.isBlank()) return@launch
             runCatching { sync(appContext, userId = uid) }.onFailure {
                 Log.w(TAG, "FCM token sync failed: ${it.javaClass.simpleName}")
             }
@@ -121,6 +139,23 @@ object ServerAlertSync {
         idTokenProvider: (suspend () -> String)? = null
     ): ServerAlertSyncResult {
         if (!config.isConfigured) return ServerAlertSyncResult(skipped = true)
+        if (signOutInProgress) return ServerAlertSyncResult(skipped = true)
+        return syncMutex.withLock {
+            // Re-check inside the lock: a sync waiting behind deleteAllRemote must stay blocked
+            // until FirebaseAuth.signOut() has completed.
+            if (signOutInProgress) return@withLock ServerAlertSyncResult(skipped = true)
+            performSync(context, config, client, userId, serverAlertsAllowed, idTokenProvider)
+        }
+    }
+
+    private suspend fun performSync(
+        context: Context,
+        config: ServerAlertConfig,
+        client: OkHttpClient,
+        userId: String,
+        serverAlertsAllowed: Boolean,
+        idTokenProvider: (suspend () -> String)?
+    ): ServerAlertSyncResult {
         val appContext = context.applicationContext
         // When the plan does not allow server alerts, only cleanup deletions are sent.
         val token = if (serverAlertsAllowed) resolveToken(appContext) else ""
@@ -200,31 +235,43 @@ object ServerAlertSync {
     ): ServerAlertSyncResult {
         val appContext = context.applicationContext
         val prefs = prefs(appContext)
-        val mappings = remoteMappings(prefs)
-        if (!config.isConfigured || mappings.isEmpty()) {
-            clearMappings(prefs)
-            return ServerAlertSyncResult(skipped = !config.isConfigured)
+        if (!config.isConfigured) {
+            syncMutex.withLock { clearMappings(prefs) }
+            return ServerAlertSyncResult(skipped = true)
         }
         val idToken = runCatching { (idTokenProvider ?: { resolveIdToken() })() }.getOrDefault("")
-        val boundedClient = client.newBuilder()
-            .callTimeout(SIGN_OUT_DELETE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            .build()
-        return withContext(Dispatchers.IO) {
-            var result = ServerAlertSyncResult()
-            mappings.forEach { (searchId, remoteId) ->
-                val response = runCatching {
-                    execute(boundedClient, config, "DELETE", "/v1/alerts/$remoteId", null, idToken)
-                }.getOrNull()
-                if (response != null && response.code in 200..299) {
-                    result = result.copy(deleted = result.deleted + 1)
-                } else if (response == null || response.code != 404) {
-                    result = result.copy(failed = result.failed + 1)
-                    Log.w(TAG, "Sign-out alert delete failed for rule $remoteId (code=${response?.code ?: -1})")
+        return syncMutex.withLock {
+            // Read the mappings inside the lock: an in-flight sync may have just added some.
+            val mappings = remoteMappings(prefs)
+            if (mappings.isEmpty()) return@withLock ServerAlertSyncResult()
+            withContext(Dispatchers.IO) {
+                var result = ServerAlertSyncResult()
+                // Bound the whole cleanup, not just each request: an offline device must not
+                // block sign-out for minutes when many rules are mapped.
+                val deadline = System.currentTimeMillis() + SIGN_OUT_TOTAL_BUDGET_MS
+                mappings.forEach { (searchId, remoteId) ->
+                    val remaining = deadline - System.currentTimeMillis()
+                    val response = if (remaining < SIGN_OUT_MIN_REQUEST_MS) {
+                        null
+                    } else {
+                        runCatching {
+                            val requestClient = client.newBuilder()
+                                .callTimeout(minOf(SIGN_OUT_DELETE_TIMEOUT_MS, remaining), TimeUnit.MILLISECONDS)
+                                .build()
+                            execute(requestClient, config, "DELETE", "/v1/alerts/$remoteId", null, idToken)
+                        }.getOrNull()
+                    }
+                    if (response != null && response.code in 200..299) {
+                        result = result.copy(deleted = result.deleted + 1)
+                    } else if (response == null || response.code != 404) {
+                        result = result.copy(failed = result.failed + 1)
+                        Log.w(TAG, "Sign-out alert delete failed for rule $remoteId (code=${response?.code ?: -1})")
+                    }
+                    // Always forget the local mapping at sign-out, even if the DELETE failed.
+                    prefs.edit().remove(REMOTE_ID_PREFIX + searchId).apply()
                 }
-                // Always forget the local mapping at sign-out, even if the DELETE failed.
-                prefs.edit().remove(REMOTE_ID_PREFIX + searchId).apply()
+                result
             }
-            result
         }
     }
 

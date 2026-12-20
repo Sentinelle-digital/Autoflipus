@@ -892,11 +892,19 @@ class Repository:
         limit: int = 50,
         offset: int = 0,
         enabled: bool | None = None,
+        user_id: str | None = None,
     ) -> tuple[list[dict[str, Any]], int]:
         limit = max(1, min(limit, 100))
         offset = max(0, offset)
-        where = " WHERE enabled = ?" if enabled is not None else ""
-        params: list[Any] = [1 if enabled else 0] if enabled is not None else []
+        clauses: list[str] = []
+        params: list[Any] = []
+        if enabled is not None:
+            clauses.append("enabled = ?")
+            params.append(1 if enabled else 0)
+        if user_id is not None:
+            clauses.append("user_id = ?")
+            params.append(user_id)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         with self._lock:
             total = self._conn.execute(
                 f"SELECT COUNT(*) AS n FROM alert_rules{where}", params
@@ -1009,6 +1017,7 @@ class Repository:
         status: str | None = None,
         limit: int = 20,
         offset: int = 0,
+        user_id: str | None = None,
     ) -> tuple[list[dict[str, Any]], int]:
         limit = max(1, min(limit, 100))
         offset = max(0, offset)
@@ -1020,13 +1029,19 @@ class Repository:
         if status:
             where.append("status = ?")
             params.append(status)
+        join = ""
+        if user_id is not None:
+            join = " JOIN alert_rules ON alert_rules.id = alert_events.alert_id"
+            where.append("alert_rules.user_id = ?")
+            params.append(user_id)
         where_sql = f" WHERE {' AND '.join(where)}" if where else ""
         with self._lock:
             total = self._conn.execute(
-                f"SELECT COUNT(*) AS n FROM alert_events{where_sql}", params
+                f"SELECT COUNT(*) AS n FROM alert_events{join}{where_sql}", params
             ).fetchone()["n"]
             rows = self._conn.execute(
-                f"SELECT * FROM alert_events{where_sql} ORDER BY id DESC LIMIT ? OFFSET ?",
+                f"SELECT alert_events.* FROM alert_events{join}{where_sql} "
+                "ORDER BY alert_events.id DESC LIMIT ? OFFSET ?",
                 params + [limit, offset],
             ).fetchall()
         return [dict(row) for row in rows], int(total)

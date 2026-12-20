@@ -204,18 +204,23 @@ fun signOutUser(
     val appContext = context.applicationContext
     scope.launch {
         withContext(NonCancellable) {
-            // DELETE /v1/alerts/{id} requires the owner's Firebase ID token: remove the device's
-            // remote rules while the session is still valid, before Firebase.auth.signOut().
-            runCatching { ServerAlertSync.deleteAllRemote(appContext) }.onFailure {
-                Log.w("Auth", "Remote alert cleanup failed: ${it.javaClass.simpleName}")
-            }
+            // Block any concurrent or queued sync until FirebaseAuth.signOut() has finished, then
+            // delete the device's remote rules while the session is still valid.
+            ServerAlertSync.beginSignOut()
             try {
-                credentialManager.clearCredentialState(ClearCredentialStateRequest())
-            } catch (e: Exception) {
-                Log.w("Auth", "Failed to clear credential state: ${e.message}")
+                runCatching { ServerAlertSync.deleteAllRemote(appContext) }.onFailure {
+                    Log.w("Auth", "Remote alert cleanup failed: ${it.javaClass.simpleName}")
+                }
+                try {
+                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                } catch (e: Exception) {
+                    Log.w("Auth", "Failed to clear credential state: ${e.message}")
+                } finally {
+                    Firebase.auth.signOut()
+                    onSignOutComplete()
+                }
             } finally {
-                Firebase.auth.signOut()
-                onSignOutComplete()
+                ServerAlertSync.endSignOut()
             }
         }
     }

@@ -214,12 +214,16 @@ def test_alert_creation_requires_pro_when_plan_enforcement_is_enabled(tmp_path):
         assert "plan_upgrade_required" in blocked_patch.json()["detail"]
         fake.pro_users = {"pro-user", "other-pro"}
 
-        # A legacy unowned rule gets the verified Pro account as owner on PATCH.
+        # A legacy unowned rule can neither be claimed nor edited through the API under enforcement.
         legacy_row = alert_rule_row(AlertRuleCreate(name="Legacy rule").model_dump())
         legacy_id = client.app.state.runtime.repository.create_alert(legacy_row)
         claimed = client.patch(f"/v1/alerts/{legacy_id}", json={"name": "Legacy 2"}, headers=pro_headers)
-        assert claimed.status_code == 200
-        assert client.app.state.runtime.repository.get_alert(legacy_id)["user_id"] == "pro-user"
+        assert claimed.status_code == 403
+        assert "not_alert_owner" in claimed.json()["detail"]
+        legacy_stored = client.app.state.runtime.repository.get_alert(legacy_id)
+        assert legacy_stored["user_id"] == ""
+        assert legacy_stored["name"] == "Legacy rule"
+        assert client.get(f"/v1/alerts/{legacy_id}", headers=pro_headers).status_code == 403
 
         # DELETE also needs the owner's Firebase token: another account or no token cannot delete.
         assert client.delete(f"/v1/alerts/{alert_id}", headers=other_headers).status_code == 403

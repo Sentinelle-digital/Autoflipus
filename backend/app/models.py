@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def utcnow() -> datetime:
@@ -203,7 +203,12 @@ class AlertRuleFields(BaseModel):
     fcm_token: str = Field(default="", max_length=4096)
     enabled: bool = True
     # Firebase uid that owns the rule; required for server-side plan checks (empty = legacy rule).
-    user_id: str = Field(default="", max_length=128)
+    # Accepts both snake_case (API) and camelCase (Android) keys; sending both is rejected.
+    user_id: str = Field(
+        default="",
+        max_length=128,
+        validation_alias=AliasChoices("user_id", "userId"),
+    )
 
     @field_validator("user_id")
     @classmethod
@@ -271,7 +276,11 @@ class AlertRuleUpdate(BaseModel):
     fcm_token: str | None = Field(default=None, max_length=4096)
     enabled: bool | None = None
     # Accepted so the API can explicitly refuse owner changes (403) instead of a generic 422.
-    user_id: str | None = Field(default=None, max_length=128)
+    user_id: str | None = Field(
+        default=None,
+        max_length=128,
+        validation_alias=AliasChoices("user_id", "userId"),
+    )
 
     @field_validator("user_id")
     @classmethod

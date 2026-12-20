@@ -21,6 +21,10 @@ class TokenVerificationError(RuntimeError):
     """Jetons Firebase ID absent, expiré, mal formé ou invalide (signature, audience, émetteur)."""
 
 
+class TokenVerificationUnavailable(TokenVerificationError):
+    """Clés publiques JWKS de Google momentanément inaccessibles ou invalides (panne, pas jeton)."""
+
+
 def _b64url_decode(value: str) -> bytes:
     padding = "=" * (-len(value) % 4)
     return base64.urlsafe_b64decode(value + padding)
@@ -108,14 +112,17 @@ class FirebaseTokenVerifier:
             try:
                 response = await self._client.get(self._jwks_url)
             except httpx.HTTPError as exc:
-                raise TokenVerificationError(f"JWKS network error: {type(exc).__name__}") from exc
+                raise TokenVerificationUnavailable(f"JWKS network error: {type(exc).__name__}") from exc
             if not (200 <= response.status_code < 300):
-                raise TokenVerificationError(f"JWKS HTTP {response.status_code}")
+                raise TokenVerificationUnavailable(f"JWKS HTTP {response.status_code}")
             try:
                 payload = response.json()
             except ValueError as exc:
-                raise TokenVerificationError("invalid JWKS JSON") from exc
-            keys = _parse_jwks(payload)
+                raise TokenVerificationUnavailable("invalid JWKS JSON") from exc
+            try:
+                keys = _parse_jwks(payload)
+            except TokenVerificationError as exc:
+                raise TokenVerificationUnavailable(str(exc)) from exc
             ttl = _max_age_seconds(response.headers.get("Cache-Control", ""))
             self._keys = keys
             self._keys_expire_at = now + ttl

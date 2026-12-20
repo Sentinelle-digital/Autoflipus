@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
-from ..core.firebase_auth import TokenVerificationError
+from ..core.firebase_auth import TokenVerificationError, TokenVerificationUnavailable
 from ..core.normalize import clean_text
 from ..models import AlertRuleCreate, AlertRuleFields, AlertRuleUpdate, ListingQuery, ListingSort, ScrapeRequest
 from ..services.alerts import alert_public, alert_rule_row
@@ -132,6 +132,16 @@ async def _authenticated_uid(runtime: Any, authorization: str | None) -> str:
         raise HTTPException(status_code=503, detail="firebase_auth_not_configured")
     try:
         return await verifier.verify(token)
+    except TokenVerificationUnavailable as exc:
+        logger.warning(
+            "firebase_auth_unavailable",
+            extra={"event": "firebase_auth_unavailable", "reason": str(exc)[:80]},
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="firebase_auth_unavailable",
+            headers={"Retry-After": "5"},
+        ) from exc
     except TokenVerificationError as exc:
         logger.warning(
             "firebase_token_rejected",
@@ -144,9 +154,36 @@ async def _authenticated_uid(runtime: Any, authorization: str | None) -> str:
         ) from exc
 
 
-def _event_page(repository: Any, *, alert_id: int | None, status: str | None, limit: int, offset: int) -> dict[str, Any]:
+async def _alert_owner_uid(runtime: Any, authorization: str | None) -> str | None:
+    """En mode contrôle des plans, exige un jeton Firebase et renvoie l'uid ; sinon None."""
+    if not runtime.settings.plan_enforcement_enabled:
+        return None
+    return await _authenticated_uid(runtime, authorization)
+
+
+def _ensure_alert_owner(alert: dict[str, Any], uid: str | None) -> None:
+    """Refuse une règle d'un autre compte, ou sans propriétaire, sous contrôle des plans."""
+    if uid is None:
+        return
+    owner = clean_text(alert.get("user_id"))
+    if not owner or owner != uid:
+        raise HTTPException(
+            status_code=403,
+            detail="not_alert_owner: cette règle d'alerte n'appartient pas au compte authentifié.",
+        )
+
+
+def _event_page(
+    repository: Any,
+    *,
+    alert_id: int | None,
+    status: str | None,
+    limit: int,
+    offset: int,
+    user_id: str | None = None,
+) -> dict[str, Any]:
     events, total = repository.list_alert_events(
-        alert_id=alert_id, status=status, limit=limit, offset=offset
+        alert_id=alert_id, status=status, limit=limit, offset=offset, user_id=user_id
     )
     return {
         "events": events,
@@ -302,7 +339,7 @@ async def create_alert(
     owner_uid = clean_text(payload.user_id)
     if runtime.settings.plan_enforcement_enabled:
         owner_uid = await _authenticated_uid(runtime, authorization)
-        if owner_uid and clean_text(payload.user_id) not in {"", owner_uid}:
+        if clean_text(payload.user_id) not in {"", owner_uid}:
             raise HTTPException(
                 status_code=403,
                 detail="user_id_mismatch: userId must match the authenticated Firebase account.",
@@ -315,14 +352,18 @@ async def create_alert(
 
 
 @router.get("/alerts")
-def list_alerts(
+async def list_alerts(
     request: Request,
     enabled: bool | None = None,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    repository = request.app.state.runtime.repository
-    alerts, total = repository.list_alerts(limit=limit, offset=offset, enabled=enabled)
+    runtime = request.app.state.runtime
+    uid = await _alert_owner_uid(runtime, authorization)
+    alerts, total = runtime.repository.list_alerts(
+        limit=limit, offset=offset, enabled=enabled, user_id=uid
+    )
     return {
         "alerts": [alert_public(alert) for alert in alerts],
         "total": total,
@@ -333,10 +374,17 @@ def list_alerts(
 
 
 @router.get("/alerts/{alert_id}")
-def get_alert(alert_id: int, request: Request) -> dict[str, Any]:
-    alert = request.app.state.runtime.repository.get_alert(alert_id)
+async def get_alert(
+    alert_id: int,
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    runtime = request.app.state.runtime
+    uid = await _alert_owner_uid(runtime, authorization)
+    alert = runtime.repository.get_alert(alert_id)
     if alert is None:
         raise HTTPException(status_code=404, detail="alert not found")
+    _ensure_alert_owner(alert, uid)
     return alert_public(alert)
 
 
@@ -348,38 +396,24 @@ async def update_alert(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    uid = await _alert_owner_uid(runtime, authorization)
     existing = runtime.repository.get_alert(alert_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="alert not found")
-    changes = payload.model_dump(exclude_unset=True)
+    _ensure_alert_owner(existing, uid)
     existing_owner = clean_text(existing.get("user_id"))
-    if "user_id" in changes and existing_owner:
-        if clean_text(changes.get("user_id")) != existing_owner:
-            raise HTTPException(
-                status_code=403,
-                detail="owner_change_forbidden: une règle d'alerte ne peut pas changer de propriétaire.",
-            )
+    changes = payload.model_dump(exclude_unset=True)
+    if "user_id" in changes and existing_owner and clean_text(changes.get("user_id")) != existing_owner:
+        raise HTTPException(
+            status_code=403,
+            detail="owner_change_forbidden: une règle d'alerte ne peut pas changer de propriétaire.",
+        )
     merged = {key: existing.get(key) for key in AlertRuleFields.model_fields}
     merged.update(changes)
     try:
         validated = AlertRuleCreate(**merged)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if runtime.settings.plan_enforcement_enabled:
-        uid = await _authenticated_uid(runtime, authorization)
-        if existing_owner and existing_owner != uid:
-            raise HTTPException(
-                status_code=403,
-                detail="not_alert_owner: cette règle d'alerte appartient à un autre compte.",
-            )
-        if "user_id" in changes and clean_text(changes.get("user_id")) not in {"", uid}:
-            raise HTTPException(
-                status_code=403,
-                detail="user_id_mismatch: userId must match the authenticated Firebase account.",
-            )
-        if not existing_owner:
-            # Ancienne règle sans propriétaire : le compte authentifié vérifié en devient propriétaire.
-            validated = validated.model_copy(update={"user_id": uid})
     await _require_server_alerts(runtime, validated.user_id)
     _ensure_known_alert_sources(validated.sources, runtime.service.adapters)
     updated = runtime.repository.update_alert(alert_id, alert_rule_row(validated.model_dump()))
@@ -395,52 +429,60 @@ async def delete_alert(
     authorization: str | None = Header(default=None),
 ) -> Response:
     runtime = request.app.state.runtime
-    if runtime.settings.plan_enforcement_enabled:
-        uid = await _authenticated_uid(runtime, authorization)
-        existing = runtime.repository.get_alert(alert_id)
-        if existing is None:
-            raise HTTPException(status_code=404, detail="alert not found")
-        owner = clean_text(existing.get("user_id"))
-        if not owner or owner != uid:
-            raise HTTPException(
-                status_code=403,
-                detail="not_alert_owner: cette règle d'alerte n'appartient pas au compte authentifié.",
-            )
-        # Suppression volontairement hors contrôle du plan : un propriétaire redescendu en
-        # Gratuit doit pouvoir supprimer sa propre règle (l'envoi ignore déjà les règles downgrade).
+    uid = await _alert_owner_uid(runtime, authorization)
+    existing = runtime.repository.get_alert(alert_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="alert not found")
+    _ensure_alert_owner(existing, uid)
+    # Suppression volontairement hors contrôle du plan : un propriétaire redescendu en
+    # Gratuit doit pouvoir supprimer sa propre règle (l'envoi ignore déjà les règles downgrade).
     if not runtime.repository.delete_alert(alert_id):
         raise HTTPException(status_code=404, detail="alert not found")
     return Response(status_code=204)
 
 
 @router.get("/alerts/{alert_id}/events")
-def alert_events(
+async def alert_events(
     alert_id: int,
     request: Request,
     status: str | None = None,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    repository = request.app.state.runtime.repository
-    if repository.get_alert(alert_id) is None:
+    runtime = request.app.state.runtime
+    uid = await _alert_owner_uid(runtime, authorization)
+    alert = runtime.repository.get_alert(alert_id)
+    if alert is None:
         raise HTTPException(status_code=404, detail="alert not found")
-    return _event_page(repository, alert_id=alert_id, status=clean_text(status) or None, limit=limit, offset=offset)
+    _ensure_alert_owner(alert, uid)
+    return _event_page(
+        runtime.repository,
+        alert_id=alert_id,
+        status=clean_text(status) or None,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/alert-events")
-def all_alert_events(
+async def all_alert_events(
     request: Request,
     alert_id: int | None = Query(default=None, ge=1),
     status: str | None = None,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
+    runtime = request.app.state.runtime
+    uid = await _alert_owner_uid(runtime, authorization)
     return _event_page(
-        request.app.state.runtime.repository,
+        runtime.repository,
         alert_id=alert_id,
         status=clean_text(status) or None,
         limit=limit,
         offset=offset,
+        user_id=uid,
     )
 
 
