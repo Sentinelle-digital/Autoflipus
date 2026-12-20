@@ -208,7 +208,8 @@ class AutoFlipEnginesTest {
                         query: String,
                         countryFilter: String,
                         maxBudget: String,
-                        includeCommercial: Boolean
+                        includeCommercial: Boolean,
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
                     ): Result<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult> = Result.success(
                         com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult(
                             queryUsed = query,
@@ -265,7 +266,8 @@ class AutoFlipEnginesTest {
                         query: String,
                         countryFilter: String,
                         maxBudget: String,
-                        includeCommercial: Boolean
+                        includeCommercial: Boolean,
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
                     ): Result<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult> {
                         fetchCount += 1
                         return Result.success(
@@ -498,7 +500,8 @@ class AutoFlipEnginesTest {
                         query: String,
                         countryFilter: String,
                         maxBudget: String,
-                        includeCommercial: Boolean
+                        includeCommercial: Boolean,
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
                     ) = Result.success(
                         com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult(
                             queryUsed = query,
@@ -577,7 +580,8 @@ class AutoFlipEnginesTest {
                         query: String,
                         countryFilter: String,
                         maxBudget: String,
-                        includeCommercial: Boolean
+                        includeCommercial: Boolean,
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
                     ) = Result.success(
                         com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult(
                             queryUsed = query,
@@ -667,7 +671,8 @@ class AutoFlipEnginesTest {
                         query: String,
                         countryFilter: String,
                         maxBudget: String,
-                        includeCommercial: Boolean
+                        includeCommercial: Boolean,
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
                     ) = Result.failure<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult>(IllegalStateException("offline"))
                 }
                 val vm = com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel(
@@ -722,7 +727,8 @@ class AutoFlipEnginesTest {
                         query: String,
                         countryFilter: String,
                         maxBudget: String,
-                        includeCommercial: Boolean
+                        includeCommercial: Boolean,
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
                     ) = Result.failure<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult>(IllegalStateException("offline"))
                 }
                 val vm = com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel(

@@ -3,6 +3,7 @@ package com.sentinelledigital.autoflip.data.ai
 import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.Vehicle
+import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 
 /**
  * Contrat des cas d'usage IA utilisés par l'UI : extraction d'annonce, messages de négociation
@@ -22,6 +23,7 @@ interface AiGateway {
         query: String,
         countryFilter: String = "Tous",
         maxBudget: String = "",
-        includeCommercial: Boolean = true
+        includeCommercial: Boolean = true,
+        category: VehicleCategory = VehicleCategory.TOUTES
     ): Result<LiveWebSearchResult>
 }

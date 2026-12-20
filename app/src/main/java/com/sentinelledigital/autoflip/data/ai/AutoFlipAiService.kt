@@ -44,7 +44,8 @@ open class AutoFlipAiService : AiGateway {
         query: String,
         countryFilter: String,
         maxBudget: String,
-        includeCommercial: Boolean
+        includeCommercial: Boolean,
+        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
     ): Result<LiveWebSearchResult> =
-        liveSearch.search(query, countryFilter, maxBudget, includeCommercial)
+        liveSearch.search(query, countryFilter, maxBudget, includeCommercial, category)
 }

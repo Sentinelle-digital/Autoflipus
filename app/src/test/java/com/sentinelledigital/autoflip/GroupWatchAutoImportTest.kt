@@ -68,7 +68,8 @@ class GroupWatchAutoImportTest {
                     query: String,
                     countryFilter: String,
                     maxBudget: String,
-                    includeCommercial: Boolean
+                    includeCommercial: Boolean,
+                    category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
                 ) = Result.failure<LiveWebSearchResult>(IllegalStateException("offline"))
             },
             currentUserId = USER_ID

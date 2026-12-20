@@ -137,9 +137,10 @@ object LiveMarketplaceFetcher {
         query: String,
         countryFilter: String,
         maxBudget: String,
-        includeCommercial: Boolean
+        includeCommercial: Boolean,
+        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory = com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory.TOUTES
     ): Result<LiveWebSearchResult> = LiveMarketplaceSourcePlanner.fetchMultiSiteListings(
-        query, countryFilter, maxBudget, includeCommercial
+        query, countryFilter, maxBudget, includeCommercial, category
     )
 
         internal fun executeGetDetailed(url: String): HttpFetchResult {

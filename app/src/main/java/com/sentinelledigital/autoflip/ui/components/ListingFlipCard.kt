@@ -568,7 +568,7 @@ private fun GlassIconButton(
     }
 }
 
-private fun cleanDescription(raw: String): String {
+fun cleanDescription(raw: String): String {
     if (raw.isBlank()) return ""
     // Strip accidental JSON / HTML that sometimes leaks from source parsers.
     val noJson = raw.replace(Regex("\\{[^}]*\\}"), " ").replace(Regex("\\[[^]]*\\]"), " ")

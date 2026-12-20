@@ -340,8 +340,9 @@ class AutoFlipViewModel(
         countryFilter: String = liveCountryFilter.value,
         maxBudget: String = liveMaxBudget.value,
         includeCommercial: Boolean = liveIncludeCommercial.value,
+        category: VehicleCategory = liveCategory.value,
         isAutoPoll: Boolean = false
-    ) = liveMarketplace.fetchLiveWebListings(query, countryFilter, maxBudget, includeCommercial, isAutoPoll)
+    ) = liveMarketplace.fetchLiveWebListings(query, countryFilter, maxBudget, includeCommercial, category, isAutoPoll)
 
     internal fun applyLiveSearchSuccess(result: LiveWebSearchResult) =
         liveMarketplace.applyLiveSearchSuccess(result)

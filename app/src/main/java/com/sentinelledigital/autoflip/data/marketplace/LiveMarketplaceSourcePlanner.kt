@@ -25,15 +25,17 @@ import java.util.Locale
 
 /** Builds and executes the parallel marketplace source plan for a search. */
 internal object LiveMarketplaceSourcePlanner {
-    /** Optional override set by the controller so the selected category drives source planning. */
-    @Volatile
-    var selectedCategoryOverride: VehicleCategory? = null
+    /** Pure helper: which vehicle family drives source planning for this request. */
+    fun resolveQueryCategory(rawQuery: String, category: VehicleCategory): VehicleCategory =
+        category.takeIf { it != VehicleCategory.TOUTES }
+            ?: SourcingCatalogEngine.detectCategoryFromQuery(rawQuery.trim())
 
     suspend fun fetchMultiSiteListings(
         query: String,
         countryFilter: String,
         maxBudget: String,
-        includeCommercial: Boolean
+        includeCommercial: Boolean,
+        category: VehicleCategory = VehicleCategory.TOUTES
     ): Result<LiveWebSearchResult> = withContext(Dispatchers.IO) {
         val rawTrimmed = query.trim()
         val isGeneric = LiveMarketplaceFetcher.isGenericBrowseQuery(rawTrimmed)
@@ -42,10 +44,8 @@ internal object LiveMarketplaceSourcePlanner {
         val budgetInt = maxBudget.trim().toIntOrNull()
         val encodedQuery = if (searchKeyword.isNotBlank()) URLEncoder.encode(searchKeyword, "UTF-8") else ""
         val webSearchTerm = if (searchKeyword.isNotBlank()) searchKeyword else "Volkswagen OR BMW OR Audi OR Peugeot OR Renault"
-        // Vehicle family: prefer the category explicitly selected in the UI, then detect from query.
-        val queryCategory = selectedCategoryOverride
-            ?.takeIf { it != VehicleCategory.TOUTES }
-            ?: SourcingCatalogEngine.detectCategoryFromQuery(rawTrimmed)
+        // Vehicle family: prefer the category explicitly passed in, then detect from query.
+        val queryCategory = resolveQueryCategory(rawTrimmed, category)
 
         val tasks = buildList<LiveMarketplaceFetcher.SourceTask> {
             val upperCountry = when {
