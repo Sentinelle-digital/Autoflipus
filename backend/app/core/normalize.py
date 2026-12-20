@@ -46,7 +46,7 @@ def clean_text(value: Any) -> str:
             else:
                 value = " "
         elif isinstance(value, (list, tuple, set)):
-            value = " ".join(str(v) for v in value if v is not None)
+            value = " ".join(clean_text(v) for v in value if v is not None)
     if isinstance(value, (dict, list, tuple, set)):
         return ""
     text = html_lib.unescape(str(value))
