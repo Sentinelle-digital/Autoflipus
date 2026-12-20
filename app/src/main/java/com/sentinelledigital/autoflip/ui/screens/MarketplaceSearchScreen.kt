@@ -167,6 +167,9 @@ fun MarketplaceSearchScreen(
     isAutoWatchSaveEnabled: Boolean = false,
     onToggleAutoWatchSave: (Boolean) -> Unit = {},
     onImportSharedAds: (ads: List<String>, onOneImported: () -> Unit) -> Unit = { _, _ -> },
+    maxSavedSearches: Int = 0,
+    serverAlertUserId: String = "",
+    serverAlertsAllowed: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -599,7 +602,10 @@ fun MarketplaceSearchScreen(
                     query = query,
                     countryFilter = countryFilter,
                     maxBudget = maxBudget,
-                    includeCommercial = includeCommercial
+                    includeCommercial = includeCommercial,
+                    maxSavedSearches = maxSavedSearches,
+                    serverAlertUserId = serverAlertUserId,
+                    serverAlertsAllowed = serverAlertsAllowed
                 )
             }
         }

@@ -90,6 +90,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.sentinelledigital.autoflip.R
 import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
+import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
+import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
+import com.sentinelledigital.autoflip.data.marketplace.FirestoreListingReader
+import com.sentinelledigital.autoflip.data.monetization.FirestoreMonetizationRepository
+import com.sentinelledigital.autoflip.data.monetization.LocalMonetizationRepository
 import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
 import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
 import com.sentinelledigital.autoflip.data.groups.GroupWatchShareRouter
@@ -100,6 +105,8 @@ import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.engine.SharedListingAssessment
 import com.sentinelledigital.autoflip.domain.engine.SharedListingIntake
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
+import com.sentinelledigital.autoflip.domain.monetization.Feature
+import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
 import com.sentinelledigital.autoflip.domain.marketplace.SearchFilters
 import com.sentinelledigital.autoflip.domain.marketplace.SourceKind
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingLanguage
@@ -229,11 +236,20 @@ private fun TerminalShell(
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY]) { "APPLICATION_KEY missing" }
-                val dataSource: AutoFlipDataSource = if (isCloudSynced) {
-                    val dbId = app.getString(R.string.firestore_database_id)
-                    AutoFlipRepository(FirebaseFirestore.getInstance(dbId))
+                val cloudDb = if (isCloudSynced) {
+                    FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                } else {
+                    null
+                }
+                val dataSource: AutoFlipDataSource = if (cloudDb != null) {
+                    AutoFlipRepository(cloudDb)
                 } else {
                     LocalAutoFlipDataSource(app)
+                }
+                val monetization = if (cloudDb != null) {
+                    FirestoreMonetizationRepository(cloudDb, currentUserId, app)
+                } else {
+                    LocalMonetizationRepository(app)
                 }
                 AutoFlipViewModel(
                     repository = dataSource,
@@ -272,7 +288,13 @@ private fun TerminalShell(
                         LiveOffersScheduler.scheduleBackgroundWatch(app, enabled)
                     },
                     initialAutoWatchSave = LiveWatchPrefs.isAutoSaveEnabled(app),
-                    onSyncAutoWatchSave = { enabled -> LiveWatchPrefs.saveAutoSave(app, enabled) }
+                    onSyncAutoWatchSave = { enabled -> LiveWatchPrefs.saveAutoSave(app, enabled) },
+                    monetization = monetization,
+                    backendListingLoader = cloudDb?.let { db ->
+                        {
+                            FirestoreListingReader.fetchRecent(db = db, limit = 60)
+                        }
+                    }
                 )
             }
         }
@@ -426,6 +448,27 @@ private fun TerminalShell(
         if (!msg.isNullOrBlank()) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearFeedback()
+        }
+    }
+
+    val entitlementLoaded by viewModel.entitlementLoadedState.collectAsStateWithLifecycle()
+    val entitlement by viewModel.entitlementState.collectAsStateWithLifecycle()
+    val usageToday by viewModel.usageTodayState.collectAsStateWithLifecycle()
+    val effectiveTier = entitlement.effectiveTier(System.currentTimeMillis())
+    val maxSavedSearches = PlanCatalog.limitsFor(effectiveTier).maxSavedSearches
+    val serverAlertsAllowed = PlanCatalog.canUse(effectiveTier, Feature.SERVER_ALERTS)
+    val savedSearchCount = remember(currentDestinationRoute) { SavedSearchStore.loadSearches(context).size }
+
+    // Sync server alert rules once the plan is known: Pro keeps them with the account uid,
+    // Free and local mode remove remote rules so a downgrade or sign-out stops server alerts.
+    LaunchedEffect(entitlementLoaded, serverAlertsAllowed, currentUserId, isCloudSynced) {
+        if (!entitlementLoaded) return@LaunchedEffect
+        runCatching {
+            ServerAlertSync.sync(
+                context = context.applicationContext,
+                userId = if (isCloudSynced) currentUserId else "",
+                serverAlertsAllowed = serverAlertsAllowed
+            )
         }
     }
 
@@ -700,7 +743,10 @@ private fun TerminalShell(
                                         GroupWatchStore.markImported(context, listingId, vehicleId)
                                         onOneImported()
                                     }
-                                }
+                                },
+                                maxSavedSearches = maxSavedSearches,
+                                serverAlertUserId = currentUserId,
+                                serverAlertsAllowed = serverAlertsAllowed
                             )
                         }
 
@@ -879,12 +925,15 @@ private fun TerminalShell(
                                     )
                                 },
                                 onSignOut = {
-                                    signOutUser(credentialManager, scope)
+                                    signOutUser(context, credentialManager, scope)
                                 },
                                 isLiveWatchEnabled = isLiveWatchEnabled,
                                 lastLiveSyncLabel = lastLiveSyncLabel,
                                 onToggleLiveWatch = ::requestWatchToggle,
-                                onTestPopupNotification = ::requestTestPopup
+                                onTestPopupNotification = ::requestTestPopup,
+                                entitlement = entitlement,
+                                usageToday = usageToday,
+                                savedSearchCount = savedSearchCount
                             )
                         }
                     }

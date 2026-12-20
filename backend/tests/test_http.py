@@ -57,6 +57,17 @@ def test_proxy_url_is_normalised_and_validated_in_settings(monkeypatch):
         Settings(_env_file=None, log_level="LOUD")
     with pytest.raises(ValueError):
         Settings(_env_file=None, scheduler_source_intervals="vroom")
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, firestore_collection="bad/name")
+    firestore_settings = Settings(
+        _env_file=None,
+        firestore_sync_enabled=True,
+        firebase_project_id=" demo-project ",
+        firebase_credentials_json=" {\"type\": \"service_account\"} ",
+    )
+    assert firestore_settings.firebase_project_id == "demo-project"
+    assert firestore_settings.firebase_credentials_json_value == '{"type": "service_account"}'
+    assert "service_account" not in repr(firestore_settings)
 
 
 def test_http_fetcher_passes_configured_proxy_to_client(monkeypatch):

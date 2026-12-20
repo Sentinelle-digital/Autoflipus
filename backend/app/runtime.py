@@ -5,10 +5,15 @@ from dataclasses import dataclass
 from typing import Any
 
 from .config import Settings, get_settings
+from .core.firebase import resolve_firebase_project_id
+from .core.firebase_auth import FirebaseTokenVerifier
 from .core.http import HttpFetcher
 from .core.rate_limit import RateLimiter
 from .core.robots import RobotsService
 from .core.soft_mode import SoftModeController
+from .services.alerts import AlertService
+from .services.entitlements import EntitlementService
+from .services.firestore_sync import FirestoreSyncService
 from .services.scraper_service import ScrapeService
 from .sources.registry import build_adapters
 from .storage.repository import Repository
@@ -23,11 +28,32 @@ class Runtime:
     robots: RobotsService
     fetcher: Any
     service: ScrapeService
+    alerts: AlertService
+    entitlements: EntitlementService | None = None
+    token_verifier: Any = None
+    firestore_sync: FirestoreSyncService | None = None
 
     async def aclose(self) -> None:
         close = getattr(self.fetcher, "aclose", None)
         if close is not None:
             result = close()
+            if inspect.isawaitable(result):
+                await result
+        close_alerts = getattr(self.alerts, "aclose", None)
+        if close_alerts is not None:
+            result = close_alerts()
+            if inspect.isawaitable(result):
+                await result
+        if self.firestore_sync is not None:
+            await self.firestore_sync.aclose()
+        close_entitlements = getattr(self.entitlements, "aclose", None)
+        if close_entitlements is not None:
+            result = close_entitlements()
+            if inspect.isawaitable(result):
+                await result
+        close_verifier = getattr(self.token_verifier, "aclose", None)
+        if close_verifier is not None:
+            result = close_verifier()
             if inspect.isawaitable(result):
                 await result
         self.repository.close()
@@ -42,6 +68,10 @@ def build_runtime(
     *,
     fetcher: Any = None,
     repository: Repository | None = None,
+    alert_notifier: Any = None,
+    firestore_sync: FirestoreSyncService | None = None,
+    entitlements: Any = None,
+    token_verifier: Any = None,
 ) -> Runtime:
     settings = settings or get_settings()
     repository = repository or Repository(settings.database_path)
@@ -76,12 +106,31 @@ def build_runtime(
     if set_robots is not None:
         set_robots(robots)
 
+    entitlements = entitlements or EntitlementService(settings)
+    if token_verifier is None:
+        token_verifier = FirebaseTokenVerifier(
+            resolve_firebase_project_id(
+                credentials_file=settings.firebase_credentials_file,
+                credentials_json=settings.firebase_credentials_json_value,
+                project_id=settings.firebase_project_id,
+            )
+        )
+    alert_service = AlertService(
+        repository,
+        settings,
+        notifier=alert_notifier,
+        entitlements=entitlements,
+    )
+    if firestore_sync is None and settings.firestore_sync_enabled:
+        firestore_sync = FirestoreSyncService(settings, repository)
     service = ScrapeService(
         settings=settings,
         adapters=build_adapters(),
         repository=repository,
         fetcher=fetcher_obj,
         soft_mode=soft_mode,
+        alerts=alert_service,
+        firestore_sync=firestore_sync,
     )
     return Runtime(
         settings=settings,
@@ -91,4 +140,8 @@ def build_runtime(
         robots=robots,
         fetcher=fetcher_obj,
         service=service,
+        alerts=alert_service,
+        entitlements=entitlements,
+        token_verifier=token_verifier,
+        firestore_sync=firestore_sync,
     )

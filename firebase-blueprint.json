@@ -8,7 +8,7 @@
         "userId": { "type": "string" },
         "displayName": { "type": "string" },
         "email": { "type": "string" },
-        "defaultMarket": { "type": "string", "enum": ["BE", "FR", "DE"] },
+        "defaultMarket": { "type": "string", "enum": ["BE", "NL", "LU", "FR", "DE", "ES"] },
         "targetMarginPercent": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

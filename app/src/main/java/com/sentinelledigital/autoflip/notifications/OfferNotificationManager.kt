@@ -107,6 +107,42 @@ object OfferNotificationManager {
     fun alertNotificationId(event: AlertEvent): Int =
         (event.id.hashCode() and 0x7FFFFFF) + 1000
 
+    /**
+     * Posts a backend FCM alert (server rule matched a new listing).
+     * Uses a stable id per eventId so redeliveries replace the same notification.
+     */
+    fun showServerAlert(
+        context: Context,
+        title: String,
+        message: String,
+        listingUrl: String = "",
+        eventId: String = ""
+    ): Boolean {
+        if (!hasNotificationPermission(context)) return false
+        ensureAlertsChannel(context)
+        val notificationId = if (eventId.isNotBlank()) {
+            (eventId.hashCode() and 0x7FFFFFF) + 2000
+        } else {
+            (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        }
+        val builder = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notif_car)
+            .setContentTitle(title.take(90))
+            .setContentText(message.take(180))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message.take(600)))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setGroup(ALERTS_GROUP)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(appPendingIntent(context, notificationId))
+        addOpenListingAction(builder, context, listingUrl, notificationId + 1)
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+            true
+        }.getOrDefault(false)
+    }
+
     private fun buildSavedSearchNotification(context: Context, event: AlertEvent): android.app.Notification {
         val id = alertNotificationId(event)
         val typeLabel = event.types.joinToString(" + ") { it.label }
@@ -128,19 +164,27 @@ object OfferNotificationManager {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(appPendingIntent(context, id))
-        if (event.listingUrl.startsWith("http")) {
-            val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(event.listingUrl)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            val webPendingIntent = PendingIntent.getActivity(
-                context,
-                id + 1,
-                webIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            builder.addAction(R.drawable.ic_notif_car, "Ouvrir l'annonce", webPendingIntent)
-        }
+        addOpenListingAction(builder, context, event.listingUrl, id + 1)
         return builder.build()
+    }
+
+    private fun addOpenListingAction(
+        builder: NotificationCompat.Builder,
+        context: Context,
+        listingUrl: String,
+        requestCode: Int
+    ) {
+        if (!listingUrl.startsWith("http")) return
+        val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(listingUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val webPendingIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            webIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        builder.addAction(R.drawable.ic_notif_car, "Ouvrir l'annonce", webPendingIntent)
     }
 
     private fun appPendingIntent(context: Context, requestCode: Int): PendingIntent {

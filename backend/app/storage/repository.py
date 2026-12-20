@@ -155,7 +155,76 @@ CREATE TABLE IF NOT EXISTS rate_limit_state (
     source TEXT PRIMARY KEY,
     next_allowed_at REAL NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS alert_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL,
+    query TEXT NOT NULL DEFAULT '',
+    sources TEXT NOT NULL DEFAULT '[]',
+    countries TEXT NOT NULL DEFAULT '[]',
+    brand TEXT NOT NULL DEFAULT '',
+    model TEXT NOT NULL DEFAULT '',
+    fuel TEXT NOT NULL DEFAULT '',
+    gearbox TEXT NOT NULL DEFAULT '',
+    body_type TEXT NOT NULL DEFAULT '',
+    min_price REAL,
+    max_price REAL,
+    min_year INTEGER,
+    max_year INTEGER,
+    min_mileage_km INTEGER,
+    max_mileage_km INTEGER,
+    webhook_url TEXT NOT NULL DEFAULT '',
+    fcm_token TEXT NOT NULL DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    last_triggered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_alert_rules_enabled ON alert_rules(enabled);
+
+CREATE TABLE IF NOT EXISTS alert_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    alert_id INTEGER NOT NULL REFERENCES alert_rules(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL,
+    source TEXT NOT NULL,
+    source_listing_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    listing_url TEXT NOT NULL DEFAULT '',
+    price REAL,
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    status TEXT NOT NULL DEFAULT 'pending',
+    error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    delivered_at TEXT,
+    UNIQUE(alert_id, channel, source, source_listing_id)
+);
+CREATE INDEX IF NOT EXISTS idx_alert_events_alert ON alert_events(alert_id, id);
+CREATE INDEX IF NOT EXISTS idx_alert_events_status ON alert_events(status);
 """
+
+_ALERT_COLUMNS = (
+    "user_id",
+    "name",
+    "query",
+    "sources",
+    "countries",
+    "brand",
+    "model",
+    "fuel",
+    "gearbox",
+    "body_type",
+    "min_price",
+    "max_price",
+    "min_year",
+    "max_year",
+    "min_mileage_km",
+    "max_mileage_km",
+    "webhook_url",
+    "fcm_token",
+    "enabled",
+)
+_ALERT_JSON_COLUMNS = {"sources": list, "countries": list}
 
 
 def _load_json(raw: Any, expected: type, default: Any) -> Any:
@@ -219,6 +288,11 @@ class Repository:
         if "listings_duplicates" not in run_columns:
             self._conn.execute(
                 "ALTER TABLE scrape_runs ADD COLUMN listings_duplicates INTEGER NOT NULL DEFAULT 0"
+            )
+        alert_columns = self._table_columns("alert_rules")
+        if "user_id" not in alert_columns:
+            self._conn.execute(
+                "ALTER TABLE alert_rules ADD COLUMN user_id TEXT NOT NULL DEFAULT ''"
             )
 
         for index_sql in (
@@ -341,6 +415,40 @@ class Repository:
             self._insert_price_history(data)
         self._conn.commit()
         return "updated", price_changed
+
+    def deactivate_stale_listings(
+        self,
+        source: str,
+        country: str,
+        *,
+        seen_before: datetime,
+        keep_ids: set[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Deactivate active listings of a source/country that a full scrape did not see.
+
+        Only listings last seen strictly before ``seen_before`` are touched, and ids in
+        ``keep_ids`` are never deactivated. Returns the deactivated rows so callers can
+        mirror the new state (for example to Firestore).
+        """
+        keep = set(keep_ids or ())
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM listings WHERE source = ? AND country = ? AND is_active = 1 "
+                "AND last_seen_at < ?",
+                (source, country, _iso(seen_before)),
+            ).fetchall()
+            stale = [row for row in rows if row["source_listing_id"] not in keep]
+            if not stale:
+                return []
+            self._conn.executemany(
+                "UPDATE listings SET is_active = 0 WHERE source = ? AND source_listing_id = ?",
+                [(row["source"], row["source_listing_id"]) for row in stale],
+            )
+            self._conn.commit()
+        items = [self._row_to_listing(row) for row in stale]
+        for item in items:
+            item["is_active"] = False
+        return items
 
     def _find_duplicate(self, data: dict[str, Any]) -> sqlite3.Row | None:
         clauses: list[str] = []
@@ -489,6 +597,9 @@ class Repository:
         if query.max_mileage_km is not None:
             where.append("mileage_km IS NOT NULL AND mileage_km <= ?")
             params.append(query.max_mileage_km)
+        if query.updated_since is not None:
+            where.append("last_seen_at >= ?")
+            params.append(_iso(query.updated_since))
 
         for token in query.query.split():
             escaped = token.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -512,6 +623,17 @@ class Repository:
                 params + [query.page_size, offset],
             ).fetchall()
         return [self._row_to_listing(row) for row in rows], int(total)
+
+    def list_listings_batch(self, limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
+        """Stable batch iteration used by export/sync jobs (includes inactive rows)."""
+        limit = max(1, min(limit, 1000))
+        offset = max(0, offset)
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM listings ORDER BY source ASC, source_listing_id ASC LIMIT ? OFFSET ?",
+                (limit, offset),
+            ).fetchall()
+        return [self._row_to_listing(row) for row in rows]
 
     def price_history(self, source: str, source_listing_id: str, limit: int = 200) -> list[dict[str, Any]]:
         with self._lock:
@@ -707,11 +829,204 @@ class Repository:
             price_points = self._conn.execute(
                 "SELECT COUNT(*) AS n FROM price_history"
             ).fetchone()["n"]
+            alerts_total = self._conn.execute("SELECT COUNT(*) AS n FROM alert_rules").fetchone()["n"]
+            alert_events_total = self._conn.execute("SELECT COUNT(*) AS n FROM alert_events").fetchone()["n"]
         return {
             "listings_active": int(total),
             "listings_by_source": by_source,
             "price_history_points": int(price_points),
             "scrape_runs_total": int(runs_total),
+            "alerts_total": int(alerts_total),
+            "alert_events_total": int(alert_events_total),
             "last_run": dict(last_run) if last_run is not None else None,
             "last_successful_scrapes": self.last_successful_scrapes(),
         }
+
+    # ------------------------------------------------------------------- alerts
+    @staticmethod
+    def _alert_data(data: dict[str, Any]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for column in _ALERT_COLUMNS:
+            value = data.get(column)
+            if column == "user_id":
+                value = str(value or "").strip()
+            elif column in _ALERT_JSON_COLUMNS:
+                value = _dump_json(value, _ALERT_JSON_COLUMNS[column]())
+            elif column == "enabled":
+                value = 1 if value else 0
+            elif isinstance(value, str):
+                value = value.strip()
+            result[column] = value
+        return result
+
+    @staticmethod
+    def _alert_row(row: sqlite3.Row | None) -> dict[str, Any] | None:
+        if row is None:
+            return None
+        item = dict(row)
+        for column, expected in _ALERT_JSON_COLUMNS.items():
+            item[column] = _load_json(item.get(column), expected, expected())
+        item["enabled"] = bool(item.get("enabled"))
+        return item
+
+    def create_alert(self, data: dict[str, Any]) -> int:
+        values = self._alert_data(data)
+        now = _iso(utcnow())
+        columns = [*_ALERT_COLUMNS, "created_at", "updated_at"]
+        with self._lock:
+            cursor = self._conn.execute(
+                f"INSERT INTO alert_rules ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)})",
+                tuple(values[column] for column in _ALERT_COLUMNS) + (now, now),
+            )
+            self._conn.commit()
+            return int(cursor.lastrowid)
+
+    def get_alert(self, alert_id: int) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM alert_rules WHERE id = ?", (alert_id,)).fetchone()
+        return self._alert_row(row)
+
+    def list_alerts(
+        self,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        enabled: bool | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
+        limit = max(1, min(limit, 100))
+        offset = max(0, offset)
+        where = " WHERE enabled = ?" if enabled is not None else ""
+        params: list[Any] = [1 if enabled else 0] if enabled is not None else []
+        with self._lock:
+            total = self._conn.execute(
+                f"SELECT COUNT(*) AS n FROM alert_rules{where}", params
+            ).fetchone()["n"]
+            rows = self._conn.execute(
+                f"SELECT * FROM alert_rules{where} ORDER BY id DESC LIMIT ? OFFSET ?",
+                params + [limit, offset],
+            ).fetchall()
+        return [self._alert_row(row) for row in rows if row is not None], int(total)
+
+    def list_enabled_alerts(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM alert_rules WHERE enabled = 1 ORDER BY id ASC"
+            ).fetchall()
+        return [self._alert_row(row) for row in rows if row is not None]
+
+    def update_alert(self, alert_id: int, data: dict[str, Any]) -> dict[str, Any] | None:
+        values = self._alert_data(data)
+        now = _iso(utcnow())
+        assignments = ", ".join(f"{column} = ?" for column in _ALERT_COLUMNS)
+        with self._lock:
+            cursor = self._conn.execute(
+                f"UPDATE alert_rules SET {assignments}, updated_at = ? WHERE id = ?",
+                tuple(values[column] for column in _ALERT_COLUMNS) + (now, alert_id),
+            )
+            self._conn.commit()
+            if cursor.rowcount == 0:
+                return None
+        return self.get_alert(alert_id)
+
+    def delete_alert(self, alert_id: int) -> bool:
+        with self._lock:
+            self._conn.execute("DELETE FROM alert_events WHERE alert_id = ?", (alert_id,))
+            cursor = self._conn.execute("DELETE FROM alert_rules WHERE id = ?", (alert_id,))
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def mark_alert_triggered(self, alert_id: int, triggered_at: str | None = None) -> None:
+        timestamp = triggered_at or _iso(utcnow())
+        with self._lock:
+            self._conn.execute(
+                "UPDATE alert_rules SET last_triggered_at = ? WHERE id = ?",
+                (timestamp, alert_id),
+            )
+            self._conn.commit()
+
+    def create_alert_event(
+        self,
+        *,
+        alert_id: int,
+        channel: str,
+        source: str,
+        source_listing_id: str,
+        title: str,
+        listing_url: str,
+        price: float | None,
+        currency: str,
+        status: str = "pending",
+        error: str = "",
+        created_at: str | None = None,
+        delivered_at: str | None = None,
+    ) -> int | None:
+        """Insert one delivery row per (alert, channel, listing); returns None on duplicate."""
+        timestamp = created_at or _iso(utcnow())
+        with self._lock:
+            cursor = self._conn.execute(
+                "INSERT OR IGNORE INTO alert_events (alert_id, channel, source, source_listing_id, "
+                "title, listing_url, price, currency, status, error, created_at, delivered_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    alert_id,
+                    channel,
+                    source,
+                    source_listing_id,
+                    title,
+                    listing_url,
+                    price,
+                    currency,
+                    status,
+                    error[:1000],
+                    timestamp,
+                    delivered_at,
+                ),
+            )
+            self._conn.commit()
+            if cursor.rowcount == 0:
+                return None
+            return int(cursor.lastrowid)
+
+    def finish_alert_event(
+        self,
+        event_id: int,
+        *,
+        status: str,
+        error: str = "",
+        delivered_at: str | None = None,
+    ) -> None:
+        with self._lock:
+            self._conn.execute(
+                "UPDATE alert_events SET status = ?, error = ?, delivered_at = ? WHERE id = ?",
+                (status, error[:1000], delivered_at, event_id),
+            )
+            self._conn.commit()
+
+    def list_alert_events(
+        self,
+        *,
+        alert_id: int | None = None,
+        status: str | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], int]:
+        limit = max(1, min(limit, 100))
+        offset = max(0, offset)
+        where: list[str] = []
+        params: list[Any] = []
+        if alert_id is not None:
+            where.append("alert_id = ?")
+            params.append(alert_id)
+        if status:
+            where.append("status = ?")
+            params.append(status)
+        where_sql = f" WHERE {' AND '.join(where)}" if where else ""
+        with self._lock:
+            total = self._conn.execute(
+                f"SELECT COUNT(*) AS n FROM alert_events{where_sql}", params
+            ).fetchone()["n"]
+            rows = self._conn.execute(
+                f"SELECT * FROM alert_events{where_sql} ORDER BY id DESC LIMIT ? OFFSET ?",
+                params + [limit, offset],
+            ).fetchall()
+        return [dict(row) for row in rows], int(total)

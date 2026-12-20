@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sentinelledigital.autoflip.data.alerts.SavedSearchAlertRunner
 import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
+import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.domain.engine.AlertEvent
 import com.sentinelledigital.autoflip.domain.engine.AlertFrequency
 import com.sentinelledigital.autoflip.domain.engine.AlertType
@@ -90,6 +91,9 @@ fun SavedSearchesSection(
     countryFilter: String,
     maxBudget: String,
     includeCommercial: Boolean,
+    maxSavedSearches: Int = 0,
+    serverAlertUserId: String = "",
+    serverAlertsAllowed: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -134,6 +138,18 @@ fun SavedSearchesSection(
         history = SavedSearchStore.loadHistory(context)
         hasNotifPermission = OfferNotificationManager.hasNotificationPermission(context)
         LiveOffersScheduler.scheduleIfNeeded(context)
+    }
+
+    fun syncServerAlerts() {
+        scope.launch {
+            runCatching {
+                ServerAlertSync.sync(
+                    context = context,
+                    userId = serverAlertUserId,
+                    serverAlertsAllowed = serverAlertsAllowed
+                )
+            }
+        }
     }
 
     fun resetForm() {
@@ -181,7 +197,8 @@ fun SavedSearchesSection(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${searches.size} recherche(s) • ${history.count { !it.read }} alerte(s) non lue(s)",
+                    text = (if (maxSavedSearches > 0) "${searches.size}/$maxSavedSearches recherche(s) (Gratuit)" else "${searches.size} recherche(s)") +
+                        " • ${history.count { !it.read }} alerte(s) non lue(s)",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -359,8 +376,12 @@ fun SavedSearchesSection(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
-                            val targetBudget = formTargetBudget.toDoubleOrNull()?.takeIf { it > 0 }
                             val existing = searches.firstOrNull { it.id == editingId }
+                            if (existing == null && maxSavedSearches > 0 && searches.size >= maxSavedSearches) {
+                                feedback = "Limite du plan Gratuit atteinte : $maxSavedSearches recherches sauvegardées. " +
+                                    "Passe à Pro pour en ajouter plus."
+                            } else {
+                            val targetBudget = formTargetBudget.toDoubleOrNull()?.takeIf { it > 0 }
                             // Keep the stored filters when editing; do not overwrite them with
                             // whatever is currently typed in the search screen.
                             val savedFilters = SavedSearchAlertEngine.filtersForSave(
@@ -391,12 +412,14 @@ fun SavedSearchesSection(
                             ).normalized()
                             SavedSearchStore.upsertSearch(context, search)
                             LiveOffersScheduler.scheduleIfNeeded(context)
+                            syncServerAlerts()
                             feedback = "Recherche « ${search.name} » enregistrée. Active les notifs pour recevoir les alertes."
                             reload()
                             showForm = false
                             resetForm()
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
                                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = TerminalObsidian),
@@ -458,6 +481,7 @@ fun SavedSearchesSection(
                             onCheckedChange = { checked ->
                                 SavedSearchStore.upsertSearch(context, search.copy(enabled = checked))
                                 LiveOffersScheduler.scheduleIfNeeded(context)
+                                syncServerAlerts()
                                 reload()
                             },
                             modifier = Modifier.testTag("saved_search_switch_${search.id}")
@@ -547,6 +571,7 @@ fun SavedSearchesSection(
                             onClick = {
                                 SavedSearchStore.deleteSearch(context, search.id)
                                 LiveOffersScheduler.scheduleIfNeeded(context)
+                                syncServerAlerts()
                                 feedback = "Recherche « ${search.name} » supprimée."
                                 reload()
                             },

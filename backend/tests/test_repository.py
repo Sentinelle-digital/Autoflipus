@@ -414,3 +414,52 @@ def test_legacy_v1_database_is_migrated_with_new_columns_and_backfill(tmp_path):
         assert repo.list_scrape_runs()[0]["listings_duplicates"] == 1
     finally:
         repo.close()
+
+
+def test_deactivate_stale_listings_returns_only_unseen_rows(tmp_path):
+    repo = Repository(str(tmp_path / "repo.db"))
+    old = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    try:
+        repo.upsert_listing(_listing(last_seen_at=old))
+        repo.upsert_listing(
+            _listing(
+                source_listing_id="a2",
+                url="https://www.2dehands.be/v/auto-s/peugeot/a2",
+                title="Peugeot 208 2020 60000 km",
+                brand="Peugeot",
+                model="208",
+                year=2020,
+                mileage_km=60000,
+                price=12000.0,
+                last_seen_at=old,
+            )
+        )
+        repo.upsert_listing(
+            _listing(
+                source="marktplaats",
+                source_listing_id="m1",
+                country="NL",
+                url="https://www.marktplaats.nl/v/auto-s/audi/m1",
+                title="Audi Q3 2021 50000 km",
+                brand="Audi",
+                model="Q3",
+                year=2021,
+                mileage_km=50000,
+                price=22000.0,
+                last_seen_at=old,
+            )
+        )
+        cutoff = datetime(2026, 6, 1, tzinfo=timezone.utc)
+        stale = repo.deactivate_stale_listings("2dehands", "BE", seen_before=cutoff, keep_ids={"a2"})
+        assert [item["source_listing_id"] for item in stale] == ["a1"]
+        assert stale[0]["is_active"] is False
+        assert repo.get_listing("2dehands", "a1")["is_active"] is False
+        assert repo.get_listing("2dehands", "a2")["is_active"] is True
+        assert repo.get_listing("marktplaats", "m1")["is_active"] is True
+        items, total = repo.list_listings(ListingQuery())
+        assert total == 2
+        assert "a1" not in {item["source_listing_id"] for item in items}
+        # Rows already inactive are not returned a second time.
+        assert repo.deactivate_stale_listings("2dehands", "BE", seen_before=cutoff, keep_ids={"a2"}) == []
+    finally:
+        repo.close()

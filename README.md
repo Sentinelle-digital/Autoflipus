@@ -4,7 +4,7 @@ Copilote d'achat-revente automobile pour les professionnels et semi-professionne
 
 AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la détection d'arnaques, la négociation, les formalités d'import et le suivi du stock dans une application Android native.
 
-> **Statut :** développement actif. Le socle métier, les tests unitaires, l'APK debug et une v1 du backend de scraping (`backend/`) sont opérationnels. Le paiement, le compte professionnel complet et les alertes push serveur restent à construire (voir [Roadmap](#roadmap)).
+> **Statut :** développement actif. Le socle métier, les tests unitaires, l'APK debug et le backend de scraping (`backend/`) sont opérationnels. Les alertes serveur FCM et le miroir Firestore sont branchés côté backend et côté Android. La préparation à la monétisation (plans, quotas, compteurs d'usage, règles Firestore) est en place sans paiement réel (voir [MONETIZATION.md](MONETIZATION.md) et l'analyse de rentabilité [ECONOMIE.md](ECONOMIE.md)). Le paiement, le compte professionnel complet, la migration PostgreSQL et le déploiement effectif du backend restent à construire (voir [Roadmap](#roadmap)).
 
 ---
 
@@ -20,6 +20,8 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 - **Stock et CRM** : étapes de vente, dépenses, transactions, documents, notes, portefeuille et registre exportable en CSV.
 - **Sauvegarde JSON** : export complet et réimport avec contrôles de doublons et de taille.
 - **Veille live** : alertes sur les nouvelles annonces, ajout automatique optionnel au stock, y compris via WorkManager en arrière-plan.
+- **Alertes serveur (FCM)** : les recherches sauvegardées sont synchronisées vers le backend (`/v1/alerts`) avec le jeton FCM ; les nouvelles annonces scrapées arrivent en notification push, même app fermée.
+- **Miroir Firestore** : quand un compte Google est connecté, les annonces collectées par le backend (`autoflip_listings`) sont lues et fusionnées dans le sourcing.
 - **Veille groupes WhatsApp / Facebook** : partage Android ou collage d'annonces, découpage automatique, filtrage du bavardage, déduplication et import au stock. **Aucune connexion à un compte personnel, aucun bot secret et aucune lecture de messages privés.**
 - **Deux modes de données** : stockage local sur l'appareil sans compte, ou compte cloud Google (Firebase Auth + Firestore).
 
@@ -54,7 +56,7 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 ### Configuration
 
 1. **Firebase** : place ton fichier `app/google-services.json` dans `app/`. En CI, il est fourni par le secret GitHub `GOOGLE_SERVICES_JSON`.
-2. **Variables d'environnement** : copie `.env.example` vers `.env` si tu ajoutes des clés tierces. Les clés Gemini ne sont pas stockées dans l'application (Firebase AI Logic + App Check).
+2. **Variables d'environnement** : copie `.env.example` vers `.env` et renseigne si besoin `AUTOFLIP_BACKEND_URL` et `AUTOFLIP_API_KEY` (alertes serveur FCM ; laisser vide pour désactiver). En CI, ces deux valeurs viennent des secrets GitHub. Les clés Gemini ne sont pas stockées dans l'application (Firebase AI Logic + App Check).
 3. **Signature release** : les builds release utilisent `KEYSTORE_PATH`, `STORE_PASSWORD` et `KEY_PASSWORD`. Ne versionne jamais la clé.
 
 ### Build et tests
@@ -77,7 +79,7 @@ JAVA_HOME=/chemin/vers/jdk-21 ANDROID_HOME=/chemin/vers/android-sdk \
 ### Règles Firestore
 
 ```bash
-npm install --no-save firebase-tools @firebase/rules-unit-testing firebase
+npm install --no-save firebase-tools@13.35.1 @firebase/rules-unit-testing firebase
 npx firebase emulators:exec --only firestore --project demo-no-project \
   "node --test firestore.test.js"
 ```
@@ -97,15 +99,17 @@ adb shell monkey -p com.sentinelledigital.autoflip 1
 app/src/main/java/com/sentinelledigital/autoflip/
 ├── MainActivity.kt              # Point d'entrée, App Check, partage Android
 ├── data/
-│   ├── ai/                      # Service Firebase AI / Gemini et fallbacks
+│   ├── ai/                      # Service Firebase AI / Gemini, fallbacks, parsing de recherche et métriques
 │   ├── alerts/                  # Recherches sauvegardées et alertes
 │   ├── firebase/                # App Check, gestion d'erreurs Firestore
 │   ├── groups/                  # Groupes et boîte de veille WhatsApp/Facebook
 │   ├── marketplace/             # Planificateur de sources, fetchers et parsers
+│   ├── monetization/            # Plan local/Firestore et compteurs d'usage
 │   └── repository/              # AutoFlipDataSource, local JSON, Firestore, sauvegarde
 ├── domain/
 │   ├── engine/                  # Moteurs métier (marge, arnaque, import, stock, veille…)
 │   ├── marketplace/             # Catalogue, catégories et filtres de sourcing
+│   ├── monetization/            # Plans, limites, entitlements et décisions de quota
 │   └── model/                   # Modèles métier
 ├── notifications/               # Notifications d'offres
 ├── ui/
@@ -120,6 +124,8 @@ app/src/main/java/com/sentinelledigital/autoflip/
 **Flux principal :** l'UI Compose observe `AutoFlipViewModel`. Le ViewModel appelle les moteurs du domaine et écrit via `AutoFlipDataSource`, implémenté soit par `LocalAutoFlipDataSource` (fichier JSON local), soit par `AutoFlipRepository` (Firestore). La recherche web passe par `LiveMarketplaceSourcePlanner` et `LiveMarketplaceFetcher`, puis les résultats sont filtrés, dédupliqués, annotés (score commercial et anti-arnaque) et affichés.
 
 **Tests :** `app/src/test` contient les tests unitaires et Robolectric. Les règles Firestore sont testées séparément avec l'émulateur Firebase.
+
+**Conventions :** le code utilise l'anglais pour les identifiants techniques (classes, fonctions, champs) et le français pour les textes affichés, les commentaires métier et les messages d'erreur. Les règles métier chiffrées vivent dans les moteurs du domaine (`domain/engine`, `domain/marketplace`, `domain/monetization`), pas dans les écrans. Les classes publiques importantes sont documentées en KDoc ; les points d'intégration futurs sont marqués `TODO(billing)` ou `TODO(metrics)`.
 
 ---
 
@@ -151,6 +157,12 @@ La migration depuis `com.example` et `com.aistudio.autoflip.bxde7k` est faite. U
 
 ---
 
+## Monétisation
+
+L'application est prête pour un modèle freemium : plans Gratuit / Pro / Business, limites configurables dans `PlanCatalog`, quota IA quotidien (5 analyses/jour en Gratuit), limite de 3 recherches sauvegardées en Gratuit, alertes serveur réservées à Pro (contrôle côté backend via `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED`), compteurs d'usage locaux ou Firestore, essai gratuit et lecture seule du plan côté client. Les Réglages affichent le plan, l'usage du jour et les offres (bouton de paiement désactivé). Aucun paiement réel n'est branché. Le modèle économique, les features payantes, le schéma Firestore et les points d'intégration (Google Play Billing, RevenueCat, Stripe) sont détaillés dans [MONETIZATION.md](MONETIZATION.md), les coûts, prix recommandés, crédits et valeur de revente dans [ECONOMIE.md](ECONOMIE.md) ; l'avancement axe par axe est dans [CHECKLIST.md](CHECKLIST.md).
+
+---
+
 ## Roadmap
 
 ### Fait
@@ -160,14 +172,18 @@ La migration depuis `com.example` et `com.aistudio.autoflip.bxde7k` est faite. U
 - Stock, CRM, registre CSV, sauvegarde JSON complète et import.
 - Veille live, veille groupes (partage/collage) et ajout automatique au stock.
 - Refonte visuelle « Mojito Night » avec cartes recto-verso en verre animé.
-- 102 tests unitaires et règles Firestore testées.
-- Backend de scraping production-ready : FastAPI, 8 adaptateurs (dont viaBOVAG et AutoTrack), clé API obligatoire + mode dev explicite, Docker Compose + blueprint Render, proxy conforme validé, API Android paginée/filtrée (`/listings`, `/latest`, `/search`), scheduler par source, logs JSON, healthchecks, déduplication URL + hash (hors pages de recherche), soft mode et rate limiting persistés, 62 tests pytest.
+- 124 tests unitaires Android, 211 tests backend et 7 tests de règles Firestore testés.
+- Backend de scraping production-ready : FastAPI, 8 adaptateurs (dont viaBOVAG et AutoTrack), clé API obligatoire + mode dev explicite, Docker Compose + blueprint Render, CI GitHub Actions (tests + build Docker), proxy conforme validé, API Android paginée/filtrée (`/listings`, `/latest`, `/search`, `updated_since`), scheduler par source, logs JSON, healthchecks, déduplication URL + hash (hors pages de recherche), soft mode et rate limiting persistés, alertes serveur (webhook + FCM HTTP v1), miroir Firestore REST optionnel (désactivation des annonces disparues après un scrape complet), contrôle serveur du plan pour les alertes (Pro/Business ou essai) avec vérification du jeton Firebase ID (Bearer) sur `POST`, `PATCH` et `DELETE`, propriétaire obligatoire et non réattribuable, 211 tests pytest.
+- Android : réception des alertes FCM (`AutoFlipMessagingService`), synchronisation des recherches sauvegardées et du jeton FCM vers `/v1/alerts`, lecture du miroir Firestore `autoflip_listings` (règles : lecture réservée aux utilisateurs connectés).
+- Monétisation : plans et limites dans `PlanCatalog`, quota IA quotidien, limite de 3 recherches sauvegardées en Gratuit, alertes serveur Pro contrôlées côté backend (création, modification, suppression et envoi, avec jeton Firebase et propriétaire), compteurs d'usage local/Firestore, entitlements en lecture seule, bloc « Plan & utilisation » et offres dans les Réglages, règles Firestore dédiées, documents [MONETIZATION.md](MONETIZATION.md) et [CHECKLIST.md](CHECKLIST.md).
+- Architecture Android : `AutoFlipViewModel` ramené d'environ 1 310 à 998 lignes par extraction de `LiveMarketplaceController` (sourcing live, filtres, veille) et `MonetizationController` (plan, quota IA, usage).
+- Qualité IA : 3 cas d'usage découpés (`ListingExtractionUseCase`, `NegotiationUseCase`, `LiveSearchUseCase`) derrière la façade `AutoFlipAiService` et l'interface `AiGateway`, helpers communs dans `AiCallSupport` (timeouts, repli, télémétrie), parsing de recherche live extrait dans `LiveSearchParser`, journal structuré et métriques d'appels dans `AiTelemetry`.
 
 ### À faire
 
 - **Compte pro** : inscription par e-mail, vérification du statut professionnel, transfert local → cloud et restauration complète de la sauvegarde.
-- **Monétisation** : plans Free / Pro / Business, quotas IA, paywall et Google Play Billing ou RevenueCat.
-- **Backend (suite)** : alertes push serveur, synchronisation Firestore, migration PostgreSQL, déploiement effectif (Docker/Render/Railway) et sources protégées via API/flux ou autorisation partenaire (AutoScout24, Mobile.de, Gocar, Leboncoin).
+- **Monétisation (suite)** : paiement réel (Google Play Billing ou RevenueCat), backend de facturation écrivant le plan, écran d'upgrade complet, multi-comptes Business, quota mensuel/crédits IA et contrôle serveur du quota IA (voir [MONETIZATION.md](MONETIZATION.md)).
+- **Backend (suite)** : validation des alertes FCM et du miroir Firestore contre un vrai projet Firebase, migration PostgreSQL, déploiement effectif (Docker/Render/Railway) et sources protégées via API/flux ou autorisation partenaire (AutoScout24, Mobile.de, Gocar, Leboncoin).
 - **Cote marché** : données de ventes réelles en complément des annonces.
 - **Production** : tests sur téléphone réel, multi-utilisateur/équipe, version iOS ou web, RGPD/CGU, fiche et publication Play Store.
 

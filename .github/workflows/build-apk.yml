@@ -72,7 +72,8 @@ jobs:
 
       - name: Install Firestore rules test dependencies
         run: |
-          npm install --no-save firebase-tools @firebase/rules-unit-testing firebase
+          # firebase-tools 13.x works with the JDK 21 runner; newer releases need JDK 25.
+          npm install --no-save firebase-tools@13.35.1 @firebase/rules-unit-testing firebase
 
       - name: Run Firestore Security Rules Tests on Emulator
         run: |
@@ -125,6 +126,9 @@ jobs:
           gradle-version: "9.3.1"
 
       - name: Build Debug APK
+        env:
+          AUTOFLIP_BACKEND_URL: ${{ secrets.AUTOFLIP_BACKEND_URL }}
+          AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
         run: |
           gradle :app:assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
           APK_NAME="AutoFlip-Pro-BE-DE-build-${GITHUB_RUN_NUMBER}.apk"

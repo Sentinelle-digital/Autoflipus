@@ -155,6 +155,10 @@ data class AntiScamReport(
     val disclaimer: String
 )
 
+/**
+ * Détection déterministe des signaux d'arnaque (acompte, pression, documents absents…) et
+ * génération de la checklist de vérification affichée sur la fiche véhicule.
+ */
 object AntiScamRadarEngine {
 
     val standardChecklist: List<ChecklistTemplate> = listOf(

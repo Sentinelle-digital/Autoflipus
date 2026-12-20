@@ -1,0 +1,239 @@
+package com.sentinelledigital.autoflip
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
+import com.sentinelledigital.autoflip.data.monetization.LocalMonetizationRepository
+import com.sentinelledigital.autoflip.data.monetization.MonetizationCache
+import com.sentinelledigital.autoflip.data.monetization.MonetizationRepository
+import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
+import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
+import com.sentinelledigital.autoflip.domain.model.Vehicle
+import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
+import com.sentinelledigital.autoflip.domain.monetization.Feature
+import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
+import com.sentinelledigital.autoflip.domain.monetization.PlanTier
+import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
+import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
+import com.sentinelledigital.autoflip.ui.viewmodel.AiTaskState
+import com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class MonetizationTest {
+
+    /** 1_800_000_000_000 ms = 2027-01-15T08:00:00Z. */
+    private val now = 1_800_000_000_000L
+
+    @Before
+    fun clearPrefs() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        listOf(
+            "autoflip_monetization",
+            "autoflip_monetization_cache_user-a",
+            "autoflip_monetization_cache_user-b"
+        ).forEach { name ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun `catalog gates features by plan tier`() {
+        assertEquals("2027-01-15", EntitlementsEngine.todayKey(now))
+        assertTrue(PlanCatalog.canUse(PlanTier.FREE, Feature.AI_LISTING_ANALYSIS))
+        assertFalse(PlanCatalog.canUse(PlanTier.FREE, Feature.SERVER_ALERTS))
+        assertTrue(PlanCatalog.canUse(PlanTier.PRO, Feature.SERVER_ALERTS))
+        assertFalse(PlanCatalog.canUse(PlanTier.PRO, Feature.MULTI_ACCOUNT))
+        assertTrue(PlanCatalog.canUse(PlanTier.BUSINESS, Feature.MULTI_ACCOUNT))
+        assertEquals(5, PlanCatalog.limitsFor(PlanTier.FREE).maxAiAnalysesPerDay)
+        assertNull(PlanCatalog.limitsFor(PlanTier.PRO).remainingAiAnalyses(99))
+    }
+
+    @Test
+    fun `free daily AI quota blocks after limit and resets next day`() {
+        val free = UserEntitlement(tier = PlanTier.FREE)
+        val today = EntitlementsEngine.todayKey(now)
+        val allowed = EntitlementsEngine.checkAiAnalysis(free, UsageCounters(dayKey = today, aiAnalyses = 4), now)
+        assertTrue(allowed.allowed)
+        assertEquals(1, allowed.remaining)
+
+        val blocked = EntitlementsEngine.checkAiAnalysis(free, UsageCounters(dayKey = today, aiAnalyses = 5), now)
+        assertFalse(blocked.allowed)
+        assertTrue(blocked.message.orEmpty().contains("Limite du plan Gratuit"))
+        assertEquals(0, blocked.remaining)
+
+        // A new UTC day ignores yesterday's counters.
+        val nextDay = EntitlementsEngine.checkAiAnalysis(
+            free,
+            UsageCounters(dayKey = today, aiAnalyses = 5),
+            now + 86_400_000L
+        )
+        assertTrue(nextDay.allowed)
+    }
+
+    @Test
+    fun `pro plan and active trial are unlimited and usage increments`() {
+        val pro = EntitlementsEngine.checkAiAnalysis(
+            UserEntitlement(tier = PlanTier.PRO),
+            UsageCounters(aiAnalyses = 500),
+            now
+        )
+        assertTrue(pro.allowed)
+        assertNull(pro.remaining)
+
+        val trial = UserEntitlement(tier = PlanTier.FREE, trialEndsAtMs = now + 86_400_000L)
+        assertEquals(PlanTier.PRO, trial.effectiveTier(now))
+        assertTrue(EntitlementsEngine.checkAiAnalysis(trial, UsageCounters(aiAnalyses = 99), now).allowed)
+        assertEquals(PlanTier.FREE, trial.effectiveTier(now + 2 * 86_400_000L))
+
+        val base = UsageCounters(dayKey = EntitlementsEngine.todayKey(now), aiAnalyses = 2, negotiationDrafts = 1)
+        val updated = EntitlementsEngine.recordAiAnalysis(base, negotiationDraft = true, nowMs = now)
+        assertEquals(3, updated.aiAnalyses)
+        assertEquals(2, updated.negotiationDrafts)
+        assertEquals(3, EntitlementsEngine.usageToday(updated, now).aiAnalyses)
+    }
+
+    @Test
+    fun `saved search quota allows three on free and is unlimited on pro`() {
+        val free = UserEntitlement(tier = PlanTier.FREE)
+        assertTrue(EntitlementsEngine.checkSavedSearch(free, 2, now).allowed)
+        assertEquals(1, EntitlementsEngine.checkSavedSearch(free, 2, now).remaining)
+        val blocked = EntitlementsEngine.checkSavedSearch(free, 3, now)
+        assertFalse(blocked.allowed)
+        assertTrue(blocked.message.orEmpty().contains("3 recherches sauvegardées"))
+        assertTrue(EntitlementsEngine.checkSavedSearch(UserEntitlement(tier = PlanTier.PRO), 50, now).allowed)
+        assertNull(EntitlementsEngine.checkSavedSearch(UserEntitlement(tier = PlanTier.PRO), 50, now).remaining)
+    }
+
+    @Test
+    fun `local repository stays free and resets usage per day`() = runTest {
+        var clock = now
+        val repo = LocalMonetizationRepository(ApplicationProvider.getApplicationContext(), nowMs = { clock })
+        assertEquals(PlanTier.FREE, repo.currentEntitlement().tier)
+        assertEquals(UsageCounters(dayKey = "2027-01-15", aiAnalyses = 0), repo.todayUsage())
+        repo.recordAiAnalysis(negotiationDraft = false)
+        repo.recordAiAnalysis(negotiationDraft = true)
+        val usage = repo.todayUsage()
+        assertEquals(2, usage.aiAnalyses)
+        assertEquals(1, usage.negotiationDrafts)
+        clock += 86_400_000L
+        assertEquals(0, repo.todayUsage().aiAnalyses)
+    }
+
+    @Test
+    fun `cloud plan cache is isolated per account, expires and never leaks to local mode`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        var clock = now
+        val userA = MonetizationCache(context, "user-a", nowMs = { clock })
+        val userB = MonetizationCache(context, "user-b", nowMs = { clock })
+        val pro = UserEntitlement(tier = PlanTier.PRO, updatedAtMs = now)
+
+        userA.storeEntitlement(pro)
+        assertEquals(PlanTier.PRO, userA.readEntitlement()?.tier)
+        assertNull(userB.readEntitlement())
+
+        // After sign-out the local mode must show Gratuit, even if a Pro plan was cached.
+        val local = LocalMonetizationRepository(context, nowMs = { clock })
+        assertEquals(PlanTier.FREE, local.currentEntitlement().tier)
+
+        // Cached plan expires after 7 days offline.
+        clock += 8L * 24 * 60 * 60 * 1000
+        assertNull(userA.readEntitlement())
+
+        // A removed server plan clears the cache; usage cache is per account and per day.
+        userA.storeEntitlement(pro)
+        userA.clearEntitlement()
+        assertNull(userA.readEntitlement())
+        userA.storeUsage(UsageCounters(dayKey = "2027-01-15", aiAnalyses = 3, negotiationDrafts = 1))
+        assertEquals(3, userA.readUsage("2027-01-15").aiAnalyses)
+        assertEquals(0, userB.readUsage("2027-01-15").aiAnalyses)
+        assertEquals(0, userA.readUsage("2027-01-16").aiAnalyses)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `view model blocks AI extraction when free quota is exhausted`() {
+        val dispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        try {
+            runTest(dispatcher) {
+                val monetization = object : MonetizationRepository {
+                    var usedToday = 5
+                    override suspend fun currentEntitlement(): UserEntitlement =
+                        UserEntitlement(tier = PlanTier.FREE)
+                    override suspend fun todayUsage(): UsageCounters =
+                        UsageCounters(dayKey = EntitlementsEngine.todayKey(), aiAnalyses = usedToday)
+                    override suspend fun recordAiAnalysis(negotiationDraft: Boolean): UsageCounters {
+                        usedToday += 1
+                        return todayUsage()
+                    }
+                }
+                var aiCalls = 0
+                val fakeAi = object : AutoFlipAiService() {
+                    override suspend fun searchLiveWebListings(
+                        query: String,
+                        countryFilter: String,
+                        maxBudget: String,
+                        includeCommercial: Boolean
+                    ): Result<LiveWebSearchResult> = Result.success(
+                        LiveWebSearchResult(
+                            queryUsed = query,
+                            listings = emptyList(),
+                            verifiedWebSources = emptyList(),
+                            searchQueriesExecuted = emptyList()
+                        )
+                    )
+
+                    override suspend fun extractListingDetails(
+                        rawText: String,
+                        sourcePlatform: String
+                    ): Result<ParsedListingDraft> {
+                        aiCalls += 1
+                        return Result.success(
+                            ParsedListingDraft(
+                                vehicle = Vehicle(brand = "Audi", model = "A3"),
+                                detectedScamHints = emptyList(),
+                                extractionSource = "test"
+                            )
+                        )
+                    }
+                }
+                val vm = AutoFlipViewModel(
+                    repository = FakeAutoFlipDataSource(),
+                    aiService = fakeAi,
+                    currentUserId = "local_open_user",
+                    monetization = monetization
+                )
+                vm.analyzeListingWithGemini("Audi A3 2020 90000 km 15000 EUR", "2dehands")
+                val blocked = vm.aiExtractionState.value
+                assertTrue(blocked is AiTaskState.Error)
+                assertTrue((blocked as AiTaskState.Error).message.contains("Limite du plan Gratuit"))
+                assertEquals(0, aiCalls)
+
+                // Next day the quota resets and a successful call is counted.
+                monetization.usedToday = 0
+                vm.analyzeListingWithGemini("Audi A3 2020 90000 km 15000 EUR", "2dehands")
+                assertTrue(vm.aiExtractionState.value is AiTaskState.Success)
+                assertEquals(1, aiCalls)
+                assertEquals(1, vm.usageTodayState.value.aiAnalyses)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+}

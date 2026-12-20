@@ -1,6 +1,7 @@
+import re
 from functools import lru_cache
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .core.proxy import normalize_proxy_url
@@ -71,6 +72,18 @@ class Settings(BaseSettings):
     scheduler_query: str = ""
     scheduler_max_pages: int = Field(default=1, ge=1, le=5)
 
+    # Server-side alerts (webhook and/or FCM HTTP v1) and optional Firestore REST sync.
+    alert_webhook_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    firebase_credentials_file: str = ""
+    firebase_credentials_json: SecretStr = SecretStr("")
+    firebase_project_id: str = ""
+    firestore_sync_enabled: bool = False
+    firestore_collection: str = "autoflip_listings"
+
+    # Server-side plan enforcement: server alerts require Pro/Business (or an active trial).
+    plan_enforcement_enabled: bool = False
+    entitlement_cache_seconds: int = Field(default=60, ge=0, le=3600)
+
     @field_validator("api_key")
     @classmethod
     def _strip_api_key(cls, value: str) -> str:
@@ -106,6 +119,26 @@ class Settings(BaseSettings):
         parse_source_intervals(cleaned)
         return cleaned
 
+    @field_validator("firebase_credentials_file", "firebase_project_id")
+    @classmethod
+    def _strip_firebase_text(cls, value: str) -> str:
+        return (value or "").strip()
+
+    @field_validator("firebase_credentials_json", mode="before")
+    @classmethod
+    def _strip_firebase_json(cls, value):
+        if isinstance(value, SecretStr):
+            return SecretStr(value.get_secret_value().strip())
+        return SecretStr(str(value or "").strip())
+
+    @field_validator("firestore_collection")
+    @classmethod
+    def _validate_firestore_collection(cls, value: str) -> str:
+        cleaned = (value or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", cleaned):
+            raise ValueError("must match [A-Za-z0-9_-]{1,100}")
+        return cleaned
+
     @property
     def is_dev_mode(self) -> bool:
         """True only when development mode is explicitly requested."""
@@ -114,6 +147,10 @@ class Settings(BaseSettings):
     @property
     def proxy_configured(self) -> bool:
         return bool(self.proxy_url)
+
+    @property
+    def firebase_credentials_json_value(self) -> str:
+        return self.firebase_credentials_json.get_secret_value()
 
 
 @lru_cache

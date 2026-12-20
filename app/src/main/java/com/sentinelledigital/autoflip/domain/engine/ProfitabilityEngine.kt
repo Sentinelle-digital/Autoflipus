@@ -50,6 +50,10 @@ data class DealStrategy(
     val sellerDiscountPercent: Int
 )
 
+/**
+ * Calculs de marge nette, scénarios de revente prudent/réaliste/ambitieux et stratégie d'offre.
+ * Les montants restent indicatifs et dépendent des hypothèses saisies par l'utilisateur.
+ */
 object ProfitabilityEngine {
 
     fun calculate(

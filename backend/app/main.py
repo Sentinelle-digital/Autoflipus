@@ -25,6 +25,10 @@ def create_app(
     *,
     fetcher=None,
     repository: Repository | None = None,
+    alert_notifier=None,
+    firestore_sync=None,
+    entitlements=None,
+    token_verifier=None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -38,7 +42,15 @@ def create_app(
                 "AUTOFLIP_API_KEY is not set: all /v1 endpoints will return 401 "
                 "until a key is configured (or use explicit development mode)"
             )
-        runtime = build_runtime(app_settings, fetcher=fetcher, repository=repository)
+        runtime = build_runtime(
+            app_settings,
+            fetcher=fetcher,
+            repository=repository,
+            alert_notifier=alert_notifier,
+            firestore_sync=firestore_sync,
+            entitlements=entitlements,
+            token_verifier=token_verifier,
+        )
         app.state.runtime = runtime
         scheduler_task: asyncio.Task | None = None
         if app_settings.scheduler_enabled:
@@ -132,6 +144,8 @@ def create_app(
             "proxy_configured": app_settings.proxy_configured,
             "auth_mode": "development" if app_settings.is_dev_mode else "api_key",
             "scheduler_enabled": bool(app_settings.scheduler_enabled),
+            "firestore_sync_enabled": bool(app_settings.firestore_sync_enabled),
+            "plan_enforcement_enabled": bool(app_settings.plan_enforcement_enabled),
             "sources_total": len(runtime.service.adapters),
         }
         return payload, database_ok

@@ -19,6 +19,10 @@ import com.sentinelledigital.autoflip.domain.model.Vehicle
 import com.sentinelledigital.autoflip.domain.model.VehicleCheck
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Contrat de persistance du stock, du CRM et des réglages. Implémenté par le stockage local
+ * JSON (sans compte) et par [AutoFlipRepository] (Firestore avec compte Google).
+ */
 interface AutoFlipDataSource {
     fun observeUserProfile(userId: String): Flow<UserProfile?>
     fun observeVehicles(userId: String): Flow<List<Vehicle>>

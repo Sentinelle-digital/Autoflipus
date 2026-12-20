@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.sentinelledigital.autoflip.data.alerts.SavedSearchAlertRunner
 import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
+import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceFetcher
 import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
 import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
@@ -171,6 +172,9 @@ class LiveOffersWorker(
             SavedSearchAlertRunner.runDue(applicationContext, System.currentTimeMillis())
         }.getOrNull()
         if (summary == null || summary.hasRetryableFailure) shouldRetry = true
+
+        // Keeps the backend alert rules (FCM token, filters, enabled state) in sync.
+        runCatching { ServerAlertSync.sync(applicationContext) }
 
         return if (shouldRetry && runAttemptCount < 3) Result.retry() else Result.success()
     }

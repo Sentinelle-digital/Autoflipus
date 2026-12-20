@@ -26,12 +26,17 @@ class ScrapeService:
         repository: Repository,
         fetcher: Any,
         soft_mode: SoftModeController,
+        *,
+        alerts: Any = None,
+        firestore_sync: Any = None,
     ):
         self._settings = settings
         self._adapters = adapters
         self._repository = repository
         self._fetcher = fetcher
         self._soft_mode = soft_mode
+        self._alerts = alerts
+        self._firestore_sync = firestore_sync
 
     @property
     def adapters(self) -> dict[str, SourceAdapter]:
@@ -100,6 +105,10 @@ class ScrapeService:
 
         pages_fetched = 0
         listings_seen = 0
+        seen_listings: list[Any] = []
+        seen_ids: set[str] = set()
+        reached_last_page = False
+        deactivated = 0
         created = 0
         updated = 0
         duplicates = 0
@@ -130,18 +139,34 @@ class ScrapeService:
                         if matches_query(listing.model_dump(), cleaned_query)
                     ]
                 listings_seen += len(page_listings)
+                seen_ids.update(listing.source_listing_id for listing in page_listings)
                 for listing in page_listings:
                     outcome, price_changed = self._repository.upsert_listing(listing)
                     if outcome == "created":
                         created += 1
+                        seen_listings.append(listing.model_dump())
+                        if self._alerts is not None:
+                            try:
+                                await self._alerts.on_listing_created(listing)
+                            except Exception:
+                                logger.exception(
+                                    "alert_processing_failed",
+                                    extra={
+                                        "event": "alert_processing_failed",
+                                        "source": adapter.name,
+                                        "source_id": listing.source_listing_id,
+                                    },
+                                )
                     elif outcome == "duplicate":
                         duplicates += 1
                     else:
                         updated += 1
+                        seen_listings.append(listing.model_dump())
                     if price_changed:
                         price_changes += 1
 
                 if not parsed.has_next or not parsed.listings:
+                    reached_last_page = not parsed.has_next
                     break
         except SourcePaused as exc:
             status = "paused"
@@ -162,6 +187,40 @@ class ScrapeService:
             status = "error"
             error = f"{type(exc).__name__}: {exc}"
             self._soft_mode.record_failure(adapter.name, error)
+
+        # A full unfiltered sweep that reached the last page is a trustworthy snapshot of the
+        # source: listings not seen this run are gone and are hidden from the API and mirror.
+        if status == "ok" and not cleaned_query and reached_last_page and listings_seen > 0:
+            try:
+                stale = self._repository.deactivate_stale_listings(
+                    adapter.name, code, seen_before=started, keep_ids=seen_ids
+                )
+            except Exception:
+                stale = []
+                logger.exception(
+                    "listing_deactivation_failed",
+                    extra={"event": "listing_deactivation_failed", "source": adapter.name},
+                )
+            deactivated = len(stale)
+            seen_listings.extend(stale)
+
+        if self._firestore_sync is not None and seen_listings and getattr(self._firestore_sync, "enabled", True):
+            try:
+                sync_result = await self._firestore_sync.sync_listings(seen_listings)
+                logger.info(
+                    "firestore_sync_finished",
+                    extra={
+                        "event": "firestore_sync_finished",
+                        "source": adapter.name,
+                        "synced": sync_result.get("synced", 0),
+                        "failed": sync_result.get("failed", 0),
+                    },
+                )
+            except Exception:
+                logger.exception(
+                    "firestore_sync_failed",
+                    extra={"event": "firestore_sync_failed", "source": adapter.name},
+                )
 
         finished = utcnow()
         self._repository.finish_scrape_run(
@@ -189,6 +248,7 @@ class ScrapeService:
                 "listings_created": created,
                 "listings_updated": updated,
                 "listings_duplicates": duplicates,
+                "listings_deactivated": deactivated,
                 "price_changes": price_changes,
                 "duration_ms": round((time.perf_counter() - perf_started) * 1000, 1),
                 "error": error,

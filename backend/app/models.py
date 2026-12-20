@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def utcnow() -> datetime:
@@ -128,9 +130,173 @@ class ListingQuery(BaseModel):
     max_year: int | None = None
     min_mileage_km: int | None = None
     max_mileage_km: int | None = None
+    updated_since: datetime | None = None
     sort: ListingSort = "recent"
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=25, ge=1, le=100)
+
+
+def _normalize_alert_sources(value: list[str] | None) -> list[str]:
+    from .sources.registry import resolve_source_name
+
+    result: list[str] = []
+    for item in value or []:
+        cleaned = str(item or "").strip().lower()
+        if not cleaned:
+            continue
+        normalized = resolve_source_name(cleaned)
+        if normalized not in result:
+            result.append(normalized)
+    return result
+
+
+def _normalize_alert_countries(value: list[str] | None) -> list[str]:
+    result: list[str] = []
+    for item in value or []:
+        cleaned = str(item or "").strip().upper()
+        if not cleaned:
+            continue
+        if len(cleaned) != 2 or not cleaned.isalpha():
+            raise ValueError("countries must contain 2-letter ISO codes")
+        if cleaned not in result:
+            result.append(cleaned)
+    return result
+
+
+def _validate_alert_webhook(value: str) -> str:
+    cleaned = (value or "").strip()
+    if not cleaned:
+        return ""
+    if any(ord(char) < 32 or char.isspace() for char in cleaned):
+        raise ValueError("webhook_url must not contain whitespace or control characters")
+    try:
+        parts = urlsplit(cleaned)
+        _ = parts.port
+    except ValueError as exc:
+        raise ValueError("webhook_url is not a valid URL") from exc
+    if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
+        raise ValueError("webhook_url must use http:// or https:// and include a host")
+    return cleaned
+
+
+class AlertRuleFields(BaseModel):
+    """Saved server-side search that triggers notifications on newly discovered listings."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=120)
+    query: str = Field(default="", max_length=300)
+    sources: list[str] = Field(default_factory=list)
+    countries: list[str] = Field(default_factory=list)
+    brand: str = Field(default="", max_length=80)
+    model: str = Field(default="", max_length=80)
+    fuel: str = Field(default="", max_length=40)
+    gearbox: str = Field(default="", max_length=40)
+    body_type: str = Field(default="", max_length=60)
+    min_price: float | None = Field(default=None, ge=0)
+    max_price: float | None = Field(default=None, ge=0)
+    min_year: int | None = Field(default=None, ge=1950, le=2039)
+    max_year: int | None = Field(default=None, ge=1950, le=2039)
+    min_mileage_km: int | None = Field(default=None, ge=0)
+    max_mileage_km: int | None = Field(default=None, ge=0)
+    webhook_url: str = Field(default="", max_length=500)
+    fcm_token: str = Field(default="", max_length=4096)
+    enabled: bool = True
+    # Firebase uid that owns the rule; required for server-side plan checks (empty = legacy rule).
+    user_id: str = Field(default="", max_length=128)
+
+    @field_validator("user_id")
+    @classmethod
+    def _user_id(cls, value: str) -> str:
+        cleaned = (value or "").strip()
+        if cleaned and not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", cleaned):
+            raise ValueError("user_id contains invalid characters")
+        return cleaned
+
+    @field_validator("sources")
+    @classmethod
+    def _sources(cls, value: list[str]) -> list[str]:
+        return _normalize_alert_sources(value)
+
+    @field_validator("countries")
+    @classmethod
+    def _countries(cls, value: list[str]) -> list[str]:
+        return _normalize_alert_countries(value)
+
+    @field_validator("webhook_url")
+    @classmethod
+    def _webhook(cls, value: str) -> str:
+        return _validate_alert_webhook(value)
+
+    @model_validator(mode="after")
+    def _validate_ranges(self) -> "AlertRuleFields":
+        if self.min_price is not None and self.max_price is not None and self.min_price > self.max_price:
+            raise ValueError("min_price must be less than or equal to max_price")
+        if self.min_year is not None and self.max_year is not None and self.min_year > self.max_year:
+            raise ValueError("min_year must be less than or equal to max_year")
+        if (
+            self.min_mileage_km is not None
+            and self.max_mileage_km is not None
+            and self.min_mileage_km > self.max_mileage_km
+        ):
+            raise ValueError("min_mileage_km must be less than or equal to max_mileage_km")
+        return self
+
+
+class AlertRuleCreate(AlertRuleFields):
+    pass
+
+
+class AlertRuleUpdate(BaseModel):
+    """Partial update. Omitted fields keep their value; explicit null clears nullable filters."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    query: str | None = Field(default=None, max_length=300)
+    sources: list[str] | None = None
+    countries: list[str] | None = None
+    brand: str | None = Field(default=None, max_length=80)
+    model: str | None = Field(default=None, max_length=80)
+    fuel: str | None = Field(default=None, max_length=40)
+    gearbox: str | None = Field(default=None, max_length=40)
+    body_type: str | None = Field(default=None, max_length=60)
+    min_price: float | None = Field(default=None, ge=0)
+    max_price: float | None = Field(default=None, ge=0)
+    min_year: int | None = Field(default=None, ge=1950, le=2039)
+    max_year: int | None = Field(default=None, ge=1950, le=2039)
+    min_mileage_km: int | None = Field(default=None, ge=0)
+    max_mileage_km: int | None = Field(default=None, ge=0)
+    webhook_url: str | None = Field(default=None, max_length=500)
+    fcm_token: str | None = Field(default=None, max_length=4096)
+    enabled: bool | None = None
+    # Accepted so the API can explicitly refuse owner changes (403) instead of a generic 422.
+    user_id: str | None = Field(default=None, max_length=128)
+
+    @field_validator("user_id")
+    @classmethod
+    def _user_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if cleaned and not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", cleaned):
+            raise ValueError("user_id contains invalid characters")
+        return cleaned
+
+    @field_validator("sources")
+    @classmethod
+    def _sources(cls, value: list[str] | None) -> list[str] | None:
+        return None if value is None else _normalize_alert_sources(value)
+
+    @field_validator("countries")
+    @classmethod
+    def _countries(cls, value: list[str] | None) -> list[str] | None:
+        return None if value is None else _normalize_alert_countries(value)
+
+    @field_validator("webhook_url")
+    @classmethod
+    def _webhook(cls, value: str | None) -> str | None:
+        return None if value is None else _validate_alert_webhook(value)
 
 
 class ScrapeRequest(BaseModel):

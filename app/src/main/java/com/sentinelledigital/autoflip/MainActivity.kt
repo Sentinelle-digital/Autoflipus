@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.sentinelledigital.autoflip.data.firebase.configureAppCheck
 import com.sentinelledigital.autoflip.domain.engine.SharedListingIntake
+import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
 import com.sentinelledigital.autoflip.ui.AutoFlipApp
 import com.sentinelledigital.autoflip.ui.theme.AutoFlipTheme
 
@@ -18,6 +19,9 @@ class MainActivity : ComponentActivity() {
 
         // STEP 1: Configure App Check with launch intent before any UI or ViewModel initialization
         configureAppCheck(this, intent)
+
+        // Channel used by backend FCM alerts and saved-search notifications
+        OfferNotificationManager.ensureAlertsChannel(this)
 
         // Shared ad text from WhatsApp / Facebook / other apps
         handleShareIntent(intent)

@@ -21,6 +21,10 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Backend AutoFlip (server alerts). Empty values disable the feature.
+    buildConfigField("String", "AUTOFLIP_BACKEND_URL", "\"${buildConfigString("AUTOFLIP_BACKEND_URL")}\"")
+    buildConfigField("String", "AUTOFLIP_API_KEY", "\"${buildConfigString("AUTOFLIP_API_KEY")}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -77,6 +81,30 @@ secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
+  // Exposed through buildConfigField above with an empty-safe default.
+  ignoreList.add("AUTOFLIP_BACKEND_URL")
+  ignoreList.add("AUTOFLIP_API_KEY")
+}
+
+/** Reads a build secret from the environment or the root .env file, safe for blank values. */
+fun buildConfigString(name: String): String {
+  val fromEnv = System.getenv(name)?.trim().orEmpty()
+  val raw = fromEnv.ifEmpty {
+    val envFile = rootProject.file(".env")
+    if (!envFile.exists()) {
+      ""
+    } else {
+      envFile.readLines()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("$name=") }
+        ?.substringAfter("=")
+        ?.trim()
+        ?.removeSurrounding("\"")
+        ?.removeSurrounding("'")
+        .orEmpty()
+    }
+  }
+  return raw.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
@@ -111,6 +139,7 @@ dependencies {
   implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
+  implementation(libs.firebase.messaging)
   implementation(libs.firebase.auth)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)

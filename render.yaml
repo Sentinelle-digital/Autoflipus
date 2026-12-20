@@ -25,6 +25,13 @@ services:
         sync: false
       - key: AUTOFLIP_SCHEDULER_ENABLED
         value: "false"
+      # Optional: alerts webhook/FCM and Firestore mirror (requires a Firebase service account).
+      - key: AUTOFLIP_FIRESTORE_SYNC_ENABLED
+        value: "false"
+      - key: AUTOFLIP_FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: AUTOFLIP_FIREBASE_PROJECT_ID
+        sync: false
     disk:
       name: autoflip-data
       mountPath: /data

@@ -457,3 +457,72 @@ test("All six sourcing markets (BE, NL, LU, FR, DE, ES) are accepted, others are
     })
   );
 });
+
+test("Signed-in users can read the backend listing mirror but cannot write it", async () => {
+  const docId = "2dehands_m2478674161";
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("autoflip_listings").doc(docId).set({
+      id: "2dehands:m2478674161",
+      source: "2dehands",
+      sourceId: "m2478674161",
+      title: "Volkswagen Golf 7",
+      price: 14900,
+      isActive: true,
+      lastSeen: "2026-12-20T10:00:00+00:00",
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertSucceeds(aliceDb.collection("autoflip_listings").doc(docId).get());
+  await assertSucceeds(
+    aliceDb.collection("autoflip_listings").orderBy("lastSeen", "desc").limit(10).get()
+  );
+  await assertFails(aliceDb.collection("autoflip_listings").doc(docId).set({ title: "tampered" }));
+  await assertFails(aliceDb.collection("autoflip_listings").doc(docId).delete());
+
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.collection("autoflip_listings").doc(docId).get());
+  await assertFails(unauthDb.collection("autoflip_listings").doc(docId).update({ title: "tampered" }));
+});
+
+test("Monetization: entitlement is owner-read-only and usage counters are owner-managed", async () => {
+  const now = new Date(Date.now() - 1000);
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceUser = alice.collection("users").doc(ALICE_UID);
+  const entitlementRef = aliceUser.collection("entitlements").doc("current");
+  const usageRef = aliceUser.collection("usage").doc("2026-12-20");
+
+  // The billing backend writes the plan (rules disabled here); clients can only read it.
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("users").doc(ALICE_UID)
+      .collection("entitlements").doc("current")
+      .set({ plan: "PRO", updatedAt: now });
+  });
+  await assertSucceeds(entitlementRef.get());
+  await assertFails(
+    bob.collection("users").doc(ALICE_UID).collection("entitlements").doc("current").get()
+  );
+  await assertFails(entitlementRef.set({ plan: "BUSINESS", updatedAt: now }));
+
+  const usage = {
+    userId: ALICE_UID,
+    dayKey: "2026-12-20",
+    aiAnalyses: 1,
+    negotiationDrafts: 0,
+    alertChecks: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await assertSucceeds(usageRef.set(usage));
+  await assertSucceeds(usageRef.update({ aiAnalyses: 2, negotiationDrafts: 1, updatedAt: now }));
+  await assertFails(usageRef.update({ aiAnalyses: 1, updatedAt: now }));
+  await assertFails(usageRef.update({ userId: BOB_UID, updatedAt: now }));
+  await assertFails(usageRef.set({ ...usage, aiAnalyses: -1 }));
+  await assertFails(usageRef.set({ ...usage, negotiationDrafts: 5 }));
+  await assertFails(
+    bob.collection("users").doc(ALICE_UID).collection("usage").doc("2026-12-20").set(usage)
+  );
+  // A client cannot delete its daily counter to reset the quota.
+  await assertFails(usageRef.delete());
+});

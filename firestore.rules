@@ -195,7 +195,23 @@ service cloud.firestore {
              data.readFlag is bool;
     }
 
+    // Usage counters of the current day: owner-managed and monotonic (never decrease).
+    function isValidUsage(data, userId, dayKey) {
+      return data.userId == userId && data.dayKey == dayKey &&
+             data.aiAnalyses is int && data.aiAnalyses >= 0 && data.aiAnalyses <= 100000 &&
+             data.negotiationDrafts is int && data.negotiationDrafts >= 0 && data.negotiationDrafts <= 100000 &&
+             data.aiAnalyses >= data.negotiationDrafts &&
+             data.alertChecks is int && data.alertChecks >= 0 && data.alertChecks <= 100000;
+    }
+
     // --- Collection Rules ---
+
+    // Backend listing mirror (written only by the backend service account, read by signed-in users)
+    match /autoflip_listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
 
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
@@ -392,6 +408,35 @@ service cloud.firestore {
                          isValidNotificationItem(incoming(), userId) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['readFlag', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      // Entitlements (plan + trial) are written only by the billing backend / Admin SDK.
+      match /entitlements/{entitlementId} {
+        allow get: if isOwner(userId) && isValidId(entitlementId);
+        allow list: if isOwner(userId);
+        allow write: if false;
+      }
+
+      // Daily usage counters used for quotas (AI analyses, negotiation drafts, alert checks).
+      match /usage/{dayKey} {
+        allow get: if isOwner(userId) && isValidId(dayKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dayKey) &&
+                         incoming().keys().hasAll(['userId', 'dayKey', 'aiAnalyses', 'negotiationDrafts', 'alertChecks', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dayKey', 'aiAnalyses', 'negotiationDrafts', 'alertChecks', 'createdAt', 'updatedAt']) &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidUsage(incoming(), userId, dayKey);
+        allow update: if isOwner(userId) && isValidId(dayKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dayKey == existing().dayKey &&
+                         hasValidTimestampsOnUpdate(incoming()) &&
+                         isValidUsage(incoming(), userId, dayKey) &&
+                         incoming().aiAnalyses >= existing().aiAnalyses &&
+                         incoming().negotiationDrafts >= existing().negotiationDrafts &&
+                         incoming().alertChecks >= existing().alertChecks &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['aiAnalyses', 'negotiationDrafts', 'alertChecks', 'updatedAt']);
+        // Deleting the daily counter would reset the quota, so clients can never delete it.
+        allow delete: if false;
       }
     }
   }

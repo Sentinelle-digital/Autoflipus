@@ -1,11 +1,30 @@
+from datetime import datetime, timezone
+
 import pytest
 
 from app.core.errors import FetchBlocked, RobotsDisallowed, SourcePaused
-from app.models import ListingQuery
+from app.models import Listing, ListingQuery
 from app.services.scraper_service import ScrapeService
 from app.sources.registry import build_adapters
 from app.storage.repository import Repository
-from tests.helpers import QueueFetcher, make_settings, make_soft
+from tests.helpers import QueueFetcher, StaticAdapter, make_settings, make_soft
+
+
+def _portal_listing(source_listing_id, **overrides):
+    data = dict(
+        source="testportal",
+        source_listing_id=source_listing_id,
+        country="BE",
+        url=f"https://example.test/listing/{source_listing_id}",
+        title="Audi A4 2021 40000 km",
+        brand="Audi",
+        model="A4",
+        year=2021,
+        mileage_km=40000,
+        price=25000.0,
+    )
+    data.update(overrides)
+    return Listing(**data)
 
 
 def _service(tmp_path, fetcher, fixture_html, **setting_overrides):
@@ -198,3 +217,88 @@ async def test_soft_mode_state_is_restored_from_repository(tmp_path):
             restored.check("2dehands")
     finally:
         repository.close()
+
+
+@pytest.mark.asyncio
+async def test_full_scrape_deactivates_listings_that_disappeared(tmp_path):
+    old = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    adapter = StaticAdapter([_portal_listing("fresh")], has_next=False)
+    settings = make_settings(tmp_path / "deactivate.db")
+    repository = Repository(settings.database_path)
+    try:
+        repository.upsert_listing(
+            _portal_listing(
+                "gone",
+                title="Audi A3 2018 90000 km",
+                model="A3",
+                year=2018,
+                mileage_km=90000,
+                price=15000.0,
+                last_seen_at=old,
+            )
+        )
+        repository.upsert_listing(
+            _portal_listing(
+                "gone-nl",
+                country="NL",
+                title="BMW X1 2019 60000 km",
+                brand="BMW",
+                model="X1",
+                year=2019,
+                mileage_km=60000,
+                price=21000.0,
+                last_seen_at=old,
+            )
+        )
+        service = ScrapeService(
+            settings,
+            {adapter.name: adapter},
+            repository,
+            QueueFetcher(["<html></html>"]),
+            make_soft(settings),
+        )
+        summary = await service.scrape_source("testportal", "BE")
+        assert summary.status == "ok"
+        assert summary.listings_created == 1
+        assert repository.get_listing("testportal", "fresh")["is_active"] is True
+        assert repository.get_listing("testportal", "gone")["is_active"] is False
+        assert repository.get_listing("testportal", "gone-nl")["is_active"] is True
+    finally:
+        repository.close()
+
+
+@pytest.mark.asyncio
+async def test_partial_or_filtered_scrape_keeps_unseen_listings_active(tmp_path):
+    old = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    cases = [
+        ("paginated", True, ""),
+        ("filtered", False, "Audi"),
+    ]
+    for label, has_next, query in cases:
+        adapter = StaticAdapter([_portal_listing("fresh")], has_next=has_next)
+        settings = make_settings(tmp_path / f"{label}.db", max_pages_per_run=1)
+        repository = Repository(settings.database_path)
+        try:
+            repository.upsert_listing(
+                _portal_listing(
+                    "gone",
+                    title="Audi A3 2018 90000 km",
+                    model="A3",
+                    year=2018,
+                    mileage_km=90000,
+                    price=15000.0,
+                    last_seen_at=old,
+                )
+            )
+            service = ScrapeService(
+                settings,
+                {adapter.name: adapter},
+                repository,
+                QueueFetcher(["<html></html>"]),
+                make_soft(settings),
+            )
+            summary = await service.scrape_source("testportal", "BE", query=query, max_pages=1)
+            assert summary.status == "ok"
+            assert repository.get_listing("testportal", "gone")["is_active"] is True
+        finally:
+            repository.close()

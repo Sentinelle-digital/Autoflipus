@@ -1,0 +1,400 @@
+package com.sentinelledigital.autoflip.ui.viewmodel
+
+import android.util.Log
+import com.sentinelledigital.autoflip.data.ai.AiGateway
+import com.sentinelledigital.autoflip.domain.engine.BackendListingMerger
+import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
+import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
+import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
+import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
+import com.sentinelledigital.autoflip.domain.marketplace.SourceKind
+import com.sentinelledigital.autoflip.domain.marketplace.SourcingCatalogEngine
+import com.sentinelledigital.autoflip.domain.marketplace.SourcingCriteria
+import com.sentinelledigital.autoflip.domain.marketplace.SourcingLanguage
+import com.sentinelledigital.autoflip.domain.marketplace.SourcingSort
+import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+import com.sentinelledigital.autoflip.domain.model.LiveWebListing
+import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private const val TAG = "LiveMarketplace"
+
+/**
+ * État et logique du sourcing live : filtres, recherche IA + backend, filtrage local,
+ * veille périodique et détection des nouvelles annonces.
+ * Extrait d'[AutoFlipViewModel] pour garder le ViewModel centré sur le stock, le CRM et l'IA.
+ */
+internal class LiveMarketplaceController(
+    private val scope: CoroutineScope,
+    private val aiService: AiGateway,
+    private val backendListingLoader: (suspend () -> List<LiveWebListing>)?,
+    private val targetMarketProvider: () -> String,
+    private val onSyncWatchPrefs: (
+        query: String,
+        country: String,
+        maxBudget: String,
+        includeCommercial: Boolean,
+        enabled: Boolean,
+        seenUrls: Set<String>
+    ) -> Unit,
+    private val onNewListingsPopup: (List<LiveWebListing>) -> Unit,
+    private val onFreshListingsDetected: (List<LiveWebListing>) -> Unit,
+    private val onMessage: (String) -> Unit
+) {
+    private val _liveSearchQuery = MutableStateFlow("")
+    val liveSearchQuery: StateFlow<String> = _liveSearchQuery.asStateFlow()
+
+    private val _liveCountryFilter = MutableStateFlow("Tous")
+    val liveCountryFilter: StateFlow<String> = _liveCountryFilter.asStateFlow()
+
+    private val _liveMaxBudget = MutableStateFlow("")
+    val liveMaxBudget: StateFlow<String> = _liveMaxBudget.asStateFlow()
+
+    private val _liveIncludeCommercial = MutableStateFlow(true)
+    val liveIncludeCommercial: StateFlow<Boolean> = _liveIncludeCommercial.asStateFlow()
+
+    private val _liveMinBudget = MutableStateFlow("")
+    val liveMinBudget: StateFlow<String> = _liveMinBudget.asStateFlow()
+
+    private val _liveCategory = MutableStateFlow(VehicleCategory.TOUTES)
+    val liveCategory: StateFlow<VehicleCategory> = _liveCategory.asStateFlow()
+
+    private val _liveEuroFilter = MutableStateFlow(EuroFilter.TOUTES)
+    val liveEuroFilter: StateFlow<EuroFilter> = _liveEuroFilter.asStateFlow()
+
+    private val _liveSort = MutableStateFlow(SourcingSort.PERTINENCE)
+    val liveSort: StateFlow<SourcingSort> = _liveSort.asStateFlow()
+
+    private val _liveSourceKind = MutableStateFlow(SourceKind.TOUTES)
+    val liveSourceKind: StateFlow<SourceKind> = _liveSourceKind.asStateFlow()
+
+    private val _liveLanguage = MutableStateFlow(SourcingLanguage.AUTO)
+    val liveLanguage: StateFlow<SourcingLanguage> = _liveLanguage.asStateFlow()
+
+    private val _liveFuel = MutableStateFlow("Tous")
+    val liveFuel: StateFlow<String> = _liveFuel.asStateFlow()
+
+    private val _liveGearbox = MutableStateFlow("Toutes")
+    val liveGearbox: StateFlow<String> = _liveGearbox.asStateFlow()
+
+    private val _liveSellerFilter = MutableStateFlow("Tous")
+    val liveSellerFilter: StateFlow<String> = _liveSellerFilter.asStateFlow()
+
+    private val _liveMinYear = MutableStateFlow("")
+    val liveMinYear: StateFlow<String> = _liveMinYear.asStateFlow()
+
+    private val _liveMaxMileage = MutableStateFlow("")
+    val liveMaxMileage: StateFlow<String> = _liveMaxMileage.asStateFlow()
+
+    private val _liveListingsState = MutableStateFlow<AiTaskState<LiveWebSearchResult>>(AiTaskState.Loading)
+    val liveListingsState: StateFlow<AiTaskState<LiveWebSearchResult>> = _liveListingsState.asStateFlow()
+
+    /** Dernier résultat non filtré : les changements de filtres/tri s'appliquent sans réseau. */
+    private var lastRawSearchResult: LiveWebSearchResult? = null
+
+    private val _isLiveWatchEnabled = MutableStateFlow(false)
+    val isLiveWatchEnabled: StateFlow<Boolean> = _isLiveWatchEnabled.asStateFlow()
+
+    private val _lastLiveSyncLabel = MutableStateFlow("En attente")
+    val lastLiveSyncLabel: StateFlow<String> = _lastLiveSyncLabel.asStateFlow()
+
+    private val _newDealsCount = MutableStateFlow(0)
+    val newDealsCount: StateFlow<Int> = _newDealsCount.asStateFlow()
+
+    private val seenListingUrls = mutableSetOf<String>()
+    private var hasBaselineListings = false
+    private var lastAppliedQuery: String? = null
+    private var liveWatchJob: Job? = null
+
+    fun updateLiveQuery(query: String) {
+        _liveSearchQuery.value = query
+    }
+
+    fun updateLiveCountryFilter(country: String) {
+        _liveCountryFilter.value = country
+    }
+
+    fun updateLiveMaxBudget(budget: String) {
+        _liveMaxBudget.value = budget.filter(Char::isDigit)
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveMinBudget(budget: String) {
+        _liveMinBudget.value = budget.filter(Char::isDigit)
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveIncludeCommercial(include: Boolean) {
+        _liveIncludeCommercial.value = include
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveCategory(category: VehicleCategory) {
+        _liveCategory.value = category
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveEuroFilter(filter: EuroFilter) {
+        _liveEuroFilter.value = filter
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveSort(sort: SourcingSort) {
+        _liveSort.value = sort
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveSourceKind(kind: SourceKind) {
+        _liveSourceKind.value = kind
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveLanguage(language: SourcingLanguage) {
+        _liveLanguage.value = language
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveFuel(fuel: String) {
+        _liveFuel.value = fuel
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveGearbox(gearbox: String) {
+        _liveGearbox.value = gearbox
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveSellerFilter(seller: String) {
+        _liveSellerFilter.value = seller
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveMinYear(year: String) {
+        _liveMinYear.value = year.filter(Char::isDigit).take(4)
+        reapplyLiveFilters()
+    }
+
+    fun updateLiveMaxMileage(km: String) {
+        _liveMaxMileage.value = km.filter(Char::isDigit)
+        reapplyLiveFilters()
+    }
+
+    /**
+     * Réapplique filtres et tri sur le dernier résultat, sans appel réseau.
+     * Conserve les indicateurs « NOUVEAU / expirée » déjà attachés aux annonces visibles.
+     */
+    private fun reapplyLiveFilters() {
+        val raw = lastRawSearchResult ?: return
+        val state = _liveListingsState.value as? AiTaskState.Success ?: return
+        val filtered = applySourcingFilters(raw).listings
+        val previous = state.data.listings.associateBy { it.id }
+        val merged = filtered.map { item ->
+            val prev = previous[item.id]
+            if (prev != null) {
+                item.copy(isFreshDrop = prev.isFreshDrop, isPossiblyExpired = prev.isPossiblyExpired)
+            } else {
+                item
+            }
+        }
+        _liveListingsState.value = state.copy(data = state.data.copy(listings = merged))
+    }
+
+    private fun currentSourcingCriteria(): SourcingCriteria = SourcingCriteria(
+        query = _liveSearchQuery.value,
+        country = _liveCountryFilter.value,
+        language = _liveLanguage.value,
+        category = _liveCategory.value,
+        minPrice = _liveMinBudget.value,
+        maxPrice = _liveMaxBudget.value,
+        minYear = _liveMinYear.value,
+        maxMileageKm = _liveMaxMileage.value,
+        fuel = _liveFuel.value,
+        gearbox = _liveGearbox.value,
+        sellerFilter = _liveSellerFilter.value,
+        euroFilter = _liveEuroFilter.value,
+        sourceKind = _liveSourceKind.value,
+        includeCommercial = _liveIncludeCommercial.value,
+        sort = _liveSort.value
+    )
+
+    private fun applySourcingFilters(result: LiveWebSearchResult): LiveWebSearchResult {
+        val filtered = SourcingCatalogEngine.filterAndSort(
+            listings = result.listings,
+            criteria = currentSourcingCriteria()
+        )
+        return result.copy(listings = filtered)
+    }
+
+    fun setLiveWatchEnabled(enabled: Boolean) {
+        _isLiveWatchEnabled.value = enabled
+        liveWatchJob?.cancel()
+        liveWatchJob = null
+        syncWatchPrefs()
+        if (enabled) {
+            onMessage("Alertes activées : je regarde chaque minute et je te préviens dès qu'une annonce sort.")
+            liveWatchJob = scope.launch {
+                while (isActive) {
+                    delay(60_000L)
+                    fetchLiveWebListings(isAutoPoll = true)
+                }
+            }
+        } else {
+            onMessage("Alertes en pause.")
+        }
+    }
+
+    private fun syncWatchPrefs() {
+        onSyncWatchPrefs(
+            _liveSearchQuery.value,
+            _liveCountryFilter.value,
+            _liveMaxBudget.value,
+            _liveIncludeCommercial.value,
+            _isLiveWatchEnabled.value,
+            seenListingUrls.toSet()
+        )
+    }
+
+    fun fetchLiveWebListings(
+        query: String = _liveSearchQuery.value,
+        countryFilter: String = _liveCountryFilter.value,
+        maxBudget: String = _liveMaxBudget.value,
+        includeCommercial: Boolean = _liveIncludeCommercial.value,
+        isAutoPoll: Boolean = false
+    ) {
+        scope.launch {
+            if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
+                _liveListingsState.value = AiTaskState.Loading
+            }
+            try {
+                val expandedQuery = SourcingCatalogEngine.expandedQuery(
+                    rawQuery = query,
+                    category = _liveCategory.value,
+                    language = _liveLanguage.value,
+                    country = countryFilter
+                )
+                val backendListings = loadBackendListings(query)
+                val res = aiService.searchLiveWebListings(
+                    query = expandedQuery,
+                    countryFilter = countryFilter,
+                    maxBudget = maxBudget,
+                    includeCommercial = includeCommercial
+                )
+                val targetMarket = targetMarketProvider()
+                res.onSuccess { result ->
+                    val combined = result.copy(
+                        listings = BackendListingMerger.merge(result.listings, backendListings)
+                    )
+                    val marketScored = combined.copy(
+                        listings = CommercialOpportunityEngine.annotateAll(combined.listings, targetMarket = targetMarket)
+                    )
+                    lastRawSearchResult = marketScored
+                    applyLiveSearchSuccess(applySourcingFilters(marketScored))
+                }.onFailure { err ->
+                    if (backendListings.isNotEmpty()) {
+                        val fallback = LiveWebSearchResult(
+                            queryUsed = query,
+                            listings = backendListings,
+                            verifiedWebSources = listOf("Backend AutoFlip"),
+                            searchQueriesExecuted = emptyList()
+                        )
+                        val marketScored = fallback.copy(
+                            listings = CommercialOpportunityEngine.annotateAll(fallback.listings, targetMarket = targetMarket)
+                        )
+                        lastRawSearchResult = marketScored
+                        applyLiveSearchSuccess(applySourcingFilters(marketScored))
+                    } else if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
+                        _liveListingsState.value = AiTaskState.Error(
+                            err.localizedMessage ?: "Impossible de charger les annonces web en direct."
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Log.e(TAG, "Unexpected error during live web search", t)
+                if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
+                    _liveListingsState.value = AiTaskState.Error(
+                        t.localizedMessage ?: "Recherche web en direct indisponible pour le moment."
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun loadBackendListings(query: String): List<LiveWebListing> {
+        val loader = backendListingLoader ?: return emptyList()
+        val listings = try {
+            loader()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (t: Throwable) {
+            Log.w(TAG, "Backend listings unavailable: ${t.javaClass.simpleName}")
+            emptyList()
+        }
+        return listings.filter { BackendListingMerger.matchesQuery(it, query) }
+    }
+
+    internal fun applyLiveSearchSuccess(result: LiveWebSearchResult) {
+        val timeLabel = runCatching {
+            SimpleDateFormat("HH:mm:ss", Locale.FRANCE).format(Date())
+        }.getOrDefault("à l'instant")
+        _lastLiveSyncLabel.value = "MàJ $timeLabel"
+
+        fun normUrl(url: String): String = ListingDedupEngine.canonicalUrl(url)
+
+        val incoming = result.listings
+        if (!hasBaselineListings) {
+            seenListingUrls.addAll(incoming.map { normUrl(it.listingUrl) })
+            hasBaselineListings = true
+            lastAppliedQuery = result.queryUsed
+            _liveListingsState.value = AiTaskState.Success(result)
+            syncWatchPrefs()
+            return
+        }
+
+        val previous = (_liveListingsState.value as? AiTaskState.Success)?.data
+        val sameQuery = lastAppliedQuery == result.queryUsed
+        val expiredFromPreviousScan = if (previous != null && sameQuery && incoming.isNotEmpty()) {
+            val incomingKeys = incoming.map { normUrl(it.listingUrl) }.toSet()
+            ListingFreshness.reconcileWithPreviousScan(previous.listings, incoming)
+                .filter { it.isPossiblyExpired && normUrl(it.listingUrl) !in incomingKeys }
+        } else {
+            emptyList()
+        }
+        lastAppliedQuery = result.queryUsed
+
+        val freshDrops = mutableListOf<LiveWebListing>()
+        val existingList = mutableListOf<LiveWebListing>()
+        incoming.forEach { item ->
+            val key = normUrl(item.listingUrl)
+            if (key !in seenListingUrls) {
+                seenListingUrls.add(key)
+                freshDrops += item.copy(isFreshDrop = true)
+            } else {
+                existingList += item.copy(isFreshDrop = false)
+            }
+        }
+
+        val ordered = (freshDrops + existingList + expiredFromPreviousScan)
+        _liveListingsState.value = AiTaskState.Success(result.copy(listings = ordered))
+        syncWatchPrefs()
+
+        if (freshDrops.isNotEmpty()) {
+            _newDealsCount.value += freshDrops.size
+            onNewListingsPopup(freshDrops)
+            onMessage("${freshDrops.size} nouvelle(s) offre(s) détectée(s) !")
+            onFreshListingsDetected(freshDrops)
+        }
+    }
+}

@@ -33,6 +33,11 @@ async def _run(args: argparse.Namespace) -> None:
                 max_pages=args.max_pages,
             )
             _print([summary.model_dump(mode="json") for summary in summaries])
+        elif args.command == "sync-firestore":
+            if runtime.firestore_sync is None:
+                _print({"enabled": False, "synced": 0, "failed": 0})
+            else:
+                _print(await runtime.firestore_sync.sync_all(limit=args.limit))
         else:  # pragma: no cover - argparse prevents this
             raise SystemExit(2)
     finally:
@@ -56,6 +61,11 @@ def build_parser() -> argparse.ArgumentParser:
     scrape.add_argument("--countries", default="", help="Comma-separated ISO country codes (default: source default)")
     scrape.add_argument("--query", default="", help="Optional local text filter")
     scrape.add_argument("--max-pages", type=int, default=1, help="Pages per source (capped by AUTOFLIP_MAX_PAGES_PER_RUN)")
+    sync_firestore = sub.add_parser(
+        "sync-firestore",
+        help="Mirror stored listings to Firestore (requires AUTOFLIP_FIRESTORE_SYNC_ENABLED=true)",
+    )
+    sync_firestore.add_argument("--limit", type=int, default=None, help="Maximum listings to sync (default: all)")
     return parser
 
 

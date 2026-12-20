@@ -22,6 +22,8 @@ backend/
 │   ├── core/
 │   │   ├── http.py             # Client HTTP poli : proxy, UA, retries, Retry-After, détection challenge
 │   │   ├── proxy.py            # Validation/normalisation de AUTOFLIP_PROXY_URL
+│   │   ├── firebase.py         # Service account google-auth (FCM/Firestore), transport httpx
+│   │   ├── firebase_auth.py    # Vérification des jetons Firebase ID (JWKS Google, RS256, cache, rsa)
 │   │   ├── logging.py          # Formatter JSON + configuration logging
 │   │   ├── rate_limit.py       # Intervalle minimum + jitter par source, état persisté
 │   │   ├── robots.py           # Parser robots.txt (groupes, wildcards, longest match) + cache
@@ -38,10 +40,12 @@ backend/
 │   │   ├── autotrack.py        # AutoTrack.nl (JSON-LD ItemList, page 1 uniquement)
 │   │   └── registry.py         # Registre + alias (mobile.de, 2dehands.be, AS24, viabovag.nl…)
 │   ├── services/
-│   │   ├── scraper_service.py  # Orchestration : fetch -> parse -> filtre -> dédup -> DB + logs
+│   │   ├── scraper_service.py  # Orchestration : fetch -> parse -> filtre -> dédup -> DB + logs + alertes/sync
+│   │   ├── alerts.py           # Règles d'alertes, matching, webhooks et FCM HTTP v1
+│   │   ├── firestore_sync.py   # Miroir Firestore REST optionnel des annonces
 │   │   └── scheduler.py        # Scheduler périodique par source (intervalles configurables)
-│   └── storage/repository.py   # SQLite : listings, prix, runs, soft mode, rate limits, migrations
-├── tests/                      # 62 tests pytest
+│   └── storage/repository.py   # SQLite : listings, prix, runs, alertes, soft mode, rate limits, migrations
+├── tests/                      # 211 tests pytest
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt / requirements-dev.txt
@@ -111,6 +115,7 @@ python -m app.cli scrape --sources 2dehands,2ememain,marktplaats,vroom --max-pag
 python -m app.cli scrape --sources viabovag,autotrack --countries NL --max-pages 1
 python -m app.cli scrape --sources 2dehands --countries BE --query golf --max-pages 2
 python -m app.cli stats
+python -m app.cli sync-firestore --limit 100
 ```
 
 Tests :
@@ -145,7 +150,7 @@ Vérifier depuis l'hôte :
 
 ```bash
 curl http://127.0.0.1:8000/health
-# {"status":"ok","version":"0.3.0","database":"ok","proxy_configured":false,"auth_mode":"api_key","scheduler_enabled":false,"sources_total":8}
+# {"status":"ok","version":"0.3.0","database":"ok","proxy_configured":false,"auth_mode":"api_key","scheduler_enabled":false,"firestore_sync_enabled":false,"sources_total":8}
 
 export API_KEY="<valeur de AUTOFLIP_API_KEY>"
 curl -H "X-API-Key: $API_KEY" http://127.0.0.1:8000/v1/sources
@@ -174,7 +179,7 @@ La base est stockée dans `/data/autoflip_scraper.db` (volume `autoflip_data`). 
 
 ### Render
 
-Un blueprint est fourni à la racine du dépôt : [`render.yaml`](../render.yaml). Dans Render : **New → Blueprint**, sélectionner le dépôt, renseigner `AUTOFLIP_API_KEY` (et `AUTOFLIP_PROXY_URL` si utilisé), puis déployer. Le blueprint monte un disque persistant de 1 Go sur `/data` et pointe le healthcheck sur `/health`. Sans disque persistant (offre gratuite), SQLite est éphémère : à réserver aux tests.
+Un blueprint est fourni à la racine du dépôt : [`render.yaml`](../render.yaml). Dans Render : **New → Blueprint**, sélectionner le dépôt, renseigner `AUTOFLIP_API_KEY` (et `AUTOFLIP_PROXY_URL` si utilisé), puis déployer. Pour les alertes FCM/Firestore, ajouter `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` (secret) et éventuellement `AUTOFLIP_FIREBASE_PROJECT_ID` ; laisser `AUTOFLIP_FIRESTORE_SYNC_ENABLED=false` tant que la synchronisation n'est pas voulue. Le blueprint monte un disque persistant de 1 Go sur `/data` et pointe le healthcheck sur `/health`. Sans disque persistant (offre gratuite), SQLite est éphémère : à réserver aux tests.
 
 ### Railway
 
@@ -197,6 +202,7 @@ Cloner le dépôt, créer `backend/.env`, puis lancer `docker compose up -d --bu
 - **Générer une clé** : `python -c "import secrets; print(secrets.token_urlsafe(32))"` (ou `openssl rand -hex 32`). Mettez-la dans `AUTOFLIP_API_KEY` dans `.env` (local/Docker) ou dans les secrets de votre hébergeur. Ne la mettez jamais dans le dépôt, les logs ou l'APK ; côté Android, injectez-la via un secret de build et envoyez l'en-tête `X-API-Key`.
 - La comparaison de clé utilise `secrets.compare_digest`. La clé n'est jamais journalisée ni exposée dans `/health` ; les échecs d'authentification sont journalisés avec le chemin et la présence d'une clé, jamais sa valeur. `/health` indique seulement `auth_mode` (`api_key` ou `development`) et `proxy_configured` (booléen).
 - En production, un démarrage sans clé est signalé par un avertissement dans les logs et toutes les routes `/v1/*` retournent 401 jusqu'à configuration d'une clé.
+- **Écritures d'alertes (`POST`/`PATCH`/`DELETE /v1/alerts`) avec `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=true`** : en plus de `X-API-Key`, un **jeton Firebase ID** est exigé dans `Authorization: Bearer <idToken>`. Le jeton est vérifié localement (`app/core/firebase_auth.py`, `rsa`) : algorithme `RS256`, `kid` et signature via les clés publiques JWKS de Google (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`), `aud` = projet Firebase, `iss` = `https://securetoken.google.com/<projet>`, `exp`/`iat`/`auth_time` (tolérance 30 s), `sub` = uid Firebase (`[A-Za-z0-9_.-]{1,128}`). Les clés sont mises en cache selon `Cache-Control: max-age` ; un `kid` inconnu déclenche au plus un rechargement forcé toutes les 30 s. Réponses : `401 firebase_token_required` (en-tête absent ou mauvais schéma), `401 invalid_firebase_token` (jeton invalide), `403 user_id_mismatch`, `403 not_alert_owner`, `403 owner_change_forbidden`, `403 plan_upgrade_required`. Aucun jeton brut n'est journalisé (seul `firebase_token_rejected` avec la raison courte).
 
 Exemple curl :
 
@@ -233,7 +239,12 @@ val request = Request.Builder()
 | GET | `/v1/listings/{source}/{listing_id}/history` | Historique des prix |
 | POST | `/v1/scrape` | Lance un cycle manuel : `{"sources":["2dehands"],"countries":["BE"],"query":"","max_pages":1}` |
 | GET | `/v1/scrape/runs` | Historique des cycles : `source`, `status`, `limit` (1–100), `offset`; réponse paginée (`runs`, `total`, `limit`, `offset`, `has_next`) |
-| GET | `/v1/stats` | Compteurs annonces / runs, `last_successful_scrapes` par source + santé des sources |
+| POST | `/v1/alerts` | Crée une règle d'alerte (recherche sauvegardée + webhook et/ou token FCM) |
+| GET | `/v1/alerts` | Liste les règles (`enabled`, `limit`, `offset`) ; le token FCM brut n'est jamais renvoyé |
+| GET / PATCH / DELETE | `/v1/alerts/{id}` | Détail, mise à jour partielle ou suppression d'une règle (et de ses événements) ; `PATCH`/`DELETE` exigent le propriétaire (et un jeton Firebase avec contrôle actif) |
+| GET | `/v1/alerts/{id}/events` | Événements et statuts de livraison d'une règle |
+| GET | `/v1/alert-events` | Tous les événements (`alert_id`, `status`, pagination) |
+| GET | `/v1/stats` | Compteurs annonces / runs / alertes, `last_successful_scrapes` par source + santé des sources |
 
 ### Filtres, tri et pagination de `/v1/listings` et `/v1/listings/search`
 
@@ -242,6 +253,7 @@ val request = Request.Builder()
 - `country` : code ISO 2 lettres (`BE`, `NL`, `DE`…)
 - `brand`, `model`, `fuel`, `gearbox`, `body_type` : égalité insensible à la casse
 - `min_price`, `max_price` (≥ 0), `min_year`, `max_year` (1950–2039), `min_mileage_km`, `max_mileage_km` (≥ 0)
+- `updated_since` : date/heure ISO 8601 ; ne renvoie que les annonces dont `last_seen_at` est supérieur ou égal (synchronisation incrémentale)
 - `sort` : `recent` (défaut), `price_asc`, `price_desc`, `mileage_asc`, `mileage_desc`, `year_asc`, `year_desc`
 - `page` (≥ 1), `page_size` (1–100, défaut 25)
 
@@ -274,6 +286,16 @@ curl -H "X-API-Key: $API_KEY" \
 curl -X POST -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
   -d '{"sources":["2dehands","viabovag"],"countries":["BE","NL"],"max_pages":1}' \
   "http://127.0.0.1:8000/v1/scrape"
+
+# Alerte webhook sur les nouvelles annonces Ford en Belgique
+curl -X POST -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"Ford BE","query":"ford","sources":["2dehands"],"countries":["BE"],"max_price":15000,"webhook_url":"https://example.com/hooks/autoflip"}' \
+  "http://127.0.0.1:8000/v1/alerts"
+curl -H "X-API-Key: $API_KEY" "http://127.0.0.1:8000/v1/alert-events"
+
+# Synchronisation incrémentale des annonces
+curl -H "X-API-Key: $API_KEY" \
+  "http://127.0.0.1:8000/v1/listings?updated_since=2026-12-20T00:00:00Z&page_size=100"
 
 # Historique des runs (filtré + paginé)
 curl -H "X-API-Key: $API_KEY" \
@@ -355,6 +377,37 @@ Le scheduler s'active avec `AUTOFLIP_SCHEDULER_ENABLED=true` dans le processus A
 
 ---
 
+## 8 bis. Alertes serveur et synchronisation Firestore
+
+### Alertes (`/v1/alerts`)
+
+Les règles d'alerte sont stockées dans SQLite (`alert_rules`, `alert_events`) et évaluées **uniquement à la création d'une nouvelle annonce** (`listings_created`) pendant un scrape : une mise à jour de prix ou un doublon fusionné ne redéclenche pas d'alerte. Les filtres reprennent ceux de `/v1/listings` : `query`, `sources` (alias acceptés, sources inconnues refusées en 422), `countries`, `brand`, `model`, `fuel`, `gearbox`, `body_type`, `min_price`/`max_price`, `min_year`/`max_year`, `min_mileage_km`/`max_mileage_km`. Les plages incohérentes sont refusées en 422.
+
+Chaque règle peut livrer sur un ou plusieurs canaux :
+
+- `webhook_url` : `POST` JSON (timeout `AUTOFLIP_ALERT_WEBHOOK_TIMEOUT_SECONDS`) avec `event=new_listing`, `eventId`, `createdAt`, `alert` (`id`, `name`) et `listing` (champs camelCase proches de l'API Android : `id`, `source`, `sourceId`, `title`, `price`, `url`, `imageUrl`, `images`, etc.). Un statut HTTP hors 2xx est enregistré comme échec.
+- `fcm_token` : notification push Firebase Cloud Messaging **HTTP v1** (`https://fcm.googleapis.com/v1/projects/<project>/messages:send`) avec notification (`title`, `body`) et `data` (`eventId`, `alertId`, `source`, `sourceId`, `url`). Le token brut est stocké en base mais **jamais renvoyé par l'API** (`fcm_token_configured` boolean) ni journalisé.
+- Sans cible configurée, l'événement est conservé en base avec le canal `stored`.
+
+Un événement est créé par `(règle, canal, annonce)` avec un statut `stored`, `sent` ou `failed` ; une erreur de livraison est enregistrée (`error`, `delivered_at` reste `null`) sans faire échouer le scrape. `POST /v1/alerts` et `PATCH /v1/alerts/{id}` valident les filtres ; `DELETE` supprime aussi les événements de la règle. Chaque règle accepte un champ `userId` (uid Firebase, optionnel, non renvoyé par l'API) qui identifie son propriétaire.
+
+**Propriétaire et authentification :**
+
+- Avec `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=true`, `POST /v1/alerts` et `PATCH /v1/alerts/{id}` exigent un **jeton Firebase ID** valide (`Authorization: Bearer <idToken>`, en plus de `X-API-Key`). L'uid vérifié (`sub`) est la **seule** source de vérité : le `userId` du corps est optionnel, doit être vide ou égal à cet uid (sinon `403 user_id_mismatch`), et c'est toujours l'uid vérifié qui est stocké comme propriétaire. Un client ne peut donc pas emprunter l'uid d'un compte Pro pour contourner le plan.
+- `PATCH /v1/alerts/{id}` : si la règle a déjà un propriétaire, l'appelant doit être ce propriétaire (`403 not_alert_owner`) et tout `userId` différent dans le corps est refusé (`403 owner_change_forbidden`). Une règle historique sans propriétaire est attribuée à l'uid vérifié au premier PATCH réussi.
+- `DELETE /v1/alerts/{id}` : avec le contrôle actif, exige le jeton Firebase et le propriétaire. `401 firebase_token_required`/`invalid_firebase_token` sans jeton valide (avant toute lecture), `404` si la règle n'existe pas, `403 not_alert_owner` si la règle appartient à un autre compte ou n'a pas de propriétaire (règle legacy non revendiquée). La suppression n'est **pas** bloquée par le plan : un propriétaire redescendu en Gratuit peut supprimer sa propre règle (l'envoi ignore déjà les règles downgrade).
+- **Mode legacy** (`AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=false`) : aucun jeton n'est exigé (y compris pour `DELETE`, qui reste à clé API seule), mais une règle qui a un propriétaire ne peut jamais être réattribuée (`403 owner_change_forbidden`). Mode réservé au développement.
+- Le projet Firebase utilisé pour `aud`/`iss` et le JWKS est `AUTOFLIP_FIREBASE_PROJECT_ID`, sinon `project_id` du service account (`AUTOFLIP_FIREBASE_CREDENTIALS_JSON`, `AUTOFLIP_FIREBASE_CREDENTIALS_FILE` ou `GOOGLE_APPLICATION_CREDENTIALS`). Sans projet résolu, les écritures avec contrôle actif sont refusées (401).
+- La vérification des jetons utilise `rsa` (déjà dans `requirements.txt`) et les clés JWKS de Google ; les tests utilisent un serveur JWKS simulé et des jetons signés localement.
+
+**Contrôle du plan (optionnel) :** avec `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=true`, le document `users/{uid}/entitlements/current` de l'uid vérifié (lu via Firestore REST avec le service account) doit indiquer un plan `PRO` ou `BUSINESS`, ou un essai actif (`trialEndsAt` futur). Sinon la réponse est `403` avec `plan_upgrade_required` sur `POST`/`PATCH` (pas sur `DELETE`). Au moment d'envoyer une alerte, le service relit le plan (cache `AUTOFLIP_ENTITLEMENT_CACHE_SECONDS`, 60 s par défaut ; en cas d'erreur, cache négatif de 30 s maximum) et ignore la règle si l'utilisateur est redescendu en Gratuit : une règle existante ne continue donc pas à notifier après un downgrade. Sans plan ou si Firestore est injoignable, la fonction reste verrouillée (fail closed). Par défaut `false`, le comportement reste celui d'avant (aucun jeton ni `userId` requis). Pour FCM, fournir un service account via `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` ou `AUTOFLIP_FIREBASE_CREDENTIALS_FILE` / `GOOGLE_APPLICATION_CREDENTIALS` (`google-auth` est dans `requirements.txt`) ; sans identifiants, l'événement est marqué `failed` avec un message explicite.
+
+### Synchronisation Firestore (optionnelle)
+
+Avec `AUTOFLIP_FIRESTORE_SYNC_ENABLED=true` et un service account Firebase, chaque scrape miroite les annonces créées ou mises à jour vers Firestore via l'API REST (`PATCH`), dans la collection `AUTOFLIP_FIRESTORE_COLLECTION` (défaut `autoflip_listings`). L'identifiant du document est `<source>_<sourceId>` assaini ; les champs sont les champs camelCase de l'annonce (`id`, `sourceId`, `title`, `price`, `year`, `mileageKm`, `images`, `url`, `sellerType`, `firstSeen`, `lastSeen`, `isActive`, etc.). Lors d'un scrape complet sans filtre de recherche (dernière page atteinte, au moins une annonce vue), les annonces actives de la même source et du même pays qui n'ont pas été revues sont désactivées (`is_active = 0`) : elles disparaissent de `/v1/listings` et sont miroitées avec `isActive: false`. Un scrape filtré par `query` ou limité par `max_pages` ne désactive rien. Les échecs sont journalisés (`firestore_sync_failed`) sans changer le statut `ok` du scrape. Backfill manuel : `python -m app.cli sync-firestore --limit 100` (sans `--limit` : toutes les annonces). Le projet Firebase est lu dans `AUTOFLIP_FIREBASE_PROJECT_ID` ou dans le service account.
+
+Côté Android, `autoflip_listings` est lu par `FirestoreListingReader` lorsque l'utilisateur est connecté (les règles Firestore autorisent la lecture aux utilisateurs authentifiés et interdisent l'écriture client ; le backend écrit avec son service account, qui contourne les règles). `ServerAlertSync` synchronise chaque recherche sauvegardée active vers `/v1/alerts` avec le jeton FCM de l'appareil, l'uid du compte (`userId`) et le **jeton Firebase ID** du compte connecté (`Authorization: Bearer`, résolu une fois par synchronisation) (`AUTOFLIP_BACKEND_URL` et `AUTOFLIP_API_KEY` dans `.env` à la racine ou les secrets de build) ; `AutoFlipMessagingService` affiche les notifications reçues. Les alertes serveur sont une fonction Pro : en mode local ou en plan Gratuit, `ServerAlertSync` supprime les règles distantes existantes (avec le jeton Firebase du compte, exigé par `DELETE`) et n'en crée plus. À la déconnexion, `signOutUser` appelle `ServerAlertSync.deleteAllRemote` avant `Firebase.auth.signOut()` : chaque règle mappée est supprimée avec le jeton du compte, puis les correspondances locales sont effacées pour qu'un autre compte sur l'appareil ne les hérite pas. Les règles Firestore sont vérifiées par l'émulateur (`firebase-tools@13.35.1` dans la CI).
+
 ## 9. Proxy (`AUTOFLIP_PROXY_URL`)
 
 Le proxy est configuré une seule fois et appliqué **à tous les adaptateurs** : ils partagent tous le même `HttpFetcher`, qui construit un unique client `httpx.AsyncClient(proxy=...)`. Aucun adaptateur ne crée son propre client HTTP.
@@ -411,6 +464,14 @@ Voir [`.env.example`](.env.example) pour la liste complète. Les valeurs numéri
 | `AUTOFLIP_SCHEDULER_SOURCE_INTERVALS` | vide | Surcharges `source:minutes` séparées par des virgules |
 | `AUTOFLIP_SCHEDULER_SOURCES` | vide | Sources planifiées (vide = toutes) |
 | `AUTOFLIP_SCHEDULER_COUNTRIES` / `_QUERY` / `_MAX_PAGES` | vide / vide / `1` | Paramètres du scheduler |
+| `AUTOFLIP_ALERT_WEBHOOK_TIMEOUT_SECONDS` | `5` | Timeout des webhooks d'alerte (1–30) |
+| `AUTOFLIP_FIREBASE_CREDENTIALS_FILE` | vide | Chemin du service account JSON (fallback `GOOGLE_APPLICATION_CREDENTIALS`) |
+| `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` | vide | Service account JSON inline (secret, masqué dans les logs/repr) |
+| `AUTOFLIP_FIREBASE_PROJECT_ID` | vide | Projet Firebase (FCM, Firestore, `aud`/`iss` et JWKS des jetons ID) ; sinon lu dans le service account |
+| `AUTOFLIP_FIRESTORE_SYNC_ENABLED` | `false` | Active le miroir Firestore REST après scrape |
+| `AUTOFLIP_FIRESTORE_COLLECTION` | `autoflip_listings` | Collection Firestore cible (`[A-Za-z0-9_-]{1,100}`) |
+| `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED` | `false` | Réserve les alertes serveur aux plans Pro/Business ou essai actif et exige un jeton Firebase ID (`Authorization: Bearer`) sur `POST`/`PATCH`/`DELETE /v1/alerts` (propriétaire obligatoire sur `PATCH`/`DELETE`) |
+| `AUTOFLIP_ENTITLEMENT_CACHE_SECONDS` | `60` | Durée du cache du plan côté backend (0–3600) |
 | `PORT` | `8000` (Docker) | Port d'écoute uvicorn, supporté pour Railway/Render |
 
 ---
@@ -433,11 +494,11 @@ Exemples existants : `viabovag.py` (cartes HTML + pagination par chemin), `autot
 
 ## 12. Tests et limites connues
 
-- **62 tests pytest** couvrent les parseurs et fixtures (dont viaBOVAG, AutoTrack, AutoScout24, Mobile.de, Classifieds, Vroom ; y compris rejet des annonces sans URL de détail et URLs de recherche non fusionnables), la normalisation, `robots.txt`, le mode soft (dont restauration SQLite), le rate limiting (dont persistance), HTTP/retry/challenge, la validation et le passage du proxy, le repository (dédup URL + hash + cas limites pays/signaux manquants, fusion, migration v1, pagination des runs, métriques, `ping`), le service, le scheduler (intervalles par source, sélection des sources dues, `run_once`, `run_due`), le logging JSON, l'API (auth production, mode dev, santé, `/listings`, filtres/tri/pagination, `/latest`, `/search`, `/runs`, `/stats`, `/sources`) et les alias de sources.
+- **211 tests pytest** couvrent les parseurs et fixtures (dont viaBOVAG, AutoTrack, AutoScout24, Mobile.de, Classifieds, Vroom ; y compris rejet des annonces sans URL de détail et URLs de recherche non fusionnables), la normalisation (dont `updated_since`), `robots.txt`, le mode soft (dont restauration SQLite), le rate limiting (dont persistance), HTTP/retry/challenge, la validation et le passage du proxy, le repository (dédup URL + hash + cas limites pays/signaux manquants, fusion, migration v1, pagination des runs, métriques, `ping`), le service, le scheduler (intervalles par source, sélection des sources dues, `run_once`, `run_due`), le logging JSON, l'API (auth production, mode dev, santé, `/listings`, filtres/tri/pagination, `/latest`, `/search`, `/runs`, `/stats`, `/sources`, CRUD alertes/événements), les alertes (matching, webhook, FCM HTTP v1, échecs partiels, dédoublonnage, absence de credentials), la synchronisation Firestore REST (encodage, miroir au scrape, désactivation des annonces disparues et miroir de `isActive: false`, échecs, backfill CLI), les alias de sources, la validation de configuration Firebase, le service d'entitlements (lecture Firestore REST, essai, cache, fail closed, encodage de l'uid), le contrôle du plan sur `POST /v1/alerts` et au moment de l'envoi, la migration `user_id` des règles existantes, la vérification des jetons Firebase ID (JWKS simulé, signature, `kid`, cache/rotation/throttle, `aud`/`iss`, `exp`/`iat`/`auth_time`, `sub`, formats de JWKS liste et dict, erreurs réseau) et la matrice d'autorisation `/v1/alerts` (jeton absent/invalide, Gratuit/Pro, usurpation de `userId`, non-propriétaire, réattribution interdite en mode legacy, règle sans propriétaire, `DELETE` avec jeton et propriétaire, suppression par le propriétaire downgrade, id inconnu authentifié d'abord, `DELETE` par clé API seule en mode legacy).
 - **Docker / Render / Railway** : non exécutés dans l'environnement Freebuff (moteur Docker absent) ; les YAML de `docker-compose.yml` et `render.yaml` sont validés statiquement. À vérifier sur une machine avec Docker ou sur la plateforme cible.
 - **AutoScout24 / Mobile.de** : nécessitent une autorisation écrite ou une API partenaire ; un proxy seul ne les active pas car `robots.txt` interdit les pages de recherche.
 - **AutoTrack** : une seule page par cycle (30 annonces) car `robots.txt` interdit `/aanbod/*` et les query strings ; viaBOVAG permet la pagination par chemin `/pagina-N` (plafonnée par `AUTOFLIP_MAX_PAGES_PER_RUN`).
 - **Gocar / Autovlan / Leboncoin / Wallapop / Gaspedaal** : non intégrés (403/Cloudflare, timeout ou robots.txt restrictif).
 - SQLite convient à une v1 mono-instance ; pour plusieurs instances, migrer `Repository` vers PostgreSQL.
-- Les alertes push et la synchronisation Firestore ne sont pas encore branchées.
+- Les alertes serveur (webhook/FCM) et le miroir Firestore sont branchés côté backend et côté Android (service FCM, synchronisation des recherches/du jeton vers `/v1/alerts`, lecture de `autoflip_listings`). Les appels FCM/Firestore restent testés avec des transports simulés ou l'émulateur Firestore, pas contre un vrai projet Firebase (identifiants absents dans l'environnement) : la livraison push réelle et la lecture du miroir en production restent à vérifier.
 - Les parseurs peuvent casser si un site change son HTML ; les fixtures et tests servent de garde-fous, et une page sans résultat reste sans erreur.

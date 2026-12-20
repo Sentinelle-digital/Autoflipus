@@ -1,0 +1,27 @@
+package com.sentinelledigital.autoflip.data.ai
+
+import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
+import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
+import com.sentinelledigital.autoflip.domain.model.Vehicle
+
+/**
+ * Contrat des cas d'usage IA utilisés par l'UI : extraction d'annonce, messages de négociation
+ * et recherche live. [AutoFlipAiService] l'implémente ; les tests ou un futur service IA
+ * alternatif peuvent fournir une autre implémentation sans dépendre de Firebase AI.
+ */
+interface AiGateway {
+    suspend fun extractListingDetails(rawText: String, sourcePlatform: String): Result<ParsedListingDraft>
+
+    suspend fun generateNegotiationMessages(
+        vehicle: Vehicle,
+        targetOfferPrice: Double,
+        notesContext: String
+    ): Result<BilingualNegotiationDraft>
+
+    suspend fun searchLiveWebListings(
+        query: String,
+        countryFilter: String = "Tous",
+        maxBudget: String = "",
+        includeCommercial: Boolean = true
+    ): Result<LiveWebSearchResult>
+}

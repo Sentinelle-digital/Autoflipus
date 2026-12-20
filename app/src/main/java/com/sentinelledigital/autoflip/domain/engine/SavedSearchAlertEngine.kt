@@ -128,6 +128,11 @@ data class AlertEvaluation(
  * It reuses the Lot 1 listing dedup/freshness and opportunity radar.
  * No alert is invented: every event comes from a canonical listing and a price.
  */
+/**
+ * Évalue les recherches sauvegardées sur les nouvelles annonces : nouvelle annonce, baisse de
+ * prix, opportunité sous le marché et budget cible. Les règles serveur FCM reprennent le même
+ * filtre via [com.sentinelledigital.autoflip.data.alerts.ServerAlertSync].
+ */
 object SavedSearchAlertEngine {
 
     const val MAX_TRACKED_PER_SEARCH = 600

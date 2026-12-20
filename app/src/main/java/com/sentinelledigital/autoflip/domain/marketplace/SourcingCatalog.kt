@@ -527,6 +527,10 @@ data class CatalogPage(
     val url: String
 )
 
+/**
+ * Requêtes étendues, filtres, tri et scoring de pertinence du sourcing multi-marchés.
+ * Toutes les décisions sont des fonctions pures, testables sans Android ni réseau.
+ */
 object SourcingCatalogEngine {
 
     fun categoriesForMarket(country: String): List<VehicleCategory> = VehicleCategory.entries

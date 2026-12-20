@@ -1,0 +1,338 @@
+package com.sentinelledigital.autoflip.data.alerts
+
+import android.content.Context
+import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.messaging.FirebaseMessaging
+import com.sentinelledigital.autoflip.BuildConfig
+import com.sentinelledigital.autoflip.domain.engine.SavedSearch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+data class ServerAlertConfig(
+    val baseUrl: String,
+    val apiKey: String
+) {
+    val isConfigured: Boolean
+        get() = baseUrl.trim().startsWith("http") && apiKey.isNotBlank()
+}
+
+data class ServerAlertSyncResult(
+    val created: Int = 0,
+    val updated: Int = 0,
+    val deleted: Int = 0,
+    val failed: Int = 0,
+    val skipped: Boolean = false,
+    val planBlocked: Boolean = false
+)
+
+/**
+ * Mirrors the local saved searches to the AutoFlip backend alert rules so the backend can
+ * send FCM notifications when its scrapers find new matching listings.
+ *
+ * Configuration comes from BuildConfig.AUTOFLIP_BACKEND_URL and BuildConfig.AUTOFLIP_API_KEY
+ * (secrets Gradle plugin, see root .env.example). When unset, sync is a no-op.
+ */
+object ServerAlertSync {
+    private const val TAG = "ServerAlertSync"
+    private const val PREFS_NAME = "autoflip_server_alerts"
+    private const val REMOTE_ID_PREFIX = "remote_alert_"
+    private const val KEY_FCM_TOKEN = "fcm_token"
+    private const val SIGN_OUT_DELETE_TIMEOUT_MS = 5_000L
+
+    private val json = Json { ignoreUnknownKeys = true }
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+    private val countryCodes = setOf("BE", "NL", "LU", "FR", "DE", "ES")
+    private val countryNames = mapOf(
+        "BELGIQUE" to "BE",
+        "BELGIUM" to "BE",
+        "PAYSBAS" to "NL",
+        "PAYSBASP" to "NL",
+        "NEDERLAND" to "NL",
+        "LUXEMBOURG" to "LU",
+        "FRANCE" to "FR",
+        "ALLEMAGNE" to "DE",
+        "DEUTSCHLAND" to "DE",
+        "ESPAGNE" to "ES",
+        "ESPANA" to "ES"
+    )
+
+    fun config(): ServerAlertConfig = ServerAlertConfig(
+        baseUrl = BuildConfig.AUTOFLIP_BACKEND_URL.trim(),
+        apiKey = BuildConfig.AUTOFLIP_API_KEY.trim()
+    )
+
+    fun isConfigured(): Boolean = config().isConfigured
+
+    private val sharedClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    fun defaultClient(): OkHttpClient = sharedClient
+
+    internal fun cacheToken(context: Context, token: String) {
+        if (token.isNotBlank()) {
+            prefs(context).edit().putString(KEY_FCM_TOKEN, token).apply()
+        }
+    }
+
+    /** Called by FirebaseMessagingService when FCM rotates the device token. */
+    fun onTokenRefreshed(context: Context, token: String) {
+        val appContext = context.applicationContext
+        cacheToken(appContext, token)
+        if (!isConfigured()) return
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
+            runCatching { sync(appContext, userId = uid) }.onFailure {
+                Log.w(TAG, "FCM token sync failed: ${it.javaClass.simpleName}")
+            }
+        }
+    }
+
+    suspend fun sync(
+        context: Context,
+        config: ServerAlertConfig = config(),
+        client: OkHttpClient = defaultClient(),
+        userId: String = "",
+        serverAlertsAllowed: Boolean = true,
+        idTokenProvider: (suspend () -> String)? = null
+    ): ServerAlertSyncResult {
+        if (!config.isConfigured) return ServerAlertSyncResult(skipped = true)
+        val appContext = context.applicationContext
+        // When the plan does not allow server alerts, only cleanup deletions are sent.
+        val token = if (serverAlertsAllowed) resolveToken(appContext) else ""
+        // DELETE also requires the owner's Firebase ID token, so cleanup deletions need it too.
+        val idToken = runCatching { (idTokenProvider ?: { resolveIdToken() })() }.getOrDefault("")
+        val searches = SavedSearchStore.loadSearches(appContext).map { it.normalized() }
+
+        return withContext(Dispatchers.IO) {
+            val prefs = prefs(appContext)
+            val mappings = remoteMappings(prefs).toMutableMap()
+
+            var result = ServerAlertSyncResult()
+            val knownSearchIds = searches.map { it.id }.toSet()
+
+            fun deleteRemote(searchId: String) {
+                val remoteId = mappings[searchId] ?: return
+                val response = execute(client, config, "DELETE", "/v1/alerts/$remoteId", null, idToken)
+                if (response.code in 200..299 || response.code == 404) {
+                    prefs.edit().remove(REMOTE_ID_PREFIX + searchId).apply()
+                    mappings.remove(searchId)
+                    if (response.code in 200..299) result = result.copy(deleted = result.deleted + 1)
+                } else {
+                    // 403: the rule belongs to another account, this device can never delete it.
+                    if (response.code == 403) prefs.edit().remove(REMOTE_ID_PREFIX + searchId).apply()
+                    result = result.copy(failed = result.failed + 1)
+                }
+            }
+
+            // Server alerts are a Pro feature: after a downgrade, remove the remote rules
+            // instead of sending requests the backend will refuse.
+            if (!serverAlertsAllowed) {
+                mappings.keys.toList().forEach(::deleteRemote)
+                return@withContext result.copy(planBlocked = true)
+            }
+
+            mappings.keys.filterNot { it in knownSearchIds }.toList().forEach(::deleteRemote)
+
+            searches.forEach { search ->
+                val body = alertPayloadJson(search, token, userId).toString()
+                val existingId = mappings[search.id]
+                if (existingId != null) {
+                    val response = execute(client, config, "PATCH", "/v1/alerts/$existingId", body, idToken)
+                    if (response.code in 200..299) {
+                        result = result.copy(updated = result.updated + 1)
+                    } else if (response.code == 404) {
+                        // The rule was removed server-side: recreate it and store the new id.
+                        result = if (createRule(client, config, search.id, body, prefs, idToken)) {
+                            result.copy(created = result.created + 1)
+                        } else {
+                            result.copy(failed = result.failed + 1)
+                        }
+                    } else {
+                        result = result.copy(failed = result.failed + 1)
+                    }
+                } else {
+                    result = if (createRule(client, config, search.id, body, prefs, idToken)) {
+                        result.copy(created = result.created + 1)
+                    } else {
+                        result.copy(failed = result.failed + 1)
+                    }
+                }
+            }
+            result
+        }
+    }
+
+    /**
+     * Deletes every remote alert rule mapped on this device with the current account's Firebase ID
+     * token. Call BEFORE FirebaseAuth.signOut(): DELETE /v1/alerts/{id} now requires the owner's
+     * token. Local mappings are always cleared so the next account never inherits them.
+     */
+    suspend fun deleteAllRemote(
+        context: Context,
+        config: ServerAlertConfig = config(),
+        client: OkHttpClient = defaultClient(),
+        idTokenProvider: (suspend () -> String)? = null
+    ): ServerAlertSyncResult {
+        val appContext = context.applicationContext
+        val prefs = prefs(appContext)
+        val mappings = remoteMappings(prefs)
+        if (!config.isConfigured || mappings.isEmpty()) {
+            clearMappings(prefs)
+            return ServerAlertSyncResult(skipped = !config.isConfigured)
+        }
+        val idToken = runCatching { (idTokenProvider ?: { resolveIdToken() })() }.getOrDefault("")
+        val boundedClient = client.newBuilder()
+            .callTimeout(SIGN_OUT_DELETE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .build()
+        return withContext(Dispatchers.IO) {
+            var result = ServerAlertSyncResult()
+            mappings.forEach { (searchId, remoteId) ->
+                val response = runCatching {
+                    execute(boundedClient, config, "DELETE", "/v1/alerts/$remoteId", null, idToken)
+                }.getOrNull()
+                if (response != null && response.code in 200..299) {
+                    result = result.copy(deleted = result.deleted + 1)
+                } else if (response == null || response.code != 404) {
+                    result = result.copy(failed = result.failed + 1)
+                    Log.w(TAG, "Sign-out alert delete failed for rule $remoteId (code=${response?.code ?: -1})")
+                }
+                // Always forget the local mapping at sign-out, even if the DELETE failed.
+                prefs.edit().remove(REMOTE_ID_PREFIX + searchId).apply()
+            }
+            result
+        }
+    }
+
+    private fun remoteMappings(prefs: android.content.SharedPreferences): Map<String, Int> =
+        prefs.all.entries.mapNotNull { (key, value) ->
+            if (!key.startsWith(REMOTE_ID_PREFIX)) return@mapNotNull null
+            val remoteId = (value as? Int) ?: return@mapNotNull null
+            key.removePrefix(REMOTE_ID_PREFIX) to remoteId
+        }.toMap()
+
+    private fun clearMappings(prefs: android.content.SharedPreferences) {
+        val editor = prefs.edit()
+        prefs.all.keys.filter { it.startsWith(REMOTE_ID_PREFIX) }.forEach(editor::remove)
+        editor.apply()
+    }
+
+    private fun createRule(
+        client: OkHttpClient,
+        config: ServerAlertConfig,
+        searchId: String,
+        body: String,
+        prefs: android.content.SharedPreferences,
+        idToken: String
+    ): Boolean {
+        val response = execute(client, config, "POST", "/v1/alerts", body, idToken)
+        if (response.code !in 200..299) return false
+        val remoteId = parseAlertId(response.body) ?: return false
+        prefs.edit().putInt(REMOTE_ID_PREFIX + searchId, remoteId).apply()
+        return true
+    }
+
+    /** Firebase ID token of the signed-in account; empty when signed out or unavailable. */
+    private suspend fun resolveIdToken(): String {
+        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return ""
+        return runCatching { user.getIdToken(false).await().token.orEmpty() }.getOrDefault("")
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun resolveToken(context: Context): String {
+        val cached = prefs(context).getString(KEY_FCM_TOKEN, "").orEmpty()
+        if (cached.isNotBlank()) return cached
+        val token = runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull().orEmpty()
+        if (token.isNotBlank()) cacheToken(context, token)
+        return token
+    }
+
+    internal fun alertPayloadJson(search: SavedSearch, fcmToken: String, userId: String = ""): JsonObject = buildJsonObject {
+        put("name", search.name.ifBlank { search.query.ifBlank { "Recherche AutoFlip" } }.take(120))
+        if (userId.isNotBlank()) put("userId", userId)
+        put("query", search.query.take(300))
+        putJsonArray("countries") {
+            alertCountries(search.countryFilter).forEach { add(it) }
+        }
+        // Always sent so a PATCH clears the server budget when the app no longer sets one.
+        val maxPrice = search.maxBudget.toDoubleOrNull()?.takeIf { it > 0.0 }
+        if (maxPrice != null) put("max_price", maxPrice) else put("max_price", JsonNull)
+        if (fcmToken.isNotBlank()) put("fcm_token", fcmToken)
+        // Backend rules alert on new listings only: mirror the user's new-listing preference.
+        put("enabled", search.isActive && search.alertOnNewListing)
+    }
+
+    /** Maps the app country filter ("Tous", "BE", "BENELUX"...) to backend ISO codes. */
+    internal fun alertCountries(raw: String): List<String> {
+        val tokens = raw.uppercase(Locale.ROOT)
+            .split(Regex("[^A-Z]+"))
+            .filter { it.isNotBlank() }
+        val result = linkedSetOf<String>()
+        tokens.forEach { token ->
+            when {
+                token == "BENELUX" -> result.addAll(listOf("BE", "NL", "LU"))
+                token in countryCodes -> result.add(token)
+                token in countryNames -> result.add(countryNames.getValue(token))
+            }
+        }
+        return result.toList()
+    }
+
+    internal fun parseAlertId(body: String): Int? = runCatching {
+        json.parseToJsonElement(body).jsonObject["id"]?.jsonPrimitive?.intOrNull
+    }.getOrNull()
+
+    private data class HttpResponse(val code: Int, val body: String)
+
+    private fun execute(
+        client: OkHttpClient,
+        config: ServerAlertConfig,
+        method: String,
+        path: String,
+        body: String?,
+        idToken: String
+    ): HttpResponse {
+        val builder = Request.Builder()
+            .url(config.baseUrl.trim().trimEnd('/') + path)
+            .header("X-API-Key", config.apiKey)
+            .header("Accept", "application/json")
+        if (idToken.isNotBlank()) builder.header("Authorization", "Bearer $idToken")
+        if (body != null) builder.header("Content-Type", "application/json")
+        val request = when (method) {
+            "DELETE" -> builder.delete().build()
+            "POST" -> builder.post(body.orEmpty().toRequestBody(jsonMediaType)).build()
+            "PATCH" -> builder.patch(body.orEmpty().toRequestBody(jsonMediaType)).build()
+            else -> builder.get().build()
+        }
+        client.newCall(request).execute().use { response ->
+            return HttpResponse(response.code, response.body?.string().orEmpty())
+        }
+    }
+
+    private fun prefs(context: Context) = context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+}

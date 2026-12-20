@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import logging
 import secrets
+from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
+from ..core.firebase_auth import TokenVerificationError
 from ..core.normalize import clean_text
-from ..models import ListingQuery, ListingSort, ScrapeRequest
+from ..models import AlertRuleCreate, AlertRuleFields, AlertRuleUpdate, ListingQuery, ListingSort, ScrapeRequest
+from ..services.alerts import alert_public, alert_rule_row
 from ..sources.registry import resolve_source_name
 from .serializers import serialize_listing
 
@@ -52,6 +55,7 @@ def listing_query(
     max_year: int | None = Query(default=None, ge=1950, le=2039),
     min_mileage_km: int | None = Query(default=None, ge=0),
     max_mileage_km: int | None = Query(default=None, ge=0),
+    updated_since: datetime | None = None,
     sort: ListingSort = "recent",
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
@@ -83,10 +87,74 @@ def listing_query(
         max_year=max_year,
         min_mileage_km=min_mileage_km,
         max_mileage_km=max_mileage_km,
+        updated_since=updated_since,
         sort=sort,
         page=page,
         page_size=page_size,
     )
+
+
+def _ensure_known_alert_sources(sources: list[str], adapters: dict[str, Any]) -> None:
+    unknown = [source for source in sources if source not in adapters]
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"unknown alert source(s): {', '.join(unknown)}")
+
+
+async def _require_server_alerts(runtime: Any, user_id: str) -> None:
+    entitlements = getattr(runtime, "entitlements", None)
+    if entitlements is None:
+        return
+    if not await entitlements.can_use_server_alerts(user_id):
+        raise HTTPException(
+            status_code=403,
+            detail="plan_upgrade_required: les alertes serveur sont réservées aux plans Pro et Business.",
+        )
+
+
+def _bearer_token(authorization: str | None) -> str:
+    scheme, _, token = (authorization or "").strip().partition(" ")
+    if scheme.lower() != "bearer":
+        return ""
+    return token.strip()
+
+
+async def _authenticated_uid(runtime: Any, authorization: str | None) -> str:
+    """Vérifie le jeton Firebase ID et renvoie l'uid authentifié (jamais le userId du corps)."""
+    token = _bearer_token(authorization)
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="firebase_token_required: authentification Firebase requise pour gérer les alertes serveur.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    verifier = getattr(runtime, "token_verifier", None)
+    if verifier is None:
+        raise HTTPException(status_code=503, detail="firebase_auth_not_configured")
+    try:
+        return await verifier.verify(token)
+    except TokenVerificationError as exc:
+        logger.warning(
+            "firebase_token_rejected",
+            extra={"event": "firebase_token_rejected", "reason": str(exc)[:80]},
+        )
+        raise HTTPException(
+            status_code=401,
+            detail="invalid_firebase_token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+
+def _event_page(repository: Any, *, alert_id: int | None, status: str | None, limit: int, offset: int) -> dict[str, Any]:
+    events, total = repository.list_alert_events(
+        alert_id=alert_id, status=status, limit=limit, offset=offset
+    )
+    return {
+        "events": events,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_next": offset + len(events) < total,
+    }
 
 
 def _listing_page(query: ListingQuery, repository: Any) -> dict[str, Any]:
@@ -221,6 +289,159 @@ def scrape_runs(
         "offset": offset,
         "has_next": offset + len(runs) < total,
     }
+
+
+@router.post("/alerts", status_code=201)
+async def create_alert(
+    payload: AlertRuleCreate,
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    runtime = request.app.state.runtime
+    data = payload.model_dump()
+    owner_uid = clean_text(payload.user_id)
+    if runtime.settings.plan_enforcement_enabled:
+        owner_uid = await _authenticated_uid(runtime, authorization)
+        if owner_uid and clean_text(payload.user_id) not in {"", owner_uid}:
+            raise HTTPException(
+                status_code=403,
+                detail="user_id_mismatch: userId must match the authenticated Firebase account.",
+            )
+        data["user_id"] = owner_uid
+    await _require_server_alerts(runtime, owner_uid)
+    _ensure_known_alert_sources(payload.sources, runtime.service.adapters)
+    alert_id = runtime.repository.create_alert(alert_rule_row(data))
+    return alert_public(runtime.repository.get_alert(alert_id))
+
+
+@router.get("/alerts")
+def list_alerts(
+    request: Request,
+    enabled: bool | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    repository = request.app.state.runtime.repository
+    alerts, total = repository.list_alerts(limit=limit, offset=offset, enabled=enabled)
+    return {
+        "alerts": [alert_public(alert) for alert in alerts],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_next": offset + len(alerts) < total,
+    }
+
+
+@router.get("/alerts/{alert_id}")
+def get_alert(alert_id: int, request: Request) -> dict[str, Any]:
+    alert = request.app.state.runtime.repository.get_alert(alert_id)
+    if alert is None:
+        raise HTTPException(status_code=404, detail="alert not found")
+    return alert_public(alert)
+
+
+@router.patch("/alerts/{alert_id}")
+async def update_alert(
+    alert_id: int,
+    payload: AlertRuleUpdate,
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    runtime = request.app.state.runtime
+    existing = runtime.repository.get_alert(alert_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="alert not found")
+    changes = payload.model_dump(exclude_unset=True)
+    existing_owner = clean_text(existing.get("user_id"))
+    if "user_id" in changes and existing_owner:
+        if clean_text(changes.get("user_id")) != existing_owner:
+            raise HTTPException(
+                status_code=403,
+                detail="owner_change_forbidden: une règle d'alerte ne peut pas changer de propriétaire.",
+            )
+    merged = {key: existing.get(key) for key in AlertRuleFields.model_fields}
+    merged.update(changes)
+    try:
+        validated = AlertRuleCreate(**merged)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if runtime.settings.plan_enforcement_enabled:
+        uid = await _authenticated_uid(runtime, authorization)
+        if existing_owner and existing_owner != uid:
+            raise HTTPException(
+                status_code=403,
+                detail="not_alert_owner: cette règle d'alerte appartient à un autre compte.",
+            )
+        if "user_id" in changes and clean_text(changes.get("user_id")) not in {"", uid}:
+            raise HTTPException(
+                status_code=403,
+                detail="user_id_mismatch: userId must match the authenticated Firebase account.",
+            )
+        if not existing_owner:
+            # Ancienne règle sans propriétaire : le compte authentifié vérifié en devient propriétaire.
+            validated = validated.model_copy(update={"user_id": uid})
+    await _require_server_alerts(runtime, validated.user_id)
+    _ensure_known_alert_sources(validated.sources, runtime.service.adapters)
+    updated = runtime.repository.update_alert(alert_id, alert_rule_row(validated.model_dump()))
+    if updated is None:
+        raise HTTPException(status_code=404, detail="alert not found")
+    return alert_public(updated)
+
+
+@router.delete("/alerts/{alert_id}", status_code=204)
+async def delete_alert(
+    alert_id: int,
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> Response:
+    runtime = request.app.state.runtime
+    if runtime.settings.plan_enforcement_enabled:
+        uid = await _authenticated_uid(runtime, authorization)
+        existing = runtime.repository.get_alert(alert_id)
+        if existing is None:
+            raise HTTPException(status_code=404, detail="alert not found")
+        owner = clean_text(existing.get("user_id"))
+        if not owner or owner != uid:
+            raise HTTPException(
+                status_code=403,
+                detail="not_alert_owner: cette règle d'alerte n'appartient pas au compte authentifié.",
+            )
+        # Suppression volontairement hors contrôle du plan : un propriétaire redescendu en
+        # Gratuit doit pouvoir supprimer sa propre règle (l'envoi ignore déjà les règles downgrade).
+    if not runtime.repository.delete_alert(alert_id):
+        raise HTTPException(status_code=404, detail="alert not found")
+    return Response(status_code=204)
+
+
+@router.get("/alerts/{alert_id}/events")
+def alert_events(
+    alert_id: int,
+    request: Request,
+    status: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    repository = request.app.state.runtime.repository
+    if repository.get_alert(alert_id) is None:
+        raise HTTPException(status_code=404, detail="alert not found")
+    return _event_page(repository, alert_id=alert_id, status=clean_text(status) or None, limit=limit, offset=offset)
+
+
+@router.get("/alert-events")
+def all_alert_events(
+    request: Request,
+    alert_id: int | None = Query(default=None, ge=1),
+    status: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    return _event_page(
+        request.app.state.runtime.repository,
+        alert_id=alert_id,
+        status=clean_text(status) or None,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/stats")

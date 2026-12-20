@@ -61,6 +61,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.sentinelledigital.autoflip.R
+import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
@@ -195,12 +196,19 @@ fun onGoogleSignInClicked(
 }
 
 fun signOutUser(
+    context: Context,
     credentialManager: CredentialManager,
     scope: CoroutineScope,
     onSignOutComplete: () -> Unit = {}
 ) {
+    val appContext = context.applicationContext
     scope.launch {
         withContext(NonCancellable) {
+            // DELETE /v1/alerts/{id} requires the owner's Firebase ID token: remove the device's
+            // remote rules while the session is still valid, before Firebase.auth.signOut().
+            runCatching { ServerAlertSync.deleteAllRemote(appContext) }.onFailure {
+                Log.w("Auth", "Remote alert cleanup failed: ${it.javaClass.simpleName}")
+            }
             try {
                 credentialManager.clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {
