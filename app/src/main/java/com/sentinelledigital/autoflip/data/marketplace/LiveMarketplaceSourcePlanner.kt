@@ -34,6 +34,33 @@ internal object LiveMarketplaceSourcePlanner {
         category.takeIf { it != VehicleCategory.TOUTES }
             ?: SourcingCatalogEngine.detectCategoryFromQuery(rawQuery.trim())
 
+    /**
+     * Fair cap: round-robin across sources so a portal with many pages cannot fill the whole
+     * result set and hide listings found on smaller or newly added sources.
+     */
+    internal fun selectListingsFairly(
+        guarded: List<LiveWebListing>,
+        maxResults: Int = MAX_RESULTS
+    ): List<LiveWebListing> {
+        val sourceQueues = guarded
+            .groupBy { it.sourceDomain.ifBlank { it.sourcePlatform } }
+            .values
+            .map { sourceList ->
+                sourceList.sortedByDescending { LiveMarketplaceFetcher.listingRelevanceScore(it) }.toMutableList()
+            }
+            .sortedByDescending { queue ->
+                queue.firstOrNull()?.let { LiveMarketplaceFetcher.listingRelevanceScore(it) } ?: 0
+            }
+        val selected = mutableListOf<LiveWebListing>()
+        var cursor = 0
+        while (sourceQueues.isNotEmpty() && selected.size < maxResults && sourceQueues.any { it.isNotEmpty() }) {
+            val queue = sourceQueues[cursor % sourceQueues.size]
+            if (queue.isNotEmpty()) selected += queue.removeAt(0)
+            cursor++
+        }
+        return selected
+    }
+
     suspend fun fetchMultiSiteListings(
         query: String,
         countryFilter: String,
@@ -675,26 +702,8 @@ internal object LiveMarketplaceSourcePlanner {
         val dedup = ListingDedupEngine.deduplicate(orderedPool)
         Log.d("LivePlanner", "dedup=${dedup.listings.size} merged=${dedup.mergedCount}")
         val guarded = CommercialOpportunityEngine.annotateAll(ListingScamGuard.annotateAll(dedup.listings))
-        // Fair cap: round-robin across sources so a portal with many pages cannot fill the whole
-        // result set and hide listings found on smaller or newly added sources.
-        val sourceQueues = guarded
-            .groupBy { it.sourceDomain.ifBlank { it.sourcePlatform } }
-            .values
-            .map { sourceList ->
-                sourceList.sortedByDescending { LiveMarketplaceFetcher.listingRelevanceScore(it) }.toMutableList()
-            }
-            .sortedByDescending { queue ->
-                queue.firstOrNull()?.let { LiveMarketplaceFetcher.listingRelevanceScore(it) } ?: 0
-            }
-        val selected = mutableListOf<LiveWebListing>()
-        var cursor = 0
-        while (selected.size < MAX_RESULTS && sourceQueues.any { it.isNotEmpty() }) {
-            val queue = sourceQueues[cursor % sourceQueues.size]
-            if (queue.isNotEmpty()) selected += queue.removeAt(0)
-            cursor++
-        }
-        val filtered = selected
-        Log.d("LivePlanner", "selected=${filtered.size} queues=${sourceQueues.size}")
+        val filtered = selectListingsFairly(guarded)
+        Log.d("LivePlanner", "selected=${filtered.size} queues=${guarded.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct().size}")
 
         if (filtered.isEmpty()) {
             val failed = reports.filter { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }

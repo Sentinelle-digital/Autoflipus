@@ -87,7 +87,8 @@ internal class LiveSearchUseCase {
                     )
                 }
                 val aiDeferred = async {
-                    withTimeoutOrNull(18_000L) {
+                    // Direct portal results must not wait long for the optional AI pass.
+                    withTimeoutOrNull(8_000L) {
                         runCatching {
                             fetchViaGoogleSearchGrounding(
                                 cleanedQuery = cleanedQuery,
@@ -147,8 +148,13 @@ internal class LiveSearchUseCase {
                 Log.d(AI_TAG, "merge direct=${directListings.size} ai=${aiListings.size} deduped=${deduped.listings.size} priced=${pricedOrFb.size} kept=${mergedListings.size}")
 
                 if (mergedListings.isNotEmpty()) {
-                    val finalListings = LiveMarketplaceFetcher.enrichListingsMetadata(mergedListings)
-                        .map { ListingDataQuality.refreshConfidence(it) }
+                    // Direct listings already got image/phone enrichment in the source planner.
+                    val toFinalize = if (directListings.isEmpty()) {
+                        LiveMarketplaceFetcher.enrichListingsMetadata(mergedListings)
+                    } else {
+                        mergedListings
+                    }
+                    val finalListings = toFinalize.map { ListingDataQuality.refreshConfidence(it) }
                     val mergedSources = (
                         aiSearch?.verifiedWebSources.orEmpty() +
                             directSearch?.verifiedWebSources.orEmpty() +

@@ -62,6 +62,12 @@ object ListingScamGuard {
         )
     )
 
+    private val brandCleanRegex = Regex("[^a-z0-9]")
+    private val phonePrefixRegex = Regex("^\\s*\\+(\\d{1,3})")
+    private val hpRegex = Regex("\\b(\\d{3,4})\\s*(?:ch|cv|hp|ps)\\b", RegexOption.IGNORE_CASE)
+    private val yearRegex = Regex("\\b(?:19[89]\\d|20[0-3]\\d)\\b")
+    private val kmRegex = Regex("\\b(\\d{1,3}(?:[ .\\u00A0,]\\d{3})+|\\d{5,6})\\s*(?:km|kms|kilomet(?:re|er|ros))\\b", RegexOption.IGNORE_CASE)
+
     fun assess(
         listing: LiveWebListing,
         peerMedianPrice: Double? = null
@@ -121,27 +127,27 @@ object ListingScamGuard {
             flags += "Téléphone affiché au format incohérent"
             score -= 12
         }
-        val internationalCode = Regex("^\\s*\\+(\\d{1,3})").find(listing.sellerPhone)?.groupValues?.getOrNull(1)
+        val internationalCode = phonePrefixRegex.find(listing.sellerPhone)?.groupValues?.getOrNull(1)
         val expectedCodes = mapOf("BE" to setOf("32"), "NL" to setOf("31"), "LU" to setOf("352"), "FR" to setOf("33"), "DE" to setOf("49"), "ES" to setOf("34"))
         val expected = expectedCodes[listing.originCountry.uppercase(Locale.ROOT)]
         if (internationalCode != null && expected != null && listing.sourceDomain.isNotBlank() && expected.none { internationalCode.startsWith(it) }) {
             flags += "Indicatif téléphone différent du pays annoncé (à confirmer)"
             score -= 5
         }
-        val hp = Regex("\\b(\\d{3,4})\\s*(?:ch|cv|hp|ps)\\b", RegexOption.IGNORE_CASE).find(haystack)
+        val hp = hpRegex.find(haystack)
             ?.groupValues?.getOrNull(1)?.toIntOrNull()
         if (hp != null && hp !in 20..1500) {
             flags += "Puissance annoncée inhabituelle : vérifier la fiche technique"
             score -= 8
         }
 
-        val explicitYears = Regex("\\b(?:19[89]\\d|20[0-3]\\d)\\b").findAll(listing.summary)
+        val explicitYears = yearRegex.findAll(listing.summary)
             .mapNotNull { it.value.toIntOrNull() }.distinct().toList()
         if (listing.year in 1950..2035 && explicitYears.isNotEmpty() && explicitYears.none { kotlin.math.abs(it - listing.year) <= 1 }) {
             flags += "Année du champ véhicule en contradiction avec le texte de l'annonce"
             score -= 10
         }
-        val explicitKm = Regex("\\b(\\d{1,3}(?:[ .\\u00A0,]\\d{3})+|\\d{5,6})\\s*(?:km|kms|kilomet(?:re|er|ros))\\b", RegexOption.IGNORE_CASE)
+        val explicitKm = kmRegex
             .findAll(haystack).mapNotNull { match -> match.groupValues[1].filter(Char::isDigit).toIntOrNull() }
             .filter { it in 1_000..2_000_000 }.toList()
         if (listing.mileageKm > 0 && explicitKm.any { kotlin.math.abs(it - listing.mileageKm) > maxOf(5_000, (listing.mileageKm * .20).toInt()) }) {
@@ -181,7 +187,7 @@ object ListingScamGuard {
     }
 
     private fun brandKey(listing: LiveWebListing): String =
-        listing.brand.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+        listing.brand.lowercase(Locale.ROOT).replace(brandCleanRegex, "")
 
     private fun median(values: List<Double>): Double? {
         if (values.isEmpty()) return null
@@ -196,16 +202,21 @@ object ListingScamGuard {
      */
     fun annotateAll(listings: List<LiveWebListing>): List<LiveWebListing> {
         val priced = listings.filter { it.askingPrice >= 400.0 }
+        // Brand keys and prices are computed once instead of once per listing pair.
+        val pricedByBrand = priced.groupBy { brandKey(it) }
+        val allPriced = priced.map { it.id to it.askingPrice }
         return listings.map { listing ->
             val key = brandKey(listing)
-            val sameBrandPeers = priced.filter {
-                it.id != listing.id && key.isNotBlank() && brandKey(it) == key
+            val sameBrandPeers = if (key.isBlank()) {
+                emptyList()
+            } else {
+                pricedByBrand[key].orEmpty().filter { it.id != listing.id }
             }
             val peerMedian = if (sameBrandPeers.size >= 3) {
                 median(sameBrandPeers.map { it.askingPrice })
             } else {
-                val broadPeers = priced.filter { it.id != listing.id }
-                if (broadPeers.size >= 5) median(broadPeers.map { it.askingPrice }) else null
+                val broadPeers = allPriced.filter { it.first != listing.id }
+                if (broadPeers.size >= 5) median(broadPeers.map { it.second }) else null
             }
             val assessment = assess(listing, peerMedian)
             listing.copy(

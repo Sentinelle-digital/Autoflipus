@@ -20,11 +20,60 @@ object CommercialOpportunityEngine {
 
     val defaultWeights = Weights()
 
+    private data class PeerKeys(
+        val listing: LiveWebListing,
+        val id: String,
+        val brand: String,
+        val model: String,
+        val countryLower: String,
+        val year: Int,
+        val mileageKm: Int,
+        val askingPrice: Double,
+        val fuel: String,
+        val gearbox: String,
+        val version: String,
+        val rawFuel: String,
+        val rawGearbox: String,
+        val rawVersion: String
+    )
+
+    private fun peerKeys(listing: LiveWebListing): PeerKeys = PeerKeys(
+        listing = listing,
+        id = listing.id,
+        brand = norm(listing.brand),
+        model = norm(listing.model.ifBlank { listing.title }),
+        countryLower = listing.originCountry.lowercase(Locale.ROOT),
+        year = listing.year,
+        mileageKm = listing.mileageKm,
+        askingPrice = listing.askingPrice,
+        fuel = norm(listing.fuel),
+        gearbox = norm(listing.gearbox),
+        version = norm(listing.version),
+        rawFuel = listing.fuel,
+        rawGearbox = listing.gearbox,
+        rawVersion = listing.version
+    )
+
     /** Build same-model peers from the fetched results; duplicate adverts are collapsed before this call. */
     fun annotateAll(listings: List<LiveWebListing>, nowMs: Long = System.currentTimeMillis(), targetMarket: String = "BE"): List<LiveWebListing> {
         val uniquePool = ListingDedupEngine.deduplicate(listings).listings
+        // Bucket by (brand, model) once: comparing every listing with the whole pool was O(n^2)
+        // with regex normalisation on every pair.
+        val buckets = uniquePool.map { peerKeys(it) }.groupBy { it.brand to it.model }
+        val marketLower = targetMarket.lowercase(Locale.ROOT)
         return listings.map { listing ->
-            val peers = uniquePool.filter { it.id != listing.id && isComparable(listing, it, targetMarket) }
+            val target = peerKeys(listing)
+            val peers = if (target.askingPrice <= 0 || target.brand.isBlank() || target.model.isBlank()) {
+                emptyList()
+            } else {
+                buckets[target.brand to target.model].orEmpty().mapNotNull { candidate ->
+                    if (candidate.id != target.id && candidate.countryLower == marketLower && isComparable(target, candidate)) {
+                        candidate.listing
+                    } else {
+                        null
+                    }
+                }
+            }
             val median = if (peers.size >= 3) median(peers.map { it.askingPrice }) else null
             assess(listing, median, peers.size, nowMs, comparableListings = peers, targetMarket = targetMarket)
         }
@@ -112,18 +161,15 @@ object CommercialOpportunityEngine {
             } else emptyList())
     }
 
-    private fun isComparable(target: LiveWebListing, candidate: LiveWebListing, targetMarket: String): Boolean {
+    private fun isComparable(target: PeerKeys, candidate: PeerKeys): Boolean {
         if (target.askingPrice <= 0 || candidate.askingPrice <= 0) return false
-        val brandA = norm(target.brand); val brandB = norm(candidate.brand)
-        if (brandA.isBlank() || brandA != brandB) return false
-        val modelA = norm(target.model.ifBlank { target.title }); val modelB = norm(candidate.model.ifBlank { candidate.title })
-        if (modelA.isBlank() || modelB.isBlank() || modelA != modelB) return false
-        if (!candidate.originCountry.equals(targetMarket, ignoreCase = true)) return false
+        if (target.brand.isBlank() || target.brand != candidate.brand) return false
+        if (target.model.isBlank() || candidate.model.isBlank() || target.model != candidate.model) return false
         if (target.year !in 1950..2035 || candidate.year !in 1950..2035 || kotlin.math.abs(target.year - candidate.year) > 2) return false
         if (target.mileageKm > 0 && candidate.mileageKm > 0 && kotlin.math.abs(target.mileageKm - candidate.mileageKm) > maxOf(40_000.0, target.mileageKm * .35)) return false
-        if (target.fuel.isNotBlank() && candidate.fuel.isNotBlank() && norm(target.fuel) != norm(candidate.fuel)) return false
-        if (target.gearbox.isNotBlank() && candidate.gearbox.isNotBlank() && norm(target.gearbox) != norm(candidate.gearbox)) return false
-        if (target.version.isNotBlank() && candidate.version.isNotBlank() && norm(target.version) != norm(candidate.version)) return false
+        if (target.rawFuel.isNotBlank() && candidate.rawFuel.isNotBlank() && target.fuel != candidate.fuel) return false
+        if (target.rawGearbox.isNotBlank() && candidate.rawGearbox.isNotBlank() && target.gearbox != candidate.gearbox) return false
+        if (target.rawVersion.isNotBlank() && candidate.rawVersion.isNotBlank() && target.version != candidate.version) return false
         return true
     }
 

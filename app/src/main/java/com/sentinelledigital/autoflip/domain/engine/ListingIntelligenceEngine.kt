@@ -137,17 +137,53 @@ object ListingDedupEngine {
         return kotlin.math.abs(a - b) <= kotlin.math.max(minTolerance, kotlin.math.max(a, b) * ratio)
     }
 
-    private fun isCrossSourceDuplicate(a: LiveWebListing, b: LiveWebListing): Boolean {
-        val brandA = brandOf(a)
-        val brandB = brandOf(b)
-        if (brandA.isBlank() || brandA != brandB) return false
-        val modelA = modelToken(a)
-        val modelB = modelToken(b)
-        if (modelA.isBlank() || modelA != modelB) return false
+    private data class DedupKeys(
+        val url: String,
+        val vin: String,
+        val sourcePlatformLower: String,
+        val titleKey: String,
+        val brand: String,
+        val model: String,
+        val year: Int,
+        val mileageKm: Int,
+        val askingPrice: Double
+    )
+
+    private fun keysOf(listing: LiveWebListing): DedupKeys = DedupKeys(
+        url = canonicalUrl(listing.listingUrl),
+        vin = extractValidVin(listing),
+        sourcePlatformLower = listing.sourcePlatform.lowercase(Locale.ROOT),
+        titleKey = normalizeText(listing.title).take(48),
+        brand = brandOf(listing),
+        model = modelToken(listing),
+        year = listing.year,
+        mileageKm = listing.mileageKm,
+        askingPrice = listing.askingPrice
+    )
+
+    private fun isCrossSourceDuplicate(a: DedupKeys, b: DedupKeys): Boolean {
+        if (a.brand.isBlank() || a.brand != b.brand) return false
+        if (a.model.isBlank() || a.model != b.model) return false
         if (a.year !in 1950..2035 || a.year != b.year) return false
         if (!withinRatio(a.mileageKm.toDouble(), b.mileageKm.toDouble(), 0.02, 1500.0)) return false
         return withinRatio(a.askingPrice, b.askingPrice, 0.02, 250.0)
     }
+
+    private fun matchesExisting(existing: DedupKeys, incoming: DedupKeys): Boolean {
+        val sameUrl = incoming.url.isNotBlank() && existing.url.isNotBlank() && incoming.url == existing.url
+        val sameVin = incoming.vin.isNotBlank() && incoming.vin == existing.vin
+        val sameSourceTitle = existing.sourcePlatformLower == incoming.sourcePlatformLower &&
+            incoming.titleKey.length >= 12 && incoming.titleKey == existing.titleKey
+        return sameUrl || sameVin || sameSourceTitle || isCrossSourceDuplicate(existing, incoming)
+    }
+
+    private fun sourceTitleIndexKey(keys: DedupKeys): String =
+        if (keys.titleKey.length >= 12) "${keys.sourcePlatformLower}|${keys.titleKey}" else ""
+
+    private fun crossDuplicateIndexKey(keys: DedupKeys): String =
+        if (keys.brand.isNotBlank() && keys.model.isNotBlank() && keys.year in 1950..2035) {
+            "${keys.brand}|${keys.model}|${keys.year}"
+        } else ""
 
     private fun merge(primary: LiveWebListing, duplicate: LiveWebListing): LiveWebListing {
         val primaryUrl = canonicalUrl(primary.listingUrl)
@@ -189,25 +225,58 @@ object ListingDedupEngine {
         listings: List<LiveWebListing>,
         preserveOrder: Boolean = true
     ): DedupOutcome {
+        fun addToIndex(index: MutableMap<String, MutableList<Int>>, key: String, position: Int) {
+            if (key.isBlank()) return
+            index.getOrPut(key) { mutableListOf() } += position
+        }
+
+        fun removeFromIndex(index: MutableMap<String, MutableList<Int>>, key: String, position: Int) {
+            if (key.isBlank()) return
+            index[key]?.let { positions ->
+                positions.remove(position)
+                if (positions.isEmpty()) index.remove(key)
+            }
+        }
+
         val merged = mutableListOf<LiveWebListing>()
+        val keyByIdx = mutableListOf<DedupKeys>()
+        val urlIndex = mutableMapOf<String, MutableList<Int>>()
+        val vinIndex = mutableMapOf<String, MutableList<Int>>()
+        val titleIndex = mutableMapOf<String, MutableList<Int>>()
+        val crossIndex = mutableMapOf<String, MutableList<Int>>()
         var mergedCount = 0
 
-        listings.forEach { incoming ->
-            val incomingUrl = canonicalUrl(incoming.listingUrl)
-            val incomingVin = extractValidVin(incoming)
-            val incomingTitleKey = normalizeText(incoming.title).take(48)
+        fun addIndexes(position: Int, keys: DedupKeys) {
+            addToIndex(urlIndex, keys.url, position)
+            addToIndex(vinIndex, keys.vin, position)
+            addToIndex(titleIndex, sourceTitleIndexKey(keys), position)
+            addToIndex(crossIndex, crossDuplicateIndexKey(keys), position)
+        }
 
-            val matchIndex = merged.indexOfFirst { existing ->
-                val existingUrl = canonicalUrl(existing.listingUrl)
-                val sameUrl = incomingUrl.isNotBlank() && existingUrl.isNotBlank() && incomingUrl == existingUrl
-                val sameVin = incomingVin.isNotBlank() && incomingVin == extractValidVin(existing)
-                val sameSourceTitle = existing.sourcePlatform.equals(incoming.sourcePlatform, ignoreCase = true) &&
-                    incomingTitleKey.length >= 12 && incomingTitleKey == normalizeText(existing.title).take(48)
-                sameUrl || sameVin || sameSourceTitle || isCrossSourceDuplicate(existing, incoming)
-            }
+        fun removeIndexes(position: Int, keys: DedupKeys) {
+            removeFromIndex(urlIndex, keys.url, position)
+            removeFromIndex(vinIndex, keys.vin, position)
+            removeFromIndex(titleIndex, sourceTitleIndexKey(keys), position)
+            removeFromIndex(crossIndex, crossDuplicateIndexKey(keys), position)
+        }
+
+        listings.forEach { incoming ->
+            val incomingKeys = keysOf(incoming)
+            // Precomputed indexes replace the old O(n^2) scan (and its repeated regex work):
+            // every entry that can match is in at least one of the four buckets.
+            val candidates = sortedSetOf<Int>()
+            if (incomingKeys.url.isNotBlank()) urlIndex[incomingKeys.url]?.let { candidates.addAll(it) }
+            if (incomingKeys.vin.isNotBlank()) vinIndex[incomingKeys.vin]?.let { candidates.addAll(it) }
+            titleIndex[sourceTitleIndexKey(incomingKeys)]?.let { candidates.addAll(it) }
+            crossIndex[crossDuplicateIndexKey(incomingKeys)]?.let { candidates.addAll(it) }
+
+            val matchIndex = candidates.firstOrNull { idx -> matchesExisting(keyByIdx[idx], incomingKeys) } ?: -1
 
             if (matchIndex < 0) {
+                val position = merged.size
                 merged += incoming
+                keyByIdx += incomingKeys
+                addIndexes(position, incomingKeys)
             } else {
                 mergedCount++
                 val existing = merged[matchIndex]
@@ -216,7 +285,15 @@ object ListingDedupEngine {
                 } else {
                     existing to incoming
                 }
-                merged[matchIndex] = merge(primary, secondary)
+                val mergedListing = merge(primary, secondary)
+                merged[matchIndex] = mergedListing
+                val oldKeys = keyByIdx[matchIndex]
+                val newKeys = keysOf(mergedListing)
+                if (oldKeys != newKeys) {
+                    removeIndexes(matchIndex, oldKeys)
+                    keyByIdx[matchIndex] = newKeys
+                    addIndexes(matchIndex, newKeys)
+                }
             }
         }
 
