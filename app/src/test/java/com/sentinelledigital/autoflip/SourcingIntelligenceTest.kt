@@ -571,7 +571,7 @@ class SourcingIntelligenceTest {
             estimatedPrepCost = 600.0
         )
         assertEquals("HEURISTIQUE", heuristic.marketEstimateBasis)
-        assertTrue(heuristic.risks.any { it.contains("Aucune cote vérifiée") })
+        assertTrue(heuristic.risks.any { it.contains("Aucun prix du marché vérifié") })
     }
 
     @Test

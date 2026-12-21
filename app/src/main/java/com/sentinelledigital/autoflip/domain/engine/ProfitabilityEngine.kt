@@ -318,10 +318,10 @@ object ProfitabilityEngine {
                 prudentResale = 0.0,
                 advisedResale = 0.0,
                 ambitiousResale = 0.0,
-                provenanceSummary = "Aucune annonce comparable importée pour ce marché",
+                provenanceSummary = "Aucune annonce similaire ajoutée pour ce pays",
                 latestDate = "—",
                 isIndicativeOnly = true,
-                commentary = "Estimation indicative impossible sans comparables : importez des annonces réelles (CSV/JSON ou saisie manuelle) pour calculer la médiane du marché $marketCode."
+                commentary = "Pas encore assez d'annonces pour estimer le prix : ajoute des annonces réelles (fichier ou saisie manuelle) pour calculer le prix courant du marché $marketCode."
             )
         }
 
@@ -344,7 +344,7 @@ object ProfitabilityEngine {
         val sources = filtered.map { it.sourceName }.distinct().joinToString(", ")
         val latestDate = filtered.mapNotNull { it.importedDate.takeIf(String::isNotBlank) }.maxOrNull() ?: "Aujourd'hui"
 
-        val commentary = "Sur la base des véhicules comparables disponibles, ce véhicule pourrait être revendu entre ${formatEuroInt(prudent)} € et ${formatEuroInt(ambitious)} €. Un prix de vente conseillé serait de ${formatEuroInt(advised)} €, sous réserve de son état réel et de la demande locale."
+        val commentary = "D'après les annonces similaires disponibles, cette voiture pourrait être revendue entre ${formatEuroInt(prudent)} € et ${formatEuroInt(ambitious)} €. Un prix de vente conseillé serait de ${formatEuroInt(advised)} €, selon son état réel et la demande locale."
 
         return MarketIntelligenceReport(
             marketCode = marketCode,
@@ -355,7 +355,7 @@ object ProfitabilityEngine {
             prudentResale = prudent,
             advisedResale = advised,
             ambitiousResale = ambitious,
-            provenanceSummary = "Estimation indicative — Sources : $sources",
+            provenanceSummary = "Estimation indicative — Sites : $sources",
             latestDate = latestDate,
             isIndicativeOnly = true,
             commentary = commentary

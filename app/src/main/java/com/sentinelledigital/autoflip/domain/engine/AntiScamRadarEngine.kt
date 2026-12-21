@@ -13,9 +13,9 @@ enum class ScamFlag(
 ) {
     ABNORMALLY_LOW_PRICE(
         key = "abnormally_low_price",
-        label = "Prix anormalement inférieur aux comparables",
+        label = "Prix beaucoup plus bas que les autres annonces",
         penalty = 20,
-        motif = "Prix demandé nettement inférieur (>25 %) à la médiane des comparables."
+        motif = "Prix demandé bien plus bas (>25 %) que le prix courant des annonces similaires."
     ),
     DEPOSIT_BEFORE_VISIT(
         key = "deposit_before_visit",
@@ -43,9 +43,9 @@ enum class ScamFlag(
     ),
     VIN_MISSING_OR_INVALID(
         key = "vin_invalid",
-        label = "VIN absent ou incohérent",
+        label = "Numéro de châssis (VIN) absent ou incohérent",
         penalty = 15,
-        motif = "Numéro de châssis (VIN) non communiqué ou format non conforme (17 caractères)."
+        motif = "Numéro de châssis (VIN) non communiqué ou au mauvais format (17 caractères)."
     ),
     DOCUMENTS_MISSING(
         key = "documents_missing",
@@ -131,8 +131,8 @@ data class VigilanceEvaluation(
 
 enum class FindingStatus(val label: String) {
     VERIFIED("Vérifié"),
-    UNVERIFIED("Non vérifié"),
-    ANOMALY_DETECTED("Anomalie détectée")
+    UNVERIFIED("À vérifier"),
+    ANOMALY_DETECTED("Problème repéré")
 }
 
 data class RiskFinding(
@@ -162,15 +162,15 @@ data class AntiScamReport(
 object AntiScamRadarEngine {
 
     val standardChecklist: List<ChecklistTemplate> = listOf(
-        ChecklistTemplate("seen_physically", "Véhicule vu physiquement"),
-        ChecklistTemplate("vin_on_vehicle", "VIN vérifié sur le véhicule"),
-        ChecklistTemplate("vin_vs_docs", "VIN comparé aux documents"),
+        ChecklistTemplate("seen_physically", "Voiture vue en vrai"),
+        ChecklistTemplate("vin_on_vehicle", "Numéro de châssis vérifié sur la voiture"),
+        ChecklistTemplate("vin_vs_docs", "Numéro de châssis comparé aux documents"),
         ChecklistTemplate("car_pass_checked", "Car-Pass contrôlé"),
-        ChecklistTemplate("registration_checked", "Certificat d'immatriculation vérifié"),
+        ChecklistTemplate("registration_checked", "Carte grise vérifiée"),
         ChecklistTemplate("seller_identity_checked", "Identité du vendeur contrôlée"),
         ChecklistTemplate("history_invoices_checked", "Historique et factures consultés"),
-        ChecklistTemplate("test_drive_done", "Essai routier réalisé"),
-        ChecklistTemplate("independent_inspection", "Contrôle indépendant effectué")
+        ChecklistTemplate("test_drive_done", "Essai sur route réalisé"),
+        ChecklistTemplate("independent_inspection", "Contrôle par un tiers effectué")
     )
 
     fun isValidVinFormat(vin: String): Boolean {
@@ -269,19 +269,19 @@ object AntiScamRadarEngine {
             elementsAvailable += "VIN fourni au format valide (${vehicle.vin.uppercase()})"
             findings += RiskFinding(
                 key = "vin_format",
-                risk = "Format du VIN",
+                risk = "Format du numéro de châssis (VIN)",
                 evidence = "VIN ${vehicle.vin.uppercase()} : format 17 caractères conforme",
                 severity = RiskLevel.LOW,
-                verificationToDo = "Comparer le VIN au véhicule et aux documents",
+                verificationToDo = "Comparer le numéro de châssis à la voiture et aux documents",
                 status = FindingStatus.UNVERIFIED
             )
         } else {
-            elementsAvailable += "Aucun VIN valide disponible"
+            elementsAvailable += "Aucun numéro de châssis valide disponible"
         }
         if (marketMedianPrice != null && marketMedianPrice > 0.0) {
-            elementsAvailable += "Prix comparé à une médiane de $marketMedianPrice €"
+            elementsAvailable += "Prix comparé à un prix courant de $marketMedianPrice €"
         } else {
-            elementsAvailable += "Aucune médiane de comparaison disponible"
+            elementsAvailable += "Aucun prix courant de comparaison disponible"
         }
         if (rawListingText.contains("car-pass", ignoreCase = true) || rawListingText.contains("carpass", ignoreCase = true)) {
             elementsAvailable += "Mention Car-Pass présente dans l'annonce (non contrôlée)"
@@ -307,7 +307,7 @@ object AntiScamRadarEngine {
         }
         findings += RiskFinding(
             key = "photos_coherence",
-            risk = "Cohérence photos / description",
+            risk = "Photos et description se correspondent-elles ?",
             evidence = if (vehicle.imageUrl.startsWith("http")) "Une photo est disponible mais n'est pas analysée automatiquement" else "Aucune photo vérifiable",
             severity = RiskLevel.LOW,
             verificationToDo = "Comparer les photos à la description et demander des photos datées (plaque, compteur, VIN)",
@@ -320,9 +320,9 @@ object AntiScamRadarEngine {
             findings += RiskFinding(
                 key = "check_${check.checkKey}",
                 risk = check.label,
-                evidence = if (done) "Contrôlé sur place (coché par l'utilisateur)" else "Aucun élément disponible pour le confirmer automatiquement",
+                evidence = if (done) "Contrôlé sur place (coché par toi)" else "Pas encore vérifié",
                 severity = if (done) RiskLevel.LOW else RiskLevel.MODERATE,
-                verificationToDo = if (done) "—" else "À effectuer : ${check.label.lowercase()}",
+                verificationToDo = if (done) "—" else check.label.replaceFirstChar { it.uppercase() },
                 status = if (done) FindingStatus.VERIFIED else FindingStatus.UNVERIFIED
             )
         }
@@ -335,7 +335,7 @@ object AntiScamRadarEngine {
             activeFlagKeys = eval.detectedFlags,
             pendingVerifications = eval.pendingVerifications,
             elementsAvailable = elementsAvailable,
-            disclaimer = "Analyse automatique basée uniquement sur les éléments disponibles. Elle ne certifie ni le véhicule ni le vendeur : toute transaction reste sous votre responsabilité."
+            disclaimer = "Analyse automatique à partir des seuls éléments disponibles. Elle ne certifie ni la voiture ni le vendeur : l'achat reste sous ta responsabilité."
         )
     }
 

@@ -84,7 +84,7 @@ object OpportunityRadarEngine {
             else -> "AUCUNE"
         }
         if (!hasComparables) {
-            risks += "Aucune cote vérifiée : estimation par formule (revenez avec des comparables réels)."
+            risks += "Aucun prix du marché vérifié : estimation par formule (reviens avec de vraies annonces similaires)."
         }
         if (safeAsking > 0.0 && safeAsking < 400.0) {
             risks += "Prix anormalement bas : à vérifier avant tout engagement."

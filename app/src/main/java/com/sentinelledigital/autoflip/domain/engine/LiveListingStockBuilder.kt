@@ -29,7 +29,7 @@ object LiveListingStockBuilder {
             // Short, actionable reminder only: source, scores and URL already live in the listing record.
             reminderText = when {
                 listing.scamFlags.isNotEmpty() -> "Vérifier avant contact : ${listing.scamFlags.take(2).joinToString(" ; ")}"
-                listing.comparableCount < 3 -> "Ajouter des comparables avant de fixer l'offre"
+                listing.comparableCount < 3 -> "Voir plus d'annonces similaires avant de fixer l'offre"
                 else -> ""
             }.take(160)
         )

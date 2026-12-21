@@ -161,8 +161,8 @@ fun MarketAndLezScreen(
     ) {
         item {
             SectionHeader(
-                title = "Marché, marge & import",
-                subtitle = "Comparables, 3 scénarios de marge et formalités par pays"
+                title = "Prix du marché, bénéfice & import",
+                subtitle = "Annonces similaires, 3 estimations de bénéfice et démarches par pays"
             )
         }
 
@@ -193,13 +193,13 @@ fun MarketAndLezScreen(
                 containerColor = TerminalElevated,
                 contentColor = SignalOrange
             ) {
-                Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text("Comparateur") })
+                Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text("Prix du marché") })
                 Tab(
                     selected = subTab == 1,
                     onClick = { subTab = 1 },
                     text = { Text(if (isDiscreetClientMode) "Fiche Client" else "Rentabilité") }
                 )
-                Tab(selected = subTab == 2, onClick = { subTab = 2 }, text = { Text("LEZ / Import") })
+                Tab(selected = subTab == 2, onClick = { subTab = 2 }, text = { Text("Villes & import") })
             }
         }
 
@@ -211,7 +211,7 @@ fun MarketAndLezScreen(
 
                     item {
                         TerminalCardContainer {
-                            Text("Sélection du marché cible", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                            Text("Pays où tu veux vendre", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -226,7 +226,7 @@ fun MarketAndLezScreen(
                             }
 
                             StatusPill(
-                                text = "Estimation indicative • ${marketReport.comparablesCount} comparable(s) • Date : ${marketReport.latestDate}",
+                                text = "Estimation indicative • ${marketReport.comparablesCount} annonce(s) similaire(s) • Date : ${marketReport.latestDate}",
                                 textColor = CautionAmber,
                                 containerColor = CautionAmberContainer
                             )
@@ -236,7 +236,7 @@ fun MarketAndLezScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 MarketMetricBox("Prix bas", marketReport.lowPrice, TextSecondary, Modifier.weight(1f))
-                                MarketMetricBox("Médiane", marketReport.medianPrice, SignalOrange, Modifier.weight(1f))
+                                MarketMetricBox("Prix courant", marketReport.medianPrice, SignalOrange, Modifier.weight(1f))
                                 MarketMetricBox("Prix haut", marketReport.highPrice, BullishGreen, Modifier.weight(1f))
                             }
 
@@ -244,9 +244,9 @@ fun MarketAndLezScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                MarketMetricBox("Rev. Prudent", marketReport.prudentResale, TextPrimary, Modifier.weight(1f))
-                                MarketMetricBox("Conseillé", marketReport.advisedResale, BullishGreen, Modifier.weight(1f))
-                                MarketMetricBox("Ambitieux", marketReport.ambitiousResale, MarketCyan, Modifier.weight(1f))
+                                MarketMetricBox("Vente prudente", marketReport.prudentResale, TextPrimary, Modifier.weight(1f))
+                                MarketMetricBox("Vente conseillée", marketReport.advisedResale, BullishGreen, Modifier.weight(1f))
+                                MarketMetricBox("Vente ambitieuse", marketReport.ambitiousResale, MarketCyan, Modifier.weight(1f))
                             }
 
                             Surface(
@@ -277,7 +277,7 @@ fun MarketAndLezScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Appliquer au calculateur de marge")
+                                    Text("Utiliser ces prix dans le calcul")
                                 }
                             }
                         }
@@ -318,7 +318,7 @@ fun MarketAndLezScreen(
                                         color = BullishGreen
                                     )
                                     IconButton(onClick = { onDeleteComparable(comp.id) }) {
-                                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer comparable", tint = AlertRed)
+                                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer l'annonce", tint = AlertRed)
                                     }
                                 }
                             }
@@ -364,7 +364,7 @@ fun MarketAndLezScreen(
                     item {
                         TerminalCardContainer {
                             SectionHeader(
-                                title = "Compatibilité LEZ Belgique",
+                                title = "Accès aux centres-villes (Belgique)",
                                 subtitle = "Vérifié le ${LezAndImportEngine.VERIFICATION_DATE} • ${selectedVehicle.fuel} • ${selectedVehicle.euroStandard}"
                             )
                             lezResults.forEach { res ->
@@ -493,7 +493,7 @@ private fun AddComparableCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Ajouter / Importer des comparables ($market)", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text("Ajouter des annonces similaires ($market)", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             OutlinedButton(
                 onClick = onLaunchFileImport,
                 border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.5f)),
@@ -501,14 +501,14 @@ private fun AddComparableCard(
             ) {
                 Icon(Icons.Filled.FileUpload, contentDescription = null, modifier = Modifier.size(14.dp), tint = MarketCyan)
                 Spacer(Modifier.width(4.dp))
-                Text("CSV/JSON", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
+                Text("Importer", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
             }
         }
 
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
-            label = { Text("Titre comparable") },
+            label = { Text("Titre de l'annonce") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -541,7 +541,7 @@ private fun AddComparableCard(
         OutlinedTextField(
             value = sourceName,
             onValueChange = { sourceName = it },
-            label = { Text("Provenance (ex: AutoScout24 DE, mobile.de)") },
+            label = { Text("Site trouvé (ex: AutoScout24 DE, mobile.de)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -569,7 +569,7 @@ private fun AddComparableCard(
         ) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Ajouter ce comparable")
+            Text("Ajouter cette annonce")
         }
     }
 }
@@ -799,9 +799,9 @@ private fun ProfitabilityCalculatorCard(
             ) {
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = BullishGreen)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Objectif Commission & Négo Discrète", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                    Text("Objectif de bénéfice & prix de vente", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     Text(
-                        "Calcule à quel prix négocier et quel prix naturel afficher au client",
+                        "Calcule le prix d'achat max et le prix à afficher au client",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -830,7 +830,7 @@ private fun ProfitabilityCalculatorCard(
             OutlinedTextField(
                 value = desiredCommissionStr,
                 onValueChange = { desiredCommissionStr = it.filter(Char::isDigit) },
-                label = { Text("Commission nette souhaitée (€)") },
+                label = { Text("Bénéfice souhaité (€)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier
@@ -846,7 +846,7 @@ private fun ProfitabilityCalculatorCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Négo max vendeur", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Text("Prix d'achat max", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         Text(
                             text = if (maxNegotiateForTarget > 0.0) "${ProfitabilityEngine.formatEuroInt(maxNegotiateForTarget)} €" else "—",
                             style = MaterialTheme.typography.titleMedium.merge(TerminalMonoNumberStyle),
@@ -866,14 +866,14 @@ private fun ProfitabilityCalculatorCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Prix client naturel", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Text("Prix de vente client", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         Text(
                             text = if (autoStrategy.targetResaleClient > 0.0) "${ProfitabilityEngine.formatEuroInt(autoStrategy.targetResaleClient)} €" else "—",
                             style = MaterialTheme.typography.titleMedium.merge(TerminalMonoNumberStyle),
                             color = MarketCyan
                         )
                         Text(
-                            text = "Fin en 490/900 € discrète",
+                            text = "Arrondi discret (490/900 €)",
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )
@@ -900,7 +900,7 @@ private fun ProfitabilityCalculatorCard(
                     .fillMaxWidth()
                     .testTag("apply_commission_strategy_button")
             ) {
-                Text("Appliquer cette cible négo & revente")
+                Text("Utiliser ce prix d'achat & ce prix de vente")
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -922,7 +922,7 @@ private fun ProfitabilityCalculatorCard(
                 ) {
                     Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp), tint = SignalOrange)
                     Spacer(Modifier.width(4.dp))
-                    Text("Msg Vendeur", style = MaterialTheme.typography.labelSmall, color = SignalOrange)
+                    Text("Message vendeur", style = MaterialTheme.typography.labelSmall, color = SignalOrange)
                 }
 
                 OutlinedButton(
@@ -952,7 +952,7 @@ private fun ProfitabilityCalculatorCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(Icons.Filled.Calculate, contentDescription = null, tint = SignalOrange)
-                Text("Synthèse Rentabilité (3 Scénarios)", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text("Bénéfice estimé (3 hypothèses)", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -965,7 +965,7 @@ private fun ProfitabilityCalculatorCard(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Frais + Rép. (+CRM)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    Text("Frais & réparations", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     Text(
                         "${ProfitabilityEngine.formatEuroInt(report.totalFeesAndRepairs)} €",
                         style = MaterialTheme.typography.titleMedium.merge(TerminalMonoNumberStyle),
@@ -991,7 +991,7 @@ private fun ProfitabilityCalculatorCard(
         // Advanced dealer analysis: VAT regime, confirmed vs estimated vs unknown, capital cost
         TerminalCardContainer(borderColor = MarketCyan.copy(alpha = 0.45f)) {
             Text(
-                text = "Analyse avancée : TVA, capital & coûts confirmés / estimés / inconnus",
+                text = "Options avancées : TVA, argent bloqué & coûts confirmés / estimés / inconnus",
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary
             )
@@ -1028,7 +1028,7 @@ private fun ProfitabilityCalculatorCard(
                 OutlinedTextField(
                     value = capitalDaysStr,
                     onValueChange = { capitalDaysStr = it.filter(Char::isDigit).take(3) },
-                    label = { Text("Jours immobil.", style = MaterialTheme.typography.labelSmall) },
+                    label = { Text("Jours bloqués", style = MaterialTheme.typography.labelSmall) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
@@ -1036,7 +1036,7 @@ private fun ProfitabilityCalculatorCard(
                 OutlinedTextField(
                     value = capitalRateStr,
                     onValueChange = { capitalRateStr = it.filter { c -> c.isDigit() || c == '.' }.take(4) },
-                    label = { Text("Taux/an %", style = MaterialTheme.typography.labelSmall) },
+                    label = { Text("Taux d'intérêt/an %", style = MaterialTheme.typography.labelSmall) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
@@ -1046,7 +1046,7 @@ private fun ProfitabilityCalculatorCard(
                 OutlinedTextField(
                     value = warrantyStr,
                     onValueChange = { warrantyStr = it.filter(Char::isDigit).take(6) },
-                    label = { Text("Provision garantie €", style = MaterialTheme.typography.labelSmall) },
+                    label = { Text("Réserve garantie €", style = MaterialTheme.typography.labelSmall) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
@@ -1092,12 +1092,12 @@ private fun ProfitabilityCalculatorCard(
                 )
             }
             Text(
-                text = "Immobilisation du capital : ${advancedReport.capitalDays} j → ${ProfitabilityEngine.formatEuroInt(advancedReport.financingCost)} € • Marge réaliste nette de TVA : ${ProfitabilityEngine.formatEuroInt(advancedReport.realistic.netMargin)} € (ROI ${String.format("%.1f %%", advancedReport.realistic.roiPercent)})",
+                text = "Argent bloqué : ${advancedReport.capitalDays} j → ${ProfitabilityEngine.formatEuroInt(advancedReport.financingCost)} € • Bénéfice réaliste hors TVA : ${ProfitabilityEngine.formatEuroInt(advancedReport.realistic.netMargin)} € (rentabilité ${String.format("%.1f %%", advancedReport.realistic.roiPercent)})",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextPrimary
             )
             Text(
-                text = "Achat cible : ${ProfitabilityEngine.formatEuroInt(advancedReport.targetBuyPrice)} € • Achat max recommandé : ${ProfitabilityEngine.formatEuroInt(advancedReport.maxBuyPrice)} €",
+                text = "Prix d'achat visé : ${ProfitabilityEngine.formatEuroInt(advancedReport.targetBuyPrice)} € • Achat max conseillé : ${ProfitabilityEngine.formatEuroInt(advancedReport.maxBuyPrice)} €",
                 style = MaterialTheme.typography.labelMedium,
                 color = SignalOrange
             )
@@ -1106,7 +1106,7 @@ private fun ProfitabilityCalculatorCard(
         }
 
         TerminalCardContainer {
-            Text("Paramètres achat, frais & revente (€)", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text("Montants achat, frais & revente (€)", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
 
             CostRowPair("Prix demandé", asking, { asking = it }, "Achat négocié", negotiated, { negotiated = it })
             CostRowPair("Déplacement", travel, { travel = it }, "Transport", transport, { transport = it })
@@ -1115,7 +1115,7 @@ private fun ProfitabilityCalculatorCard(
             CostRowPair("Nettoyage", cleaning, { cleaning = it }, "Frais admin", admin, { admin = it })
             CostRowPair("Frais de vente", sellingFees, { sellingFees = it }, "Autres dépenses", other, { other = it })
 
-            Text("Prix de revente cibles (3 scénarios)", style = MaterialTheme.typography.labelMedium, color = SignalOrange)
+            Text("Prix de revente visés (3 hypothèses)", style = MaterialTheme.typography.labelMedium, color = SignalOrange)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumericCostField("Prudent", resalePrudent, { resalePrudent = it }, Modifier.weight(1f))
                 NumericCostField("Réaliste", resaleRealistic, { resaleRealistic = it }, Modifier.weight(1f))
@@ -1152,7 +1152,7 @@ private fun ProfitabilityCalculatorCard(
             ) {
                 Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Enregistrer le calcul de rentabilité")
+                Text("Enregistrer le calcul")
             }
         }
     }
@@ -1176,7 +1176,7 @@ private fun ScenarioCardRow(
         ) {
             Column {
                 Text(
-                    text = "Scénario ${scenario.name}",
+                    text = "Hypothèse ${scenario.name}",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = accent
                 )
@@ -1194,7 +1194,7 @@ private fun ScenarioCardRow(
                     color = marginColor
                 )
                 Text(
-                    text = String.format("ROI %.1f %%", scenario.roiPercent),
+                    text = String.format("Rentabilité %.1f %%", scenario.roiPercent),
                     style = MaterialTheme.typography.labelSmall.merge(TerminalMonoNumberStyle),
                     color = accent
                 )

@@ -185,7 +185,7 @@ fun CrmPipelineScreen(
                 }
                 Toast.makeText(
                     context,
-                    if (written.isSuccess) "Registre exporté (${snapshotVehicles.size} véhicule(s))." else "Export impossible.",
+                    if (written.isSuccess) "Stock exporté (${snapshotVehicles.size} véhicule(s))." else "Export impossible.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -235,7 +235,7 @@ fun CrmPipelineScreen(
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp), tint = MarketCyan)
                     Spacer(Modifier.width(6.dp))
-                    Text("Exporter le registre (Excel/CSV)", color = MarketCyan)
+                    Text("Exporter mon stock (Excel/CSV)", color = MarketCyan)
                 }
             }
         }
@@ -451,7 +451,7 @@ fun CrmPipelineScreen(
             DossierTab.SUMMARY -> item {
                 if (isDiscreetClientMode) {
                     TerminalCardContainer(borderColor = MarketCyan.copy(alpha = 0.45f)) {
-                        Text("Informations client du dossier", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text("Infos client de la voiture", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         val displayRetail = selectedVehicle.salePrice ?: profitReport.realistic.resalePrice
                         if (displayRetail > 0.0) {
                             Text(
@@ -461,7 +461,7 @@ fun CrmPipelineScreen(
                             )
                         }
                         Text(
-                            text = "VIN : ${selectedVehicle.vin.ifBlank { "En cours de vérification" }} • Norme : ${selectedVehicle.euroStandard}",
+                            text = "Numéro de châssis : ${selectedVehicle.vin.ifBlank { "En cours de vérification" }} • Norme Euro : ${selectedVehicle.euroStandard}",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -520,7 +520,7 @@ private enum class DossierTab {
         SUMMARY -> "Résumé"
         FIGURES -> "Chiffres"
         COSTS -> if (costCount > 0) "Frais ($costCount)" else "Frais"
-        NEGOTIATION -> "Négo"
+        NEGOTIATION -> "Négociation"
         NOTES -> if (notesCount > 0) "Notes & docs ($notesCount)" else "Notes & docs"
     }
 }
@@ -532,9 +532,9 @@ private fun signedEuro(value: Double): String =
 private fun PortfolioStrip(portfolio: StockPortfolio) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PortfolioTile("Capital engagé", "${ProfitabilityEngine.formatEuroInt(portfolio.capitalEngaged)} €", TextPrimary, Modifier.weight(1f))
+            PortfolioTile("Argent investi", "${ProfitabilityEngine.formatEuroInt(portfolio.capitalEngaged)} €", TextPrimary, Modifier.weight(1f))
             PortfolioTile(
-                "Marge latente",
+                "Marge prévue",
                 signedEuro(portfolio.latentMargin),
                 if (portfolio.latentMargin >= 0) BullishGreen else AlertRed,
                 Modifier.weight(1f)
@@ -598,10 +598,10 @@ private fun DossierSummaryCard(
     onOpenRadar: () -> Unit
 ) {
     TerminalCardContainer {
-        Text("Bilan du dossier", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        SummaryLine("Achat retenu", report.purchasePrice)
+        Text("Bilan de la voiture", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        SummaryLine("Prix d'achat", report.purchasePrice)
         SummaryLine("Frais & remise en état", report.totalFeesAndRepairs, hint = if (loggedCosts > 0) "dont ${ProfitabilityEngine.formatEuroInt(loggedCosts)} € saisis" else null)
-        SummaryLine("Coût de revient", report.totalCost, emphasize = true)
+        SummaryLine("Coût total", report.totalCost, emphasize = true)
         SummaryLine(
             when {
                 vehicle.salePrice != null -> "Vente"
@@ -609,13 +609,13 @@ private fun DossierSummaryCard(
                 else -> "Revente estimée"
             },
             vehicle.salePrice ?: report.realistic.resalePrice,
-            hint = if (vehicle.salePrice == null && vehicle.resaleRealistic <= 0.0) "formule indicative, sans comparables" else null
+            hint = if (vehicle.salePrice == null && vehicle.resaleRealistic <= 0.0) "estimation indicative, sans annonces similaires" else null
         )
         val margin = vehicle.salePrice?.let { it - report.totalCost - report.sellingFees } ?: report.realistic.netMargin
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Marge nette", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
             Text(
-                "${signedEuro(margin)} • ROI ${if (report.totalCost > 0) (margin / report.totalCost * 100).toInt() else 0} %",
+                "${signedEuro(margin)} • Rentabilité ${if (report.totalCost > 0) (margin / report.totalCost * 100).toInt() else 0} %",
                 style = MaterialTheme.typography.bodyMedium.merge(TerminalMonoNumberStyle),
                 color = if (margin >= 0) BullishGreen else AlertRed
             )
@@ -636,7 +636,7 @@ private fun DossierSummaryCard(
             }
         }
         val missing = buildList {
-            if (vehicle.vin.isBlank()) add("VIN")
+            if (vehicle.vin.isBlank()) add("numéro de châssis")
             if (vehicle.finalPurchasePrice == null && vehicle.statusEnum.order >= CrmStatus.PURCHASED.order && vehicle.statusEnum != CrmStatus.ABANDONED) add("prix d'achat final")
             if (vehicle.resaleRealistic <= 0.0) add("prix de revente")
         }
@@ -658,10 +658,10 @@ private fun DossierSummaryCard(
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onOpenMarket, modifier = Modifier.testTag("dossier_open_market")) {
-                Text("Comparables & import →", color = MarketCyan)
+                Text("Prix du marché & import →", color = MarketCyan)
             }
             TextButton(onClick = onOpenRadar, modifier = Modifier.testTag("dossier_open_radar")) {
-                Text("Radar arnaque →", color = MarketCyan)
+                Text("Vérifier l'annonce →", color = MarketCyan)
             }
         }
     }
@@ -749,7 +749,7 @@ private fun CrmFinancialsCard(
     var sellerPhone by remember(vehicle.id) { mutableStateOf(vehicle.sellerPhone) }
 
     TerminalCardContainer {
-        Text("Suivi financier, contact vendeur & rappel", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Text("Prix, contact du vendeur & rappel", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = offeredStr,
@@ -797,7 +797,7 @@ private fun CrmFinancialsCard(
             OutlinedTextField(
                 value = vin,
                 onValueChange = { vin = it.uppercase() },
-                label = { Text("VIN") },
+                label = { Text("Numéro de châssis (VIN)") },
                 singleLine = true,
                 modifier = Modifier.weight(1.4f)
             )
@@ -812,7 +812,7 @@ private fun CrmFinancialsCard(
         OutlinedTextField(
             value = reminder,
             onValueChange = { reminder = it },
-            label = { Text("Rappel CRM (ex: Relancer vendeur vendredi 10h)") },
+            label = { Text("Rappel (ex: Relancer le vendeur vendredi 10h)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -836,7 +836,7 @@ private fun CrmFinancialsCard(
         ) {
             Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Enregistrer la fiche CRM")
+            Text("Enregistrer la fiche")
         }
     }
 }
@@ -909,7 +909,7 @@ private fun NegotiationGeneratorCard(
             is AiTaskState.Success -> {
                 val draft = draftState.data
                 if (draft.negotiationStrategy.isNotBlank()) {
-                    Text("Tactique : ${draft.negotiationStrategy}", style = MaterialTheme.typography.bodySmall, color = MarketCyan)
+                    Text("Conseil : ${draft.negotiationStrategy}", style = MaterialTheme.typography.bodySmall, color = MarketCyan)
                 }
                 DraftMessageBox(
                     title = "Version Français (FR)",
@@ -960,7 +960,7 @@ private fun DraftMessageBox(
                     border = BorderStroke(1.dp, BullishGreen.copy(alpha = 0.5f)),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Text("Journaliser", style = MaterialTheme.typography.labelSmall, color = BullishGreen)
+                    Text("Enregistrer", style = MaterialTheme.typography.labelSmall, color = BullishGreen)
                 }
             }
         }
@@ -984,7 +984,7 @@ private fun ExpensesAndTransactionsCard(
     var txParty by remember { mutableStateOf("") }
 
     TerminalCardContainer {
-        Text("Dépenses réelles (${expenses.size}) & Transactions (${transactions.size})", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Text("Dépenses (${expenses.size}) & Paiements (${transactions.size})", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
 
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1002,7 +1002,7 @@ private fun ExpensesAndTransactionsCard(
             OutlinedTextField(
                 value = expLabel,
                 onValueChange = { expLabel = it },
-                label = { Text("Libellé dépense") },
+                label = { Text("Description de la dépense") },
                 singleLine = true,
                 modifier = Modifier.weight(1.5f)
             )
@@ -1039,7 +1039,7 @@ private fun ExpensesAndTransactionsCard(
         }
 
         Spacer(Modifier.height(4.dp))
-        Text("Enregistrer une transaction (acompte, achat, vente)", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+        Text("Ajouter un paiement (acompte, achat, vente)", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1056,7 +1056,7 @@ private fun ExpensesAndTransactionsCard(
             OutlinedTextField(
                 value = txParty,
                 onValueChange = { txParty = it },
-                label = { Text("Contrepartie") },
+                label = { Text("Qui / à qui") },
                 singleLine = true,
                 modifier = Modifier.weight(1.4f)
             )
@@ -1080,7 +1080,7 @@ private fun ExpensesAndTransactionsCard(
             border = BorderStroke(1.dp, BullishGreen.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Valider la transaction", color = BullishGreen)
+            Text("Ajouter ce paiement", color = BullishGreen)
         }
         transactions.take(5).forEach { tx ->
             val tEnum = TransactionType.fromRaw(tx.txType)
@@ -1155,7 +1155,7 @@ private fun NotesAndExchangesCard(
     var content by remember { mutableStateOf("") }
 
     TerminalCardContainer {
-        Text("Notes personnelles & Historique des échanges (${notes.size})", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Text("Notes & historique des échanges (${notes.size})", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)

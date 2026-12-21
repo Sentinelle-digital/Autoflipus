@@ -728,9 +728,9 @@ class AutoFlipViewModel(
         viewModelScope.launch {
             val res = repository.addComparable(comparable)
             _feedbackMessage.value = if (res.isSuccess) {
-                "Comparable ajouté au marché ${comparable.market}."
+                "Annonce similaire ajoutée pour le marché ${comparable.market}."
             } else {
-                res.exceptionOrNull()?.localizedMessage ?: "Erreur d'ajout comparable."
+                res.exceptionOrNull()?.localizedMessage ?: "Impossible d'ajouter l'annonce."
             }
         }
     }
@@ -745,19 +745,19 @@ class AutoFlipViewModel(
                     todayIso = "2026-12-13"
                 )
                 if (items.isEmpty()) {
-                    _feedbackMessage.value = "Aucun comparable valide trouvé dans le fichier."
+                    _feedbackMessage.value = "Aucune annonce valide trouvée dans le fichier."
                 } else {
                     val res = repository.importComparables(items)
                     _feedbackMessage.value = if (res.isSuccess) {
-                        "${res.getOrNull()} comparable(s) importé(s) sur $market."
+                        "${res.getOrNull()} annonce(s) importée(s) pour $market."
                     } else {
-                        res.exceptionOrNull()?.localizedMessage ?: "Erreur d'import comparables."
+                        res.exceptionOrNull()?.localizedMessage ?: "Impossible d'importer le fichier."
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _feedbackMessage.value = "Erreur lecture comparables : ${e.localizedMessage}"
+                _feedbackMessage.value = "Impossible de lire le fichier : ${e.localizedMessage}"
             }
         }
     }
@@ -818,9 +818,9 @@ class AutoFlipViewModel(
         viewModelScope.launch {
             val res = repository.updateCrmStatus(vehicle, status)
             if (res.isSuccess) {
-                _feedbackMessage.value = "Statut CRM : ${status.label}"
+                _feedbackMessage.value = "Statut : ${status.label}"
             } else {
-                _feedbackMessage.value = res.exceptionOrNull()?.localizedMessage ?: "Erreur statut CRM."
+                _feedbackMessage.value = res.exceptionOrNull()?.localizedMessage ?: "Impossible de changer le statut."
             }
         }
     }
@@ -849,7 +849,7 @@ class AutoFlipViewModel(
 
             val res = repository.updateVehicleFields(vehicleId, updates)
             _feedbackMessage.value = if (res.isSuccess) {
-                "Fiche CRM mise à jour."
+                "Fiche mise à jour."
             } else {
                 res.exceptionOrNull()?.localizedMessage ?: "Erreur mise à jour fiche."
             }

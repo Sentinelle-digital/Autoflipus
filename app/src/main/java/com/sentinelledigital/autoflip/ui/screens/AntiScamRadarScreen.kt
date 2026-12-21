@@ -87,7 +87,7 @@ fun AntiScamRadarScreen(
         item {
             SectionHeader(
                 title = if (isDiscreetClientMode) "Contrôle & Conformité" else "Radar Anti-Arnaque",
-                subtitle = if (isDiscreetClientMode) "Checklist qualité du véhicule" else "Vigilance factuelle sur 100 points et checklist terrain"
+                subtitle = if (isDiscreetClientMode) "Liste des contrôles du véhicule" else "Un score de vigilance sur 100 et la liste des contrôles à faire"
             )
         }
 
@@ -210,7 +210,7 @@ fun AntiScamRadarScreen(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("Motifs de vigilance détectés :", style = MaterialTheme.typography.labelMedium, color = AlertRed)
+                            Text("Ce qui a déclenché l'alerte :", style = MaterialTheme.typography.labelMedium, color = AlertRed)
                             eval.triggeredMotifs.forEach { motif ->
                                 Text("• $motif", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                             }
@@ -220,7 +220,7 @@ fun AntiScamRadarScreen(
 
                 if (eval.pendingVerifications.isNotEmpty()) {
                     Text(
-                        text = "Vérifications encore nécessaires (${eval.pendingVerifications.size}/${AntiScamRadarEngine.standardChecklist.size}) : ${eval.pendingVerifications.take(3).joinToString(", ")}${if (eval.pendingVerifications.size > 3) "…" else ""}",
+                        text = "Contrôles encore à faire (${eval.pendingVerifications.size}/${AntiScamRadarEngine.standardChecklist.size}) : ${eval.pendingVerifications.take(3).joinToString(", ")}${if (eval.pendingVerifications.size > 3) "…" else ""}",
                         style = MaterialTheme.typography.bodySmall,
                         color = CautionAmber
                     )
@@ -238,7 +238,7 @@ fun AntiScamRadarScreen(
                     ) {
                         Icon(Icons.Filled.Info, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
                         Text(
-                            text = "Ce score est un outil d'aide à la vigilance basé sur des éléments vérifiables (prix, VIN, documents, paiements). Il ne constitue jamais une preuve de fraude ni de fiabilité.",
+                            text = "Ce score t'aide à rester vigilant. Il s'appuie sur des éléments vérifiables (prix, numéro de châssis, documents, paiements). Ce n'est ni une preuve de fraude ni une garantie de fiabilité.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -250,8 +250,8 @@ fun AntiScamRadarScreen(
         // Risk table: risk, evidence, severity, verification to do, status
         item {
             SectionHeader(
-                title = "Tableau des risques",
-                subtitle = "Risque détecté • preuve • gravité • vérification à effectuer • statut"
+                title = "Détail des points à vérifier",
+                subtitle = "Problème • élément trouvé • niveau • contrôle à faire • état"
             )
         }
 
@@ -290,12 +290,12 @@ fun AntiScamRadarScreen(
                         StatusPill(text = finding.status.label, textColor = fg, containerColor = bg)
                     }
                     Text(
-                        text = "Preuve / élément : ${finding.evidence}",
+                        text = "Élément trouvé : ${finding.evidence}",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                     Text(
-                        text = "Gravité : ${finding.severity.label} • Vérification : ${finding.verificationToDo}",
+                        text = "Niveau : ${finding.severity.label} • À faire : ${finding.verificationToDo}",
                         style = MaterialTheme.typography.labelSmall,
                         color = fg
                     )
@@ -314,7 +314,7 @@ fun AntiScamRadarScreen(
         // 9-point Verification Checklist
         item {
             SectionHeader(
-                title = "Checklist de vérification terrain",
+                title = "Contrôles à faire sur place",
                 subtitle = "${checksForVehicle.count { it.completed }}/${checksForVehicle.size} contrôles effectués"
             )
         }
@@ -377,8 +377,8 @@ fun AntiScamRadarScreen(
         if (!isDiscreetClientMode) {
             item {
                 SectionHeader(
-                    title = "Signaux de vigilance vérifiables",
-                    subtitle = "Coche chaque signal repéré dans l'annonce ou avec le vendeur"
+                    title = "Signes à vérifier dans l'annonce",
+                    subtitle = "Active chaque signe repéré dans l'annonce ou chez le vendeur"
                 )
             }
 
@@ -408,7 +408,7 @@ fun AntiScamRadarScreen(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "${flag.motif} (-${flag.penalty} pts)",
+                                text = "${flag.motif} (-${flag.penalty} points)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
