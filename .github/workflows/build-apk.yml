@@ -165,7 +165,7 @@ jobs:
         run: |
           NOTES=$(printf 'Dernier APK AutoFlip Pro BE/DE\n\nBuild number: %s\nDate: %s\nCommit: %s\nBranche: %s' "$GITHUB_RUN_NUMBER" "$BUILD_DATE" "$GITHUB_SHA" "$GITHUB_REF_NAME")
           if gh release view latest-apk >/dev/null 2>&1; then
-            gh release edit latest-apk --name "AutoFlip Pro BE/DE (Dernier APK)" --notes "$NOTES"
+            gh release edit latest-apk --title "AutoFlip Pro BE/DE (Dernier APK)" --notes "$NOTES"
           else
             gh release create latest-apk --title "AutoFlip Pro BE/DE (Dernier APK)" --notes "$NOTES"
           fi
