@@ -98,7 +98,7 @@ private fun euro(value: Double) = "${ProfitabilityEngine.formatEuroInt(value)} �
 
 /**
  * VehicleCard — listing as a two-sided card.
- * Front: photo (210dp), source badge + category tag, price, title, meta, analysis, score pill and actions.
+ * Front: photo (210dp), source badge + category tag, price, title, meta, simple verdict pill and actions.
  * Back: HD photo, description, provenance, risk signals, margin scenarios and seller contact.
  * Tapping the card flips it; content swaps at the half-turn.
  */
@@ -325,7 +325,7 @@ private fun ListingFront(
         }
 
         if (!isDiscreetClientMode) {
-            val hasBadges = opportunity != null || listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE" ||
+            val hasBadges = opportunity != null ||
                 listing.isFreshDrop || ListingScamGuard.isUnder1000Gem(listing) || networkLabel(listing) != null
             if (hasBadges) {
                 Row(
@@ -342,14 +342,6 @@ private fun ListingFront(
                             color = color,
                             container = container,
                             modifier = Modifier.testTag("opportunity_grade_${listing.id}")
-                        )
-                    }
-                    if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE") {
-                        SubtlePill(
-                            text = if (listing.scamRiskLevel == "HIGH") "Risque élevé" else "Vigilance",
-                            color = if (listing.scamRiskLevel == "HIGH") Danger else Warning,
-                            container = if (listing.scamRiskLevel == "HIGH") DangerMuted else WarningMuted,
-                            modifier = Modifier.testTag("scam_badge_${listing.id}")
                         )
                     }
                     if (listing.isFreshDrop) SubtlePill("Nouveau", Primary, PrimaryMuted)
@@ -378,16 +370,7 @@ private fun ListingFront(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (!isDiscreetClientMode) {
-                ListingScoreBadge(
-                    score = listing.commercialScore,
-                    grade = opportunity?.grade,
-                    scamRisk = listing.scamRiskLevel,
-                    modifier = Modifier.testTag("commercial_score_${listing.id}")
-                )
-            } else {
-                Spacer(Modifier.weight(1f))
-            }
+            Spacer(Modifier.weight(1f))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -562,7 +545,6 @@ private fun ColumnScope.ListingBack(
                     val group = listing.groupName.ifBlank { SourceKind.groupNameFromUrl(listing.listingUrl) }
                     if (group.isNotBlank()) append(" • ").append(group)
                     append(" • ").append(ListingFreshness.freshnessLabel(listing))
-                    append(" • fiabilité ").append(listing.confidenceScore).append("/100")
                     if (listing.sourceCount > 1) append(" • vue sur ${listing.sourceCount} sites")
                 },
                 style = MaterialTheme.typography.labelMedium,
@@ -586,7 +568,7 @@ private fun ColumnScope.ListingBack(
         }
 
         if (!isDiscreetClientMode) {
-            BackSection("Ton calcul") {
+            BackSection("Bénéfice estimé") {
                 if (listing.askingPrice > 0) {
                     PriceEstimatePanel(
                         target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
@@ -613,12 +595,11 @@ private fun ColumnScope.ListingBack(
                     ) {
                         MarginTile("Prudent", report.pessimistic.netMargin, Modifier.weight(1f))
                         MarginTile("Réaliste", report.realistic.netMargin, Modifier.weight(1f))
-                        MarginTile("Au top", report.optimistic.netMargin, Modifier.weight(1f))
+                        MarginTile("Optimiste", report.optimistic.netMargin, Modifier.weight(1f))
                     }
                     if (report.unknownCategories.isNotEmpty()) {
                         Text("Pas encore compté : ${report.unknownCategories.take(2).joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = Warning)
                     }
-                    Text("Estimations sur les prix affichés, pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
                 } else if (opportunity != null && opportunity.estimatedMarketPrice != null) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -626,16 +607,12 @@ private fun ColumnScope.ListingBack(
                             .fillMaxWidth()
                             .testTag("strategy_strip_${listing.id}")
                     ) {
-                        MarginTile("Marge est.", opportunity.potentialNetMargin, Modifier.weight(1f))
-                        MarginTile("ROI estimé", opportunity.potentialRoiPercent, Modifier.weight(1f), percent = true)
+                        MarginTile("Bénéfice", opportunity.potentialNetMargin, Modifier.weight(1f))
+                        MarginTile("Rentabilité", opportunity.potentialRoiPercent, Modifier.weight(1f), percent = true)
                         MarginTile("Prix max", opportunity.maxRecommendedBuyPrice, Modifier.weight(1f))
                     }
-                    Text("Estimation par formule (peu de comparables) : à confirmer avant toute offre. Pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = Warning)
                 } else {
-                    Text("Marge non calculée (données insuffisantes)", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
-                }
-                listing.commercialReasons.take(2).forEach {
-                    Text("• $it", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Text("Bénéfice non calculé : informations insuffisantes", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
                 }
             }
         }
@@ -715,43 +692,6 @@ private fun ListingPhoto(listing: LiveWebListing, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun ListingScoreBadge(
-    score: Int,
-    grade: OpportunityGrade?,
-    scamRisk: String,
-    modifier: Modifier = Modifier
-) {
-    val risk = when {
-        scamRisk == "HIGH" -> "high"
-        scamRisk == "MODERATE" -> "medium"
-        grade == OpportunityGrade.RISQUE_ELEVE -> "high"
-        score in 1..39 -> "high"
-        score in 40..64 -> "medium"
-        else -> "low"
-    }
-    val (fg, bg) = when (risk) {
-        "high" -> Danger to DangerMuted
-        "medium" -> Warning to WarningMuted
-        else -> Primary to PrimaryMuted
-    }
-    val label = when {
-        score > 0 -> "Score $score"
-        grade != null -> friendlyGrade(grade)
-        else -> return
-    }
-    Surface(modifier = modifier, color = bg, shape = RoundedCornerShape(AutoFlipRadius.pill)) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(Modifier.size(6.dp).background(fg, CircleShape))
-            Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
-        }
-    }
-}
-
-@Composable
 private fun PriceEstimatePanel(
     target: Double?,
     maxBuy: Double?,
@@ -769,14 +709,14 @@ private fun PriceEstimatePanel(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PriceCell("Prix négociant", target, Primary, "offre cible", Modifier.weight(1f))
-            PriceCell("Prix de rachat", maxBuy, TextPrimary, "plafond max", Modifier.weight(1f))
+            PriceCell("À proposer", target, Primary, "ton offre", Modifier.weight(1f))
+            PriceCell("Prix max", maxBuy, TextPrimary, "conseillé", Modifier.weight(1f))
             PriceCell("Revente", resale, TextPrimary, "estimée", Modifier.weight(1f))
         }
         Text(
-            text = if (isHeuristic) "Estimations indicatives : peu de comparables, à confirmer sur l'annonce." else "Calculé sur les prix affichés des comparables : pas un bénéfice garanti.",
+            text = if (isHeuristic) "Prix indicatifs : à confirmer sur l'annonce." else "Estimations indicatives, pas un bénéfice garanti.",
             style = MaterialTheme.typography.labelSmall,
-            color = if (isHeuristic) Warning else TextTertiary
+            color = TextTertiary
         )
     }
 }
@@ -878,10 +818,10 @@ private fun networkLabel(listing: LiveWebListing): String? = when (SourceKind.fr
 }
 
 private fun friendlyGrade(grade: OpportunityGrade): String = when (grade) {
-    OpportunityGrade.EXCELLENTE_OPPORTUNITE -> "Grosse affaire"
+    OpportunityGrade.EXCELLENTE_OPPORTUNITE -> "Très bon plan"
     OpportunityGrade.OPPORTUNITE_INTERESSANTE -> "Bon plan"
     OpportunityGrade.A_NEGOCIER -> "À négocier"
-    OpportunityGrade.RISQUE_ELEVE -> "Risqué"
+    OpportunityGrade.RISQUE_ELEVE -> "À vérifier"
     OpportunityGrade.NON_RENTABLE -> "Pas rentable"
 }
 
@@ -889,6 +829,6 @@ private fun gradeColors(grade: OpportunityGrade): Pair<Color, Color> = when (gra
     OpportunityGrade.EXCELLENTE_OPPORTUNITE -> Primary to PrimaryMuted
     OpportunityGrade.OPPORTUNITE_INTERESSANTE -> Primary to PrimaryMuted
     OpportunityGrade.A_NEGOCIER -> TextSecondary to SurfaceElevated
-    OpportunityGrade.RISQUE_ELEVE -> Danger to DangerMuted
+    OpportunityGrade.RISQUE_ELEVE -> Warning to WarningMuted
     OpportunityGrade.NON_RENTABLE -> TextSecondary to SurfaceElevated
 }

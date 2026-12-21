@@ -213,7 +213,9 @@ object OpportunityRadarEngine {
                 "LOW" -> RiskLevel.LOW
                 else -> RiskLevel.MODERATE
             },
-            riskScore = (100 - listing.scamScore).coerceIn(0, 100),
+            // scamScore is already a safety score (100 = no visible signal), the same scale
+            // as the riskScore parameter of evaluate(). Do not invert it.
+            riskScore = listing.scamScore.coerceIn(0, 100),
             targetMarginPercent = targetMarginPercent,
             missingData = missing
         )

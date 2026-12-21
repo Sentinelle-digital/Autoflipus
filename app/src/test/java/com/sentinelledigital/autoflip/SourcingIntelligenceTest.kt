@@ -575,6 +575,26 @@ class SourcingIntelligenceTest {
     }
 
     @Test
+    fun `safe live listing is not graded risky because of its scam score`() {
+        val safe = LiveWebListing(
+            id = "safe", title = "Peugeot 208 2021", brand = "Peugeot", model = "208",
+            year = 2021, mileageKm = 40_000, fuel = "Essence", gearbox = "Manuelle",
+            askingPrice = 14_000.0, originCountry = "BE", confidenceScore = 95,
+            scamScore = 92, scamRiskLevel = "LOW", sourceDomain = "autoscout24.be",
+            listingUrl = "https://www.autoscout24.be/offres/1",
+            retrievedAtMs = System.currentTimeMillis(),
+            marketMedianPrice = 20_000.0, comparableCount = 5
+        )
+        val assessment = OpportunityRadarEngine.evaluateListing(safe, 15.0)
+        assertTrue(assessment.grade != OpportunityGrade.RISQUE_ELEVE)
+        assertTrue(assessment.risks.none { it.contains("risque élevé", ignoreCase = true) })
+
+        val unsafe = safe.copy(id = "unsafe", scamScore = 40, scamRiskLevel = "HIGH")
+        val risky = OpportunityRadarEngine.evaluateListing(unsafe, 15.0)
+        assertEquals(OpportunityGrade.RISQUE_ELEVE, risky.grade)
+    }
+
+    @Test
     fun `opportunity radar flags sourced listings from snippets as unconfirmed`() {
         val listing = LiveWebListing(
             id = "l1",

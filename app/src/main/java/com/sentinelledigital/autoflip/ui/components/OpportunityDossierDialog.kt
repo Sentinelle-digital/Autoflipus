@@ -56,9 +56,15 @@ internal fun OpportunityDossierDialog(
             ) {
                 Text("${listing.title} • ${SourcingMarkets.labelFor(listing.originCountry)}", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                 Text("Prix demandé : ${ProfitabilityEngine.formatEuroInt(listing.askingPrice)} € • ${listing.year.takeIf { it > 0 } ?: "année inconnue"} • ${listing.mileageKm.takeIf { it > 0 }?.let { "${ProfitabilityEngine.formatEuroInt(it.toDouble())} km" } ?: "kilométrage inconnu"}", color = TextSecondary)
-                Text("Radar commercial ${listing.commercialScore}/100 • ${listing.commercialLabel}", color = MarketCyan, fontWeight = FontWeight.Bold)
-                if (listing.commercialBreakdown.isNotEmpty()) Text("Décomposition : ${listing.commercialBreakdown.joinToString(" • ")}", color = TextSecondary)
-                Text("Confiance extraction ${listing.confidenceScore}/100 • Risque anti-arnaque ${listing.scamScore}/100 (${listing.scamRiskLevel.ifBlank { "à évaluer" }})", color = TextSecondary)
+                Text("Opportunité ${listing.commercialScore}/100 • ${listing.commercialLabel}", color = MarketCyan, fontWeight = FontWeight.Bold)
+                if (listing.commercialBreakdown.isNotEmpty()) Text("Détail du calcul : ${listing.commercialBreakdown.joinToString(" • ")}", color = TextSecondary)
+                val scamLabel = when (listing.scamRiskLevel) {
+                    "LOW" -> "faible"
+                    "MODERATE" -> "à vérifier"
+                    "HIGH" -> "élevée"
+                    else -> "à évaluer"
+                }
+                Text("Infos de l'annonce : ${listing.confidenceScore}/100 • Alerte arnaque : $scamLabel", color = TextSecondary)
                 if (listing.scamFlags.isNotEmpty()) Text("Vigilance : ${listing.scamFlags.joinToString(" • ")}", color = CautionAmber)
                 if (listing.commercialReasons.isNotEmpty()) Text(listing.commercialReasons.joinToString("\n"), color = TextSecondary)
 

@@ -162,11 +162,11 @@ fun onGoogleSignInClicked(
     onAuthCancelled: () -> Unit = {}
 ) {
     val activity = context.findActivity() ?: run {
-        onAuthError("Impossible de lancer Google Sign-In sans contexte d'activité.")
+        onAuthError("Connexion Google impossible pour le moment. Réessaie dans un instant.")
         return
     }
     val clientId = resolveDefaultWebClientId(context) ?: run {
-        onAuthError("Configuration Google Sign-In absente (default_web_client_id).")
+        onAuthError("Connexion Google non disponible sur cette version de l'app. Tu peux continuer sans compte.")
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -181,7 +181,7 @@ fun onGoogleSignInClicked(
                 Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                 onAuthSuccess()
             } else {
-                onAuthError("Type d'identifiant inattendu.")
+                onAuthError("Connexion Google impossible pour le moment. Réessaie dans un instant.")
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)

@@ -37,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 
@@ -301,7 +302,7 @@ class LiveSearchCacheTest {
 
     @Test
     fun `progressive enrichment fills partial cards early and final reuses the cache`() = runBlocking {
-        val calls = mutableListOf<String>()
+        val calls = Collections.synchronizedList(mutableListOf<String>())
         val enricher = LiveMarketplaceProgressiveEnricher(
             fetchMeta = { item ->
                 calls += item.id
@@ -364,7 +365,7 @@ class LiveSearchCacheTest {
 
     @Test
     fun `progressive enrichment prioritizes missing photos and reserves phone lookups`() = runBlocking {
-        val calls = mutableListOf<String>()
+        val calls = Collections.synchronizedList(mutableListOf<String>())
         val enricher = LiveMarketplaceProgressiveEnricher(
             maxLookups = 6,
             fetchMeta = {
