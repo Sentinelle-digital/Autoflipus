@@ -13,8 +13,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -59,11 +62,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.model.CrmStatus
@@ -139,12 +144,21 @@ fun CrmPipelineScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var stageFilter by rememberSaveable { mutableStateOf<StockStage?>(null) }
+    // Light Kanban pipeline: four buckets that match how a pro reads his stock.
+    val kanbanColumns = remember {
+        listOf(
+            "À contacter" to setOf(CrmStatus.TO_CONTACT, CrmStatus.VISIT_PLANNED),
+            "En négociation" to setOf(CrmStatus.NEGOTIATING),
+            "Acheté" to setOf(CrmStatus.PURCHASED, CrmStatus.IN_PREP, CrmStatus.FOR_SALE),
+            "Archivé" to setOf(CrmStatus.SOLD, CrmStatus.ABANDONED)
+        )
+    }
+    var kanbanFilter by rememberSaveable { mutableStateOf<Int?>(null) }
     var selectedTab by rememberSaveable { mutableStateOf(DossierTab.SUMMARY) }
     var showAllStatuses by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Vehicle?>(null) }
     val portfolio = remember(vehicles, expenses) { StockPortfolioEngine.summarize(vehicles, expenses) }
-    val filteredVehicles = if (stageFilter == null) vehicles else vehicles.filter { StockStage.of(it.statusEnum) == stageFilter }
+    val filteredVehicles = if (kanbanFilter == null) vehicles else vehicles.filter { it.statusEnum in kanbanColumns[kanbanFilter!!].second }
     // An explicit selection always wins over the stage filter: a vehicle that just moved to the
     // next stage, or one opened from another screen, must stay on screen.
     val selectedVehicle = vehicles.firstOrNull { it.id == selectedVehicleId }
@@ -227,28 +241,59 @@ fun CrmPipelineScreen(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = stageFilter == null,
-                    onClick = { stageFilter = null },
-                    label = { Text("Tous (${vehicles.size})") }
-                )
-                StockStage.entries.forEach { stage ->
-                    val count = portfolio.countByStage[stage] ?: 0
-                    if (count > 0 || stage != StockStage.DROPPED) {
-                        FilterChip(
-                            selected = stageFilter == stage,
-                            onClick = { stageFilter = if (stageFilter == stage) null else stage },
-                            label = { Text("${stage.label} ($count)") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SignalOrangeContainer,
-                                selectedLabelColor = SignalOrange
-                            ),
-                            modifier = Modifier.testTag("stock_stage_${stage.name}")
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    kanbanColumns.forEachIndexed { index, (label, statuses) ->
+                        val count = vehicles.count { it.statusEnum in statuses }
+                        val selected = kanbanFilter == index
+                        Surface(
+                            onClick = { kanbanFilter = if (kanbanFilter == index) null else index },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) SignalOrangeContainer else TerminalCard,
+                            border = BorderStroke(1.dp, if (selected) SignalOrange.copy(alpha = 0.5f) else TerminalBorder),
+                            modifier = Modifier
+                                .width(128.dp)
+                                .testTag("stock_kanban_$index")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (selected) SignalOrange else TextMuted)
+                                    )
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) SignalOrange else TextSecondary,
+                                        maxLines = 1
+                                    )
+                                }
+                                Text(
+                                    text = count.toString(),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+                if (kanbanFilter != null) {
+                    TextButton(
+                        onClick = { kanbanFilter = null },
+                        modifier = Modifier.testTag("stock_kanban_clear")
+                    ) {
+                        Text("Voir tout le stock (${vehicles.size})", color = TextSecondary)
                     }
                 }
             }
@@ -522,8 +567,14 @@ private fun PortfolioTile(label: String, value: String, valueColor: androidx.com
         shape = RoundedCornerShape(12.dp),
         modifier = modifier
     ) {
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.sp),
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 value,
                 style = MaterialTheme.typography.titleSmall.merge(TerminalMonoNumberStyle),

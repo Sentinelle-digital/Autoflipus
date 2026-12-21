@@ -2,18 +2,9 @@ package com.sentinelledigital.autoflip.ui.components
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,22 +22,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,12 +51,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceImageEnricher
@@ -83,34 +73,34 @@ import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.marketplace.EuroNorm
 import com.sentinelledigital.autoflip.domain.marketplace.EuroNormEngine
 import com.sentinelledigital.autoflip.domain.marketplace.SourceKind
-import com.sentinelledigital.autoflip.domain.marketplace.SourcingMarkets
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
-import com.sentinelledigital.autoflip.ui.theme.AlertRed
-import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
-import com.sentinelledigital.autoflip.ui.theme.BullishGreenContainer
-import com.sentinelledigital.autoflip.ui.theme.CautionAmber
-import com.sentinelledigital.autoflip.ui.theme.CautionAmberContainer
-import com.sentinelledigital.autoflip.ui.theme.MarketCyan
-import com.sentinelledigital.autoflip.ui.theme.MarketCyanContainer
-import com.sentinelledigital.autoflip.ui.theme.MojitoGreen
-import com.sentinelledigital.autoflip.ui.theme.MojitoLime
-import com.sentinelledigital.autoflip.ui.theme.SignalOrangeContainer
-import com.sentinelledigital.autoflip.ui.theme.TerminalBorder
-import com.sentinelledigital.autoflip.ui.theme.TerminalElevated
-import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
-import com.sentinelledigital.autoflip.ui.theme.TerminalSurface
-import com.sentinelledigital.autoflip.ui.theme.TextMuted
+import com.sentinelledigital.autoflip.ui.theme.AutoFlipRadius
+import com.sentinelledigital.autoflip.ui.theme.BadgeTextStyle
+import com.sentinelledigital.autoflip.ui.theme.Border
+import com.sentinelledigital.autoflip.ui.theme.Danger
+import com.sentinelledigital.autoflip.ui.theme.DangerMuted
+import com.sentinelledigital.autoflip.ui.theme.MetaTextStyle
+import com.sentinelledigital.autoflip.ui.theme.PriceTextStyle
+import com.sentinelledigital.autoflip.ui.theme.Primary
+import com.sentinelledigital.autoflip.ui.theme.PrimaryMuted
+import com.sentinelledigital.autoflip.ui.theme.Surface
+import com.sentinelledigital.autoflip.ui.theme.SurfaceElevated
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
+import com.sentinelledigital.autoflip.ui.theme.TextTertiary
+import com.sentinelledigital.autoflip.ui.theme.VehicleTitleTextStyle
+import com.sentinelledigital.autoflip.ui.theme.Warning
+import com.sentinelledigital.autoflip.ui.theme.WarningMuted
 import kotlin.math.roundToInt
 
 private fun euro(value: Double) = "${ProfitabilityEngine.formatEuroInt(value)} €"
 
 /**
- * Listing as a two-sided card. Front: photo, price, key specs, verdict and quick actions.
- * Back: description, provenance, scam signals, margin scenarios and seller contact.
- * Tapping the card flips it in 3D on a spring; the content swaps at the half-turn.
+ * VehicleCard — listing as a two-sided card.
+ * Front: photo (210dp), source badge + category tag, price, title, meta, analysis, score pill and actions.
+ * Back: HD photo, description, provenance, risk signals, margin scenarios and seller contact.
+ * Tapping the card flips it; content swaps at the half-turn.
  */
 @Composable
 fun LiveWebListingCard(
@@ -123,35 +113,27 @@ fun LiveWebListingCard(
 ) {
     var flipped by rememberSaveable(listing.id) { mutableStateOf(false) }
     var showOpportunityDossier by remember(listing.id) { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     val rotation by animateFloatAsState(
         targetValue = if (flipped) 180f else 0f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
         label = "cardFlip"
     )
     val dossier = remember(listing, targetMarginPercent) { OpportunityDossierEngine.build(listing, targetMarginPercent) }
     val showBack = rotation > 90f
-    // A subtle lift at mid-turn sells the depth, like a physical card.
-    val lift = 1f - 0.05f * kotlin.math.sin(Math.toRadians(rotation.toDouble())).toFloat()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressTilt by animateFloatAsState(
-        targetValue = if (pressed) 4.5f else 0f,
-        animationSpec = spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMediumLow),
-        label = "cardPressTilt"
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
+        label = "cardPressScale"
     )
-    val drift = rememberInfiniteTransition(label = "cardDrift")
-    val floatPhase by drift.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(5400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "cardFloat"
-    )
-    val sheenPhase by drift.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4600, easing = LinearEasing), RepeatMode.Restart),
-        label = "cardSheen"
-    )
+    val shape = RoundedCornerShape(AutoFlipRadius.card)
+    val borderColor = when {
+        listing.scamRiskLevel == "HIGH" -> Danger.copy(alpha = 0.38f)
+        listing.commercialScore >= 70 -> Primary.copy(alpha = 0.32f)
+        else -> Border
+    }
 
     Box(
         modifier = modifier
@@ -159,38 +141,42 @@ fun LiveWebListingCard(
             .revealOnAppear()
             .graphicsLayer {
                 rotationY = rotation
-                rotationX = pressTilt + (floatPhase - 0.5f) * 1.8f
                 cameraDistance = 11f * density
-                translationY = (floatPhase - 0.5f) * 4.dp.toPx() - if (pressed) 2.dp.toPx() else 0f
-                val pressScale = if (pressed) 0.985f else 1f
-                scaleX = lift * pressScale
-                scaleY = lift * pressScale
+                scaleX = pressScale
+                scaleY = pressScale
             }
     ) {
-        TerminalCardContainer(
+        Column(
             modifier = Modifier
-                .animateContentSize(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null
-                ) { flipped = !flipped }
-                .testTag("listing_card_${listing.id}"),
-            borderColor = when {
-                listing.scamRiskLevel == "HIGH" -> AlertRed.copy(alpha = 0.55f)
-                listing.commercialScore >= 70 -> MojitoGreen.copy(alpha = 0.45f)
-                else -> TerminalBorder
-            },
-            sheenPhase = sheenPhase
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Surface)
+                .border(1.dp, borderColor, shape)
+                .clickable(interactionSource = interactionSource, indication = null) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    flipped = !flipped
+                }
+                .testTag("listing_card_${listing.id}")
         ) {
             if (!showBack) {
-                ListingFront(listing, dossier, isSaving, onFollow, isDiscreetClientMode, targetMarginPercent, drift = floatPhase) { flipped = true }
+                ListingFront(
+                    listing = listing,
+                    dossier = dossier,
+                    isSaving = isSaving,
+                    onFollow = onFollow,
+                    isDiscreetClientMode = isDiscreetClientMode,
+                    targetMarginPercent = targetMarginPercent
+                ) { flipped = true }
             } else {
                 // Counter-rotate so the back reads the right way round.
-                Column(
-                    modifier = Modifier.graphicsLayer { rotationY = 180f },
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ListingBack(listing, dossier, isDiscreetClientMode, targetMarginPercent, onOpenDossier = { showOpportunityDossier = true }) { flipped = false }
+                Column(modifier = Modifier.graphicsLayer { rotationY = 180f }) {
+                    ListingBack(
+                        listing = listing,
+                        dossier = dossier,
+                        isDiscreetClientMode = isDiscreetClientMode,
+                        targetMarginPercent = targetMarginPercent,
+                        onOpenDossier = { showOpportunityDossier = true }
+                    ) { flipped = false }
                 }
             }
         }
@@ -206,17 +192,17 @@ fun LiveWebListingCard(
 }
 
 @Composable
-private fun ColumnScope.ListingFront(
+private fun ListingFront(
     listing: LiveWebListing,
     dossier: OpportunityDossier,
     isSaving: Boolean,
     onFollow: (LiveWebListing) -> Unit,
     isDiscreetClientMode: Boolean,
     targetMarginPercent: Double,
-    drift: Float = 0.5f,
     onFlip: () -> Unit
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val opportunity = remember(listing, targetMarginPercent) {
         if (listing.askingPrice > 0.0) OpportunityRadarEngine.evaluateListing(listing, targetMarginPercent) else null
     }
@@ -225,131 +211,255 @@ private fun ColumnScope.ListingFront(
         VehicleCategory.detectFromText("${listing.title} ${listing.model} ${listing.summary}")
     }
 
+    // Photo — always the first thing the eye hits.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(220.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(TerminalElevated)
+            .height(210.dp)
+            .background(SurfaceElevated)
     ) {
-        ListingPhoto(listing, Modifier.fillMaxSize(), drift = drift)
+        ListingPhoto(listing, Modifier.fillMaxSize())
         Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to TerminalObsidian.copy(alpha = 0.58f),
-                    0.42f to Color.Transparent,
-                    0.7f to TerminalObsidian.copy(alpha = 0.72f),
-                    1f to TerminalObsidian.copy(alpha = 0.97f)
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopStart)
+                .padding(12.dp)
+        ) {
+            Surface(
+                color = Color(0xCC0F1115),
+                shape = RoundedCornerShape(AutoFlipRadius.pill),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .widthIn(max = 180.dp)
+            ) {
+                Text(
+                    text = "${countryFlag(listing.originCountry)} ${listing.sourcePlatform.ifBlank { "Web" }}",
+                    style = BadgeTextStyle,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
-            )
-        )
-        // Glass edge around the photo for more depth.
-        Box(
-            Modifier.matchParentSize().border(
-                1.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.Transparent, Color.Black.copy(alpha = 0.24f))),
-                RoundedCornerShape(18.dp)
-            )
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp).horizontalScroll(rememberScrollState())
-        ) {
-            if (category != VehicleCategory.TOUTES) GlassPill(category.label, MojitoLime)
-            GlassPill(listing.sourcePlatform.ifBlank { "Web" }, TextPrimary)
-            GlassPill(SourcingMarkets.labelFor(listing.originCountry), MarketCyan)
-            networkLabel(listing)?.let { GlassPill(it, MarketCyan) }
-            if (listing.isFreshDrop) GlassPill("Nouveau", MojitoGreen)
-            if (ListingScamGuard.isUnder1000Gem(listing)) GlassPill("Pépite < 1 000 €", MojitoLime)
+            }
+            if (category != VehicleCategory.TOUTES) {
+                Surface(
+                    color = Color(0xCC0F1115),
+                    shape = RoundedCornerShape(AutoFlipRadius.pill),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .widthIn(max = 150.dp)
+                ) {
+                    Text(
+                        text = category.label,
+                        style = BadgeTextStyle,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
         }
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
+    }
+
+    // Content — padding 16, price first, then title, meta and analysis.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (listing.askingPrice > 0.0) {
             Text(
-                text = if (listing.askingPrice > 0.0) euro(listing.askingPrice) else "Prix sur l'annonce",
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                color = if (listing.askingPrice > 0.0) MojitoGreen else CautionAmber,
+                text = euro(listing.askingPrice),
+                style = PriceTextStyle,
+                color = TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        } else {
             Text(
-                text = listing.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                maxLines = 2,
+                text = "Prix sur l'annonce",
+                style = VehicleTitleTextStyle,
+                color = TextSecondary,
+                maxLines = 1
+            )
+        }
+
+        Text(
+            text = listing.title,
+            style = VehicleTitleTextStyle,
+            color = TextPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        val specs = buildList {
+            if (listing.year > 1990) add(listing.year.toString())
+            if (listing.mileageKm > 0) add("${ProfitabilityEngine.formatEuroInt(listing.mileageKm.toDouble())} km")
+            if (listing.fuel.isNotBlank() && listing.fuel != "À vérifier") add(listing.fuel)
+            if (listing.gearbox.isNotBlank() && listing.gearbox != "À vérifier") add(listing.gearbox)
+            if (euroEstimate.norm != EuroNorm.INCONNUE) add(EuroNormEngine.label(euroEstimate))
+        }
+        if (specs.isNotEmpty()) {
+            Text(
+                text = specs.joinToString(" • "),
+                style = MetaTextStyle,
+                color = TextSecondary,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
 
-    val specs = buildList {
-        if (listing.year > 1990) add(listing.year.toString())
-        if (listing.mileageKm > 0) add("${ProfitabilityEngine.formatEuroInt(listing.mileageKm.toDouble())} km")
-        if (listing.fuel.isNotBlank() && listing.fuel != "À vérifier") add(listing.fuel)
-        if (listing.gearbox.isNotBlank() && listing.gearbox != "À vérifier") add(listing.gearbox)
-        if (euroEstimate.norm != EuroNorm.INCONNUE) add(EuroNormEngine.label(euroEstimate))
-    }
-    if (specs.isNotEmpty()) {
-        Text(specs.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-    val missingCore = listOf(listing.year <= 1990, listing.mileageKm <= 0, listing.fuel.isBlank() || listing.fuel == "À vérifier").count { it }
-    if (missingCore >= 2) {
-        Text("Données partielles — vérifie sur l'annonce", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-    }
-
-    if (!isDiscreetClientMode) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            opportunity?.let {
-                val (color, container) = gradeColors(it.grade)
-                AccentPill(friendlyGrade(it.grade), color, container, Modifier.testTag("opportunity_grade_${listing.id}"))
-            }
-            if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE") {
-                AccentPill(
-                    if (listing.scamRiskLevel == "HIGH") "Risque élevé" else "Vigilance",
-                    if (listing.scamRiskLevel == "HIGH") AlertRed else CautionAmber,
-                    if (listing.scamRiskLevel == "HIGH") AlertRedContainer else CautionAmberContainer,
-                    Modifier.testTag("scam_badge_${listing.id}")
-                )
-            }
-            if (listing.commercialScore > 0) {
-                AccentPill("Score ${listing.commercialScore}", MarketCyan, MarketCyanContainer, Modifier.testTag("commercial_score_${listing.id}"))
-            }
-        }
-        if (listing.askingPrice > 0) {
-            PriceEstimatePanel(
-                target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
-                maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
-                resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
-                isHeuristic = dossier.profitability == null,
-                modifier = Modifier.testTag("buying_power_${listing.id}")
+        val missingCore = listOf(
+            listing.year <= 1990,
+            listing.mileageKm <= 0,
+            listing.fuel.isBlank() || listing.fuel == "À vérifier"
+        ).count { it }
+        if (missingCore >= 2) {
+            Text(
+                text = "Données partielles — vérifie sur l'annonce",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextTertiary
             )
         }
-    }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(
-            onClick = { onFollow(listing) },
-            enabled = !isSaving,
-            colors = ButtonDefaults.buttonColors(containerColor = MojitoGreen, contentColor = TerminalObsidian),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.weight(1f).testTag("follow_live_${listing.id}")
+        if (!isDiscreetClientMode) {
+            val hasBadges = opportunity != null || listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE" ||
+                listing.isFreshDrop || ListingScamGuard.isUnder1000Gem(listing) || networkLabel(listing) != null
+            if (hasBadges) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp)
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    opportunity?.let {
+                        val (color, container) = gradeColors(it.grade)
+                        SubtlePill(
+                            text = friendlyGrade(it.grade),
+                            color = color,
+                            container = container,
+                            modifier = Modifier.testTag("opportunity_grade_${listing.id}")
+                        )
+                    }
+                    if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE") {
+                        SubtlePill(
+                            text = if (listing.scamRiskLevel == "HIGH") "Risque élevé" else "Vigilance",
+                            color = if (listing.scamRiskLevel == "HIGH") Danger else Warning,
+                            container = if (listing.scamRiskLevel == "HIGH") DangerMuted else WarningMuted,
+                            modifier = Modifier.testTag("scam_badge_${listing.id}")
+                        )
+                    }
+                    if (listing.isFreshDrop) SubtlePill("Nouveau", Primary, PrimaryMuted)
+                    if (ListingScamGuard.isUnder1000Gem(listing)) SubtlePill("Pépite < 1 000 €", Primary, PrimaryMuted)
+                    networkLabel(listing)?.let { SubtlePill(it, TextSecondary, SurfaceElevated) }
+                }
+            }
+            if (listing.askingPrice > 0) {
+                PriceEstimatePanel(
+                    target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
+                    maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
+                    resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
+                    isHeuristic = dossier.profitability == null,
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .testTag("buying_power_${listing.id}")
+                )
+            }
+        }
+
+        // Footer — discreet score pill + actions. Never louder than the vehicle itself.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(if (isDiscreetClientMode) "Garder" else "Suivre", fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-        if (listing.sellerPhone.isNotBlank()) {
-            GlassIconButton(Icons.AutoMirrored.Filled.Chat, "Écrire sur WhatsApp", MojitoGreen, Modifier.testTag("wa_live_${listing.id}")) {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, buildWhatsAppUri(listing.sellerPhone, listing.originCountry))) }
+            if (!isDiscreetClientMode) {
+                ListingScoreBadge(
+                    score = listing.commercialScore,
+                    grade = opportunity?.grade,
+                    scamRisk = listing.scamRiskLevel,
+                    modifier = Modifier.testTag("commercial_score_${listing.id}")
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onFollow(listing)
+                    },
+                    enabled = !isSaving,
+                    shape = RoundedCornerShape(AutoFlipRadius.button),
+                    color = Primary,
+                    contentColor = com.sentinelledigital.autoflip.ui.theme.Background,
+                    modifier = Modifier
+                        .height(36.dp)
+                        .testTag("follow_live_${listing.id}")
+                ) {
+                    Box(modifier = Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (isDiscreetClientMode) "+ Garder" else "+ Suivre",
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (listing.listingUrl.startsWith("http")) {
+                    AutoFlipIconButton(
+                        icon = Icons.AutoMirrored.Filled.OpenInNew,
+                        description = "Ouvrir l'annonce",
+                        modifier = Modifier.testTag("open_live_${listing.id}"),
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) }
+                        }
+                    )
+                    AutoFlipIconButton(
+                        icon = Icons.Filled.Share,
+                        description = "Partager l'annonce",
+                        modifier = Modifier.testTag("share_live_${listing.id}"),
+                        onClick = {
+                            val shareText = buildString {
+                                append(listing.title)
+                                if (listing.askingPrice > 0) append(" — ").append(euro(listing.askingPrice))
+                                append("\n").append(listing.listingUrl)
+                            }
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            runCatching { context.startActivity(Intent.createChooser(send, "Partager l'annonce")) }
+                        }
+                    )
+                } else if (listing.sellerPhone.isNotBlank()) {
+                    AutoFlipIconButton(
+                        icon = Icons.AutoMirrored.Filled.Chat,
+                        description = "Écrire sur WhatsApp",
+                        modifier = Modifier.testTag("wa_live_${listing.id}"),
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, buildWhatsAppUri(listing.sellerPhone, listing.originCountry))) }
+                        }
+                    )
+                }
+                AutoFlipIconButton(
+                    icon = Icons.Filled.Autorenew,
+                    description = "Voir la fiche complète",
+                    modifier = Modifier.testTag("flip_listing_${listing.id}"),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onFlip()
+                    }
+                )
             }
         }
-        if (listing.listingUrl.startsWith("http")) {
-            GlassIconButton(Icons.AutoMirrored.Filled.OpenInNew, "Ouvrir l'annonce", MarketCyan, Modifier.testTag("open_live_${listing.id}")) {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) }
-            }
-        }
-        GlassIconButton(Icons.Filled.Autorenew, "Retourner la carte", TextPrimary, Modifier.testTag("flip_listing_${listing.id}"), onFlip)
     }
 }
 
@@ -363,167 +473,224 @@ private fun ColumnScope.ListingBack(
     onFlip: () -> Unit
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val opportunity = remember(listing, targetMarginPercent) {
         if (listing.askingPrice > 0.0) OpportunityRadarEngine.evaluateListing(listing, targetMarginPercent) else null
     }
-    // Same photo as the front, in high definition, right above the description.
-    Box(
-        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)).background(TerminalElevated)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ListingPhoto(listing, Modifier.fillMaxSize())
+        // Same photo as the front, in high definition, right above the description.
         Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to TerminalObsidian.copy(alpha = 0.25f),
-                    0.5f to Color.Transparent,
-                    1f to TerminalObsidian.copy(alpha = 0.96f)
-                )
-            )
-        )
-        GlassIconButton(
-            Icons.Filled.Autorenew,
-            "Revenir au recto",
-            TextPrimary,
-            Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("flip_listing_${listing.id}"),
-            onFlip
-        )
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .clip(RoundedCornerShape(AutoFlipRadius.image))
+                .background(SurfaceElevated)
         ) {
-            Text(
-                listing.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+            ListingPhoto(listing, Modifier.fillMaxSize())
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0x400F1115),
+                            0.5f to Color.Transparent,
+                            1f to Color(0xF20F1115)
+                        )
+                    )
             )
-            Text(
-                if (listing.askingPrice > 0.0) euro(listing.askingPrice) else "Prix sur l'annonce",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                color = MojitoGreen
+            AutoFlipIconButton(
+                icon = Icons.Filled.Autorenew,
+                description = "Revenir au recto",
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .testTag("flip_listing_${listing.id}"),
+                tint = TextPrimary,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onFlip()
+                }
             )
-        }
-    }
-
-    BackSection("Description") {
-        Text(
-            text = cleanDescription(listing.summary).ifBlank { "Aucune description récupérée. Ouvre l'annonce pour la lire en entier." },
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (listing.summary.isBlank()) TextMuted else TextPrimary,
-            maxLines = 10,
-            overflow = TextOverflow.Ellipsis
-        )
-        val details = buildList {
-            if (listing.powerHp > 0) add("${listing.powerHp} ch")
-            if (listing.location.isNotBlank()) add(listing.location)
-        }
-        if (details.isNotEmpty()) Text(details.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-    }
-
-    BackSection("D'où ça vient") {
-        Text(
-            text = buildString {
-                append(listing.sourcePlatform.ifBlank { "Source inconnue" })
-                val group = listing.groupName.ifBlank { SourceKind.groupNameFromUrl(listing.listingUrl) }
-                if (group.isNotBlank()) append(" · ").append(group)
-                append(" · ").append(ListingFreshness.freshnessLabel(listing))
-                append(" · fiabilité ").append(listing.confidenceScore).append("/100")
-                if (listing.sourceCount > 1) append(" · vue sur ${listing.sourceCount} sites")
-            },
-            style = MaterialTheme.typography.labelMedium,
-            color = TextSecondary,
-            modifier = Modifier.testTag("provenance_${listing.id}")
-        )
-        if (listing.isPossiblyExpired) {
-            Text("Plus vue au dernier scan : vérifie qu'elle est encore en ligne.", style = MaterialTheme.typography.labelMedium, color = CautionAmber)
-        }
-    }
-
-    if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE" || listing.scamFlags.isNotEmpty()) {
-        BackSection(if (listing.scamRiskLevel == "HIGH") "⚠ Attention, ça sent l'arnaque" else "Points à vérifier") {
-            listing.scamFlags.take(4).forEach {
-                Text("• $it", style = MaterialTheme.typography.labelMedium, color = if (listing.scamRiskLevel == "HIGH") AlertRed else CautionAmber)
-            }
-            if (listing.scamFlags.isEmpty()) Text("Demande le VIN et vois le véhicule avant tout paiement.", style = MaterialTheme.typography.labelMedium, color = CautionAmber)
-        }
-    }
-
-    if (!isDiscreetClientMode) {
-        BackSection("Ton calcul") {
-            if (listing.askingPrice > 0) {
-                PriceEstimatePanel(
-                    target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
-                    maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
-                    resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
-                    isHeuristic = dossier.profitability == null
-                )
-            }
-            if (listing.belowMarketPercent != null && listing.comparableCount >= 3) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
-                    "${listing.belowMarketPercent.toInt()} % sous le marché (${listing.comparableCount} annonces comparées, médiane ${euro(listing.marketMedianPrice ?: 0.0)})",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MojitoGreen,
-                    modifier = Modifier.testTag("below_market_${listing.id}")
+                    listing.title,
+                    style = VehicleTitleTextStyle,
+                    color = TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (listing.askingPrice > 0.0) euro(listing.askingPrice) else "Prix sur l'annonce",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                    color = Primary
                 )
             }
-            val report = dossier.profitability
-            if (report != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("strategy_strip_${listing.id}")) {
-                    MarginTile("Prudent", report.pessimistic.netMargin, Modifier.weight(1f))
-                    MarginTile("Réaliste", report.realistic.netMargin, Modifier.weight(1f))
-                    MarginTile("Au top", report.optimistic.netMargin, Modifier.weight(1f))
-                }
-                if (report.unknownCategories.isNotEmpty()) {
-                    Text("Pas encore compté : ${report.unknownCategories.take(2).joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
-                }
-                Text("Estimations sur les prix affichés, pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-            } else if (opportunity != null && opportunity.estimatedMarketPrice != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("strategy_strip_${listing.id}")) {
-                    MarginTile("Marge estimée", opportunity.potentialNetMargin, Modifier.weight(1f))
-                    MarginTile("ROI estimé", opportunity.potentialRoiPercent, Modifier.weight(1f), percent = true)
-                    MarginTile("Prix max", opportunity.maxRecommendedBuyPrice, Modifier.weight(1f))
-                }
-                Text("Estimation par formule (peu de comparables) : à confirmer avant toute offre. Pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
-            } else {
-                Text("Marge non calculée (données insuffisantes)", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-            }
-            listing.commercialReasons.take(2).forEach {
-                Text("• $it", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-            }
         }
-    }
 
-    if (listing.sellerPhone.isNotBlank() || listing.sellerName.isNotBlank()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Filled.Call, contentDescription = null, tint = MojitoGreen, modifier = Modifier.size(16.dp))
+        BackSection("Description") {
             Text(
-                listOfNotNull(listing.sellerName.takeIf { it.isNotBlank() }, listing.sellerPhone.takeIf { it.isNotBlank() }).joinToString(" · "),
-                style = MaterialTheme.typography.labelLarge,
-                color = TextPrimary,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
+                text = cleanDescription(listing.summary).ifBlank { "Aucune description récupérée. Ouvre l'annonce pour la lire en entier." },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (listing.summary.isBlank()) TextTertiary else TextPrimary,
+                maxLines = 10,
                 overflow = TextOverflow.Ellipsis
             )
-            if (listing.sellerPhone.isNotBlank()) {
-                GlassIconButton(Icons.Filled.Call, "Appeler le vendeur", MojitoGreen, Modifier.testTag("call_live_${listing.id}")) {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${listing.sellerPhone}"))) }
+            val details = buildList {
+                if (listing.powerHp > 0) add("${listing.powerHp} ch")
+                if (listing.location.isNotBlank()) add(listing.location)
+            }
+            if (details.isNotEmpty()) {
+                Text(details.joinToString(" • "), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+            }
+        }
+
+        BackSection("D'où ça vient") {
+            Text(
+                text = buildString {
+                    append(listing.sourcePlatform.ifBlank { "Source inconnue" })
+                    val group = listing.groupName.ifBlank { SourceKind.groupNameFromUrl(listing.listingUrl) }
+                    if (group.isNotBlank()) append(" • ").append(group)
+                    append(" • ").append(ListingFreshness.freshnessLabel(listing))
+                    append(" • fiabilité ").append(listing.confidenceScore).append("/100")
+                    if (listing.sourceCount > 1) append(" • vue sur ${listing.sourceCount} sites")
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = TextSecondary,
+                modifier = Modifier.testTag("provenance_${listing.id}")
+            )
+            if (listing.isPossiblyExpired) {
+                Text("Plus vue au dernier scan : vérifie qu'elle est encore en ligne.", style = MaterialTheme.typography.labelMedium, color = Warning)
+            }
+        }
+
+        if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE" || listing.scamFlags.isNotEmpty()) {
+            BackSection(if (listing.scamRiskLevel == "HIGH") "Attention, ça sent l'arnaque" else "Points à vérifier") {
+                listing.scamFlags.take(4).forEach {
+                    Text("• $it", style = MaterialTheme.typography.labelMedium, color = if (listing.scamRiskLevel == "HIGH") Danger else Warning)
+                }
+                if (listing.scamFlags.isEmpty()) {
+                    Text("Demande le VIN et vois le véhicule avant tout paiement.", style = MaterialTheme.typography.labelMedium, color = Warning)
                 }
             }
         }
-    }
 
-    TextButton(
-        onClick = onOpenDossier,
-        modifier = Modifier.fillMaxWidth().testTag("opportunity_dossier_${listing.id}")
-    ) { Text("Ouvrir la fiche complète · comparables & message au vendeur", color = MojitoGreen) }
+        if (!isDiscreetClientMode) {
+            BackSection("Ton calcul") {
+                if (listing.askingPrice > 0) {
+                    PriceEstimatePanel(
+                        target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
+                        maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
+                        resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
+                        isHeuristic = dossier.profitability == null
+                    )
+                }
+                if (listing.belowMarketPercent != null && listing.comparableCount >= 3) {
+                    Text(
+                        "${listing.belowMarketPercent.toInt()} % sous le marché (${listing.comparableCount} annonces comparées, médiane ${euro(listing.marketMedianPrice ?: 0.0)})",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Primary,
+                        modifier = Modifier.testTag("below_market_${listing.id}")
+                    )
+                }
+                val report = dossier.profitability
+                if (report != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("strategy_strip_${listing.id}")
+                    ) {
+                        MarginTile("Prudent", report.pessimistic.netMargin, Modifier.weight(1f))
+                        MarginTile("Réaliste", report.realistic.netMargin, Modifier.weight(1f))
+                        MarginTile("Au top", report.optimistic.netMargin, Modifier.weight(1f))
+                    }
+                    if (report.unknownCategories.isNotEmpty()) {
+                        Text("Pas encore compté : ${report.unknownCategories.take(2).joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = Warning)
+                    }
+                    Text("Estimations sur les prix affichés, pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+                } else if (opportunity != null && opportunity.estimatedMarketPrice != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("strategy_strip_${listing.id}")
+                    ) {
+                        MarginTile("Marge est.", opportunity.potentialNetMargin, Modifier.weight(1f))
+                        MarginTile("ROI estimé", opportunity.potentialRoiPercent, Modifier.weight(1f), percent = true)
+                        MarginTile("Prix max", opportunity.maxRecommendedBuyPrice, Modifier.weight(1f))
+                    }
+                    Text("Estimation par formule (peu de comparables) : à confirmer avant toute offre. Pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = Warning)
+                } else {
+                    Text("Marge non calculée (données insuffisantes)", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+                }
+                listing.commercialReasons.take(2).forEach {
+                    Text("• $it", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                }
+            }
+        }
+
+        if (listing.sellerPhone.isNotBlank() || listing.sellerName.isNotBlank()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.Call, contentDescription = null, tint = Primary, modifier = Modifier.size(16.dp))
+                Text(
+                    listOfNotNull(
+                        listing.sellerName.takeIf { it.isNotBlank() },
+                        listing.sellerPhone.takeIf { it.isNotBlank() }
+                    ).joinToString(" • "),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (listing.sellerPhone.isNotBlank()) {
+                    AutoFlipIconButton(
+                        icon = Icons.AutoMirrored.Filled.Chat,
+                        description = "Écrire sur WhatsApp",
+                        tint = Primary,
+                        modifier = Modifier.testTag("wa_live_${listing.id}"),
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, buildWhatsAppUri(listing.sellerPhone, listing.originCountry))) }
+                        }
+                    )
+                    AutoFlipIconButton(
+                        icon = Icons.Filled.Call,
+                        description = "Appeler le vendeur",
+                        tint = Primary,
+                        modifier = Modifier.testTag("call_live_${listing.id}"),
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${listing.sellerPhone}"))) }
+                        }
+                    )
+                }
+            }
+        }
+
+        TextButton(
+            onClick = onOpenDossier,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("opportunity_dossier_${listing.id}")
+        ) { Text("Ouvrir la fiche complète • comparables & message au vendeur", color = Primary) }
+    }
 }
 
 @Composable
-private fun ListingPhoto(listing: LiveWebListing, modifier: Modifier = Modifier, drift: Float = 0.5f) {
+private fun ListingPhoto(listing: LiveWebListing, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val photoUrl = remember(listing.imageUrl) { LiveMarketplaceImageEnricher.upgradeImageUrl(listing.imageUrl) }
-    Box(modifier = modifier.background(TerminalElevated)) {
+    Box(modifier = modifier.background(SurfaceElevated)) {
         if (photoUrl.startsWith("http")) {
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(context)
@@ -535,19 +702,51 @@ private fun ListingPhoto(listing: LiveWebListing, modifier: Modifier = Modifier,
                 contentScale = ContentScale.Crop,
                 loading = {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MojitoGreen, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(color = Primary.copy(alpha = 0.7f), modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                     }
                 },
                 error = { NoPhoto(listing) },
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    val zoom = 1.04f + (drift - 0.5f) * 0.04f
-                    scaleX = zoom
-                    scaleY = zoom
-                    translationX = (drift - 0.5f) * 6.dp.toPx()
-                }
+                modifier = Modifier.fillMaxSize()
             )
         } else {
             NoPhoto(listing)
+        }
+    }
+}
+
+@Composable
+private fun ListingScoreBadge(
+    score: Int,
+    grade: OpportunityGrade?,
+    scamRisk: String,
+    modifier: Modifier = Modifier
+) {
+    val risk = when {
+        scamRisk == "HIGH" -> "high"
+        scamRisk == "MODERATE" -> "medium"
+        grade == OpportunityGrade.RISQUE_ELEVE -> "high"
+        score in 1..39 -> "high"
+        score in 40..64 -> "medium"
+        else -> "low"
+    }
+    val (fg, bg) = when (risk) {
+        "high" -> Danger to DangerMuted
+        "medium" -> Warning to WarningMuted
+        else -> Primary to PrimaryMuted
+    }
+    val label = when {
+        score > 0 -> "Score $score"
+        grade != null -> friendlyGrade(grade)
+        else -> return
+    }
+    Surface(modifier = modifier, color = bg, shape = RoundedCornerShape(AutoFlipRadius.pill)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(Modifier.size(6.dp).background(fg, CircleShape))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
         }
     }
 }
@@ -564,21 +763,20 @@ private fun PriceEstimatePanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(TerminalSurface)
-            .border(1.dp, TerminalBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            .clip(RoundedCornerShape(AutoFlipRadius.panel))
+            .background(SurfaceElevated)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PriceCell("Prix négociant", target, MojitoGreen, "offre cible", Modifier.weight(1f))
-            PriceCell("Prix de rachat", maxBuy, MarketCyan, "plafond max", Modifier.weight(1f))
+            PriceCell("Prix négociant", target, Primary, "offre cible", Modifier.weight(1f))
+            PriceCell("Prix de rachat", maxBuy, TextPrimary, "plafond max", Modifier.weight(1f))
             PriceCell("Revente", resale, TextPrimary, "estimée", Modifier.weight(1f))
         }
         Text(
             text = if (isHeuristic) "Estimations indicatives : peu de comparables, à confirmer sur l'annonce." else "Calculé sur les prix affichés des comparables : pas un bénéfice garanti.",
             style = MaterialTheme.typography.labelSmall,
-            color = if (isHeuristic) CautionAmber else TextMuted
+            color = if (isHeuristic) Warning else TextTertiary
         )
     }
 }
@@ -587,15 +785,21 @@ private fun PriceEstimatePanel(
 private fun PriceCell(label: String, value: Double?, color: Color, caption: String, modifier: Modifier = Modifier) {
     val available = value != null && value > 0.0
     Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            text = if (available) euro(value!!) else "—",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-            color = if (available) color else TextMuted,
+            label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.sp),
+            color = TextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(caption, style = MaterialTheme.typography.labelSmall, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = if (available) euro(value!!) else "—",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            color = if (available) color else TextTertiary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(caption, style = MaterialTheme.typography.labelSmall, color = TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -604,13 +808,12 @@ private fun BackSection(title: String, content: @Composable ColumnScope.() -> Un
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(TerminalSurface)
-            .border(1.dp, TerminalBorder.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .clip(RoundedCornerShape(AutoFlipRadius.panel))
+            .background(SurfaceElevated)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = TextSecondary, fontWeight = FontWeight.Bold)
+        Text(title.uppercase(), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
         content()
     }
 }
@@ -619,17 +822,23 @@ private fun BackSection(title: String, content: @Composable ColumnScope.() -> Un
 private fun MarginTile(label: String, value: Double, modifier: Modifier = Modifier, percent: Boolean = false) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(TerminalElevated)
-            .border(1.dp, TerminalBorder.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .background(Surface)
+            .border(1.dp, Border, RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.sp),
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         Text(
             if (percent) "${value.roundToInt()} %" else euro(value),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-            color = if (value >= 0) MojitoGreen else AlertRed,
+            color = if (value >= 0) Primary else Danger,
             maxLines = 1
         )
     }
@@ -639,55 +848,22 @@ private fun MarginTile(label: String, value: Double, modifier: Modifier = Modifi
 private fun NoPhoto(listing: LiveWebListing) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(Icons.Filled.DirectionsCar, contentDescription = null, tint = TextMuted, modifier = Modifier.size(36.dp))
-            Text("Photos sur ${listing.sourcePlatform.ifBlank { "l'annonce" }}", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+            Icon(Icons.Filled.DirectionsCar, contentDescription = null, tint = TextTertiary, modifier = Modifier.size(36.dp))
+            Text("Photos sur ${listing.sourcePlatform.ifBlank { "l'annonce" }}", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
         }
     }
 }
 
 @Composable
-private fun GlassPill(text: String, color: Color) {
-    Surface(color = TerminalObsidian.copy(alpha = 0.55f), shape = RoundedCornerShape(50)) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun AccentPill(text: String, color: Color, container: Color, modifier: Modifier = Modifier) {
-    Surface(color = container, shape = RoundedCornerShape(50), modifier = modifier) {
+private fun SubtlePill(text: String, color: Color, container: Color, modifier: Modifier = Modifier) {
+    Surface(color = container, shape = RoundedCornerShape(AutoFlipRadius.pill), modifier = modifier) {
         Text(
             text,
             style = MaterialTheme.typography.labelMedium,
             color = color,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
-    }
-}
-
-@Composable
-private fun GlassIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = tint),
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier
-    ) {
-        Icon(icon, contentDescription = description, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -710,9 +886,9 @@ private fun friendlyGrade(grade: OpportunityGrade): String = when (grade) {
 }
 
 private fun gradeColors(grade: OpportunityGrade): Pair<Color, Color> = when (grade) {
-    OpportunityGrade.EXCELLENTE_OPPORTUNITE -> MojitoGreen to BullishGreenContainer
-    OpportunityGrade.OPPORTUNITE_INTERESSANTE -> MarketCyan to MarketCyanContainer
-    OpportunityGrade.A_NEGOCIER -> MojitoLime to SignalOrangeContainer
-    OpportunityGrade.RISQUE_ELEVE -> AlertRed to AlertRedContainer
-    OpportunityGrade.NON_RENTABLE -> TextSecondary to TerminalElevated
+    OpportunityGrade.EXCELLENTE_OPPORTUNITE -> Primary to PrimaryMuted
+    OpportunityGrade.OPPORTUNITE_INTERESSANTE -> Primary to PrimaryMuted
+    OpportunityGrade.A_NEGOCIER -> TextSecondary to SurfaceElevated
+    OpportunityGrade.RISQUE_ELEVE -> Danger to DangerMuted
+    OpportunityGrade.NON_RENTABLE -> TextSecondary to SurfaceElevated
 }

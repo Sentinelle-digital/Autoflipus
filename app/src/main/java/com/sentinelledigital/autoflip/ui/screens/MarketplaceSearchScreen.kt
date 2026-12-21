@@ -4,8 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,12 +16,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,19 +36,16 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,24 +71,27 @@ import com.sentinelledigital.autoflip.domain.marketplace.SourcingSort
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
-import com.sentinelledigital.autoflip.domain.model.SourceStatus
+import com.sentinelledigital.autoflip.ui.components.ActiveSourcesSheet
+import com.sentinelledigital.autoflip.ui.components.AutoFlipFilterChip
+import com.sentinelledigital.autoflip.ui.components.AutoFlipIconButton
+import com.sentinelledigital.autoflip.ui.components.AutoFlipPrimaryButton
+import com.sentinelledigital.autoflip.ui.components.AutoFlipSearchBar
 import com.sentinelledigital.autoflip.ui.components.EmptyTerminalState
 import com.sentinelledigital.autoflip.ui.components.LiveWebListingCard
 import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
-import com.sentinelledigital.autoflip.ui.theme.AlertRed
-import com.sentinelledigital.autoflip.ui.theme.BullishGreen
-import com.sentinelledigital.autoflip.ui.theme.BullishGreenContainer
-import com.sentinelledigital.autoflip.ui.theme.MarketCyan
-import com.sentinelledigital.autoflip.ui.theme.MarketCyanContainer
-import com.sentinelledigital.autoflip.ui.theme.SignalOrange
-import com.sentinelledigital.autoflip.ui.theme.SignalOrangeContainer
-import com.sentinelledigital.autoflip.ui.theme.TerminalBorder
-import com.sentinelledigital.autoflip.ui.theme.TerminalCard
-import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
+import com.sentinelledigital.autoflip.ui.components.VehicleCardSkeleton
+import com.sentinelledigital.autoflip.ui.components.autoFlipFieldColors
+import com.sentinelledigital.autoflip.ui.theme.Background
+import com.sentinelledigital.autoflip.ui.theme.Border
+import com.sentinelledigital.autoflip.ui.theme.Primary
+import com.sentinelledigital.autoflip.ui.theme.PrimaryMuted
+import com.sentinelledigital.autoflip.ui.theme.Surface
+import com.sentinelledigital.autoflip.ui.theme.SurfaceElevated
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
+import com.sentinelledigital.autoflip.ui.theme.TextTertiary
 import com.sentinelledigital.autoflip.ui.viewmodel.AiTaskState
 
 private data class QuickSearchPreset(
@@ -177,8 +181,14 @@ fun MarketplaceSearchScreen(
     var showDirectPortals by remember { mutableStateOf(false) }
     var showCommunityDirectory by remember { mutableStateOf(false) }
     var showSavedSearches by remember { mutableStateOf(false) }
-    var showSourceDetails by remember { mutableStateOf(false) }
+    var showSourcesSheet by remember { mutableStateOf(false) }
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
+    var disabledSourceIds by remember { mutableStateOf(setOf<String>()) }
+
+    val runSearch: () -> Unit = {
+        selectedSiteFilter = null
+        onRunSearch(query, countryFilter, maxBudget, includeCommercial)
+    }
 
     val quickFilters = remember(
         query, countryFilter, minBudget, maxBudget, minYear, maxMileage, fuel, gearbox,
@@ -205,135 +215,146 @@ fun MarketplaceSearchScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Header: title + shortcuts (the logo, Pro badge and shield live in the top bar).
         item {
-            SectionHeader(
-                title = "Les annonces en direct",
-                subtitle = "BE · NL · LU · FR · DE · ES • français, néerlandais, allemand, espagnol"
-            )
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onOpenCatalog,
-                    border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.weight(1f)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader(
+                    title = "Sourcing",
+                    subtitle = "Recherche en direct sur 31 sites • 6 pays"
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Filled.Public, contentDescription = null, modifier = Modifier.size(17.dp), tint = MarketCyan)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Catalogue", color = MarketCyan, maxLines = 1)
-                }
-                OutlinedButton(
-                    onClick = onGoToAnalyzer,
-                    border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(17.dp), tint = SignalOrange)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Analyser", color = SignalOrange, maxLines = 1)
+                    OutlinedButton(
+                        onClick = onOpenCatalog,
+                        border = BorderStroke(1.dp, Border),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Surface, contentColor = TextPrimary),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    ) {
+                        Icon(Icons.Filled.Public, contentDescription = null, modifier = Modifier.size(16.dp), tint = Primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Catalogue", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onGoToAnalyzer,
+                        border = BorderStroke(1.dp, Border),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Surface, contentColor = TextPrimary),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    ) {
+                        Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(16.dp), tint = Primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Analyser", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
                 }
             }
         }
 
-        // Ultra-simple 1-bar search card
+        // Smart search bar (48dp) + primary action.
         item {
-            TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.45f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AutoFlipSearchBar(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = "Golf 7, BMW 320d, Trafic…",
+                    onSearch = runSearch,
+                    modifier = Modifier.weight(1f),
+                    testTag = "search_brand_input"
+                )
+                AutoFlipPrimaryButton(
+                    text = "Trouver",
+                    onClick = runSearch,
+                    testTag = "search_run_button"
+                )
+            }
+        }
+
+        // Horizontal scrollable filter chips: categories first, then tools, then 1-tap presets.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = onQueryChange,
-                        placeholder = { Text("Golf 7, BMW 320d, Trafic…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = SignalOrange) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = {
-                                selectedSiteFilter = null
-                                onRunSearch(query, countryFilter, maxBudget, includeCommercial)
-                            }
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("search_brand_input")
+                    AutoFlipFilterChip(
+                        text = "Toutes",
+                        selected = category == VehicleCategory.TOUTES,
+                        onClick = { onCategoryChange(VehicleCategory.TOUTES) },
+                        testTag = "category_chip_TOUTES"
                     )
-                    Button(
-                        onClick = {
-                            selectedSiteFilter = null
-                            onRunSearch(query, countryFilter, maxBudget, includeCommercial)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = TerminalObsidian),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.testTag("search_run_button")
-                    ) {
-                        Text("Trouver")
-                    }
-                }
-
-                // Market selector first: the user chooses where to buy before the category.
-                Text("Marché", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SourcingMarkets.options.forEach { market ->
-                        FilterChip(
-                            selected = countryFilter.equals(market.code, ignoreCase = true),
-                            onClick = { onCountryChange(market.code) },
-                            label = { Text(market.shortLabel, style = MaterialTheme.typography.labelSmall) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SignalOrangeContainer,
-                                selectedLabelColor = SignalOrange
-                            ),
-                            modifier = Modifier.testTag("market_chip_${market.code}")
-                        )
-                    }
-                }
-
-                // Category selector: one tap narrows the search and the local filter.
-                Text("Catégorie", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    VehicleCategory.entries.forEach { cat ->
-                        FilterChip(
+                    VehicleCategory.entries.filter { it != VehicleCategory.TOUTES }.forEach { cat ->
+                        AutoFlipFilterChip(
+                            text = cat.label,
                             selected = category == cat,
                             onClick = { onCategoryChange(cat) },
-                            label = { Text("${cat.icon} ${cat.label}", style = MaterialTheme.typography.labelSmall) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MarketCyanContainer,
-                                selectedLabelColor = MarketCyan
-                            ),
-                            modifier = Modifier.testTag("category_chip_${cat.name}")
+                            testTag = "category_chip_${cat.name}"
                         )
                     }
                 }
 
-                // 1-tap preset chips
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AutoFlipFilterChip(
+                        text = if (maxBudget.isNotBlank()) "Prix · ≤ $maxBudget €" else "Prix",
+                        selected = maxBudget.isNotBlank() || minBudget.isNotBlank(),
+                        onClick = { showAdvancedOptions = true }
+                    )
+                    AutoFlipFilterChip(
+                        text = if (minYear.isNotBlank()) "Année · dès $minYear" else "Année",
+                        selected = minYear.isNotBlank() || maxMileage.isNotBlank(),
+                        onClick = { showAdvancedOptions = true }
+                    )
+                    AutoFlipFilterChip(
+                        text = "Pays · ${SourcingMarkets.labelFor(countryFilter)}",
+                        selected = !countryFilter.equals("Tous", ignoreCase = true),
+                        onClick = { showAdvancedOptions = true }
+                    )
+                    AutoFlipFilterChip(
+                        text = "Options",
+                        selected = showAdvancedOptions,
+                        onClick = { showAdvancedOptions = !showAdvancedOptions },
+                        leadingIcon = Icons.Filled.Tune
+                    )
+                    AutoFlipFilterChip(
+                        text = "Sources actives",
+                        selected = showSourcesSheet,
+                        onClick = { showSourcesSheet = true },
+                        leadingIcon = Icons.Filled.Public,
+                        testTag = "open_sources_chip"
+                    )
+                    AutoFlipFilterChip(
+                        text = "Recherches",
+                        selected = showSavedSearches,
+                        onClick = { showSavedSearches = !showSavedSearches }
+                    )
+                    AutoFlipFilterChip(
+                        text = "Groupes",
+                        selected = showCommunityDirectory,
+                        onClick = { showCommunityDirectory = !showCommunityDirectory }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     quickPresets.forEach { preset ->
-                        AssistChip(
+                        AutoFlipFilterChip(
+                            text = preset.label,
+                            selected = false,
                             onClick = {
                                 selectedSiteFilter = null
                                 onCategoryChange(preset.category)
@@ -345,259 +366,208 @@ fun MarketplaceSearchScreen(
                                 onMaxBudgetChange(preset.maxBudget)
                                 onIncludeCommercialChange(preset.includeCommercial)
                                 onRunSearch(preset.query, preset.country, preset.maxBudget, preset.includeCommercial)
-                            },
-                            label = { Text(preset.label) },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = TerminalCard,
-                                labelColor = TextPrimary
-                            ),
-                            border = BorderStroke(1.dp, TerminalBorder)
+                            }
                         )
                     }
-                }
-
-                // Single clean toggle for optional Pays / Budget filters
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = { showAdvancedOptions = !showAdvancedOptions },
-                        border = BorderStroke(1.dp, TerminalBorder),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(15.dp), tint = SignalOrange)
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (showAdvancedOptions) "Masquer options" else "Pays & budget (${countryFilter}${if (maxBudget.isNotBlank()) " • <= $maxBudget €" else ""})",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TextPrimary
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            if (showAdvancedOptions) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = TextSecondary
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            selectedSiteFilter = null
-                            onRunSearch(query, countryFilter, maxBudget, includeCommercial)
-                        }
-                    ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Actualiser les annonces", tint = SignalOrange)
-                    }
-                }
-
-                AnimatedVisibility(visible = showAdvancedOptions) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Langue de recherche", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SourcingLanguage.entries.forEach { lang ->
-                                FilterChip(
-                                    selected = language == lang,
-                                    onClick = { onLanguageChange(lang) },
-                                    label = { Text(lang.label) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MarketCyanContainer,
-                                        selectedLabelColor = MarketCyan
-                                    )
-                                )
-                            }
-                        }
-
-                        Text("Budget", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = minBudget,
-                                onValueChange = onMinBudgetChange,
-                                label = { Text("Min (€)") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = maxBudget,
-                                onValueChange = onMaxBudgetChange,
-                                label = { Text("Max (€)") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Text("Année & kilométrage", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = minYear,
-                                onValueChange = onMinYearChange,
-                                label = { Text("Année min") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = maxMileage,
-                                onValueChange = onMaxMileageChange,
-                                label = { Text("Km max") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Text("Carburant", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Tous", "Essence", "Diesel", "Hybride", "Électrique", "GPL").forEach { option ->
-                                FilterChip(
-                                    selected = fuel == option,
-                                    onClick = { onFuelChange(option) },
-                                    label = { Text(option, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MarketCyanContainer, selectedLabelColor = MarketCyan)
-                                )
-                            }
-                        }
-
-                        Text("Boîte de vitesses", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Toutes", "Manuelle", "Automatique").forEach { option ->
-                                FilterChip(
-                                    selected = gearbox == option,
-                                    onClick = { onGearboxChange(option) },
-                                    label = { Text(option, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MarketCyanContainer, selectedLabelColor = MarketCyan)
-                                )
-                            }
-                        }
-
-                        Text("Vendeur", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Tous", "Particulier", "Professionnel").forEach { option ->
-                                FilterChip(
-                                    selected = sellerFilter == option,
-                                    onClick = { onSellerFilterChange(option) },
-                                    label = { Text(option, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = SignalOrangeContainer, selectedLabelColor = SignalOrange)
-                                )
-                            }
-                        }
-
-                        Text("Norme Euro (filtre pro)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EuroFilter.entries.forEach { option ->
-                                FilterChip(
-                                    selected = euroFilter == option,
-                                    onClick = { onEuroFilterChange(option) },
-                                    label = { Text(option.shortLabel, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BullishGreenContainer, selectedLabelColor = BullishGreen)
-                                )
-                            }
-                        }
-
-                        Text("Provenance", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SourceKind.entries.forEach { option ->
-                                FilterChip(
-                                    selected = sourceKind == option,
-                                    onClick = { onSourceKindChange(option) },
-                                    label = { Text(option.label, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MarketCyanContainer, selectedLabelColor = MarketCyan)
-                                )
-                            }
-                        }
-
-                        Text("Tri des résultats", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SourcingSort.entries.forEach { option ->
-                                FilterChip(
-                                    selected = sort == option,
-                                    onClick = { onSortChange(option) },
-                                    label = { Text(option.shortLabel, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = SignalOrangeContainer, selectedLabelColor = SignalOrange),
-                                    modifier = Modifier.testTag("sort_chip_${option.name}")
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Inclure utilitaires & commerce", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
-                            Switch(
-                                checked = includeCommercial,
-                                onCheckedChange = onIncludeCommercialChange
-                            )
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Alertes en direct",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = if (isLiveWatchEnabled) "Actif • $lastLiveSyncLabel" else "Off • Dernière vérif : $lastLiveSyncLabel",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isLiveWatchEnabled) BullishGreen else TextSecondary
-                        )
-                    }
-                    Switch(
-                        checked = isLiveWatchEnabled,
-                        onCheckedChange = onToggleLiveWatch,
-                        modifier = Modifier.testTag("search_live_watch_switch")
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Veille auto → Stock",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = if (isAutoWatchSaveEnabled) "Actif • chaque nouvelle annonce trouvée part dans ton stock" else "Off • les nouvelles annonces restent dans Sourcing",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isAutoWatchSaveEnabled) BullishGreen else TextSecondary
-                        )
-                    }
-                    Switch(
-                        checked = isAutoWatchSaveEnabled,
-                        onCheckedChange = onToggleAutoWatchSave,
-                        modifier = Modifier.testTag("search_auto_watch_save_switch")
-                    )
                 }
             }
         }
 
-        // Saved searches are useful, but secondary to a first sourcing pass.
-        item {
-            OutlinedButton(
-                onClick = { showSavedSearches = !showSavedSearches },
-                modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, TerminalBorder)
-            ) {
-                Text(if (showSavedSearches) "Cacher mes recherches" else "Mes recherches & alertes", color = TextSecondary)
+        // Advanced options: market, language, budget, year, mileage, fuel, gearbox, seller, Euro norm, sort, alerts.
+        if (showAdvancedOptions) {
+            item {
+                TerminalCardContainer {
+                    Text("Marché", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SourcingMarkets.options.forEach { market ->
+                            AutoFlipFilterChip(
+                                text = market.shortLabel,
+                                selected = countryFilter.equals(market.code, ignoreCase = true),
+                                onClick = { onCountryChange(market.code) },
+                                testTag = "market_chip_${market.code}"
+                            )
+                        }
+                    }
+
+                    Text("Langue de recherche", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SourcingLanguage.entries.forEach { lang ->
+                            AutoFlipFilterChip(
+                                text = lang.label,
+                                selected = language == lang,
+                                onClick = { onLanguageChange(lang) }
+                            )
+                        }
+                    }
+
+                    Text("Budget", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = minBudget,
+                            onValueChange = onMinBudgetChange,
+                            label = { Text("Min (€)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = autoFlipFieldColors(),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = maxBudget,
+                            onValueChange = onMaxBudgetChange,
+                            label = { Text("Max (€)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = autoFlipFieldColors(),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Text("Année & kilométrage", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = minYear,
+                            onValueChange = onMinYearChange,
+                            label = { Text("Année min") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = autoFlipFieldColors(),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = maxMileage,
+                            onValueChange = onMaxMileageChange,
+                            label = { Text("Km max") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = autoFlipFieldColors(),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Text("Carburant", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Tous", "Essence", "Diesel", "Hybride", "Électrique", "GPL").forEach { option ->
+                            AutoFlipFilterChip(
+                                text = option,
+                                selected = fuel == option,
+                                onClick = { onFuelChange(option) }
+                            )
+                        }
+                    }
+
+                    Text("Boîte de vitesses", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Toutes", "Manuelle", "Automatique").forEach { option ->
+                            AutoFlipFilterChip(
+                                text = option,
+                                selected = gearbox == option,
+                                onClick = { onGearboxChange(option) }
+                            )
+                        }
+                    }
+
+                    Text("Vendeur", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Tous", "Particulier", "Professionnel").forEach { option ->
+                            AutoFlipFilterChip(
+                                text = option,
+                                selected = sellerFilter == option,
+                                onClick = { onSellerFilterChange(option) }
+                            )
+                        }
+                    }
+
+                    Text("Norme Euro (filtre pro)", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        EuroFilter.entries.forEach { option ->
+                            AutoFlipFilterChip(
+                                text = option.shortLabel,
+                                selected = euroFilter == option,
+                                onClick = { onEuroFilterChange(option) }
+                            )
+                        }
+                    }
+
+                    Text("Provenance", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SourceKind.entries.forEach { option ->
+                            AutoFlipFilterChip(
+                                text = option.label,
+                                selected = sourceKind == option,
+                                onClick = { onSourceKindChange(option) }
+                            )
+                        }
+                    }
+
+                    Text("Tri des résultats", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SourcingSort.entries.forEach { option ->
+                            AutoFlipFilterChip(
+                                text = option.shortLabel,
+                                selected = sort == option,
+                                onClick = { onSortChange(option) },
+                                testTag = "sort_chip_${option.name}"
+                            )
+                        }
+                    }
+
+                    SwitchRow(
+                        title = "Inclure utilitaires & commerce",
+                        checked = includeCommercial,
+                        onCheckedChange = onIncludeCommercialChange
+                    )
+                    SwitchRow(
+                        title = "Alertes en direct",
+                        subtitle = if (isLiveWatchEnabled) "Actif • $lastLiveSyncLabel" else "Off • Dernière vérif : $lastLiveSyncLabel",
+                        checked = isLiveWatchEnabled,
+                        onCheckedChange = onToggleLiveWatch,
+                        testTag = "search_live_watch_switch"
+                    )
+                    SwitchRow(
+                        title = "Veille auto → Stock",
+                        subtitle = if (isAutoWatchSaveEnabled) "Actif • chaque nouvelle annonce part dans ton stock" else "Off • les nouvelles annonces restent dans Sourcing",
+                        checked = isAutoWatchSaveEnabled,
+                        onCheckedChange = onToggleAutoWatchSave,
+                        testTag = "search_auto_watch_save_switch"
+                    )
+
+                    TextButton(onClick = { showAdvancedOptions = false }) {
+                        Text("Masquer les options", color = TextSecondary)
+                    }
+                }
             }
-            AnimatedVisibility(visible = showSavedSearches) {
+        }
+
+        if (showSavedSearches) {
+            item {
                 SavedSearchesSection(
                     query = query,
                     countryFilter = countryFilter,
@@ -610,51 +580,35 @@ fun MarketplaceSearchScreen(
             }
         }
 
-        // Keep the community directory out of the main sourcing flow until requested.
-        item {
-            OutlinedButton(
-                onClick = { showCommunityDirectory = !showCommunityDirectory },
-                modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, TerminalBorder)
-            ) {
-                Text(if (showCommunityDirectory) "Cacher les groupes" else "Mes groupes Facebook & WhatsApp", color = TextSecondary)
-            }
-            AnimatedVisibility(visible = showCommunityDirectory) {
+        if (showCommunityDirectory) {
+            item {
                 CommunityGroupsSection(onImportSharedAds = onImportSharedAds)
             }
         }
 
-        // Live Listings Feed
+        // Live listings feed.
         when (liveListingsState) {
             is AiTaskState.Idle -> Unit
             is AiTaskState.Loading -> {
                 item {
-                    TerminalCardContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(
-                                color = SignalOrange,
-                                modifier = Modifier.size(28.dp),
-                                strokeWidth = 3.dp
+                                color = Primary,
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
                             )
-                            Column {
-                                Text(
-                                    text = "Je fouille les sites pour toi…",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = TextPrimary
-                                )
-                                Text(
-                                    text = "AutoScout24, 2ememain, Leboncoin, La Centrale, mobile.de, Kleinanzeigen, Marktplaats, AutoScout24 LU, Luxauto, Wallapop, Milanuncios, Coches.net, Facebook, WhatsApp public...",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
-                                )
-                            }
+                            Text(
+                                text = "Recherche en cours sur les sites partenaires…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
                         }
+                        repeat(3) { VehicleCardSkeleton() }
                     }
                 }
             }
@@ -665,50 +619,95 @@ fun MarketplaceSearchScreen(
                         title = "Recherche web indisponible",
                         subtitle = liveListingsState.message,
                         actionLabel = "Réessayer",
-                        onAction = { onRunSearch(query, countryFilter, maxBudget, includeCommercial) }
+                        onAction = runSearch
                     )
                 }
             }
             is AiTaskState.Success -> {
                 val result = liveListingsState.data
                 val allListings = result.listings
-                val siteCounts = allListings.groupingBy { it.sourcePlatform }.eachCount()
+                val disabledReports = result.sourceReports.filter { it.sourceId in disabledSourceIds }
+                val disabledKeys = disabledReports.flatMap { listOf(it.label.lowercase(), it.sourceId.lowercase()) }.toSet()
+                val enabledListings = allListings.filter { listing ->
+                    val platform = listing.sourcePlatform.lowercase()
+                    val domain = listing.sourceDomain.lowercase()
+                    platform !in disabledKeys && domain !in disabledKeys
+                }
+                val siteCounts = enabledListings.groupingBy { it.sourcePlatform }.eachCount()
                 val visibleListings = if (selectedSiteFilter == null) {
-                    allListings
+                    enabledListings
                 } else {
-                    allListings.filter { it.sourcePlatform == selectedSiteFilter }
+                    enabledListings.filter { it.sourcePlatform == selectedSiteFilter }
                 }
 
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             StatusPill(
-                                text = "${allListings.size} annonces trouvées sur ${siteCounts.size} sites",
-                                textColor = BullishGreen,
-                                containerColor = BullishGreenContainer
+                                text = "${enabledListings.size} annonces • ${siteCounts.size} sites",
+                                textColor = Primary,
+                                containerColor = PrimaryMuted
                             )
-                            Text(
-                                text = "Web Live",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MarketCyan
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (result.sourceReports.isNotEmpty()) {
+                                    Surface(
+                                        onClick = { showSourcesSheet = true },
+                                        shape = RoundedCornerShape(50),
+                                        color = Surface,
+                                        border = BorderStroke(1.dp, Border),
+                                        modifier = Modifier.testTag("open_sources_sheet")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(Modifier.size(6.dp).background(Primary, CircleShape))
+                                            Text("Sources actives", style = MaterialTheme.typography.labelMedium, color = TextPrimary)
+                                        }
+                                    }
+                                }
+                                AutoFlipIconButton(
+                                    icon = Icons.Filled.Refresh,
+                                    description = "Actualiser les annonces",
+                                    onClick = runSearch,
+                                    modifier = Modifier.testTag("refresh_results_button")
+                                )
+                            }
                         }
 
+                        if (disabledReports.isNotEmpty()) {
+                            Text(
+                                text = "${disabledReports.size} source(s) désactivée(s) : ${disabledReports.joinToString(", ") { it.label }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextTertiary
+                            )
+                        }
                         if (result.duplicatesMerged > 0) {
                             Text(
                                 text = "${result.duplicatesMerged} doublon(s) fusionné(s) entre sources (même annonce ou véhicule similaire)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextTertiary
                             )
                         }
                         Text(
-                            text = "Filtres actifs : ${SourcingMarkets.labelFor(countryFilter)} • ${category.label} • ${euroFilter.shortLabel} • Tri : ${sort.label}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary
+                            text = listOfNotNull(
+                                SourcingMarkets.labelFor(countryFilter),
+                                category.label,
+                                euroFilter.shortLabel.takeIf { euroFilter != EuroFilter.TOUTES },
+                                "Tri : ${sort.label}"
+                            ).joinToString(" • "),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextTertiary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         if (siteCounts.isNotEmpty()) {
@@ -718,26 +717,18 @@ fun MarketplaceSearchScreen(
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                FilterChip(
+                                AutoFlipFilterChip(
+                                    text = "Tous (${enabledListings.size})",
                                     selected = selectedSiteFilter == null,
-                                    onClick = { selectedSiteFilter = null },
-                                    label = { Text("Tous (${allListings.size})") },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SignalOrangeContainer,
-                                        selectedLabelColor = SignalOrange
-                                    )
+                                    onClick = { selectedSiteFilter = null }
                                 )
                                 siteCounts.forEach { (platform, count) ->
-                                    FilterChip(
+                                    AutoFlipFilterChip(
+                                        text = "$platform ($count)",
                                         selected = selectedSiteFilter == platform,
                                         onClick = {
                                             selectedSiteFilter = if (selectedSiteFilter == platform) null else platform
-                                        },
-                                        label = { Text("$platform ($count)") },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MarketCyanContainer,
-                                            selectedLabelColor = MarketCyan
-                                        )
+                                        }
                                     )
                                 }
                             }
@@ -749,13 +740,10 @@ fun MarketplaceSearchScreen(
                     item {
                         EmptyTerminalState(
                             icon = Icons.Filled.Search,
-                            title = "Aucune annonce pour ce filtre",
-                            subtitle = "Essayez un mot-clé plus large ou sélectionnez « Tous » les sites.",
+                            title = if (allListings.isEmpty()) "Aucune annonce trouvée" else if (enabledListings.isEmpty()) "Toutes les sources sont désactivées" else "Aucune annonce pour ce filtre",
+                            subtitle = if (allListings.isEmpty()) "Essaie un mot-clé plus large ou change de marché." else if (enabledListings.isEmpty()) "Réactive une source dans « Sources actives » ou relance la recherche." else "Sélectionne « Tous » les sites ou relance la recherche.",
                             actionLabel = "Relancer la recherche",
-                            onAction = {
-                                selectedSiteFilter = null
-                                onRunSearch(query, countryFilter, maxBudget, includeCommercial)
-                            }
+                            onAction = runSearch
                         )
                     }
                 } else {
@@ -769,78 +757,10 @@ fun MarketplaceSearchScreen(
                         )
                     }
                 }
-
-                if (result.sourceReports.isNotEmpty()) {
-                    item {
-                        val okCount = result.sourceReports.count { it.status == SourceStatus.OK }
-                        val failed = result.sourceReports.filter { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }
-                        val empty = result.sourceReports.filter { it.status == SourceStatus.EMPTY }
-                        TerminalCardContainer(borderColor = if (failed.isNotEmpty()) AlertRed.copy(alpha = 0.45f) else TerminalBorder) {
-                            val sourceSummary = buildString {
-                                append("État des sources : $okCount/${result.sourceReports.size} avec résultats")
-                                if (failed.isNotEmpty()) append(" • ${failed.size} en échec")
-                                if (empty.isNotEmpty()) append(" • ${empty.size} sans résultat")
-                            }
-                            Text(
-                                text = sourceSummary,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (failed.isNotEmpty()) AlertRed else TextSecondary
-                            )
-                            TextButton(
-                                onClick = { showSourceDetails = !showSourceDetails },
-                                modifier = Modifier.testTag("toggle_source_details")
-                            ) {
-                                Text(if (showSourceDetails) "Masquer le détail technique" else "Détail des sources", color = MarketCyan)
-                            }
-                            if (showSourceDetails) result.sourceReports.forEach { report ->
-                                val color = when (report.status) {
-                                    SourceStatus.OK -> BullishGreen
-                                    SourceStatus.EMPTY -> TextSecondary
-                                    else -> AlertRed
-                                }
-                                Text(
-                                    text = buildString {
-                                        append("• ").append(report.label).append(" [").append(report.country).append("] — ")
-                                        append(report.status.label)
-                                        if (report.status == SourceStatus.OK || report.status == SourceStatus.EMPTY) {
-                                            append(" (${report.resultCount})")
-                                        }
-                                        report.httpCode?.let { append(" HTTP ").append(it) }
-                                        if (report.message.isNotBlank()) append(" — ").append(report.message.take(90))
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = color
-                                )
-                            }
-                            Text(
-                                text = "Les sources en échec n'empêchent pas l'affichage des autres résultats. La date de récupération et la confiance de chaque annonce figurent sur sa carte.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary
-                            )
-                        }
-                    }
-                }
-
-                if (showSourceDetails && result.verifiedWebSources.isNotEmpty()) {
-                    item {
-                        TerminalCardContainer {
-                            Text(
-                                text = "Sources web consultées (${result.verifiedWebSources.size})",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TextSecondary
-                            )
-                            Text(
-                                text = result.verifiedWebSources.joinToString(" • "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MarketCyan
-                            )
-                        }
-                    }
-                }
             }
         }
 
-        // Compact collapsible direct access to all sites (including public Facebook Groups)
+        // Compact collapsible direct access to all sites (including public Facebook Groups).
         item {
             TerminalCardContainer {
                 Row(
@@ -848,15 +768,25 @@ fun MarketplaceSearchScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Ouvrir un site directement (${MarketplaceRegistry.adapters.size})", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                        Text("AutoScout24, 2ememain, Leboncoin, La Centrale, Gocar, Vroom, mobile.de, Kleinanzeigen, Marktplaats...", style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "Ouvrir un site directement (${MarketplaceRegistry.adapters.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextPrimary
+                        )
+                        Text(
+                            "AutoScout24, 2ememain, Leboncoin, La Centrale, Gocar, mobile.de, Kleinanzeigen, Marktplaats…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     IconButton(onClick = { showDirectPortals = !showDirectPortals }) {
                         Icon(
                             if (showDirectPortals) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                             contentDescription = "Afficher les sites",
-                            tint = SignalOrange
+                            tint = Primary
                         )
                     }
                 }
@@ -878,7 +808,7 @@ fun MarketplaceSearchScreen(
                                         else -> countryTag
                                     },
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MarketCyan
+                                    color = TextTertiary
                                 )
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -893,13 +823,15 @@ fun MarketplaceSearchScreen(
                                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                                 }
                                             },
-                                            border = BorderStroke(1.dp, TerminalBorder),
+                                            border = BorderStroke(1.dp, Border),
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceElevated, contentColor = TextPrimary),
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                             modifier = Modifier.testTag("open_marketplace_${adapter.platformId.name}")
                                         ) {
-                                            Text(adapter.platformId.displayName, style = MaterialTheme.typography.labelSmall, color = TextPrimary)
+                                            Text(adapter.platformId.displayName, style = MaterialTheme.typography.labelMedium, color = TextPrimary)
                                             Spacer(Modifier.width(4.dp))
-                                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(13.dp), tint = SignalOrange)
+                                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(13.dp), tint = TextSecondary)
                                         }
                                     }
                                 }
@@ -908,5 +840,62 @@ fun MarketplaceSearchScreen(
                 }
             }
         }
+    }
+
+    if (showSourcesSheet) {
+        val reports = (liveListingsState as? AiTaskState.Success)?.data?.sourceReports.orEmpty()
+        ActiveSourcesSheet(
+            reports = reports,
+            lastSyncLabel = lastLiveSyncLabel,
+            isRefreshing = liveListingsState is AiTaskState.Loading,
+            disabledSourceIds = disabledSourceIds,
+            onToggleSource = { report, enabled ->
+                disabledSourceIds = if (enabled) disabledSourceIds - report.sourceId else disabledSourceIds + report.sourceId
+                if (!enabled && selectedSiteFilter == report.label) selectedSiteFilter = null
+            },
+            onRefresh = {
+                showSourcesSheet = false
+                runSearch()
+            },
+            onDismiss = { showSourcesSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+    testTag: String? = null
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Background,
+                checkedTrackColor = Primary,
+                uncheckedThumbColor = TextTertiary,
+                uncheckedTrackColor = SurfaceElevated,
+                uncheckedBorderColor = Border
+            ),
+            modifier = if (testTag != null) Modifier.testTag(testTag) else Modifier
+        )
     }
 }

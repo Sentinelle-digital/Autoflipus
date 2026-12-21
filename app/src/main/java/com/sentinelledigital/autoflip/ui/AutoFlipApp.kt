@@ -59,6 +59,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -73,6 +74,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -494,45 +496,42 @@ private fun TerminalShell(
             topBar = {
                 TopAppBar(
                     title = {
-                        // Idle sway of the logo arrows: alive without being distracting.
-                        val sway = rememberInfiniteTransition(label = "logoSway")
-                        val orbit by sway.animateFloat(
-                            initialValue = -10f,
-                            targetValue = 10f,
-                            animationSpec = infiniteRepeatable(tween(2_800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                            label = "logoSpin"
-                        )
-                        AutoFlipLogo(height = 40.dp, orbit = orbit, modifier = Modifier.testTag("topbar_logo"))
+                        AutoFlipLogo(height = 32.dp, modifier = Modifier.testTag("topbar_logo"))
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
+                        containerColor = TerminalObsidian,
                         titleContentColor = TextPrimary
                     ),
                     actions = {
-                        OutlinedButton(
+                        Surface(
                             onClick = viewModel::toggleDiscreetClientMode,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(50),
+                            color = if (isDiscreetClientMode) TerminalSurface else SignalOrangeContainer,
                             border = BorderStroke(
                                 1.dp,
-                                if (isDiscreetClientMode) MarketCyan else TerminalBorder
+                                if (isDiscreetClientMode) TerminalBorder else SignalOrange.copy(alpha = 0.35f)
                             ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier
                                 .padding(end = 4.dp)
                                 .testTag("topbar_discreet_mode_button")
                         ) {
-                            Icon(
-                                imageVector = if (isDiscreetClientMode) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = if (isDiscreetClientMode) "Désactiver Vue Client" else "Activer Vue Client discrète",
-                                modifier = Modifier.size(16.dp),
-                                tint = if (isDiscreetClientMode) MarketCyan else TextSecondary
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = if (isDiscreetClientMode) "Vue Client" else "Pro",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isDiscreetClientMode) MarketCyan else TextPrimary
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (isDiscreetClientMode) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = if (isDiscreetClientMode) "Désactiver Vue Client" else "Activer Vue Client discrète",
+                                    modifier = Modifier.size(14.dp),
+                                    tint = if (isDiscreetClientMode) TextSecondary else SignalOrange
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = if (isDiscreetClientMode) "Vue Client" else "Pro",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isDiscreetClientMode) TextSecondary else SignalOrange
+                                )
+                            }
                         }
 
                         if (!useRail) {
@@ -563,10 +562,17 @@ private fun TerminalShell(
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
-                        containerColor = TerminalObsidian.copy(alpha = 0.72f),
+                        containerColor = TerminalSurface,
                         contentColor = TextPrimary,
                         tonalElevation = 0.dp,
-                        modifier = Modifier.glassSurface(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), strength = 0.9f)
+                        modifier = Modifier.drawBehind {
+                            drawLine(
+                                color = TerminalBorder,
+                                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                                end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
                     ) {
                         primaryDestinations.forEach { item ->
                             val selected = currentDestinationRoute.contains(item.route::class.simpleName ?: "")

@@ -70,27 +70,18 @@ import kotlin.math.cos
 import kotlinx.coroutines.launch
 import kotlin.math.sin
 
-/** Near-black canvas with two slowly drifting glows (mojito + brand orange) that the glass cards sit on. */
+/** Flat near-black canvas with one very soft green glow at the top, for a calm premium dashboard look. */
 @Composable
 fun AuroraBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val drift = rememberInfiniteTransition(label = "aurora")
-    val phase by drift.animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(24_000, easing = LinearEasing)),
-        label = "auroraPhase"
-    )
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(TerminalObsidian)
+            .background(com.sentinelledigital.autoflip.ui.theme.Background)
             .drawBehind {
                 val w = size.width
                 val h = size.height
                 val r = maxOf(w, h)
-                drawGlow(Offset(w * (0.15f + 0.08f * cos(phase)), h * (0.08f + 0.05f * sin(phase))), r * 0.75f, MojitoGreen.copy(alpha = 0.20f))
-                drawGlow(Offset(w * (0.95f - 0.07f * sin(phase)), h * (0.55f + 0.06f * cos(phase))), r * 0.6f, BrandOrange.copy(alpha = 0.10f))
-                drawGlow(Offset(w * (0.3f + 0.1f * sin(phase)), h * 1.02f), r * 0.6f, MojitoLime.copy(alpha = 0.07f))
+                drawGlow(Offset(w * 0.85f, h * 0.02f), r * 0.55f, com.sentinelledigital.autoflip.ui.theme.Primary.copy(alpha = 0.06f))
             },
         content = content
     )
@@ -105,95 +96,19 @@ private fun DrawScope.drawGlow(center: Offset, radius: Float, color: Color) {
 }
 
 /**
- * Thick frosted glass, built in layers so cards have real depth instead of a flat tint:
- * coloured soft shadow, translucent body, beveled thick edge, inner top highlight and a
- * diagonal specular reflection.
+ * Clean premium surface: solid dark card, hairline border, soft corners, no shadow or reflection.
  */
 fun Modifier.glassSurface(
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(18.dp),
     tint: Color = Color.White,
     strength: Float = 1f
 ): Modifier = this
-    .shadow(
-        elevation = 10.dp,
-        shape = shape,
-        clip = false,
-        ambientColor = Color.Black,
-        spotColor = Color.Black.copy(alpha = 0.35f)
-    )
     .clip(shape)
-    .background(
-        Brush.verticalGradient(
-            listOf(
-                // Dark, nearly opaque body: a light tint only warms the top edge.
-                tint.copy(alpha = 0.07f * strength).compositeOver(TerminalCard),
-                TerminalCard,
-                TerminalSurface
-            )
-        )
-    )
-    .drawWithCache {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val innerRim = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.16f * strength),
-                Color.White.copy(alpha = 0.03f),
-                Color.Black.copy(alpha = 0.30f)
-            ),
-            startY = 0f,
-            endY = size.height
-        )
-        val bevel = Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.07f * strength),
-                Color.Transparent,
-                MojitoGreen.copy(alpha = 0.08f * strength),
-                Color.Transparent
-            ),
-            start = Offset.Zero,
-            end = Offset(size.width, size.height)
-        )
-        val reflection = Brush.linearGradient(
-            colors = listOf(
-                Color.Transparent,
-                Color.White.copy(alpha = 0.05f * strength),
-                Color.Transparent
-            ),
-            start = Offset(size.width * 0.05f, 0f),
-            end = Offset(size.width * 0.55f, size.height * 0.65f)
-        )
-        onDrawWithContent {
-            drawContent()
-            drawOutline(outline, brush = reflection)
-            drawOutline(outline, brush = bevel, style = Stroke(width = 2.dp.toPx()))
-            drawOutline(outline, brush = innerRim, style = Stroke(width = 1.2.dp.toPx()))
-        }
-    }
-    .border(
-        width = 1.dp,
-        brush = Brush.linearGradient(
-            listOf(
-                Color.White.copy(alpha = 0.18f * strength),
-                Color.White.copy(alpha = 0.05f),
-                MojitoGreen.copy(alpha = 0.14f * strength)
-            )
-        ),
-        shape = shape
-    )
+    .background(com.sentinelledigital.autoflip.ui.theme.Surface)
+    .border(1.dp, com.sentinelledigital.autoflip.ui.theme.Border, shape)
 
-/** Animated specular sweep drawn inside an already-clipped glass card. [progress] goes from 0 to 1. */
-fun Modifier.glassSheen(progress: Float, strength: Float = 0.06f): Modifier = drawWithCache {
-    val x = -size.width * 0.6f + progress * size.width * 2.1f
-    val brush = Brush.linearGradient(
-        colors = listOf(Color.Transparent, Color.White.copy(alpha = strength), Color.Transparent),
-        start = Offset(x, 0f),
-        end = Offset(x + size.width * 0.45f, size.height * 0.6f)
-    )
-    onDrawWithContent {
-        drawContent()
-        drawRect(brush = brush)
-    }
-}
+/** Kept for callers; the clean design system does not draw specular sweeps anymore. */
+fun Modifier.glassSheen(progress: Float, strength: Float = 0.06f): Modifier = this
 
 /** Scroll-triggered entrance (fade + rise + slight scale), replayed each time an item enters a lazy list. */
 fun Modifier.revealOnAppear(delayMs: Int = 0): Modifier = composed {

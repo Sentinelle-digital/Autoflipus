@@ -105,16 +105,16 @@ fun TerminalCardContainer(
     sheenPhase: Float? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    // Glass card: a coloured border or container passed by a caller tints the glass instead of painting it opaque.
-    val shape = RoundedCornerShape(24.dp)
-    val tint = if (containerColor != TerminalCard) containerColor else Color.White
+    // Clean premium card: 18dp radius, surface #1A1D23, hairline border, no shadow.
+    val shape = RoundedCornerShape(18.dp)
+    val effectiveBorder = if (borderColor == TerminalBorder) TerminalBorder else borderColor.copy(alpha = minOf(borderColor.alpha, 0.4f))
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .glassSurface(shape = shape, tint = tint)
-            .then(if (sheenPhase != null) Modifier.glassSheen(sheenPhase) else Modifier)
-            .then(if (borderColor != TerminalBorder) Modifier.border(1.dp, borderColor, shape) else Modifier)
-            .padding(18.dp),
+            .clip(shape)
+            .background(if (containerColor == TerminalCard) TerminalCard else containerColor)
+            .border(1.dp, effectiveBorder, shape)
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content
     )
@@ -128,15 +128,10 @@ fun SectionHeader(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-        verticalAlignment = Alignment.Top
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            color = SignalOrange,
-            shape = RoundedCornerShape(3.dp),
-            modifier = Modifier.padding(top = 2.dp).width(3.dp).height(24.dp)
-        ) {}
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
@@ -166,16 +161,15 @@ fun StatusPill(
     Surface(
         modifier = modifier,
         color = containerColor,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, textColor.copy(alpha = 0.24f))
+        shape = RoundedCornerShape(50)
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelMedium,
             color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
     }
 }
@@ -195,9 +189,8 @@ fun CrmStatusBadge(status: CrmStatus) {
     val (fg, bg) = when (status) {
         CrmStatus.SOLD -> BullishGreen to BullishGreenContainer
         CrmStatus.NEGOTIATING, CrmStatus.FOR_SALE -> SignalOrange to SignalOrangeContainer
-        CrmStatus.PURCHASED, CrmStatus.IN_PREP -> MarketCyan to MarketCyanContainer
         CrmStatus.ABANDONED -> AlertRed to AlertRedContainer
-        CrmStatus.TO_CONTACT, CrmStatus.VISIT_PLANNED -> TextSecondary to TerminalElevated
+        else -> TextSecondary to TerminalElevated
     }
     StatusPill(text = status.label, textColor = fg, containerColor = bg)
 }
@@ -236,17 +229,17 @@ fun VehicleSelectorBar(
                     )
                 },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = SignalOrange,
-                    selectedLabelColor = TerminalObsidian,
-                    selectedLeadingIconColor = TerminalObsidian,
-                    containerColor = TerminalCard,
-                    labelColor = TextPrimary
+                    selectedContainerColor = SignalOrangeContainer,
+                    selectedLabelColor = SignalOrange,
+                    selectedLeadingIconColor = SignalOrange,
+                    containerColor = TerminalElevated,
+                    labelColor = TextSecondary
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = selected,
                     borderColor = TerminalBorder,
-                    selectedBorderColor = SignalOrange
+                    selectedBorderColor = SignalOrange.copy(alpha = 0.45f)
                 ),
                 modifier = Modifier.testTag("vehicle_chip_${vehicle.id}")
             )
@@ -301,7 +294,7 @@ fun EmptyTerminalState(
                         containerColor = SignalOrange,
                         contentColor = TerminalObsidian
                     ),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(actionLabel)
                 }
@@ -363,7 +356,7 @@ fun VehicleThumbnail(
         },
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
     )
 }
 
