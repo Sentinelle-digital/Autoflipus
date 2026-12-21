@@ -124,15 +124,14 @@ object CommercialOpportunityEngine {
         }
         val score = minOf(raw, evidenceCap).coerceIn(0, 100)
         val reasons = buildList {
-            if (gap != null) add("Prix ${gap.roundToInt()} % sous la médiane de $comparableCount comparables")
-            else add("Peu de comparables : pas de badge prix sous le marché")
-            add("Données annonce : ${listing.confidenceScore}/100")
-            if (listing.scamRiskLevel == "HIGH") add("Risque anti-arnaque élevé : contrôle avant contact ou paiement")
-            else if (listing.scamRiskLevel == "MODERATE") add("Signaux de vigilance anti-arnaque présents")
+            if (gap != null) add("Prix ${gap.roundToInt()} % sous le prix courant de $comparableCount annonces similaires")
+            else add("Trop peu d'annonces similaires pour comparer le prix")
+            if (listing.scamRiskLevel == "HIGH") add("Alerte arnaque : vérifie bien avant de contacter ou payer")
+            else if (listing.scamRiskLevel == "MODERATE") add("Quelques points à vérifier avant de payer")
             if (listing.year !in 1950..2035) add("Année manquante")
             if (listing.mileageKm <= 0) add("Kilométrage manquant")
-            add("Demande et vitesse de revente non mesurées : aucune donnée de ventes conclues")
-            if (!listing.originCountry.equals(targetMarket, ignoreCase = true)) add("Frais et contraintes d'importation non chiffrés vers ${targetMarket.uppercase(Locale.ROOT)}")
+            add("Pas de données de ventes réelles : la revente reste une estimation")
+            if (!listing.originCountry.equals(targetMarket, ignoreCase = true)) add("Frais d'importation vers ${targetMarket.uppercase(Locale.ROOT)} non comptés")
         }
         val breakdown = listOf(
             "Prix/marché $marketPart/${weights.marketGap}",

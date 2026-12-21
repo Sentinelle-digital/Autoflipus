@@ -288,7 +288,7 @@ class LiveSearchCacheTest {
                 assertEquals("Tous", vm.liveSellerFilter.value)
                 assertEquals("2015", vm.liveMinYear.value)
                 assertEquals("200000", vm.liveMaxMileage.value)
-                assertTrue(vm.lastLiveSyncLabel.value.startsWith("Cache "))
+                assertTrue(vm.lastLiveSyncLabel.value.startsWith("Dernier scan"))
 
                 // A silent background refresh is started, but its failure keeps the cached page.
                 assertEquals(1, refreshCalls)

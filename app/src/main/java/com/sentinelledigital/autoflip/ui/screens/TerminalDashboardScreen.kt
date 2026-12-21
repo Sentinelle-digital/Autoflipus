@@ -155,7 +155,7 @@ fun TerminalDashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isDiscreetClientMode) "DOSSIERS EN COURS" else "BÉNÉFICE RÉALISÉ (VENTES CLÔTURÉES)",
+                                text = if (isDiscreetClientMode) "DOSSIERS EN COURS" else "BÉNÉFICE RÉALISÉ (VENTES TERMINÉES)",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary
                             )
@@ -171,13 +171,13 @@ fun TerminalDashboardScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             MiniStat("Suivis", kpis.analyzedCount.toString(), MarketCyan)
-                            MiniStat("Négo", kpis.negotiatingCount.toString(), SignalOrange)
+                            MiniStat("En négo", kpis.negotiatingCount.toString(), SignalOrange)
                             MiniStat("Vendus", kpis.soldCount.toString(), BullishGreen)
                         }
                     }
                     if (!isDiscreetClientMode && kpis.estimatedPipelinePotential != 0.0) {
                         Text(
-                            text = "Potentiel pipeline estimé : +${ProfitabilityEngine.formatEuroInt(kpis.estimatedPipelinePotential)} € — estimation, pas un bénéfice garanti",
+                            text = "Si tout se vend : +${ProfitabilityEngine.formatEuroInt(kpis.estimatedPipelinePotential)} € — une estimation, pas un bénéfice garanti",
                             style = MaterialTheme.typography.labelSmall,
                             color = MarketCyan
                         )
@@ -565,7 +565,7 @@ fun TerminalDashboardScreen(
                             )
                         } else {
                             Text(
-                                text = "Achat ${ProfitabilityEngine.formatEuroInt(report.purchasePrice)} € • ROI ${String.format("%.1f %%", report.realistic.roiPercent)}",
+                                text = "Achat ${ProfitabilityEngine.formatEuroInt(report.purchasePrice)} € • marge ${String.format("%.1f %%", report.realistic.roiPercent)}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = SignalOrange
                             )
@@ -580,7 +580,7 @@ fun TerminalDashboardScreen(
             item {
                 SectionHeader(
                     title = "Mes véhicules suivis (${kpis.recentVehicles.size})",
-                    subtitle = "Accès rapide au Radar anti-arnaque et au CRM"
+                    subtitle = "Voir le détail, vérifier l'annonce ou suivre la vente"
                 )
             }
             items(kpis.recentVehicles, key = { "rec_${it.id}" }) { vehicle ->
@@ -627,14 +627,14 @@ fun TerminalDashboardScreen(
                             border = BorderStroke(1.dp, TerminalBorder),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("Radar", style = MaterialTheme.typography.labelMedium, color = TextPrimary)
+                            Text("Vérifier", style = MaterialTheme.typography.labelMedium, color = TextPrimary)
                         }
                         OutlinedButton(
                             onClick = { onOpenVehicleInCrm(vehicle.id) },
                             border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("CRM", style = MaterialTheme.typography.labelMedium, color = SignalOrange)
+                            Text("Stock", style = MaterialTheme.typography.labelMedium, color = SignalOrange)
                         }
                     }
                 }
@@ -714,12 +714,12 @@ private fun ProfessionalValuePanel(kpis: DashboardKpis) {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(
-            title = "Valeur professionnelle",
-            subtitle = "Du sourcing à une décision d'achat documentée"
+            title = "Est-ce que ça vaut le coup ?",
+            subtitle = "Calcule le temps que l'app te fait gagner"
         )
         TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.42f)) {
-            Text("Pourquoi un marchand l'utilise", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
-            Text("Repérer sur plusieurs marchés • comparer les prix collectés • voir une cible et un plafond d'achat • préparer les questions de négociation • suivre le dossier dans le CRM.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text("Ce que l'app t'apporte", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
+            Text("Repérer les bonnes annonces dans plusieurs pays • comparer les prix • voir ton prix max d'achat • préparer ta négociation • suivre ton dossier dans ton stock.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             Text("Ton activité : ${kpis.analyzedCount} voitures suivies · ${kpis.soldCount} vendues · ${kpis.negotiatingCount} en négo", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
             Text("Ces chiffres viennent de tes vrais dossiers. Les estimations dépendent des annonces trouvées : ce n'est ni une marge ni une vente garantie.", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
             Text("Calcule ton seuil de rentabilité", style = MaterialTheme.typography.titleSmall, color = TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -729,13 +729,13 @@ private fun ProfessionalValuePanel(kpis: DashboardKpis) {
                 OutlinedTextField(deals, { deals = it }, label = { Text("Dossiers/mois") }, modifier = Modifier.weight(1f).testTag("pro_value_deals"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(hoursSaved, { hoursSaved = it }, label = { Text("h/dossier") }, modifier = Modifier.weight(1f).testTag("pro_value_hours"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(hoursSaved, { hoursSaved = it }, label = { Text("Heures/dossier") }, modifier = Modifier.weight(1f).testTag("pro_value_hours"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 OutlinedTextField(hourlyCost, { hourlyCost = it }, label = { Text("Coût €/h") }, modifier = Modifier.weight(1f).testTag("pro_value_hourly_cost"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
             if (estimate != null) {
-                Text("Valeur temps estimée : ${ProfitabilityEngine.formatEuroInt(estimate.monthlyTimeValue)} €/mois • seuil atteint à ${estimate.dealsToBreakEven} dossiers/mois • solde indicatif après abonnement : ${ProfitabilityEngine.formatEuroInt(estimate.estimatedNetValue)} €", style = MaterialTheme.typography.labelMedium, color = if (estimate.estimatedNetValue >= 0) BullishGreen else CautionAmber, modifier = Modifier.testTag("pro_value_result"))
+                Text("Temps gagné estimé : ${ProfitabilityEngine.formatEuroInt(estimate.monthlyTimeValue)} €/mois • rentable dès ${estimate.dealsToBreakEven} dossiers/mois • reste indicatif après abonnement : ${ProfitabilityEngine.formatEuroInt(estimate.estimatedNetValue)} €", style = MaterialTheme.typography.labelMedium, color = if (estimate.estimatedNetValue >= 0) BullishGreen else CautionAmber, modifier = Modifier.testTag("pro_value_result"))
             } else {
-                Text("Remplis les quatre champs pour voir ton seuil. Aucun tarif AutoFlip n'est supposé.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Text("Remplis les quatre champs pour voir ton seuil. On n'invente aucun prix d'abonnement.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             }
         }
     }
@@ -804,9 +804,9 @@ private fun PipelinePerformanceBar(kpis: DashboardKpis) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("● Vendus ${kpis.soldCount}", style = MaterialTheme.typography.labelSmall, color = BullishGreen)
-            Text("● Opportunités ${kpis.opportunitiesCount}", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
-            Text("● Négo ${kpis.negotiatingCount}", style = MaterialTheme.typography.labelSmall, color = SignalOrange)
-            Text("● Risque ${kpis.riskyCount}", style = MaterialTheme.typography.labelSmall, color = AlertRed)
+            Text("● Bons plans ${kpis.opportunitiesCount}", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
+            Text("● En négo ${kpis.negotiatingCount}", style = MaterialTheme.typography.labelSmall, color = SignalOrange)
+            Text("● À vérifier ${kpis.riskyCount}", style = MaterialTheme.typography.labelSmall, color = AlertRed)
         }
     }
 }

@@ -50,7 +50,7 @@ class SourcingIntelligenceTest {
         assertNull(dossier.profitability)
         assertTrue(dossier.marketReliabilityLabel.contains("peu fiable", ignoreCase = true))
         assertTrue(dossier.maximumBuyPrice == null)
-        assertTrue(dossier.risks.any { "comparables" in it })
+        assertTrue(dossier.risks.any { "annonces similaires" in it })
         assertTrue(dossier.sellerQuestions.any { "FIN" in it })
         assertTrue(dossier.beforePurchaseChecks.isNotEmpty())
         assertTrue(dossier.editableMessage.contains("Guten Tag"))

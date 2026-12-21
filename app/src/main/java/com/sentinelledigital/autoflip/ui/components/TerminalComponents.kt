@@ -181,7 +181,7 @@ fun RiskBadge(score: Int, riskLevel: RiskLevel) {
         RiskLevel.MODERATE -> CautionAmber to CautionAmberContainer
         RiskLevel.HIGH -> AlertRed to AlertRedContainer
     }
-    StatusPill(text = "$score/100 • ${riskLevel.label}", textColor = fg, containerColor = bg)
+    StatusPill(text = riskLevel.label, textColor = fg, containerColor = bg)
 }
 
 @Composable

@@ -296,7 +296,7 @@ internal class LiveMarketplaceController(
         val stamp = runCatching {
             SimpleDateFormat("dd/MM HH:mm", Locale.FRANCE).format(Date(view.savedAtMs))
         }.getOrDefault("")
-        _lastLiveSyncLabel.value = if (stamp.isNotBlank()) "Cache $stamp" else "Cache"
+        _lastLiveSyncLabel.value = if (stamp.isNotBlank()) "Dernier scan : $stamp" else "Dernier scan"
         // The next successful scan refreshes the baseline silently (no popup for old cached items).
         hasBaselineListings = false
         lastAppliedQuery = null
@@ -545,7 +545,7 @@ internal class LiveMarketplaceController(
         val timeLabel = runCatching {
             SimpleDateFormat("HH:mm:ss", Locale.FRANCE).format(Date())
         }.getOrDefault("à l'instant")
-        _lastLiveSyncLabel.value = "MàJ $timeLabel"
+        _lastLiveSyncLabel.value = "Mis à jour à $timeLabel"
 
         fun normUrl(url: String): String = ListingDedupEngine.canonicalUrl(url)
 

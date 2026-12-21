@@ -119,13 +119,13 @@ fun SettingsScreen(
     var showWatchHelp by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
     var showPlans by remember { mutableStateOf(false) }
-    var displayName by remember { mutableStateOf(userProfile?.displayName ?: "") }
+    var displayName by remember { mutableStateOf(userProfile?.displayName?.takeUnless { it.contains("Accès Ouvert", ignoreCase = true) } ?: "") }
     var defaultMarket by remember { mutableStateOf(userProfile?.defaultMarket ?: "BE") }
     var targetMarginStr by remember { mutableStateOf((userProfile?.targetMarginPercent ?: 15.0).toInt().toString()) }
 
     LaunchedEffect(userProfile) {
         if (userProfile != null) {
-            displayName = userProfile.displayName
+            displayName = userProfile.displayName.takeUnless { it.contains("Accès Ouvert", ignoreCase = true) } ?: ""
             defaultMarket = userProfile.defaultMarket
             targetMarginStr = userProfile.targetMarginPercent.toInt().toString()
         }
@@ -182,7 +182,7 @@ fun SettingsScreen(
             title = { Text("Importer cette sauvegarde ?") },
             text = {
                 Text(
-                    "Les véhicules et leur suivi (dépenses, notes, comparables, transactions) seront ajoutés " +
+                    "Les véhicules et tout leur suivi (dépenses, notes, ventes) seront ajoutés " +
                         (if (isCloudSynced) "à ton compte cloud." else "à cet appareil.") +
                         " Les véhicules déjà présents sont ignorés. Les dates d'ajout repartent du jour de l'import."
                 )
@@ -235,9 +235,9 @@ fun SettingsScreen(
                         )
                         Column {
                             Text(
-                                text = userProfile?.displayName?.ifBlank {
-                                    if (isCloudSynced) "Compte Google" else "Accès Ouvert (Local)"
-                                } ?: if (isCloudSynced) "Compte Google" else "Accès Ouvert (Local)",
+                                text = userProfile?.displayName
+                                    ?.takeUnless { it.isBlank() || it.contains("Accès Ouvert", ignoreCase = true) }
+                                    ?: if (isCloudSynced) "Compte Google" else "Sans compte",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary
                             )
@@ -270,7 +270,7 @@ fun SettingsScreen(
                 )
 
                 Text("Où tu revends", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                Text("Sert de base pour tes comparables et tes estimations.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Text("Ça guide tes prix de revente.", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -350,10 +350,10 @@ fun SettingsScreen(
             TerminalCardContainer {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Filled.Public, contentDescription = null, tint = SignalOrange)
-                    Text("Sources liées", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                    Text("Sites de recherche", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 }
                 Text(
-                    "31 portails dans 6 pays : AutoScout24, 2ememain, Leboncoin, La Centrale, mobile.de, Kleinanzeigen, Marktplaats, Moto-Occasion.be, Occasions Motos…",
+                    "On cherche les annonces sur 31 sites dans 6 pays : AutoScout24, 2ememain, Leboncoin, La Centrale, mobile.de, Kleinanzeigen, Marktplaats…",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -366,7 +366,7 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.Filled.Public, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Gérer les sources dans Sourcing", color = SignalOrange)
+                    Text("Choisir mes sites dans Sourcing", color = SignalOrange)
                 }
             }
         }
@@ -415,9 +415,9 @@ fun SettingsScreen(
                 }
                 Text(
                     text = if (limits.maxAiAnalysesPerDay <= 0) {
-                        "Analyses IA aujourd'hui : $aiUsedToday (illimité)"
+                        "Analyses avec l'IA aujourd'hui : $aiUsedToday (illimité)"
                     } else {
-                        "Analyses IA aujourd'hui : $aiUsedToday / ${limits.maxAiAnalysesPerDay}"
+                        "Analyses avec l'IA aujourd'hui : $aiUsedToday / ${limits.maxAiAnalysesPerDay}"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
@@ -442,18 +442,18 @@ fun SettingsScreen(
                 AnimatedVisibility(showPlans) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "Gratuit : socle local complet, ${PlanCatalog.FREE.maxAiAnalysesPerDay} analyses IA par jour et " +
+                            "Gratuit : tout fonctionne sur ton téléphone, avec ${PlanCatalog.FREE.maxAiAnalysesPerDay} analyses IA par jour et " +
                                 "${PlanCatalog.FREE.maxSavedSearches} recherches sauvegardées.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                         Text(
-                            "Pro : analyses IA illimitées, alertes serveur FCM, recherches sauvegardées illimitées.",
+                            "Pro : analyses IA et recherches sauvegardées illimitées, et alertes même quand l'app est fermée.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                         Text(
-                            "Business : tout le plan Pro, plus le multi-comptes et le travail en équipe.",
+                            "Business : tout le plan Pro, plus plusieurs comptes et le travail en équipe.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -490,9 +490,9 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Filled.Notifications, contentDescription = null, tint = SignalOrange)
                         Column {
-                            Text("Alertes en direct & limites", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text("Alertes en direct", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Text(
-                                text = if (isLiveWatchEnabled) "Veille active • $lastLiveSyncLabel" else "Veille en pause • $lastLiveSyncLabel",
+                                text = if (isLiveWatchEnabled) "Alertes actives • $lastLiveSyncLabel" else "Alertes en pause • $lastLiveSyncLabel",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (isLiveWatchEnabled) BullishGreen else TextSecondary
                             )
@@ -505,13 +505,13 @@ fun SettingsScreen(
                     )
                 }
 
-                Text("Alertes nouvelles annonces · $lastLiveSyncLabel", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text("Nouvelles annonces · $lastLiveSyncLabel", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 TextButton(onClick = { showWatchHelp = !showWatchHelp }) {
-                    Text(if (showWatchHelp) "Masquer les précisions" else "Comprendre la veille et ses limites", color = MarketCyan)
+                    Text(if (showWatchHelp) "Masquer" else "Comment marchent les alertes", color = MarketCyan)
                 }
                 AnimatedVisibility(showWatchHelp) {
                     Text(
-                        "La veille en premier plan vérifie environ chaque minute. En arrière-plan, Android peut espacer les vérifications (minimum généralement 15 min). Les groupes privés ne sont pas lus automatiquement. Les quotas de recherche IA dépendent du projet.",
+                        "Quand l'app est ouverte, elle vérifie environ toutes les minutes. Quand elle est fermée, Android vérifie moins souvent (souvent toutes les 15 minutes). Les groupes privés ne sont pas lus automatiquement.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -527,7 +527,7 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.Filled.Notifications, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Tester la notification pop-up", color = SignalOrange)
+                    Text("Tester une alerte", color = SignalOrange)
                 }
             }
         }
@@ -573,7 +573,7 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = null, tint = MarketCyan, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Exporter une sauvegarde JSON", color = MarketCyan)
+                    Text("Exporter ma sauvegarde", color = MarketCyan)
                 }
                 OutlinedButton(
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },

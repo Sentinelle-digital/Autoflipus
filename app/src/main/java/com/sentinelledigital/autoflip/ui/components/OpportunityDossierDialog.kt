@@ -48,7 +48,7 @@ internal fun OpportunityDossierDialog(
     val listing = dossier.listing
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Fiche opportunité", color = TextPrimary) },
+        title = { Text("Fiche complète", color = TextPrimary) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
@@ -57,32 +57,31 @@ internal fun OpportunityDossierDialog(
                 Text("${listing.title} • ${SourcingMarkets.labelFor(listing.originCountry)}", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                 Text("Prix demandé : ${ProfitabilityEngine.formatEuroInt(listing.askingPrice)} € • ${listing.year.takeIf { it > 0 } ?: "année inconnue"} • ${listing.mileageKm.takeIf { it > 0 }?.let { "${ProfitabilityEngine.formatEuroInt(it.toDouble())} km" } ?: "kilométrage inconnu"}", color = TextSecondary)
                 Text("Opportunité ${listing.commercialScore}/100 • ${listing.commercialLabel}", color = MarketCyan, fontWeight = FontWeight.Bold)
-                if (listing.commercialBreakdown.isNotEmpty()) Text("Détail du calcul : ${listing.commercialBreakdown.joinToString(" • ")}", color = TextSecondary)
                 val scamLabel = when (listing.scamRiskLevel) {
                     "LOW" -> "faible"
                     "MODERATE" -> "à vérifier"
                     "HIGH" -> "élevée"
                     else -> "à évaluer"
                 }
-                Text("Infos de l'annonce : ${listing.confidenceScore}/100 • Alerte arnaque : $scamLabel", color = TextSecondary)
-                if (listing.scamFlags.isNotEmpty()) Text("Vigilance : ${listing.scamFlags.joinToString(" • ")}", color = CautionAmber)
+                Text("Alerte arnaque : $scamLabel", color = TextSecondary)
+                if (listing.scamFlags.isNotEmpty()) Text("À vérifier : ${listing.scamFlags.joinToString(" • ")}", color = CautionAmber)
                 if (listing.commercialReasons.isNotEmpty()) Text(listing.commercialReasons.joinToString("\n"), color = TextSecondary)
 
                 Text(dossier.marketReliabilityLabel, color = if (dossier.profitability == null) CautionAmber else MarketCyan, fontWeight = FontWeight.SemiBold)
                 if (listing.marketComparables.isNotEmpty()) {
-                    Text("Comparables observés (prix affichés, même scan)", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text("Annonces similaires trouvées (prix affichés)", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                     listing.marketComparables.forEachIndexed { index, comparable ->
                         Text("${index + 1}. ${comparable.title} — ${ProfitabilityEngine.formatEuroInt(comparable.price)} € • ${comparable.year.takeIf { it > 0 } ?: "année ?"} • ${comparable.mileageKm.takeIf { it > 0 }?.let { "${ProfitabilityEngine.formatEuroInt(it.toDouble())} km" } ?: "km ?"} • ${comparable.source}", color = TextSecondary)
                     }
                 }
                 dossier.profitability?.let { report ->
-                    Text("Scénarios indicatifs du marché ${listing.marketTargetCountry} (prix d'annonces comparables, pas prix de vente conclu)", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text("Bénéfice estimé selon le prix de revente (pays ${listing.marketTargetCountry})", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                     listOf(report.pessimistic, report.realistic, report.optimistic).forEach { scenario ->
-                        Text("${scenario.name} : revente ${ProfitabilityEngine.formatEuroInt(scenario.resalePrice)} € • frais ${ProfitabilityEngine.formatEuroInt(scenario.otherCosts)} € • marge nette estimée ${ProfitabilityEngine.formatEuroInt(scenario.netMargin)} € • ROI ${scenario.roiPercent.toInt()} %", color = TextSecondary)
+                        Text("${scenario.name} : revente ${ProfitabilityEngine.formatEuroInt(scenario.resalePrice)} € • frais ${ProfitabilityEngine.formatEuroInt(scenario.otherCosts)} € • bénéfice estimé ${ProfitabilityEngine.formatEuroInt(scenario.netMargin)} € • rentabilité ${scenario.roiPercent.toInt()} %", color = TextSecondary)
                     }
                     Text("${report.vatNote} ${report.assumptionsNote}", color = CautionAmber)
-                    if (report.unknownCategories.isNotEmpty()) Text("À chiffrer : ${report.unknownCategories.joinToString(" • ")}", color = CautionAmber)
-                } ?: Text("Estimation peu fiable : prix de revente et scénarios non calculés sans au moins 3 comparables distincts.", color = CautionAmber)
+                    if (report.unknownCategories.isNotEmpty()) Text("À prévoir : ${report.unknownCategories.joinToString(" • ")}", color = CautionAmber)
+                }
 
                 Text("Repère de négociation", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                 Text("Prix cible indicatif : ${dossier.negotiationTarget?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "non calculé"} • Maximum d'achat : ${dossier.maximumBuyPrice?.let { "${ProfitabilityEngine.formatEuroInt(it)} €" } ?: "indisponible"}", color = TextSecondary)
@@ -90,13 +89,13 @@ internal fun OpportunityDossierDialog(
                     val difference = listing.askingPrice - dossier.negotiationTarget
                     Text(
                         text = if (difference > 0) {
-                            "Pour atteindre la cible : négocier environ ${ProfitabilityEngine.formatEuroInt(difference)} € (${(difference / listing.askingPrice.coerceAtLeast(1.0) * 100).toInt()} %) sous le prix affiché. Objectif ROI/marge : ${dossier.targetMarginPercent.toInt()} %."
+                            "Pour être au bon prix, négocie environ ${ProfitabilityEngine.formatEuroInt(difference)} € de moins (${(difference / listing.askingPrice.coerceAtLeast(1.0) * 100).toInt()} % du prix affiché). Ta marge visée : ${dossier.targetMarginPercent.toInt()} %."
                         } else {
-                            "Le prix affiché est déjà au niveau ou sous la cible d'achat calculée. Objectif ROI/marge : ${dossier.targetMarginPercent.toInt()} %."
+                            "Le prix affiché est déjà au niveau ou sous ton prix cible. Ta marge visée : ${dossier.targetMarginPercent.toInt()} %."
                         },
                         color = SignalOrange
                     )
-                    Text("Le plafond est un garde-fou calculé selon les frais estimés et les seuils du moteur; confirmez TVA, transport, réparations et formalités avant toute offre.", color = TextSecondary)
+                    Text("Ne dépasse pas ce plafond : il tient compte des frais estimés. Vérifie TVA, transport, réparations et papiers avant ton offre.", color = TextSecondary)
                 }
                 Text(dossier.negotiationBasis, color = TextSecondary)
                 Text("Arguments et questions", color = TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -110,12 +109,12 @@ internal fun OpportunityDossierDialog(
                 TextButton(onClick = {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) }
                 }, enabled = listing.listingUrl.startsWith("http")) {
-                    Text("Ouvrir la source d'origine", color = MarketCyan)
+                    Text("Ouvrir l'annonce", color = MarketCyan)
                 }
                 OutlinedTextField(
                     value = draftMessage,
                     onValueChange = { draftMessage = it },
-                    label = { Text("Message de négociation modifiable (non envoyé)") },
+                    label = { Text("Message au vendeur (modifiable, non envoyé)") },
                     modifier = Modifier.fillMaxWidth().testTag("negotiation_draft_${listing.id}")
                 )
                 OutlinedButton(
@@ -125,12 +124,12 @@ internal fun OpportunityDossierDialog(
                     },
                     enabled = draftMessage.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().testTag("copy_negotiation_${listing.id}")
-                ) { Text("Copier le message • aucun envoi automatique") }
+                ) { Text("Copier le message • tu l'envoies toi-même") }
             }
         },
         confirmButton = {
             TextButton(onClick = onAddToCrm, modifier = Modifier.testTag("dossier_add_crm_${listing.id}")) {
-                Text("Ajouter au CRM")
+                Text("Ajouter à mon stock")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },

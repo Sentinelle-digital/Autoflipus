@@ -579,7 +579,7 @@ private fun ColumnScope.ListingBack(
                 }
                 if (listing.belowMarketPercent != null && listing.comparableCount >= 3) {
                     Text(
-                        "${listing.belowMarketPercent.toInt()} % sous le marché (${listing.comparableCount} annonces comparées, médiane ${euro(listing.marketMedianPrice ?: 0.0)})",
+                        "${listing.belowMarketPercent.toInt()} % sous le marché (sur ${listing.comparableCount} annonces similaires, prix courant ${euro(listing.marketMedianPrice ?: 0.0)})",
                         style = MaterialTheme.typography.labelLarge,
                         color = Primary,
                         modifier = Modifier.testTag("below_market_${listing.id}")
@@ -659,7 +659,7 @@ private fun ColumnScope.ListingBack(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("opportunity_dossier_${listing.id}")
-        ) { Text("Ouvrir la fiche complète • comparables & message au vendeur", color = Primary) }
+        ) { Text("Voir la fiche complète • prix du marché & message au vendeur", color = Primary) }
     }
 }
 

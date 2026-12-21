@@ -41,20 +41,20 @@ object OpportunityDossierEngine {
         val language = listing.originCountry.uppercase()
         val questions = sellerQuestions(listing, language)
         val risks = buildList {
-            if (listing.scamRiskLevel == "HIGH" || listing.scamScore < 55) addAll(listing.scamFlags.ifEmpty { listOf("Score anti-arnaque élevé : vérification indépendante nécessaire") })
+            if (listing.scamRiskLevel == "HIGH" || listing.scamScore < 55) addAll(listing.scamFlags.ifEmpty { listOf("Alerte arnaque : vérifie bien avant de payer") })
             else if (listing.scamRiskLevel == "MODERATE") addAll(listing.scamFlags)
-            if (!hasMarket) add("Pas assez de comparables distincts : marge de revente non chiffrée")
+            if (!hasMarket) add("Pas assez d'annonces similaires : bénéfice non chiffré")
             if (listing.year !in 1950..2035) add("Année non confirmée")
             if (listing.mileageKm <= 0) add("Kilométrage non confirmé")
-            if (!listing.originCountry.equals(listing.marketTargetCountry, ignoreCase = true)) add("Frais d'importation et formalités vers ${listing.marketTargetCountry} à chiffrer")
+            if (!listing.originCountry.equals(listing.marketTargetCountry, ignoreCase = true)) add("Frais d'importation et papiers vers ${listing.marketTargetCountry} à prévoir")
             if (listing.isPossiblyExpired) add("Annonce absente du dernier scan : disponibilité à confirmer")
         }.distinct()
         val strengths = buildList {
-            if (listing.confidenceScore >= 70) add("Extraction de données plutôt complète (${listing.confidenceScore}/100)")
-            if (listing.imageUrl.startsWith("http")) add("Annonce avec photo accessible (image non authentifiée)")
-            if (listing.sellerPhone.isNotBlank()) add("Coordonnée vendeur affichée")
-            if (listing.comparableCount >= 3) add("${listing.comparableCount} annonces comparables du même scan")
-            if (listing.isFreshDrop) add("Nouvelle annonce dans ce scan")
+            if (listing.confidenceScore >= 70) add("Annonce bien remplie")
+            if (listing.imageUrl.startsWith("http")) add("Photo disponible sur l'annonce (à vérifier)")
+            if (listing.sellerPhone.isNotBlank()) add("Coordonnées du vendeur affichées")
+            if (listing.comparableCount >= 3) add("${listing.comparableCount} annonces similaires trouvées")
+            if (listing.isFreshDrop) add("Nouvelle annonce")
         }
         // A defensible buy ceiling requires actual market comparables; a formula
         // derived from the asking price alone must never look like a quote.
@@ -65,15 +65,15 @@ object OpportunityDossierEngine {
             else -> "AUCUNE"
         }
         val basis = when {
-            report != null && listing.comparableCount >= 3 -> "Cible calculée depuis la médiane de ${listing.comparableCount} annonces comparables, avec frais estimés et TVA non renseignée. Ce sont des prix affichés, pas des ventes conclues."
-            else -> "Aucune référence de revente fiable : les prix cible et plafond ne sont pas calculables."
+            report != null && listing.comparableCount >= 3 -> "Prix cible calculé à partir de ${listing.comparableCount} annonces similaires, avec des frais estimés et sans TVA renseignée. Ce sont des prix affichés, pas des ventes conclues."
+            else -> "Pas assez d'annonces similaires : les prix cible et plafond ne sont pas calculables."
         }
         val message = negotiationMessage(language, targetBuy)
         return OpportunityDossier(
             listing, report,
-            when { peers.size >= 8 -> "Fiabilité marché : bonne (annonces collectées)"; peers.size >= 3 -> "Fiabilité marché : limitée (${peers.size} comparables)"; else -> "Estimation peu fiable : comparables insuffisants" },
+            when { peers.size >= 8 -> "Prix du marché : bien connu (annonces similaires trouvées)"; peers.size >= 3 -> "Prix du marché : estimé sur ${peers.size} annonces similaires"; else -> "Estimation peu fiable : pas assez d'annonces similaires" },
             strengths, risks, questions, listOf(
-                "Comparer VIN, certificat d'immatriculation et identité du vendeur",
+                "Vérifier la carte grise, le numéro de châssis (VIN) et l'identité du vendeur",
                 "Voir et essayer le véhicule avant tout acompte",
                 "Faire contrôler l'état mécanique et les témoins au tableau de bord",
                 "Vérifier kilométrage, entretien, contrôle technique et conformité des documents"
