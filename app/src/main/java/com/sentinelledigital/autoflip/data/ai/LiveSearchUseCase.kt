@@ -68,7 +68,8 @@ internal class LiveSearchUseCase {
         countryFilter: String,
         maxBudget: String,
         includeCommercial: Boolean,
-        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory = com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory.TOUTES
+        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory = com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory.TOUTES,
+        onPartialResult: (suspend (LiveWebSearchResult) -> Unit)? = null
     ): Result<LiveWebSearchResult> {
         val startedAt = System.currentTimeMillis()
         return try {
@@ -83,7 +84,8 @@ internal class LiveSearchUseCase {
                         countryFilter = countryFilter,
                         maxBudget = maxBudget,
                         includeCommercial = includeCommercial,
-                        category = category
+                        category = category,
+                        onPartial = onPartialResult
                     )
                 }
                 val aiDeferred = async {

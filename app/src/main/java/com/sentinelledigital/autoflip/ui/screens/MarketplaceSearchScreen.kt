@@ -95,6 +95,7 @@ import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 import com.sentinelledigital.autoflip.ui.theme.TextTertiary
 import com.sentinelledigital.autoflip.ui.viewmodel.AiTaskState
+import com.sentinelledigital.autoflip.ui.viewmodel.LiveScanProgress
 
 private data class QuickSearchPreset(
     val label: String,
@@ -134,6 +135,7 @@ fun MarketplaceSearchScreen(
     maxBudget: String,
     includeCommercial: Boolean,
     liveListingsState: AiTaskState<LiveWebSearchResult>,
+    scanProgress: LiveScanProgress? = null,
     isSaving: Boolean,
     onQueryChange: (String) -> Unit,
     onCountryChange: (String) -> Unit,
@@ -649,6 +651,28 @@ fun MarketplaceSearchScreen(
 
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (scanProgress != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CircularProgressIndicator(
+                                    color = Primary,
+                                    modifier = Modifier.size(14.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Text(
+                                    text = if (scanProgress.sourcesCount > 0) {
+                                        "Scan en cours… ${scanProgress.listingsCount} annonce(s) déjà reçue(s) sur ${scanProgress.sourcesCount} site(s)"
+                                    } else {
+                                        "Scan en cours sur les sites partenaires…"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Primary
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,

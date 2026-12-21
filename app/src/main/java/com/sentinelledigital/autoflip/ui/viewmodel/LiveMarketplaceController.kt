@@ -28,11 +28,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 private const val TAG = "LiveMarketplace"
+
+/** Progress of a live scan while sources are still answering. */
+data class LiveScanProgress(
+    val listingsCount: Int,
+    val sourcesCount: Int
+)
 
 private inline fun <reified T : Enum<T>> cacheEnumOrDefault(name: String, default: T): T =
     runCatching { enumValueOf<T>(name) }.getOrDefault(default)
@@ -108,6 +115,10 @@ internal class LiveMarketplaceController(
     private val _liveListingsState = MutableStateFlow<AiTaskState<LiveWebSearchResult>>(AiTaskState.Loading)
     val liveListingsState: StateFlow<AiTaskState<LiveWebSearchResult>> = _liveListingsState.asStateFlow()
 
+    /** Non-null while a scan is running; counts grow as each site answers. */
+    private val _liveScanProgress = MutableStateFlow<LiveScanProgress?>(null)
+    val liveScanProgress: StateFlow<LiveScanProgress?> = _liveScanProgress.asStateFlow()
+
     /** Dernier résultat non filtré : les changements de filtres/tri s'appliquent sans réseau. */
     private var lastRawSearchResult: LiveWebSearchResult? = null
     private var lastCacheQuery: String? = null
@@ -130,6 +141,7 @@ internal class LiveMarketplaceController(
     private var hasBaselineListings = false
     private var lastAppliedQuery: String? = null
     private var liveWatchJob: Job? = null
+    private var liveSearchGeneration = 0
 
     fun updateLiveQuery(query: String) {
         _liveSearchQuery.value = query
@@ -338,6 +350,48 @@ internal class LiveMarketplaceController(
         persistCacheResult(rawResult)
     }
 
+    /**
+     * Publishes listings found so far while the scan is still running. No fresh-drop popup
+     * and no cache write here: the final merged result does both.
+     */
+    private fun publishPartialLiveSearch(
+        rawResult: LiveWebSearchResult,
+        query: String,
+        countryFilter: String,
+        maxBudget: String,
+        includeCommercial: Boolean,
+        category: VehicleCategory,
+        mergePrevious: Boolean
+    ) {
+        lastRawSearchResult = rawResult
+        lastCacheQuery = query
+        lastCacheCountry = countryFilter
+        lastCacheMaxBudget = maxBudget
+        lastCacheIncludeCommercial = includeCommercial
+        lastCacheCategory = category
+        val previous = (_liveListingsState.value as? AiTaskState.Success)?.data
+        val base = if (mergePrevious && previous != null) {
+            val incomingKeys = rawResult.listings.map { ListingDedupEngine.canonicalUrl(it.listingUrl) }.toSet()
+            val kept = previous.listings.filter {
+                ListingDedupEngine.canonicalUrl(it.listingUrl) !in incomingKeys
+            }
+            rawResult.copy(listings = rawResult.listings + kept)
+        } else {
+            rawResult
+        }
+        val filtered = applySourcingFilters(base)
+        val previousById = previous?.listings?.associateBy { it.id }.orEmpty()
+        val withFlags = filtered.copy(listings = filtered.listings.map { item ->
+            val prev = previousById[item.id]
+            if (prev != null) item.copy(isFreshDrop = prev.isFreshDrop, isPossiblyExpired = prev.isPossiblyExpired) else item
+        })
+        _liveListingsState.value = AiTaskState.Success(withFlags)
+        _liveScanProgress.value = LiveScanProgress(
+            listingsCount = rawResult.listings.size,
+            sourcesCount = rawResult.listings.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct().size
+        )
+    }
+
     private fun persistCacheResult(rawResult: LiveWebSearchResult) {
         val cache = searchCache ?: return
         val view = buildCacheView()
@@ -389,9 +443,12 @@ internal class LiveMarketplaceController(
         isAutoPoll: Boolean = false
     ) {
         scope.launch {
-            if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
+            val generation = ++liveSearchGeneration
+            val hadSuccess = _liveListingsState.value is AiTaskState.Success
+            if (!isAutoPoll || !hadSuccess) {
                 _liveListingsState.value = AiTaskState.Loading
             }
+            _liveScanProgress.value = LiveScanProgress(0, 0)
             try {
                 val expandedQuery = SourcingCatalogEngine.expandedQuery(
                     rawQuery = query,
@@ -400,14 +457,34 @@ internal class LiveMarketplaceController(
                     country = countryFilter
                 )
                 val backendListings = loadBackendListings(query)
+                val targetMarket = targetMarketProvider()
                 val res = aiService.searchLiveWebListings(
                     query = expandedQuery,
                     countryFilter = countryFilter,
                     maxBudget = maxBudget,
                     includeCommercial = includeCommercial,
-                    category = category
+                    category = category,
+                    onPartialResult = { partial ->
+                        if (generation == liveSearchGeneration) {
+                            val marketScored = partial.copy(
+                                listings = CommercialOpportunityEngine.annotateAll(partial.listings, targetMarket = targetMarket)
+                            )
+                            withContext(Dispatchers.Main.immediate) {
+                                if (generation == liveSearchGeneration) {
+                                    publishPartialLiveSearch(
+                                        rawResult = marketScored,
+                                        query = query,
+                                        countryFilter = countryFilter,
+                                        maxBudget = maxBudget,
+                                        includeCommercial = includeCommercial,
+                                        category = category,
+                                        mergePrevious = isAutoPoll && hadSuccess
+                                    )
+                                }
+                            }
+                        }
+                    }
                 )
-                val targetMarket = targetMarketProvider()
                 res.onSuccess { result ->
                     val combined = result.copy(
                         listings = BackendListingMerger.merge(result.listings, backendListings)
@@ -442,6 +519,10 @@ internal class LiveMarketplaceController(
                     _liveListingsState.value = AiTaskState.Error(
                         t.localizedMessage ?: "Recherche web en direct indisponible pour le moment."
                     )
+                }
+            } finally {
+                if (generation == liveSearchGeneration) {
+                    _liveScanProgress.value = null
                 }
             }
         }

@@ -190,7 +190,8 @@ class MonetizationTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (LiveWebSearchResult) -> Unit)?
                     ): Result<LiveWebSearchResult> = Result.success(
                         LiveWebSearchResult(
                             queryUsed = query,

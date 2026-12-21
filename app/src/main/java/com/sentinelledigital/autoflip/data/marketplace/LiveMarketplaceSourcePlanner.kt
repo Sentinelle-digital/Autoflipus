@@ -5,6 +5,7 @@ import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingDataQuality
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingScamGuard
+import com.sentinelledigital.autoflip.domain.engine.SourcingCriteria
 import com.sentinelledigital.autoflip.domain.engine.SourcingCriteriaParser
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
@@ -18,7 +19,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 import java.net.UnknownHostException
@@ -66,7 +69,8 @@ internal object LiveMarketplaceSourcePlanner {
         countryFilter: String,
         maxBudget: String,
         includeCommercial: Boolean,
-        category: VehicleCategory = VehicleCategory.TOUTES
+        category: VehicleCategory = VehicleCategory.TOUTES,
+        onPartial: (suspend (LiveWebSearchResult) -> Unit)? = null
     ): Result<LiveWebSearchResult> = withContext(Dispatchers.IO) {
         val rawTrimmed = query.trim()
         val isGeneric = LiveMarketplaceFetcher.isGenericBrowseQuery(rawTrimmed)
@@ -591,67 +595,146 @@ internal object LiveMarketplaceSourcePlanner {
             })
         }
 
+        val criteria = SourcingCriteriaParser.parse(rawTrimmed, maxBudget, includeCommercial || queryCategory.isCommercialCategory)
+        val slots = arrayOfNulls<LiveMarketplaceFetcher.SourceOutcome>(tasks.size)
+        val completedOutcomes = mutableListOf<LiveMarketplaceFetcher.SourceOutcome>()
+        val outcomesLock = Any()
         val outcomes = coroutineScope {
-            tasks.map { task ->
+            val signal = Channel<Unit>(Channel.CONFLATED)
+            val jobs = tasks.mapIndexed { index, task ->
                 async {
-                    val started = System.currentTimeMillis()
-                    try {
-                        val listings = task.block()
-                        LiveMarketplaceFetcher.SourceOutcome(
-                            listings = listings,
-                            report = SourceFetchReport(
-                                sourceId = task.id,
-                                label = task.label,
-                                country = task.country,
-                                status = if (listings.isEmpty()) SourceStatus.EMPTY else SourceStatus.OK,
-                                resultCount = listings.size,
-                                message = if (listings.isEmpty()) {
-                                    "Aucune annonce extraite (page protégée, vide ou structure modifiée)."
-                                } else "",
-                                durationMs = System.currentTimeMillis() - started
-                            )
+                    val outcome = executeSourceTask(task)
+                    slots[index] = outcome
+                    synchronized(outcomesLock) { completedOutcomes += outcome }
+                    signal.trySend(Unit)
+                    outcome
+                }
+            }
+            // Partial updates run beside the source tasks: a slow scoring pass never delays
+            // a site fetch, and conflated signals skip work when several sites answer at once.
+            val partialJob = onPartial?.let { emitPartial ->
+                launch {
+                    var lastEmitAt = 0L
+                    for (ignored in signal) {
+                        val snapshot = synchronized(outcomesLock) { completedOutcomes.toList() }
+                        val now = System.currentTimeMillis()
+                        if (snapshot.size < tasks.size && now - lastEmitAt < 500L) continue
+                        lastEmitAt = now
+                        val partial = assembleSearchResult(
+                            outcomes = snapshot,
+                            displayQuery = displayQuery,
+                            criteria = criteria,
+                            budgetInt = budgetInt,
+                            enrichMetadata = false,
+                            logStages = false
                         )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: LiveMarketplaceFetcher.SourceFetchException) {
-                        LiveMarketplaceFetcher.logWarn("Source ${task.id} failed: ${e.message}")
-                        LiveMarketplaceFetcher.SourceOutcome(
-                            listings = emptyList(),
-                            report = SourceFetchReport(
-                                sourceId = task.id,
-                                label = task.label,
-                                country = task.country,
-                                status = e.status,
-                                httpCode = e.httpCode,
-                                message = e.message,
-                                durationMs = System.currentTimeMillis() - started
+                        if (partial != null) {
+                            Log.d(
+                                "LivePlanner",
+                                "partial sources=${partial.verifiedWebSources.size} listings=${partial.listings.size} done=${snapshot.size}/${tasks.size}"
                             )
-                        )
-                    } catch (t: Throwable) {
-                        LiveMarketplaceFetcher.logWarn("Source ${task.id} failed: ${t.message}")
-                        val status = if (t is UnknownHostException || t is java.io.IOException) {
-                            SourceStatus.NETWORK_ERROR
-                        } else {
-                            SourceStatus.PARSE_ERROR
+                            try {
+                                emitPartial(partial)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (t: Throwable) {
+                                LiveMarketplaceFetcher.logWarn("Partial result callback failed: ${t.message}")
+                            }
                         }
-                        LiveMarketplaceFetcher.SourceOutcome(
-                            listings = emptyList(),
-                            report = SourceFetchReport(
-                                sourceId = task.id,
-                                label = task.label,
-                                country = task.country,
-                                status = status,
-                                message = t.localizedMessage ?: t.javaClass.simpleName,
-                                durationMs = System.currentTimeMillis() - started
-                            )
-                        )
                     }
                 }
-            }.awaitAll()
+            }
+            jobs.awaitAll()
+            signal.close()
+            partialJob?.join()
+            slots.filterNotNull()
         }
+        val reports = mergeSourceReports(outcomes)
+        val finalResult = assembleSearchResult(
+            outcomes = outcomes,
+            displayQuery = displayQuery,
+            criteria = criteria,
+            budgetInt = budgetInt,
+            enrichMetadata = true,
+            logStages = true
+        )
+        if (finalResult != null) {
+            Result.success(finalResult)
+        } else {
+            val results = outcomes.flatMap { it.listings }
+            val failed = reports.filter { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }
+            val isOffline = failed.isNotEmpty() && failed.all { it.status == SourceStatus.NETWORK_ERROR }
+            val failedSummary = failed.joinToString("; ") { report ->
+                "${report.label}: ${report.status.label}${report.httpCode?.let { " ($it)" }.orEmpty()}"
+            }
+            val msg = when {
+                isOffline -> "Connexion Internet indisponible sur l'appareil/émulateur. Activez le réseau et réessayez."
+                results.isNotEmpty() -> "Aucune annonce ne correspond aux critères pour « $displayQuery »${if (criteria.hasStructuredFilters) " (filtres structurés actifs : marque, année, km, prix, carburant ou boîte)" else ""}."
+                failed.isNotEmpty() -> "Aucune offre récupérée pour « $displayQuery ». Sources en échec : $failedSummary"
+                else -> "Aucune offre récupérée sur les portails web pour « $displayQuery ». Essayez un mot-clé plus large (ex: Golf, BMW, Renault)."
+            }
+            Result.failure(IllegalStateException(msg))
+        }
+    }
 
-        // Paginated portals emit one outcome per page: merge them into one source report.
-        val reports = outcomes.map { it.report }
+    private suspend fun executeSourceTask(task: LiveMarketplaceFetcher.SourceTask): LiveMarketplaceFetcher.SourceOutcome {
+        val started = System.currentTimeMillis()
+        return try {
+            val listings = task.block()
+            LiveMarketplaceFetcher.SourceOutcome(
+                listings = listings,
+                report = SourceFetchReport(
+                    sourceId = task.id,
+                    label = task.label,
+                    country = task.country,
+                    status = if (listings.isEmpty()) SourceStatus.EMPTY else SourceStatus.OK,
+                    resultCount = listings.size,
+                    message = if (listings.isEmpty()) {
+                        "Aucune annonce extraite (page protégée, vide ou structure modifiée)."
+                    } else "",
+                    durationMs = System.currentTimeMillis() - started
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: LiveMarketplaceFetcher.SourceFetchException) {
+            LiveMarketplaceFetcher.logWarn("Source ${task.id} failed: ${e.message}")
+            LiveMarketplaceFetcher.SourceOutcome(
+                listings = emptyList(),
+                report = SourceFetchReport(
+                    sourceId = task.id,
+                    label = task.label,
+                    country = task.country,
+                    status = e.status,
+                    httpCode = e.httpCode,
+                    message = e.message,
+                    durationMs = System.currentTimeMillis() - started
+                )
+            )
+        } catch (t: Throwable) {
+            LiveMarketplaceFetcher.logWarn("Source ${task.id} failed: ${t.message}")
+            val status = if (t is UnknownHostException || t is java.io.IOException) {
+                SourceStatus.NETWORK_ERROR
+            } else {
+                SourceStatus.PARSE_ERROR
+            }
+            LiveMarketplaceFetcher.SourceOutcome(
+                listings = emptyList(),
+                report = SourceFetchReport(
+                    sourceId = task.id,
+                    label = task.label,
+                    country = task.country,
+                    status = status,
+                    message = t.localizedMessage ?: t.javaClass.simpleName,
+                    durationMs = System.currentTimeMillis() - started
+                )
+            )
+        }
+    }
+
+    // Paginated portals emit one outcome per page: merge them into one source report.
+    private fun mergeSourceReports(outcomes: List<LiveMarketplaceFetcher.SourceOutcome>): List<SourceFetchReport> =
+        outcomes.map { it.report }
             .groupBy { it.sourceId }
             .map { (_, group) ->
                 if (group.size == 1) {
@@ -676,9 +759,22 @@ internal object LiveMarketplaceSourcePlanner {
                     )
                 }
             }
-        val results = outcomes.flatMap { it.listings }
-        val criteria = SourcingCriteriaParser.parse(rawTrimmed, maxBudget, includeCommercial || queryCategory.isCommercialCategory)
 
+    /**
+     * Filters, scores and caps one set of source outcomes (partial during a scan, or final).
+     * Returns null when no listing survives the filters. Metadata enrichment (HTTP lookups)
+     * runs only for the final result so partial updates stay fast.
+     */
+    private suspend fun assembleSearchResult(
+        outcomes: List<LiveMarketplaceFetcher.SourceOutcome>,
+        displayQuery: String,
+        criteria: SourcingCriteria,
+        budgetInt: Int?,
+        enrichMetadata: Boolean,
+        logStages: Boolean
+    ): LiveWebSearchResult? {
+        val reports = mergeSourceReports(outcomes)
+        val results = outcomes.flatMap { it.listings }
         val baseFiltered = results
             .asSequence()
             .filter { it.title.isNotBlank() && it.listingUrl.startsWith("http") }
@@ -689,7 +785,7 @@ internal object LiveMarketplaceSourcePlanner {
             .filter { SourcingCriteriaParser.matches(it, criteria) }
             .toList()
 
-        Log.d("LivePlanner", "outcomes=${results.size} baseFiltered=${baseFiltered.size}")
+        if (logStages) Log.d("LivePlanner", "outcomes=${results.size} baseFiltered=${baseFiltered.size}")
         val pricedOrFb = baseFiltered.filter {
             it.askingPrice >= 400.0 ||
                 "facebook" in it.sourceDomain.lowercase() ||
@@ -698,40 +794,24 @@ internal object LiveMarketplaceSourcePlanner {
                 SourceKind.fromListing(it) in setOf(SourceKind.FACEBOOK_GROUPE, SourceKind.WHATSAPP, SourceKind.TELEGRAM)
         }
         val orderedPool = if (pricedOrFb.size >= 5) pricedOrFb else baseFiltered
-        Log.d("LivePlanner", "pricedOrFb=${pricedOrFb.size} pool=${orderedPool.size}")
+        if (logStages) Log.d("LivePlanner", "pricedOrFb=${pricedOrFb.size} pool=${orderedPool.size}")
         val dedup = ListingDedupEngine.deduplicate(orderedPool)
-        Log.d("LivePlanner", "dedup=${dedup.listings.size} merged=${dedup.mergedCount}")
+        if (logStages) Log.d("LivePlanner", "dedup=${dedup.listings.size} merged=${dedup.mergedCount}")
         val guarded = CommercialOpportunityEngine.annotateAll(ListingScamGuard.annotateAll(dedup.listings))
         val filtered = selectListingsFairly(guarded)
-        Log.d("LivePlanner", "selected=${filtered.size} queues=${guarded.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct().size}")
+        if (logStages) Log.d("LivePlanner", "selected=${filtered.size} queues=${guarded.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct().size}")
 
-        if (filtered.isEmpty()) {
-            val failed = reports.filter { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }
-            val isOffline = failed.isNotEmpty() && failed.all { it.status == SourceStatus.NETWORK_ERROR }
-            val failedSummary = failed.joinToString("; ") { report ->
-                "${report.label}: ${report.status.label}${report.httpCode?.let { " ($it)" }.orEmpty()}"
-            }
-            val msg = when {
-                isOffline -> "Connexion Internet indisponible sur l'appareil/émulateur. Activez le réseau et réessayez."
-                results.isNotEmpty() -> "Aucune annonce ne correspond aux critères pour « $displayQuery »${if (criteria.hasStructuredFilters) " (filtres structurés actifs : marque, année, km, prix, carburant ou boîte)" else ""}."
-                failed.isNotEmpty() -> "Aucune offre récupérée pour « $displayQuery ». Sources en échec : $failedSummary"
-                else -> "Aucune offre récupérée sur les portails web pour « $displayQuery ». Essayez un mot-clé plus large (ex: Golf, BMW, Renault)."
-            }
-            Result.failure(IllegalStateException(msg))
-        } else {
-            val enriched = LiveMarketplaceFetcher.enrichListingsMetadata(filtered)
-            val refreshed = enriched.map { ListingDataQuality.refreshConfidence(it) }
-            val sources = refreshed.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct()
-            Result.success(
-                LiveWebSearchResult(
-                    queryUsed = displayQuery,
-                    listings = refreshed,
-                    verifiedWebSources = sources,
-                    searchQueriesExecuted = listOf(displayQuery),
-                    sourceReports = reports,
-                    duplicatesMerged = dedup.mergedCount
-                )
-            )
-        }
+        if (filtered.isEmpty()) return null
+        val enriched = if (enrichMetadata) LiveMarketplaceFetcher.enrichListingsMetadata(filtered) else filtered
+        val refreshed = enriched.map { ListingDataQuality.refreshConfidence(it) }
+        val sources = refreshed.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct()
+        return LiveWebSearchResult(
+            queryUsed = displayQuery,
+            listings = refreshed,
+            verifiedWebSources = sources,
+            searchQueriesExecuted = listOf(displayQuery),
+            sourceReports = reports,
+            duplicatesMerged = dedup.mergedCount
+        )
     }
 }

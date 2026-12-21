@@ -18,6 +18,7 @@ import com.sentinelledigital.autoflip.domain.model.SourceFetchReport
 import com.sentinelledigital.autoflip.domain.model.SourceStatus
 import com.sentinelledigital.autoflip.ui.viewmodel.AiTaskState
 import com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel
+import com.sentinelledigital.autoflip.ui.viewmodel.LiveScanProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -176,6 +177,58 @@ class LiveSearchCacheTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun `live scan publishes partial listings before the slowest source finishes`() {
+        val dispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        try {
+            runTest(dispatcher) {
+                val partialListings = listOf(listing(1), listing(2, "2ememain.be"))
+                val finalListings = partialListings + listing(3, "kleinanzeigen.de")
+                var stateDuringPartial: AiTaskState<LiveWebSearchResult>? = null
+                var progressDuringPartial: LiveScanProgress? = null
+                var calls = 0
+                lateinit var vm: AutoFlipViewModel
+                val fakeAi = object : AutoFlipAiService() {
+                    override suspend fun searchLiveWebListings(
+                        query: String,
+                        countryFilter: String,
+                        maxBudget: String,
+                        includeCommercial: Boolean,
+                        category: VehicleCategory,
+                        onPartialResult: (suspend (LiveWebSearchResult) -> Unit)?
+                    ): Result<LiveWebSearchResult> {
+                        calls += 1
+                        if (calls == 1) return Result.success(resultOf(finalListings, query))
+                        onPartialResult?.invoke(resultOf(partialListings, query))
+                        stateDuringPartial = vm.liveListingsState.value
+                        progressDuringPartial = vm.liveScanProgress.value
+                        return Result.success(resultOf(finalListings, query))
+                    }
+                }
+                vm = AutoFlipViewModel(
+                    repository = FakeAutoFlipDataSource(),
+                    aiService = fakeAi,
+                    currentUserId = "progress_user"
+                )
+                vm.fetchLiveWebListings(query = "peugeot 208")
+
+                val partial = stateDuringPartial as? AiTaskState.Success
+                assertTrue(partial != null)
+                assertEquals(2, partial!!.data.listings.size)
+                assertEquals(2, progressDuringPartial?.listingsCount)
+                assertEquals(2, progressDuringPartial?.sourcesCount)
+
+                val finalState = vm.liveListingsState.value as AiTaskState.Success
+                assertEquals(3, finalState.data.listings.size)
+                assertEquals(null, vm.liveScanProgress.value)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun `view model restores cached listings and filters immediately on start`() {
         val dispatcher = UnconfinedTestDispatcher()
         Dispatchers.setMain(dispatcher)
@@ -192,7 +245,8 @@ class LiveSearchCacheTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: VehicleCategory
+                        category: VehicleCategory,
+                        onPartialResult: (suspend (LiveWebSearchResult) -> Unit)?
                     ): Result<LiveWebSearchResult> {
                         refreshCalls += 1
                         return Result.failure(IllegalStateException("offline"))

@@ -215,7 +215,8 @@ class AutoFlipEnginesTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult) -> Unit)?
                     ): Result<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult> = Result.success(
                         com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult(
                             queryUsed = query,
@@ -273,7 +274,8 @@ class AutoFlipEnginesTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult) -> Unit)?
                     ): Result<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult> {
                         fetchCount += 1
                         return Result.success(
@@ -507,7 +509,8 @@ class AutoFlipEnginesTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult) -> Unit)?
                     ) = Result.success(
                         com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult(
                             queryUsed = query,
@@ -587,7 +590,8 @@ class AutoFlipEnginesTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult) -> Unit)?
                     ) = Result.success(
                         com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult(
                             queryUsed = query,
@@ -678,7 +682,8 @@ class AutoFlipEnginesTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult) -> Unit)?
                     ) = Result.failure<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult>(IllegalStateException("offline"))
                 }
                 val vm = com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel(
@@ -734,7 +739,8 @@ class AutoFlipEnginesTest {
                         countryFilter: String,
                         maxBudget: String,
                         includeCommercial: Boolean,
-                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult) -> Unit)?
                     ) = Result.failure<com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult>(IllegalStateException("offline"))
                 }
                 val vm = com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel(

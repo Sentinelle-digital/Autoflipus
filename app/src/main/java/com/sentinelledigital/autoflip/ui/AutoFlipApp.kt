@@ -337,6 +337,7 @@ private fun TerminalShell(
     val liveMinYear by viewModel.liveMinYear.collectAsStateWithLifecycle()
     val liveMaxMileage by viewModel.liveMaxMileage.collectAsStateWithLifecycle()
     val liveListingsState by viewModel.liveListingsState.collectAsStateWithLifecycle()
+    val liveScanProgress by viewModel.liveScanProgress.collectAsStateWithLifecycle()
     val isDiscreetClientMode by viewModel.isDiscreetClientMode.collectAsStateWithLifecycle()
     val isLiveWatchEnabled by viewModel.isLiveWatchEnabled.collectAsStateWithLifecycle()
     val isAutoWatchSaveEnabled by viewModel.isAutoWatchSaveEnabled.collectAsStateWithLifecycle()
@@ -653,6 +654,7 @@ private fun TerminalShell(
                                 kpis = kpis,
                                 notifications = notifications,
                                 liveListingsState = liveListingsState,
+                                scanProgress = liveScanProgress,
                                 isSaving = isSaving,
                                 onAutoAnalyzeAllSites = {
                                     viewModel.fetchLiveWebListings(
@@ -703,6 +705,7 @@ private fun TerminalShell(
                                 maxBudget = liveMaxBudget,
                                 includeCommercial = liveIncludeCommercial,
                                 liveListingsState = liveListingsState,
+                                scanProgress = liveScanProgress,
                                 isSaving = isSaving,
                                 onQueryChange = viewModel::updateLiveQuery,
                                 onCountryChange = viewModel::updateLiveCountryFilter,

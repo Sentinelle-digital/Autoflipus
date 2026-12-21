@@ -248,6 +248,7 @@ class AutoFlipViewModel(
     val liveMinYear: StateFlow<String> get() = liveMarketplace.liveMinYear
     val liveMaxMileage: StateFlow<String> get() = liveMarketplace.liveMaxMileage
     val liveListingsState: StateFlow<AiTaskState<LiveWebSearchResult>> get() = liveMarketplace.liveListingsState
+    val liveScanProgress: StateFlow<LiveScanProgress?> get() = liveMarketplace.liveScanProgress
     val isLiveWatchEnabled: StateFlow<Boolean> get() = liveMarketplace.isLiveWatchEnabled
     val lastLiveSyncLabel: StateFlow<String> get() = liveMarketplace.lastLiveSyncLabel
     val newDealsCount: StateFlow<Int> get() = liveMarketplace.newDealsCount

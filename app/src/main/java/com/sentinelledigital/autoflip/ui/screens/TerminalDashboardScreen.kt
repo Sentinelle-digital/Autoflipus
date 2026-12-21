@@ -106,12 +106,14 @@ import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 import com.sentinelledigital.autoflip.ui.viewmodel.AiTaskState
 import com.sentinelledigital.autoflip.ui.viewmodel.DashboardKpis
+import com.sentinelledigital.autoflip.ui.viewmodel.LiveScanProgress
 
 @Composable
 fun TerminalDashboardScreen(
     kpis: DashboardKpis,
     notifications: List<NotificationItem>,
     liveListingsState: AiTaskState<LiveWebSearchResult>,
+    scanProgress: LiveScanProgress? = null,
     isSaving: Boolean,
     onAutoAnalyzeAllSites: () -> Unit,
     onRefreshLiveListings: () -> Unit,
@@ -407,6 +409,30 @@ fun TerminalDashboardScreen(
                 }
             }
             is AiTaskState.Success -> {
+                if (scanProgress != null) {
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                color = SignalOrange,
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = if (scanProgress.sourcesCount > 0) {
+                                    "Scan en cours… ${scanProgress.listingsCount} annonce(s) déjà reçue(s) sur ${scanProgress.sourcesCount} site(s)"
+                                } else {
+                                    "Scan en cours sur les sites partenaires…"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SignalOrange
+                            )
+                        }
+                    }
+                }
                 val allLive = liveListingsState.data.listings
                 val bestLive = allLive.asSequence()
                     .filter { it.askingPrice > 0 && it.commercialScore >= 70 && it.scamRiskLevel != "HIGH" }

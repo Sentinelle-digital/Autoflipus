@@ -24,6 +24,8 @@ interface AiGateway {
         countryFilter: String = "Tous",
         maxBudget: String = "",
         includeCommercial: Boolean = true,
-        category: VehicleCategory = VehicleCategory.TOUTES
+        category: VehicleCategory = VehicleCategory.TOUTES,
+        /** Called repeatedly with partial results while sources are still answering. */
+        onPartialResult: (suspend (LiveWebSearchResult) -> Unit)? = null
     ): Result<LiveWebSearchResult>
 }
