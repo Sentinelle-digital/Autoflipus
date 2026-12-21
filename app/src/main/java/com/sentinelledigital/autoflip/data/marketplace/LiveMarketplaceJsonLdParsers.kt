@@ -205,7 +205,7 @@ internal object LiveMarketplaceJsonLdParsers {
             imageUrl = ldImage,
             sellerPhone = ldPhone,
             sellerName = ldSellerName,
-            summary = LiveMarketplaceFetcher.decodeHtml(description).take(140)
+            summary = com.sentinelledigital.autoflip.domain.engine.ListingTextCleaner.clean(LiveMarketplaceFetcher.decodeHtml(description), maxChars = 300).take(220)
                 .ifBlank { "Annonce en direct sur $sourceName ($country)." },
             isCommercialOrUtility = LiveMarketplaceFetcher.isCommercialText("$name $sourceName")
         ), method = "JSON_LD")

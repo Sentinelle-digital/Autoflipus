@@ -46,6 +46,11 @@ internal object LiveMarketplaceSourcePlanner {
         val webSearchTerm = if (searchKeyword.isNotBlank()) searchKeyword else "Volkswagen OR BMW OR Audi OR Peugeot OR Renault"
         // Vehicle family: prefer the category explicitly passed in, then detect from query.
         val queryCategory = resolveQueryCategory(rawTrimmed, category)
+        val isMoto = queryCategory == VehicleCategory.MOTO
+        // Car-only portals are replaced by their motorcycle section when MOTO is selected.
+        fun autoScoutPath(base: String, countryCode: String): String =
+            if (isMoto) "$base/lst-moto?sort=age&desc=1&cy=$countryCode"
+            else "$base/lst?sort=age&desc=1&cy=$countryCode&atype=C"
 
         val tasks = buildList<LiveMarketplaceFetcher.SourceTask> {
             val upperCountry = when {
@@ -61,7 +66,7 @@ internal object LiveMarketplaceSourcePlanner {
 
             // 1. Belgium: web RSS + direct portals
             if (includeBe) {
-                add(LiveMarketplaceFetcher.SourceTask("bing_be", "Recherche web BE (Bing RSS)", "BE") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_be", "Recherche web BE (Bing RSS)", "BE") {
                     LiveMarketplaceFetcher.fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:autoscout24.be/fr/offres OR site:2ememain.be/v/autos OR site:gocar.be/fr/voitures OR site:autovlan.be) -actu -essai -conseils",
                         defaultCountry = "BE",
@@ -72,17 +77,18 @@ internal object LiveMarketplaceSourcePlanner {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.be/fr/lst?sort=age&desc=1&cy=B&atype=C$qParam$priceParam",
+                        url = autoScoutPath("https://www.autoscout24.be/fr", "B") + qParam + priceParam,
                         sourceName = "AutoScout24.be",
                         domain = "autoscout24.be",
                         country = "BE"
                     )
                 })
                 add(LiveMarketplaceFetcher.SourceTask("2ememain_be", "2ememain.be", "BE") {
-                    val url = if (encodedQuery.isNotBlank()) {
-                        "https://www.2ememain.be/l/autos/q/$encodedQuery/"
-                    } else {
-                        "https://www.2ememain.be/l/autos/"
+                    val url = when {
+                        isMoto && encodedQuery.isNotBlank() -> "https://www.2ememain.be/l/motos/q/$encodedQuery/"
+                        isMoto -> "https://www.2ememain.be/l/motos/"
+                        encodedQuery.isNotBlank() -> "https://www.2ememain.be/l/autos/q/$encodedQuery/"
+                        else -> "https://www.2ememain.be/l/autos/"
                     }
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = url,
@@ -91,7 +97,7 @@ internal object LiveMarketplaceSourcePlanner {
                         country = "BE"
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("gocar_be", "Gocar.be", "BE") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("gocar_be", "Gocar.be", "BE") {
                     val url = if (encodedQuery.isNotBlank()) {
                         "https://www.gocar.be/fr/voitures-d-occasion?q=$encodedQuery"
                     } else {
@@ -108,7 +114,7 @@ internal object LiveMarketplaceSourcePlanner {
 
             // 2. France: web RSS + direct portals
             if (includeFr) {
-                add(LiveMarketplaceFetcher.SourceTask("bing_fr", "Recherche web FR (Bing RSS)", "FR") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_fr", "Recherche web FR (Bing RSS)", "FR") {
                     LiveMarketplaceFetcher.fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:leboncoin.fr/ad/voitures OR site:lacentrale.fr/auto-occasion-annonce OR site:autoscout24.fr/offres OR site:paruvendu.fr/a/voiture-occasion) -actu -essai -guide",
                         defaultCountry = "FR",
@@ -119,7 +125,7 @@ internal object LiveMarketplaceSourcePlanner {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.fr/lst?sort=age&desc=1&cy=F&atype=C$qParam$priceParam",
+                        url = autoScoutPath("https://www.autoscout24.fr", "F") + qParam + priceParam,
                         sourceName = "AutoScout24.fr",
                         domain = "autoscout24.fr",
                         country = "FR"
@@ -141,8 +147,12 @@ internal object LiveMarketplaceSourcePlanner {
                 add(LiveMarketplaceFetcher.SourceTask("leboncoin_fr", "Leboncoin", "FR") {
                     val textParam = if (encodedQuery.isNotBlank()) "&text=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&price=min-$it" }.orEmpty()
-                    // category=2 targets cars only: let text search reach motos, trucks, campers and trailers.
-                    val categoryParam = if (queryCategory == VehicleCategory.MOTO || queryCategory.isCommercialCategory) "" else "category=2&"
+                    // category=2 is cars, category=3 is motos; commercial families keep a free text search.
+                    val categoryParam = when {
+                        isMoto -> "category=3&"
+                        queryCategory.isCommercialCategory -> ""
+                        else -> "category=2&"
+                    }
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = "https://www.leboncoin.fr/recherche?${categoryParam}sort=time&order=desc$textParam$priceParam",
                         sourceName = "Leboncoin",
@@ -150,7 +160,7 @@ internal object LiveMarketplaceSourcePlanner {
                         country = "FR"
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("lacentrale_fr", "La Centrale", "FR") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("lacentrale_fr", "La Centrale", "FR") {
                     val q = if (encodedQuery.isNotBlank()) "makesModelsCommercialNames=$encodedQuery" else ""
                     val priceParams = buildList {
                         if (q.isNotBlank()) add(q)
@@ -164,7 +174,7 @@ internal object LiveMarketplaceSourcePlanner {
                         country = "FR"
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("autosphere_fr", "Autosphere", "FR") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("autosphere_fr", "Autosphere", "FR") {
                     val url = if (encodedQuery.isNotBlank()) {
                         "https://www.autosphere.fr/recherche?q=$encodedQuery"
                     } else {
@@ -177,7 +187,7 @@ internal object LiveMarketplaceSourcePlanner {
                         country = "FR"
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("aramisauto_fr", "Aramisauto", "FR") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("aramisauto_fr", "Aramisauto", "FR") {
                     val url = if (encodedQuery.isNotBlank()) {
                         "https://www.aramisauto.com/achat/occasion?q=$encodedQuery"
                     } else {
@@ -194,7 +204,7 @@ internal object LiveMarketplaceSourcePlanner {
 
             // 3. Germany: web RSS + direct portals
             if (includeDe) {
-                add(LiveMarketplaceFetcher.SourceTask("bing_de", "Recherche web DE (Bing RSS)", "DE") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_de", "Recherche web DE (Bing RSS)", "DE") {
                     val proExtra = if (includeCommercial) " OR site:truckscout24.de" else ""
                     LiveMarketplaceFetcher.fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:mobile.de/fahrzeuge OR site:kleinanzeigen.de/s-anzeige OR site:autoscout24.de/angebote$proExtra) -news -ratgeber -test",
@@ -203,10 +213,11 @@ internal object LiveMarketplaceSourcePlanner {
                     )
                 })
                 add(LiveMarketplaceFetcher.SourceTask("kleinanzeigen_de", "Kleinanzeigen", "DE") {
-                    val url = if (encodedQuery.isNotBlank()) {
-                        "https://www.kleinanzeigen.de/s-autos/$encodedQuery/k0c216"
-                    } else {
-                        "https://www.kleinanzeigen.de/s-autos/c216"
+                    val url = when {
+                        isMoto && encodedQuery.isNotBlank() -> "https://www.kleinanzeigen.de/s-motorraeder-roller/$encodedQuery/k0c305"
+                        isMoto -> "https://www.kleinanzeigen.de/s-motorraeder-roller/c305"
+                        encodedQuery.isNotBlank() -> "https://www.kleinanzeigen.de/s-autos/$encodedQuery/k0c216"
+                        else -> "https://www.kleinanzeigen.de/s-autos/c216"
                     }
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = url,
@@ -219,7 +230,7 @@ internal object LiveMarketplaceSourcePlanner {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.de/lst?sort=age&desc=1&cy=D&atype=C$qParam$priceParam",
+                        url = autoScoutPath("https://www.autoscout24.de", "D") + qParam + priceParam,
                         sourceName = "AutoScout24.de",
                         domain = "autoscout24.de",
                         country = "DE"
@@ -229,7 +240,7 @@ internal object LiveMarketplaceSourcePlanner {
 
             // 4. Netherlands: web RSS + Marktplaats + AutoScout24
             if (includeNl) {
-                add(LiveMarketplaceFetcher.SourceTask("bing_nl", "Recherche web NL (Bing RSS)", "NL") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_nl", "Recherche web NL (Bing RSS)", "NL") {
                     LiveMarketplaceFetcher.fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:marktplaats.nl/v/auto-s OR site:autoscout24.nl OR site:gocar.be/nl OR site:2dehands.be/nl) -nieuws -test",
                         defaultCountry = "NL",
@@ -237,10 +248,11 @@ internal object LiveMarketplaceSourcePlanner {
                     )
                 })
                 add(LiveMarketplaceFetcher.SourceTask("marktplaats_nl", "Marktplaats.nl", "NL") {
-                    val url = if (encodedQuery.isNotBlank()) {
-                        "https://www.marktplaats.nl/l/auto-s/q/$encodedQuery/"
-                    } else {
-                        "https://www.marktplaats.nl/l/auto-s/"
+                    val url = when {
+                        isMoto && encodedQuery.isNotBlank() -> "https://www.marktplaats.nl/l/motoren/q/$encodedQuery/"
+                        isMoto -> "https://www.marktplaats.nl/l/motoren/"
+                        encodedQuery.isNotBlank() -> "https://www.marktplaats.nl/l/auto-s/q/$encodedQuery/"
+                        else -> "https://www.marktplaats.nl/l/auto-s/"
                     }
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = url,
@@ -253,7 +265,7 @@ internal object LiveMarketplaceSourcePlanner {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.nl/lst?sort=age&desc=1&cy=NL&atype=C$qParam$priceParam",
+                        url = autoScoutPath("https://www.autoscout24.nl", "NL") + qParam + priceParam,
                         sourceName = "AutoScout24.nl",
                         domain = "autoscout24.nl",
                         country = "NL"
@@ -263,7 +275,7 @@ internal object LiveMarketplaceSourcePlanner {
 
             // 5. Luxembourg: web RSS + AutoScout24 LU + Luxauto
             if (includeLu) {
-                add(LiveMarketplaceFetcher.SourceTask("bing_lu", "Recherche web LU (Bing RSS)", "LU") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_lu", "Recherche web LU (Bing RSS)", "LU") {
                     LiveMarketplaceFetcher.fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:autoscout24.lu OR site:luxauto.lu OR site:2ememain.be) -actualité -guide",
                         defaultCountry = "LU",
@@ -274,13 +286,13 @@ internal object LiveMarketplaceSourcePlanner {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.lu/lst?sort=age&desc=1&cy=L&atype=C$qParam$priceParam",
+                        url = autoScoutPath("https://www.autoscout24.lu", "L") + qParam + priceParam,
                         sourceName = "AutoScout24.lu",
                         domain = "autoscout24.lu",
                         country = "LU"
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("luxauto_lu", "Luxauto.lu", "LU") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("luxauto_lu", "Luxauto.lu", "LU") {
                     val url = if (encodedQuery.isNotBlank()) {
                         "https://www.luxauto.lu/fr/recherche?q=$encodedQuery"
                     } else {
@@ -297,7 +309,7 @@ internal object LiveMarketplaceSourcePlanner {
 
             // 6. Spain: web RSS + AutoScout24 ES
             if (includeEs) {
-                add(LiveMarketplaceFetcher.SourceTask("bing_es", "Recherche web ES (Bing RSS)", "ES") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_es", "Recherche web ES (Bing RSS)", "ES") {
                     LiveMarketplaceFetcher.fetchBingRssOrThrow(
                         searchQuery = "($webSearchTerm) (site:wallapop.com OR site:milanuncios.com OR site:coches.net OR site:autoscout24.es/offers) -noticias -prueba -guia",
                         defaultCountry = "ES",
@@ -308,26 +320,27 @@ internal object LiveMarketplaceSourcePlanner {
                     val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
                     val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.autoscout24.es/lst?sort=age&desc=1&cy=E&atype=C$qParam$priceParam",
+                        url = autoScoutPath("https://www.autoscout24.es", "E") + qParam + priceParam,
                         sourceName = "AutoScout24.es",
                         domain = "autoscout24.es",
                         country = "ES"
                     )
                 })
                 add(LiveMarketplaceFetcher.SourceTask("wallapop_es", "Wallapop", "ES") {
-                    val keyword = if (searchKeyword.isNotBlank()) searchKeyword else "coches de segunda mano"
+                    val keyword = if (searchKeyword.isNotBlank()) searchKeyword else if (isMoto) "moto" else "coches de segunda mano"
                     LiveMarketplaceFetcher.fetchWallapopOrThrow(keyword, budgetInt)
                 })
                 add(LiveMarketplaceFetcher.SourceTask("milanuncios_es", "Milanuncios", "ES") {
                     val qParam = if (encodedQuery.isNotBlank()) "?s=$encodedQuery" else ""
+                    val base = if (isMoto) "https://www.milanuncios.com/motos-de-segunda-mano/" else "https://www.milanuncios.com/coches-de-segunda-mano/"
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.milanuncios.com/coches-de-segunda-mano/$qParam",
+                        url = base + qParam,
                         sourceName = "Milanuncios",
                         domain = "milanuncios.com",
                         country = "ES"
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("cochesnet_es", "Coches.net", "ES") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("cochesnet_es", "Coches.net", "ES") {
                     val qParam = if (encodedQuery.isNotBlank()) "?Text=$encodedQuery" else ""
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = "https://www.coches.net/segunda-mano/$qParam",
@@ -336,7 +349,7 @@ internal object LiveMarketplaceSourcePlanner {
                         country = "ES"
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("cochescom_es", "Coches.com", "ES") {
+                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("cochescom_es", "Coches.com", "ES") {
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = "https://www.coches.com/coches-segunda-mano/",
                         sourceName = "Coches.com",
@@ -369,7 +382,7 @@ internal object LiveMarketplaceSourcePlanner {
                     else -> keyword
                 }
                 val sites = when (queryCategory) {
-                    VehicleCategory.MOTO -> "site:leboncoin.fr/ad/motos OR site:2ememain.be OR site:marktplaats.nl/l/motoren OR site:mobile.de/motorrad OR site:wallapop.com OR site:milanuncios.com/motos"
+                    VehicleCategory.MOTO -> "site:leboncoin.fr/ad/motos OR site:2ememain.be/l/motos OR site:marktplaats.nl/l/motoren OR site:mobile.de/motorrad OR site:autoscout24.be/fr/motos OR site:kleinanzeigen.de/s-motorraeder-roller OR site:wallapop.com OR site:milanuncios.com/motos"
                     VehicleCategory.CAMION -> "site:leboncoin.fr OR site:truckscout24.de OR site:mobile.de OR site:autoscout24.be OR site:marktplaats.nl OR site:wallapop.com"
                     VehicleCategory.CAMPING_CAR -> "site:leboncoin.fr OR site:marktplaats.nl OR site:mobile.de OR site:autoscout24.be OR site:wallapop.com OR site:milanuncios.com"
                     VehicleCategory.REMORQUE -> "site:leboncoin.fr OR site:2ememain.be OR site:marktplaats.nl OR site:mobile.de OR site:wallapop.com OR site:milanuncios.com"
@@ -388,7 +401,7 @@ internal object LiveMarketplaceSourcePlanner {
             }
 
             // 7. Commercial vehicles & utility portals (multilingual Benelux/FR/DE/ES)
-            if (includeCommercial || queryCategory.isCommercialCategory) {
+            if ((includeCommercial || queryCategory.isCommercialCategory) && !isMoto) {
                 val proCountry = when (upperCountry) {
                     "TOUS" -> "EU"
                     "BENELUX" -> "BE"

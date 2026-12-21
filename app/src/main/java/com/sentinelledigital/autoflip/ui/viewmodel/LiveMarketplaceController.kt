@@ -142,8 +142,13 @@ internal class LiveMarketplaceController(
     }
 
     fun updateLiveCategory(category: VehicleCategory) {
+        val changed = _liveCategory.value != category
         _liveCategory.value = category
         reapplyLiveFilters()
+        // A new family needs its own sources (a Moto filter cannot reuse a car portal scan).
+        if (changed && lastRawSearchResult != null) {
+            fetchLiveWebListings(category = category)
+        }
     }
 
     fun updateLiveEuroFilter(filter: EuroFilter) {
@@ -281,7 +286,7 @@ internal class LiveMarketplaceController(
             try {
                 val expandedQuery = SourcingCatalogEngine.expandedQuery(
                     rawQuery = query,
-                    category = _liveCategory.value,
+                    category = category,
                     language = _liveLanguage.value,
                     country = countryFilter
                 )

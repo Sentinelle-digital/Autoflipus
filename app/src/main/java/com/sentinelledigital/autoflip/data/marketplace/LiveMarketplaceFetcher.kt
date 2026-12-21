@@ -103,6 +103,7 @@ object LiveMarketplaceFetcher {
         publishedAtMs: Long = listing.publishedAtMs
     ): LiveWebListing {
         val withMeta = listing.copy(
+            imageUrl = LiveMarketplaceImageEnricher.upgradeImageUrl(listing.imageUrl),
             extractionMethod = method,
             retrievedAtMs = retrievedAtMs,
             publishedAtMs = publishedAtMs

@@ -149,7 +149,7 @@ enum class VehicleCategory(
         "Moto / Scooter / Quad", "🏍️",
         mapOf(
             SourcingLanguage.FR to listOf("moto", "scooter", "quad", "motocross", "enduro", "tmax", "xmax", "mt-07", "mt-09", "mt-03", "cb500", "cb650", "cb750", "hornet", "z900", "z650", "versys", "gsx", "gsx-r", "gsx-s", "v-strom", "duke", "adv", "vespa", "trike", "side-car", "yamaha", "kawasaki", "suzuki", "ktm", "ducati", "triumph", "piaggio", "aprilia", "benelli", "cfmoto", "harley", "harley-davidson", "royal enfield", "husqvarna", "gasgas", "moto guzzi", "sur-ron", "talaria", "sym", "kymco", "xadv", "nc750", "africa twin", "tenere", "ténéré", "goldwing", "hayabusa", "ninja", "cbr", "rc390", "sv650", "monster", "panigale", "streetfighter", "bonneville", "tiger", "rocket 3", "burgman", "sh125", "pcx", "forza", "nmax"),
-            SourcingLanguage.NL to listOf("motor", "moto", "scooter", "quad", "motocross", "enduro", "roadster", "tmax", "xmax", "mt-07", "mt-09", "cb500", "cb650", "hornet", "z900", "gsx", "duke", "vespa", "trike", "zijspan"),
+            SourcingLanguage.NL to listOf("moto", "motorfiets", "motorrijwiel", "scooter", "quad", "motocross", "enduro", "roadster", "tmax", "xmax", "mt-07", "mt-09", "cb500", "cb650", "hornet", "z900", "gsx", "duke", "vespa", "trike", "zijspan"),
             SourcingLanguage.DE to listOf("motorrad", "moto", "roller", "scooter", "quad", "motocross", "enduro", "naked", "tmax", "xmax", "mt-07", "mt-09", "cb500", "cb650", "hornet", "z900", "gsx", "duke", "vespa", "trike", "beiwagen"),
             SourcingLanguage.ES to listOf("moto", "motocicleta", "scooter", "quad", "motocross", "enduro", "naked", "tmax", "xmax", "mt-07", "mt-09", "cb500", "cb650", "hornet", "z900", "gsx", "duke", "vespa", "trike", "sidecar")
         )
@@ -265,6 +265,8 @@ enum class VehicleCategory(
 
     fun matches(listing: LiveWebListing): Boolean {
         if (this == TOUTES) return true
+        // MOTO filters on the title only and rejects car/van/camper ads that merely say "Motor" or "Moto Van".
+        if (this == MOTO) return matchesMotoTitle(listOf(listing.title, listing.brand, listing.model, listing.version).joinToString(" "))
         val haystack = listOf(
             listing.title,
             listing.brand,
@@ -303,9 +305,56 @@ enum class VehicleCategory(
         fun fromName(raw: String?): VehicleCategory =
             entries.firstOrNull { it.name == raw || it.label == raw } ?: TOUTES
 
+        /** Families that exclude MOTO unless the title also carries a real motorcycle brand or model. */
+        private val NON_MOTO_FAMILIES: List<VehicleCategory> = listOf(CAMION, CAMPING_CAR, REMORQUE, BUS, ENGIN_CHANTIER, UTILITAIRE)
+
+        /** Keywords that only belong to motorcycles, quads or their brands/models (never an engine part). */
+        private val STRONG_MOTO_KEYWORDS: List<String> = listOf(
+            "motard", "motarde", "motocross", "moto-cross", "enduro", "supermotard", "super-moto",
+            "motocyclette", "motocycle", "motocicleta", "motociclo", "motorrad", "motorfiets", "motorrijwiel",
+            "scooter", "maxi-scooter", "quad", "quadricycle", "atv", "ssv", "trike", "side-car", "sidecar",
+            "yamaha", "kawasaki", "ktm", "ducati", "triumph", "harley", "harley-davidson", "piaggio", "vespa",
+            "aprilia", "benelli", "cfmoto", "moto guzzi", "royal enfield", "husqvarna", "gasgas", "sur-ron",
+            "talaria", "kymco", "can-am", "polaris", "tmax", "xmax", "mt-07", "mt-09", "mt-03", "cb500",
+            "cb650", "cb750", "hornet", "z900", "z650", "versys", "gsx", "gsx-r", "gsx-s", "v-strom", "duke",
+            "nc750", "africa twin", "tenere", "ténéré", "goldwing", "hayabusa", "ninja", "cbr", "rc390", "sv650",
+            "panigale", "streetfighter", "bonneville", "burgman", "sh125", "pcx", "forza", "nmax"
+        )
+
+        private val strongMotoPatterns: List<Regex> = STRONG_MOTO_KEYWORDS.map {
+            Regex("(?<![a-z0-9])${Regex.escape(it)}(?![a-z0-9])")
+        }
+
+        /** Car models from brands that also build motorcycles (Suzuki, Piaggio), so they never pass as MOTO. */
+        private val MOTO_CAR_MODELS: List<String> = listOf(
+            "vitara", "swift", "sx4", "jimny", "ignis", "baleno", "celerio", "wagon r", "across", "porter"
+        )
+
+        private fun matchesMotoText(rawText: String): Boolean {
+            if (MOTO.matchesText(rawText)) {
+                val lower = rawText.lowercase(Locale.ROOT)
+                if (MOTO_CAR_MODELS.any { Regex("(?<![a-z0-9])${Regex.escape(it)}(?![a-z0-9])").containsMatchIn(lower) }) return false
+                val otherFamily = NON_MOTO_FAMILIES.any { it.matchesText(rawText) }
+                if (!otherFamily || strongMotoPatterns.any { it.containsMatchIn(lower) }) return true
+            }
+            return false
+        }
+
+        private fun matchesMotoTitle(titleText: String): Boolean {
+            if (titleText.isBlank()) return false
+            if (!MOTO.matchesText(titleText)) return false
+            val lower = titleText.lowercase(Locale.ROOT)
+            if (MOTO_CAR_MODELS.any { Regex("(?<![a-z0-9])${Regex.escape(it)}(?![a-z0-9])").containsMatchIn(lower) }) return false
+            val otherFamily = NON_MOTO_FAMILIES.any { it.matchesText(titleText) }
+            if (otherFamily) return strongMotoPatterns.any { it.containsMatchIn(lower) }
+            return true
+        }
+
         /** First specialised family whose multilingual keywords appear in the text; TOUTES if none. */
-        fun detectFromText(text: String): VehicleCategory =
-            DETECTION_ORDER.firstOrNull { it.matchesText(text) } ?: TOUTES
+        fun detectFromText(text: String): VehicleCategory {
+            if (matchesMotoText(text)) return MOTO
+            return DETECTION_ORDER.filter { it != MOTO }.firstOrNull { it.matchesText(text) } ?: TOUTES
+        }
     }
 }
 
@@ -565,6 +614,10 @@ object SourcingCatalogEngine {
         val filtered = listings.filter { listing ->
             if (!SourcingMarkets.matchesCountry(criteria.country, listing.originCountry)) return@filter false
             if (!criteria.includeCommercial && listing.isCommercialOrUtility && !criteria.category.isCommercialCategory) {
+                return@filter false
+            }
+            // A Moto search never shows cars/vans, even when the category was selected after a car search.
+            if (criteria.category == VehicleCategory.MOTO && listing.isCommercialOrUtility && !VehicleCategory.MOTO.matches(listing)) {
                 return@filter false
             }
             if (!criteria.category.matches(listing)) return@filter false

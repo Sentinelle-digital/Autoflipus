@@ -25,6 +25,9 @@ services:
         sync: false
       - key: AUTOFLIP_SCHEDULER_ENABLED
         value: "false"
+      # Server alerts: require a verified Firebase ID token and a Pro/Business plan (fail closed).
+      - key: AUTOFLIP_PLAN_ENFORCEMENT_ENABLED
+        value: "true"
       # Optional: alerts webhook/FCM and Firestore mirror (requires a Firebase service account).
       - key: AUTOFLIP_FIRESTORE_SYNC_ENABLED
         value: "false"

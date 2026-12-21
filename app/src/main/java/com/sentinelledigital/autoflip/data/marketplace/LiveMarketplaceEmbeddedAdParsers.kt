@@ -300,7 +300,8 @@ internal object LiveMarketplaceEmbeddedAdParsers {
             imageUrl = image,
             sellerPhone = phone,
             sellerName = sellerName,
-            summary = description.take(150).ifBlank { "Annonce trouvée sur $sourceName, sans description récupérée : ouvre-la pour tout lire." },
+            summary = com.sentinelledigital.autoflip.domain.engine.ListingTextCleaner.clean(description, maxChars = 300).take(220)
+                .ifBlank { "Annonce trouvée sur $sourceName, sans description récupérée : ouvre-la pour tout lire." },
             isCommercialOrUtility = LiveMarketplaceFetcher.isCommercialText("$title $description $sourceName")
         ), method = method)
     }

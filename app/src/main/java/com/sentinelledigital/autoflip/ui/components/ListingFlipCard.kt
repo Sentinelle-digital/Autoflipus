@@ -13,6 +13,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceImageEnricher
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
 import com.sentinelledigital.autoflip.domain.engine.ListingScamGuard
 import com.sentinelledigital.autoflip.domain.engine.OpportunityDossier
@@ -94,11 +96,14 @@ import com.sentinelledigital.autoflip.ui.theme.MarketCyanContainer
 import com.sentinelledigital.autoflip.ui.theme.MojitoGreen
 import com.sentinelledigital.autoflip.ui.theme.MojitoLime
 import com.sentinelledigital.autoflip.ui.theme.SignalOrangeContainer
+import com.sentinelledigital.autoflip.ui.theme.TerminalBorder
 import com.sentinelledigital.autoflip.ui.theme.TerminalElevated
 import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
+import com.sentinelledigital.autoflip.ui.theme.TerminalSurface
 import com.sentinelledigital.autoflip.ui.theme.TextMuted
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
+import kotlin.math.roundToInt
 
 private fun euro(value: Double) = "${ProfitabilityEngine.formatEuroInt(value)} €"
 
@@ -173,7 +178,7 @@ fun LiveWebListingCard(
             borderColor = when {
                 listing.scamRiskLevel == "HIGH" -> AlertRed.copy(alpha = 0.55f)
                 listing.commercialScore >= 70 -> MojitoGreen.copy(alpha = 0.45f)
-                else -> com.sentinelledigital.autoflip.ui.theme.TerminalBorder
+                else -> TerminalBorder
             },
             sheenPhase = sheenPhase
         ) {
@@ -185,7 +190,7 @@ fun LiveWebListingCard(
                     modifier = Modifier.graphicsLayer { rotationY = 180f },
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ListingBack(listing, dossier, isDiscreetClientMode, onOpenDossier = { showOpportunityDossier = true }) { flipped = false }
+                    ListingBack(listing, dossier, isDiscreetClientMode, targetMarginPercent, onOpenDossier = { showOpportunityDossier = true }) { flipped = false }
                 }
             }
         }
@@ -223,38 +228,19 @@ private fun ColumnScope.ListingFront(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
+            .height(220.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(TerminalElevated)
     ) {
-        if (listing.imageUrl.startsWith("http")) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(listing.imageUrl)
-                    .addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-                    .crossfade(true)
-                    .build(),
-                contentDescription = listing.title,
-                contentScale = ContentScale.Crop,
-                loading = {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MojitoGreen, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                    }
-                },
-                error = { NoPhoto(listing) },
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    val zoom = 1.08f + (drift - 0.5f) * 0.05f
-                    scaleX = zoom
-                    scaleY = zoom
-                    translationX = (drift - 0.5f) * 8.dp.toPx()
-                }
-            )
-        } else {
-            NoPhoto(listing)
-        }
+        ListingPhoto(listing, Modifier.fillMaxSize(), drift = drift)
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(TerminalObsidian.copy(alpha = 0.45f), Color.Transparent, TerminalObsidian.copy(alpha = 0.92f)))
+                Brush.verticalGradient(
+                    0f to TerminalObsidian.copy(alpha = 0.58f),
+                    0.42f to Color.Transparent,
+                    0.7f to TerminalObsidian.copy(alpha = 0.72f),
+                    1f to TerminalObsidian.copy(alpha = 0.97f)
+                )
             )
         )
         // Glass edge around the photo for more depth.
@@ -331,17 +317,11 @@ private fun ColumnScope.ListingFront(
             }
         }
         if (listing.askingPrice > 0) {
-            val target = dossier.negotiationTarget
-            val ceiling = dossier.maximumBuyPrice
-                            Text(
-                text = if (target == null && ceiling == null) {
-                    "Prix cible non disponible (peu de comparables)"
-                } else {
-                    "Vise ${target?.let(::euro) ?: "—"}  ·  max ${ceiling?.let(::euro) ?: "—"}"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = if (target == null && ceiling == null) TextMuted else MojitoGreen,
-                fontWeight = FontWeight.SemiBold,
+            PriceEstimatePanel(
+                target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
+                maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
+                resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
+                isHeuristic = dossier.profitability == null,
                 modifier = Modifier.testTag("buying_power_${listing.id}")
             )
         }
@@ -378,28 +358,60 @@ private fun ColumnScope.ListingBack(
     listing: LiveWebListing,
     dossier: OpportunityDossier,
     isDiscreetClientMode: Boolean,
+    targetMarginPercent: Double,
     onOpenDossier: () -> Unit,
     onFlip: () -> Unit
 ) {
     val context = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(listing.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val opportunity = remember(listing, targetMarginPercent) {
+        if (listing.askingPrice > 0.0) OpportunityRadarEngine.evaluateListing(listing, targetMarginPercent) else null
+    }
+    // Same photo as the front, in high definition, right above the description.
+    Box(
+        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)).background(TerminalElevated)
+    ) {
+        ListingPhoto(listing, Modifier.fillMaxSize())
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to TerminalObsidian.copy(alpha = 0.25f),
+                    0.5f to Color.Transparent,
+                    1f to TerminalObsidian.copy(alpha = 0.96f)
+                )
+            )
+        )
+        GlassIconButton(
+            Icons.Filled.Autorenew,
+            "Revenir au recto",
+            TextPrimary,
+            Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("flip_listing_${listing.id}"),
+            onFlip
+        )
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                listing.title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 if (listing.askingPrice > 0.0) euro(listing.askingPrice) else "Prix sur l'annonce",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                 color = MojitoGreen
             )
         }
-        GlassIconButton(Icons.Filled.Autorenew, "Revenir au recto", TextPrimary, Modifier.testTag("flip_listing_${listing.id}"), onFlip)
     }
 
     BackSection("Description") {
         Text(
             text = cleanDescription(listing.summary).ifBlank { "Aucune description récupérée. Ouvre l'annonce pour la lire en entier." },
             style = MaterialTheme.typography.bodyMedium,
-            color = if (listing.summary.isBlank()) TextMuted else TextPrimary.copy(alpha = 0.9f),
-            maxLines = 8,
+            color = if (listing.summary.isBlank()) TextMuted else TextPrimary,
+            maxLines = 10,
             overflow = TextOverflow.Ellipsis
         )
         val details = buildList {
@@ -439,6 +451,14 @@ private fun ColumnScope.ListingBack(
 
     if (!isDiscreetClientMode) {
         BackSection("Ton calcul") {
+            if (listing.askingPrice > 0) {
+                PriceEstimatePanel(
+                    target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
+                    maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
+                    resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
+                    isHeuristic = dossier.profitability == null
+                )
+            }
             if (listing.belowMarketPercent != null && listing.comparableCount >= 3) {
                 Text(
                     "${listing.belowMarketPercent.toInt()} % sous le marché (${listing.comparableCount} annonces comparées, médiane ${euro(listing.marketMedianPrice ?: 0.0)})",
@@ -458,6 +478,13 @@ private fun ColumnScope.ListingBack(
                     Text("Pas encore compté : ${report.unknownCategories.take(2).joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
                 }
                 Text("Estimations sur les prix affichés, pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+            } else if (opportunity != null && opportunity.estimatedMarketPrice != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("strategy_strip_${listing.id}")) {
+                    MarginTile("Marge estimée", opportunity.potentialNetMargin, Modifier.weight(1f))
+                    MarginTile("ROI estimé", opportunity.potentialRoiPercent, Modifier.weight(1f), percent = true)
+                    MarginTile("Prix max", opportunity.maxRecommendedBuyPrice, Modifier.weight(1f))
+                }
+                Text("Estimation par formule (peu de comparables) : à confirmer avant toute offre. Pas un bénéfice garanti.", style = MaterialTheme.typography.labelSmall, color = CautionAmber)
             } else {
                 Text("Marge non calculée (données insuffisantes)", style = MaterialTheme.typography.labelSmall, color = TextMuted)
             }
@@ -493,22 +520,114 @@ private fun ColumnScope.ListingBack(
 }
 
 @Composable
+private fun ListingPhoto(listing: LiveWebListing, modifier: Modifier = Modifier, drift: Float = 0.5f) {
+    val context = LocalContext.current
+    val photoUrl = remember(listing.imageUrl) { LiveMarketplaceImageEnricher.upgradeImageUrl(listing.imageUrl) }
+    Box(modifier = modifier.background(TerminalElevated)) {
+        if (photoUrl.startsWith("http")) {
+            SubcomposeAsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(photoUrl)
+                    .addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                    .crossfade(true)
+                    .build(),
+                contentDescription = listing.title,
+                contentScale = ContentScale.Crop,
+                loading = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = MojitoGreen, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    }
+                },
+                error = { NoPhoto(listing) },
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val zoom = 1.04f + (drift - 0.5f) * 0.04f
+                    scaleX = zoom
+                    scaleY = zoom
+                    translationX = (drift - 0.5f) * 6.dp.toPx()
+                }
+            )
+        } else {
+            NoPhoto(listing)
+        }
+    }
+}
+
+@Composable
+private fun PriceEstimatePanel(
+    target: Double?,
+    maxBuy: Double?,
+    resale: Double?,
+    isHeuristic: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (target == null && maxBuy == null && resale == null) return
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(TerminalSurface)
+            .border(1.dp, TerminalBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PriceCell("Prix négociant", target, MojitoGreen, "offre cible", Modifier.weight(1f))
+            PriceCell("Prix de rachat", maxBuy, MarketCyan, "plafond max", Modifier.weight(1f))
+            PriceCell("Revente", resale, TextPrimary, "estimée", Modifier.weight(1f))
+        }
+        Text(
+            text = if (isHeuristic) "Estimations indicatives : peu de comparables, à confirmer sur l'annonce." else "Calculé sur les prix affichés des comparables : pas un bénéfice garanti.",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isHeuristic) CautionAmber else TextMuted
+        )
+    }
+}
+
+@Composable
+private fun PriceCell(label: String, value: Double?, color: Color, caption: String, modifier: Modifier = Modifier) {
+    val available = value != null && value > 0.0
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = if (available) euro(value!!) else "—",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            color = if (available) color else TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(caption, style = MaterialTheme.typography.labelSmall, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
 private fun BackSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = TextMuted, fontWeight = FontWeight.SemiBold)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(TerminalSurface)
+            .border(1.dp, TerminalBorder.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = TextSecondary, fontWeight = FontWeight.Bold)
         content()
     }
 }
 
 @Composable
-private fun MarginTile(label: String, value: Double, modifier: Modifier = Modifier) {
+private fun MarginTile(label: String, value: Double, modifier: Modifier = Modifier, percent: Boolean = false) {
     Column(
-        modifier = modifier.glassSurface(RoundedCornerShape(14.dp), strength = 0.8f).padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(TerminalElevated)
+            .border(1.dp, TerminalBorder.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            euro(value),
+            if (percent) "${value.roundToInt()} %" else euro(value),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
             color = if (value >= 0) MojitoGreen else AlertRed,
             maxLines = 1
@@ -572,13 +691,7 @@ private fun GlassIconButton(
     }
 }
 
-fun cleanDescription(raw: String): String {
-    if (raw.isBlank()) return ""
-    // Strip accidental JSON / HTML that sometimes leaks from source parsers.
-    val noJson = raw.replace(Regex("\\{[^}]*\\}"), " ").replace(Regex("\\[[^]]*\\]"), " ")
-    val noTags = noJson.replace(Regex("<[^>]+>"), " ")
-    return noTags.replace(Regex("\\s+"), " ").trim().take(400)
-}
+fun cleanDescription(raw: String): String = com.sentinelledigital.autoflip.domain.engine.ListingTextCleaner.clean(raw, maxChars = 500)
 
 private fun networkLabel(listing: LiveWebListing): String? = when (SourceKind.fromListing(listing)) {
     SourceKind.FACEBOOK_GROUPE -> "Groupe FB"

@@ -106,6 +106,35 @@ internal object LiveMarketplaceImageEnricher {
         if (it.startsWith("http://")) "https://${it.removePrefix("http://")}" else it
     }
 
+    /**
+     * Upgrades known portal thumbnail URLs to their high-resolution version.
+     * AutoScout24: /250x188.webp -> /1280x960.jpg
+     * Kleinanzeigen: rule=$_59.AUTO -> rule=$_57.AUTO (original photo)
+     * Marktplaats / 2ememain / 2dehands: rule=ecg_mp_eps$_83[.jpg] -> rule=ecg_mp_eps$_#.jpg
+     * Any unrecognised URL is returned unchanged.
+     */
+    fun upgradeImageUrl(url: String): String {
+        if (!url.startsWith("http")) return url
+        var out = url
+        if ("autoscout24" in out.lowercase()) {
+            out = Regex("""/(\d{2,4})x(\d{2,4})\.(?:webp|jpe?g|png)(\?.*)?$""", RegexOption.IGNORE_CASE).replace(out) { match ->
+                val width = match.groupValues[1].toIntOrNull() ?: 0
+                val suffix = match.groupValues[3]
+                if (width < 1280) "/1280x960.jpg$suffix" else match.value
+            }
+        }
+        val lower = out.lowercase()
+        if ("kleinanzeigen.de" in lower) {
+            out = Regex("""rule=\${'$'}_(?:\d+)\.AUTO""", RegexOption.IGNORE_CASE).replace(out) { "rule=${'$'}_57.AUTO" }
+        }
+        if ("marktplaats" in lower || "2ememain" in lower || "2dehands" in lower || "mp-cdn" in lower) {
+            out = Regex("""rule=(ecg_[a-z_]+)\${'$'}_\d+(?:\.(?:jpe?g|webp|png))?""", RegexOption.IGNORE_CASE).replace(out) { match ->
+                "rule=${match.groupValues[1]}${'$'}_#.jpg"
+            }
+        }
+        return out
+    }
+
     fun isLikelyListingPhotoUrl(url: String): Boolean {
         if (!url.startsWith("https://") && !url.startsWith("http://")) return false
         val lower = url.lowercase()

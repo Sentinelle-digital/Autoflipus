@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -60,7 +61,9 @@ import com.sentinelledigital.autoflip.ui.theme.BrandOrangeLight
 import com.sentinelledigital.autoflip.ui.theme.MojitoGreen
 import com.sentinelledigital.autoflip.ui.theme.MojitoLime
 import com.sentinelledigital.autoflip.ui.theme.SpaceGroteskFontFamily
+import com.sentinelledigital.autoflip.ui.theme.TerminalCard
 import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
+import com.sentinelledigital.autoflip.ui.theme.TerminalSurface
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 import kotlin.math.cos
@@ -112,19 +115,20 @@ fun Modifier.glassSurface(
     strength: Float = 1f
 ): Modifier = this
     .shadow(
-        elevation = 18.dp,
+        elevation = 10.dp,
         shape = shape,
         clip = false,
         ambientColor = Color.Black,
-        spotColor = MojitoGreen.copy(alpha = 0.24f * strength)
+        spotColor = Color.Black.copy(alpha = 0.35f)
     )
     .clip(shape)
     .background(
         Brush.verticalGradient(
             listOf(
-                tint.copy(alpha = 0.17f * strength),
-                tint.copy(alpha = 0.07f * strength),
-                tint.copy(alpha = 0.035f * strength)
+                // Dark, nearly opaque body: a light tint only warms the top edge.
+                tint.copy(alpha = 0.07f * strength).compositeOver(TerminalCard),
+                TerminalCard,
+                TerminalSurface
             )
         )
     )
@@ -132,18 +136,18 @@ fun Modifier.glassSurface(
         val outline = shape.createOutline(size, layoutDirection, this)
         val innerRim = Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.42f * strength),
-                Color.White.copy(alpha = 0.06f),
-                Color.Black.copy(alpha = 0.34f)
+                Color.White.copy(alpha = 0.16f * strength),
+                Color.White.copy(alpha = 0.03f),
+                Color.Black.copy(alpha = 0.30f)
             ),
             startY = 0f,
             endY = size.height
         )
         val bevel = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.24f * strength),
+                Color.White.copy(alpha = 0.07f * strength),
                 Color.Transparent,
-                MojitoGreen.copy(alpha = 0.14f * strength),
+                MojitoGreen.copy(alpha = 0.08f * strength),
                 Color.Transparent
             ),
             start = Offset.Zero,
@@ -152,7 +156,7 @@ fun Modifier.glassSurface(
         val reflection = Brush.linearGradient(
             colors = listOf(
                 Color.Transparent,
-                Color.White.copy(alpha = 0.16f * strength),
+                Color.White.copy(alpha = 0.05f * strength),
                 Color.Transparent
             ),
             start = Offset(size.width * 0.05f, 0f),
@@ -161,24 +165,24 @@ fun Modifier.glassSurface(
         onDrawWithContent {
             drawContent()
             drawOutline(outline, brush = reflection)
-            drawOutline(outline, brush = bevel, style = Stroke(width = 4.dp.toPx()))
-            drawOutline(outline, brush = innerRim, style = Stroke(width = 1.6.dp.toPx()))
+            drawOutline(outline, brush = bevel, style = Stroke(width = 2.dp.toPx()))
+            drawOutline(outline, brush = innerRim, style = Stroke(width = 1.2.dp.toPx()))
         }
     }
     .border(
         width = 1.dp,
         brush = Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.36f * strength),
-                Color.White.copy(alpha = 0.06f),
-                MojitoGreen.copy(alpha = 0.24f * strength)
+                Color.White.copy(alpha = 0.18f * strength),
+                Color.White.copy(alpha = 0.05f),
+                MojitoGreen.copy(alpha = 0.14f * strength)
             )
         ),
         shape = shape
     )
 
 /** Animated specular sweep drawn inside an already-clipped glass card. [progress] goes from 0 to 1. */
-fun Modifier.glassSheen(progress: Float, strength: Float = 0.14f): Modifier = drawWithCache {
+fun Modifier.glassSheen(progress: Float, strength: Float = 0.06f): Modifier = drawWithCache {
     val x = -size.width * 0.6f + progress * size.width * 2.1f
     val brush = Brush.linearGradient(
         colors = listOf(Color.Transparent, Color.White.copy(alpha = strength), Color.Transparent),
