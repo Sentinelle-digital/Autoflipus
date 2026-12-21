@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip
 
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceFetcher
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceImageEnricher
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceSourcePlanner
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingCatalogEngine
@@ -9,6 +10,7 @@ import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.ui.components.cleanDescription
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -111,5 +113,72 @@ class MotoAndDescriptionCleanupTest {
     fun `cleanDescription removes nested json without description field`() {
         val raw = """{"meta":{"creditText":"Kleinanzeigen"},"title":"Yamaha","price":5900}"""
         assertEquals("", cleanDescription(raw))
+    }
+
+    @Test
+    fun `card price accepts prefix euro and rejects monthly rentals`() {
+        assertEquals(4500.0, LiveMarketplaceFetcher.extractCardPrice("Benelli 2024 €4,500")!!, 0.01)
+        assertEquals(9500.0, LiveMarketplaceFetcher.extractCardPrice("Yamaha 9 500 €")!!, 0.01)
+        assertNull(LiveMarketplaceFetcher.extractCardPrice("Scooter €450 /mois"))
+    }
+
+    @Test
+    fun `moto-occasion html cards with entity euro prefix price are parsed`() {
+        val html = """
+            <article id="post-24639" class="item car-entry col-md-4">
+              <div class="image-post"><a href="https://www.moto-occasion.be/annonce/benelli-2024-10/" class="single-image"><img src="https://www.moto-occasion.be/wp-content/uploads/x.jpg" alt=""></a></div>
+              <div class="detailed">
+                <h6 class="title-item"><a href="https://www.moto-occasion.be/annonce/benelli-2024-10/"> Benelli - 2024 </a></h6>
+                <div class="price"><span data-convert=""> &euro;4,500 </span></div>
+                <ul class="list-entry">
+                  <li><b>Localisation:</b><span>&nbsp;Luxembourg</span></li>
+                  <li><b>Kilométrage:</b><span>&nbsp; 7 800 km</span></li>
+                </ul>
+              </div>
+            </article>
+        """.trimIndent()
+        val listings = LiveMarketplaceFetcher.parsePortalHtml(
+            html,
+            "https://www.moto-occasion.be/annonces/",
+            "Moto-Occasion.be",
+            "moto-occasion.be",
+            "BE"
+        )
+        assertEquals(1, listings.size)
+        assertEquals("Benelli - 2024", listings.first().title)
+        assertEquals(4500.0, listings.first().askingPrice, 0.01)
+        assertEquals(7800, listings.first().mileageKm)
+        assertTrue(VehicleCategory.MOTO.matches(listings.first()))
+    }
+
+    @Test
+    fun `dedicated moto portal card without moto keyword is accepted`() {
+        val html = """
+            <div class="elementor-loop-item">
+              <a class="elementor-element" href="https://occasions-motos.be/vehicules/bmw-c400x/">
+                <div><img src="https://occasions-motos.be/content/uploads/x.jpg" alt="photo"></div>
+                <h3 class="elementor-heading-title">BMW C400X</h3>
+                <p class="prix_vente_label">Prix de vente : </p><p class="prix_vente">18.690 €</p>
+              </a>
+            </div>
+        """.trimIndent()
+        val listings = LiveMarketplaceFetcher.parsePortalHtml(
+            html,
+            "https://occasions-motos.be/achat-de-motos-doccasion/",
+            "Occasions Motos",
+            "occasions-motos.be",
+            "BE"
+        )
+        assertEquals(1, listings.size)
+        assertEquals("BMW C400X", listings.first().title)
+        assertEquals(18690.0, listings.first().askingPrice, 0.01)
+        assertTrue(VehicleCategory.MOTO.matches(listings.first()))
+        val carFromGenericPortal = listings.first().copy(
+            title = "BMW 320d Touring",
+            brand = "BMW",
+            model = "320d",
+            sourceDomain = "autoscout24.be"
+        )
+        assertFalse(VehicleCategory.MOTO.matches(carFromGenericPortal))
     }
 }

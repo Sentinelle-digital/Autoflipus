@@ -148,7 +148,7 @@ enum class VehicleCategory(
     MOTO(
         "Moto / Scooter / Quad", "🏍️",
         mapOf(
-            SourcingLanguage.FR to listOf("moto", "scooter", "quad", "motocross", "enduro", "tmax", "xmax", "mt-07", "mt-09", "mt-03", "cb500", "cb650", "cb750", "hornet", "z900", "z650", "versys", "gsx", "gsx-r", "gsx-s", "v-strom", "duke", "adv", "vespa", "trike", "side-car", "yamaha", "kawasaki", "suzuki", "ktm", "ducati", "triumph", "piaggio", "aprilia", "benelli", "cfmoto", "harley", "harley-davidson", "royal enfield", "husqvarna", "gasgas", "moto guzzi", "sur-ron", "talaria", "sym", "kymco", "xadv", "nc750", "africa twin", "tenere", "ténéré", "goldwing", "hayabusa", "ninja", "cbr", "rc390", "sv650", "monster", "panigale", "streetfighter", "bonneville", "tiger", "rocket 3", "burgman", "sh125", "pcx", "forza", "nmax"),
+            SourcingLanguage.FR to listOf("moto", "scooter", "quad", "motocross", "enduro", "tmax", "xmax", "mt-07", "mt-09", "mt-03", "cb500", "cb650", "cb750", "hornet", "z900", "z650", "versys", "gsx", "gsx-r", "gsx-s", "v-strom", "duke", "adv", "vespa", "trike", "side-car", "yamaha", "kawasaki", "suzuki", "ktm", "ducati", "triumph", "piaggio", "aprilia", "benelli", "cfmoto", "harley", "harley-davidson", "royal enfield", "husqvarna", "gasgas", "moto guzzi", "sur-ron", "talaria", "sym", "kymco", "xadv", "nc750", "africa twin", "tenere", "ténéré", "goldwing", "hayabusa", "ninja", "cbr", "rc390", "sv650", "monster", "panigale", "streetfighter", "bonneville", "tiger", "rocket 3", "burgman", "sh125", "pcx", "forza", "nmax", "cb 500", "cb 650", "cb 750", "cb 1000", "nc 750", "sh 125", "vfr", "vtr", "x-adv", "nine-t", "r 1250 gs", "r 1300 gs", "r 1200 gs", "s 1000 rr", "k 1600", "f 800 gs", "f 900", "c400x", "c 400 gt"),
             SourcingLanguage.NL to listOf("moto", "motorfiets", "motorrijwiel", "scooter", "quad", "motocross", "enduro", "roadster", "tmax", "xmax", "mt-07", "mt-09", "cb500", "cb650", "hornet", "z900", "gsx", "duke", "vespa", "trike", "zijspan"),
             SourcingLanguage.DE to listOf("motorrad", "moto", "roller", "scooter", "quad", "motocross", "enduro", "naked", "tmax", "xmax", "mt-07", "mt-09", "cb500", "cb650", "hornet", "z900", "gsx", "duke", "vespa", "trike", "beiwagen"),
             SourcingLanguage.ES to listOf("moto", "motocicleta", "scooter", "quad", "motocross", "enduro", "naked", "tmax", "xmax", "mt-07", "mt-09", "cb500", "cb650", "hornet", "z900", "gsx", "duke", "vespa", "trike", "sidecar")
@@ -266,7 +266,17 @@ enum class VehicleCategory(
     fun matches(listing: LiveWebListing): Boolean {
         if (this == TOUTES) return true
         // MOTO filters on the title only and rejects car/van/camper ads that merely say "Motor" or "Moto Van".
-        if (this == MOTO) return matchesMotoTitle(listOf(listing.title, listing.brand, listing.model, listing.version).joinToString(" "))
+        if (this == MOTO) {
+            val titleText = listOf(listing.title, listing.brand, listing.model, listing.version).joinToString(" ")
+            if (matchesMotoTitle(titleText)) return true
+            // Dedicated motorcycle portals only list bikes: trust the source unless the title names another family.
+            val domain = listing.sourceDomain.lowercase(Locale.ROOT).removePrefix("www.")
+            val isMotoPortal = MOTO_ONLY_DOMAINS.any { domain == it || domain.endsWith(".$it") }
+            if (!isMotoPortal) return false
+            val lower = titleText.lowercase(Locale.ROOT)
+            val otherFamily = NON_MOTO_FAMILIES.any { it.matchesText(titleText) }
+            return !otherFamily || strongMotoPatterns.any { it.containsMatchIn(lower) }
+        }
         val haystack = listOf(
             listing.title,
             listing.brand,
@@ -307,6 +317,12 @@ enum class VehicleCategory(
 
         /** Families that exclude MOTO unless the title also carries a real motorcycle brand or model. */
         private val NON_MOTO_FAMILIES: List<VehicleCategory> = listOf(CAMION, CAMPING_CAR, REMORQUE, BUS, ENGIN_CHANTIER, UTILITAIRE)
+
+        /** Portals that only sell motorcycles/scooters/quads; their listings count as MOTO even without a keyword. */
+        private val MOTO_ONLY_DOMAINS: List<String> = listOf(
+            "moto-occasion.be", "occasions-motos.be", "motodoc.be", "motoscout24.be", "motoscout24.de",
+            "motoscout24.ch", "oomoto.be", "leparking-moto.be", "leparking-moto.fr", "quad-occasion.com", "moto-retro.fr"
+        )
 
         /** Keywords that only belong to motorcycles, quads or their brands/models (never an engine part). */
         private val STRONG_MOTO_KEYWORDS: List<String> = listOf(
@@ -783,7 +799,9 @@ object SourcingCatalogEngine {
             ?: Double.NEGATIVE_INFINITY
 
     fun catalogPages(filters: SearchFilters, country: String = filters.regionOrCountry): List<CatalogPage> {
-        val adapters = MarketplaceRegistry.adaptersFor(country)
+        val adapters = MarketplaceRegistry.adaptersFor(country).filter { adapter ->
+            if (filters.category == VehicleCategory.MOTO) adapter.supportsMoto else !adapter.motoOnly
+        }
         return adapters.map { adapter ->
             CatalogPage(
                 platformId = adapter.platformId,

@@ -265,7 +265,7 @@ object LiveMarketplaceFetcher {
     }
 
     internal fun extractCardTitle(blockHtml: String, anchorInnerHtml: String, text: String): String {
-        val headingRegex = Regex("""<h[1-4][^>]*>(.*?)</h[1-4]>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        val headingRegex = Regex("""<h[1-6][^>]*>(.*?)</h[1-6]>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
         val heading = headingRegex.find(blockHtml)?.let { stripTags(it.groupValues[1]) }.orEmpty()
         if (heading.length >= 4) return heading.take(100)
         val anchorText = stripTags(anchorInnerHtml)
@@ -283,12 +283,22 @@ object LiveMarketplaceFetcher {
 
     internal fun extractCardPrice(text: String): Double? {
         val priceNumber = """(\d{1,3}(?:[\s.,'\u00A0\u202F]\d{3})+|\d{3,7})"""
-        val regex = Regex("""$priceNumber[\s\u00A0\u202F]*(?:€|EUR\b|eur\b|euros?\b)""", RegexOption.IGNORE_CASE)
+        val regex = Regex("""$priceNumber[\s\u00A0\u202F]*(?:€|EUR\b|eur\b|euros?\b)(?!\d)""", RegexOption.IGNORE_CASE)
         regex.findAll(text).forEach { match ->
             val after = text.substring(match.range.last + 1).take(16).lowercase(Locale.ROOT)
             val before = text.substring(maxOf(0, match.range.first - 18), match.range.first).lowercase(Locale.ROOT)
             val rental = "/mois" in after || "mois" in after || "monat" in after || "maand" in after ||
                 "à partir de" in before || "a partir de" in before || "vanaf" in before || "ab " in before
+            if (!rental) {
+                val amount = match.groupValues[1].replace(Regex("[^\\d]"), "").toDoubleOrNull()
+                if (amount != null && amount in 400.0..5_000_000.0) return amount
+            }
+        }
+        // Prefix currency attached to the amount, as used by some moto portals: "€4,500" or "€4.500".
+        val prefixRegex = Regex("""(?:€|EUR\b|eur\b)(\d{1,3}(?:[\s.,'\u00A0\u202F]\d{3})+|\d{3,7})(?!\d)""", RegexOption.IGNORE_CASE)
+        prefixRegex.findAll(text).forEach { match ->
+            val after = text.substring(match.range.last + 1).take(16).lowercase(Locale.ROOT)
+            val rental = "/mois" in after || "mois" in after || "monat" in after || "maand" in after
             if (!rental) {
                 val amount = match.groupValues[1].replace(Regex("[^\\d]"), "").toDoubleOrNull()
                 if (amount != null && amount in 400.0..5_000_000.0) return amount

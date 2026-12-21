@@ -58,6 +58,12 @@ enum class MarketplacePlatformId(
     WALLAPOP_ES("Wallapop", "wallapop.com", "ES", "Particuliers & pros Espagne"),
     MILANUNCIOS_ES("Milanuncios", "milanuncios.com", "ES", "Petites annonces auto Espagne"),
     COCHES_NET_ES("Coches.net", "coches.net", "ES", "Référence occasions & pros Espagne"),
+    MOTO_OCCASION_BE("Moto-Occasion.be", "moto-occasion.be", "BE", "Annonces moto, scooter & quad Belgique / Luxembourg"),
+    OCCASIONS_MOTOS_BE("Occasions Motos", "occasions-motos.be", "BE", "Stock occasions moto, reprise & achat (Belgique)"),
+    MOTODOC_BE("Motodoc", "motodoc.be", "BE", "Occasions moto BMW, Ducati, Honda… (Wavre, Belgique)"),
+    BEAUTOS_BE("BeAutos", "beautos.be", "BE", "Occasions des concessionnaires belges"),
+    VIABOVAG_NL("viaBOVAG.nl", "viabovag.nl", "NL", "Occasions BOVAG auto & moto (Pays-Bas)"),
+    GASPEDAAL_NL("Gaspedaal.nl", "gaspedaal.nl", "NL", "Agrégateur d'occasions auto (Pays-Bas)"),
     TRUCKSCOUT24("TruckScout24", "truckscout24.de", "EU", "Utilitaires, fourgons et véhicules de commerce"),
     FACEBOOK_MARKETPLACE("Facebook Marketplace", "facebook.com", "EU", "Opportunités locales rapides entre particuliers"),
     FACEBOOK_GROUPS("Groupes Facebook Auto", "facebook.com", "EU", "Groupes publics d'achat-vente automobile"),
@@ -74,6 +80,10 @@ interface MarketplaceProviderAdapter {
     val platformId: MarketplacePlatformId
     val supportsOfficialApi: Boolean
     val integrationNote: String
+    /** Moto-only portal: listed in the catalog directory only when the Moto category is selected. */
+    val motoOnly: Boolean get() = false
+    /** False for car-only portals so Moto catalog links never point to car listings. */
+    val supportsMoto: Boolean get() = true
     fun buildSearchUrl(filters: SearchFilters): String
 }
 
@@ -148,7 +158,8 @@ class AutoScout24BeAdapter : MarketplaceProviderAdapter {
             if (it == SourcingLanguage.NL) SourcingLanguage.NL else SourcingLanguage.FR
         }
         val params = autoScoutCommonParams(filters, lang) + autoscoutSort(filters)
-        return buildUrlWithQuery("https://www.autoscout24.be/${lang.code}/lst", params)
+        val section = if (filters.category == VehicleCategory.MOTO) "lst-moto" else "lst"
+        return buildUrlWithQuery("https://www.autoscout24.be/${lang.code}/$section", params)
     }
 }
 
@@ -173,7 +184,8 @@ class DeuxiemeMainAdapter : MarketplaceProviderAdapter {
             filters.maxPrice.toIntOrNull()?.let { add("priceTo" to (it * 100).toString()) }
         }
         val path = if (lang == SourcingLanguage.NL) "nl" else "fr"
-        return buildUrlWithQuery("https://www.2ememain.be/$path/l/autos/", params)
+        val section = if (filters.category == VehicleCategory.MOTO) "motos" else "autos"
+        return buildUrlWithQuery("https://www.2ememain.be/$path/l/$section/", params)
     }
 }
 
@@ -225,6 +237,7 @@ class GocarBeAdapter : MarketplaceProviderAdapter {
     override val platformId = MarketplacePlatformId.GOCAR_BE
     override val supportsOfficialApi = false
     override val integrationNote = "Gocar.be"
+    override val supportsMoto = false
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val lang = filters.languageFor(SourcingLanguage.FR).let {
@@ -267,6 +280,7 @@ class AutovlanBeAdapter : MarketplaceProviderAdapter {
     override val platformId = MarketplacePlatformId.AUTOVLAN_BE
     override val supportsOfficialApi = false
     override val integrationNote = "Autovlan.be"
+    override val supportsMoto = false
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val lang = filters.languageFor(SourcingLanguage.NL).let {
@@ -290,7 +304,7 @@ class LeboncoinFrAdapter : MarketplaceProviderAdapter {
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = buildList {
-            add("category" to "2")
+            add("category" to if (filters.category == VehicleCategory.MOTO) "3" else "2")
             val term = filters.searchTerm(SourcingLanguage.FR)
             if (term.isNotBlank()) add("text" to term)
             val minP = filters.minPrice.ifBlank { "min" }
@@ -367,7 +381,8 @@ class AutoScout24FrAdapter : MarketplaceProviderAdapter {
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = autoScoutCommonParams(filters, SourcingLanguage.FR) + autoscoutSort(filters)
-        return buildUrlWithQuery("https://www.autoscout24.fr/fr/lst", params)
+        val base = if (filters.category == VehicleCategory.MOTO) "https://www.autoscout24.fr/lst-moto" else "https://www.autoscout24.fr/lst"
+        return buildUrlWithQuery(base, params)
     }
 }
 
@@ -375,6 +390,7 @@ class AutosphereFrAdapter : MarketplaceProviderAdapter {
     override val platformId = MarketplacePlatformId.AUTOSPHERE_FR
     override val supportsOfficialApi = false
     override val integrationNote = "Autosphere France"
+    override val supportsMoto = false
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = buildList {
@@ -466,7 +482,9 @@ class KleinanzeigenDeAdapter : MarketplaceProviderAdapter {
             filters.minPrice.toIntOrNull()?.let { append("-preis:$it:") }
             filters.maxPrice.toIntOrNull()?.let { append("-preis::$it") }
         }
-        return "https://www.kleinanzeigen.de/s-autos/$encoded/k0c216$priceSuffix"
+        val section = if (filters.category == VehicleCategory.MOTO) "s-motorraeder-roller" else "s-autos"
+        val categoryId = if (filters.category == VehicleCategory.MOTO) "k0c305" else "k0c216"
+        return "https://www.kleinanzeigen.de/$section/$encoded/$categoryId$priceSuffix"
     }
 }
 
@@ -477,7 +495,8 @@ class AutoScout24DeAdapter : MarketplaceProviderAdapter {
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = autoScoutCommonParams(filters, SourcingLanguage.DE) + autoscoutSort(filters)
-        return buildUrlWithQuery("https://www.autoscout24.de/lst", params)
+        val base = if (filters.category == VehicleCategory.MOTO) "https://www.autoscout24.de/lst-moto" else "https://www.autoscout24.de/lst"
+        return buildUrlWithQuery(base, params)
     }
 }
 
@@ -512,7 +531,8 @@ class MarktplaatsNlAdapter : MarketplaceProviderAdapter {
                 else -> Unit
             }
         }
-        return buildUrlWithQuery("https://www.marktplaats.nl/l/auto-s/", params)
+        val section = if (filters.category == VehicleCategory.MOTO) "motoren" else "auto-s"
+        return buildUrlWithQuery("https://www.marktplaats.nl/l/$section/", params)
     }
 }
 
@@ -523,7 +543,8 @@ class AutoScout24NlAdapter : MarketplaceProviderAdapter {
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = autoScoutCommonParams(filters, SourcingLanguage.NL) + autoscoutSort(filters)
-        return buildUrlWithQuery("https://www.autoscout24.nl/lst", params)
+        val base = if (filters.category == VehicleCategory.MOTO) "https://www.autoscout24.nl/lst-moto" else "https://www.autoscout24.nl/lst"
+        return buildUrlWithQuery(base, params)
     }
 }
 
@@ -539,7 +560,8 @@ class AutoScout24LuAdapter : MarketplaceProviderAdapter {
             else -> SourcingLanguage.FR
         }
         val params = autoScoutCommonParams(filters, lang) + autoscoutSort(filters)
-        return buildUrlWithQuery("https://www.autoscout24.lu/${lang.code}/lst", params)
+        val base = if (filters.category == VehicleCategory.MOTO) "https://www.autoscout24.lu/lst-moto" else "https://www.autoscout24.lu/${lang.code}/lst"
+        return buildUrlWithQuery(base, params)
     }
 }
 
@@ -547,6 +569,7 @@ class LuxautoLuAdapter : MarketplaceProviderAdapter {
     override val platformId = MarketplacePlatformId.LUXAUTO_LU
     override val supportsOfficialApi = false
     override val integrationNote = "Luxauto Luxembourg"
+    override val supportsMoto = false
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val lang = when (filters.languageFor(SourcingLanguage.FR)) {
@@ -572,7 +595,8 @@ class AutoScout24EsAdapter : MarketplaceProviderAdapter {
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = autoScoutCommonParams(filters, SourcingLanguage.ES) + autoscoutSort(filters)
-        return buildUrlWithQuery("https://www.autoscout24.es/es/lst", params)
+        val base = if (filters.category == VehicleCategory.MOTO) "https://www.autoscout24.es/lst-moto" else "https://www.autoscout24.es/es/lst"
+        return buildUrlWithQuery(base, params)
     }
 }
 
@@ -612,7 +636,8 @@ class MilanunciosEsAdapter : MarketplaceProviderAdapter {
             filters.minPrice.toIntOrNull()?.let { add("desde" to it.toString()) }
             filters.maxPrice.toIntOrNull()?.let { add("hasta" to it.toString()) }
         }
-        return buildUrlWithQuery("https://www.milanuncios.com/coches-de-segunda-mano/", params)
+        val base = if (filters.category == VehicleCategory.MOTO) "https://www.milanuncios.com/motos-de-segunda-mano/" else "https://www.milanuncios.com/coches-de-segunda-mano/"
+        return buildUrlWithQuery(base, params)
     }
 }
 
@@ -620,6 +645,7 @@ class CochesNetEsAdapter : MarketplaceProviderAdapter {
     override val platformId = MarketplacePlatformId.COCHES_NET_ES
     override val supportsOfficialApi = false
     override val integrationNote = "Coches.net Espagne"
+    override val supportsMoto = false
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = buildList {
@@ -644,6 +670,7 @@ class TruckScout24Adapter : MarketplaceProviderAdapter {
     override val platformId = MarketplacePlatformId.TRUCKSCOUT24
     override val supportsOfficialApi = false
     override val integrationNote = "Utilitaires & véhicules de commerce EU"
+    override val supportsMoto = false
 
     override fun buildSearchUrl(filters: SearchFilters): String {
         val params = buildList {
@@ -654,6 +681,106 @@ class TruckScout24Adapter : MarketplaceProviderAdapter {
             filters.maxMileageKm.toIntOrNull()?.let { add("mileageTo" to it.toString()) }
         }
         return buildUrlWithQuery("https://www.truckscout24.de/lkw-nutzfahrzeuge", params)
+    }
+}
+
+class MotoOccasionBeAdapter : MarketplaceProviderAdapter {
+    override val platformId = MarketplacePlatformId.MOTO_OCCASION_BE
+    override val supportsOfficialApi = false
+    override val integrationNote = "Moto-Occasion.be (Belgique / Luxembourg)"
+    override val motoOnly = true
+
+    override fun buildSearchUrl(filters: SearchFilters): String {
+        val params = buildList {
+            filters.maxPrice.toIntOrNull()?.let { add("car_price_max" to it.toString()) }
+        }
+        return buildUrlWithQuery("https://www.moto-occasion.be/annonces/", params)
+    }
+}
+
+class OccasionsMotosBeAdapter : MarketplaceProviderAdapter {
+    override val platformId = MarketplacePlatformId.OCCASIONS_MOTOS_BE
+    override val supportsOfficialApi = false
+    override val integrationNote = "Occasions Motos (Belgique)"
+    override val motoOnly = true
+
+    override fun buildSearchUrl(filters: SearchFilters): String =
+        "https://occasions-motos.be/achat-de-motos-doccasion/"
+}
+
+class MotodocBeAdapter : MarketplaceProviderAdapter {
+    override val platformId = MarketplacePlatformId.MOTODOC_BE
+    override val supportsOfficialApi = false
+    override val integrationNote = "Motodoc (Wavre, Belgique)"
+    override val motoOnly = true
+
+    override fun buildSearchUrl(filters: SearchFilters): String {
+        val params = buildList {
+            val term = filters.searchTerm(SourcingLanguage.FR)
+            if (term.isNotBlank()) add("s" to term)
+        }
+        return buildUrlWithQuery("https://motodoc.be/motos/", params)
+    }
+}
+
+class BeautosBeAdapter : MarketplaceProviderAdapter {
+    override val platformId = MarketplacePlatformId.BEAUTOS_BE
+    override val supportsOfficialApi = false
+    override val integrationNote = "BeAutos (Belgique)"
+    override val supportsMoto = false
+
+    override fun buildSearchUrl(filters: SearchFilters): String {
+        val lang = filters.languageFor(SourcingLanguage.FR).let {
+            if (it == SourcingLanguage.NL) SourcingLanguage.NL else SourcingLanguage.FR
+        }
+        val params = buildList {
+            val term = filters.searchTerm(lang)
+            if (term.isNotBlank()) add("q" to term)
+            filters.maxPrice.toIntOrNull()?.let { add("price_max" to it.toString()) }
+        }
+        val path = if (lang == SourcingLanguage.NL) "nl" else "fr"
+        return buildUrlWithQuery("https://beautos.be/$path/autos", params)
+    }
+}
+
+class ViaBovagNlAdapter : MarketplaceProviderAdapter {
+    override val platformId = MarketplacePlatformId.VIABOVAG_NL
+    override val supportsOfficialApi = false
+    override val integrationNote = "viaBOVAG.nl (Pays-Bas)"
+
+    override fun buildSearchUrl(filters: SearchFilters): String {
+        val params = buildList {
+            val term = filters.searchTerm(SourcingLanguage.NL)
+            if (term.isNotBlank()) add("Keywords" to term)
+            filters.minPrice.toIntOrNull()?.let { add("PriceFrom" to it.toString()) }
+            filters.maxPrice.toIntOrNull()?.let { add("PriceTo" to it.toString()) }
+            filters.minYear.toIntOrNull()?.let { add("YearFrom" to it.toString()) }
+            filters.maxYear.toIntOrNull()?.let { add("YearTo" to it.toString()) }
+            filters.maxMileageKm.toIntOrNull()?.let { add("MileageTo" to it.toString()) }
+        }
+        val base = if (filters.category == VehicleCategory.MOTO) {
+            "https://www.viabovag.nl/motoren/occasion"
+        } else {
+            "https://www.viabovag.nl/auto/occasion"
+        }
+        return buildUrlWithQuery(base, params)
+    }
+}
+
+class GaspedaalNlAdapter : MarketplaceProviderAdapter {
+    override val platformId = MarketplacePlatformId.GASPEDAAL_NL
+    override val supportsOfficialApi = false
+    override val integrationNote = "Gaspedaal.nl (Pays-Bas)"
+    override val supportsMoto = false
+
+    override fun buildSearchUrl(filters: SearchFilters): String {
+        val params = buildList {
+            val term = filters.searchTerm(SourcingLanguage.NL)
+            if (term.isNotBlank()) add("trefw" to term)
+            filters.minPrice.toIntOrNull()?.let { add("pmin" to it.toString()) }
+            filters.maxPrice.toIntOrNull()?.let { add("pmax" to it.toString()) }
+        }
+        return buildUrlWithQuery("https://www.gaspedaal.nl/aanbod", params)
     }
 }
 
@@ -735,6 +862,10 @@ object MarketplaceRegistry {
         GocarBeAdapter(),
         VroomBeAdapter(),
         AutovlanBeAdapter(),
+        MotoOccasionBeAdapter(),
+        OccasionsMotosBeAdapter(),
+        MotodocBeAdapter(),
+        BeautosBeAdapter(),
         LeboncoinFrAdapter(),
         LaCentraleFrAdapter(),
         AutoScout24FrAdapter(),
@@ -745,6 +876,8 @@ object MarketplaceRegistry {
         AutoScout24DeAdapter(),
         MarktplaatsNlAdapter(),
         AutoScout24NlAdapter(),
+        ViaBovagNlAdapter(),
+        GaspedaalNlAdapter(),
         AutoScout24LuAdapter(),
         LuxautoLuAdapter(),
         AutoScout24EsAdapter(),

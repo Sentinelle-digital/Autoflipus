@@ -78,10 +78,10 @@ class SourcingCatalogTest {
     )
 
     @Test
-    fun `catalog covers all six markets and benelux with 25 platform pages`() {
+    fun `catalog covers all six markets and benelux with 31 platform pages`() {
         val codes = SourcingMarkets.options.map { it.code }
         assertTrue(codes.containsAll(listOf("Tous", "BENELUX", "BE", "NL", "LU", "FR", "DE", "ES")))
-        assertEquals(25, MarketplaceRegistry.adapters.size)
+        assertEquals(31, MarketplaceRegistry.adapters.size)
 
         val es = MarketplaceRegistry.adaptersFor("ES").map { it.platformId }
         assertTrue(
@@ -118,6 +118,64 @@ class SourcingCatalogTest {
         )
         assertTrue(pages.isNotEmpty())
         assertTrue(pages.all { it.url.startsWith("https://") })
+
+        val be = MarketplaceRegistry.adaptersFor("BE").map { it.platformId }
+        assertTrue(
+            be.containsAll(
+                listOf(
+                    MarketplacePlatformId.MOTO_OCCASION_BE,
+                    MarketplacePlatformId.OCCASIONS_MOTOS_BE,
+                    MarketplacePlatformId.MOTODOC_BE,
+                    MarketplacePlatformId.BEAUTOS_BE
+                )
+            )
+        )
+        val nl = MarketplaceRegistry.adaptersFor("NL").map { it.platformId }
+        assertTrue(nl.containsAll(listOf(MarketplacePlatformId.VIABOVAG_NL, MarketplacePlatformId.GASPEDAAL_NL)))
+
+        val motoPages = SourcingCatalogEngine.catalogPages(
+            SearchFilters(category = VehicleCategory.MOTO),
+            country = "TOUS"
+        ).map { it.platformId }
+        assertTrue(
+            motoPages.containsAll(
+                listOf(
+                    MarketplacePlatformId.MOTO_OCCASION_BE,
+                    MarketplacePlatformId.OCCASIONS_MOTOS_BE,
+                    MarketplacePlatformId.MOTODOC_BE,
+                    MarketplacePlatformId.VIABOVAG_NL
+                )
+            )
+        )
+        assertFalse(MarketplacePlatformId.GASPEDAAL_NL in motoPages)
+        assertFalse(MarketplacePlatformId.BEAUTOS_BE in motoPages)
+        val carPages = SourcingCatalogEngine.catalogPages(
+            SearchFilters(category = VehicleCategory.CITADINE),
+            country = "TOUS"
+        ).map { it.platformId }
+        assertFalse(MarketplacePlatformId.MOTODOC_BE in carPages)
+    }
+
+    @Test
+    fun `moto category points catalog links to motorcycle sections`() {
+        val motoFilters = SearchFilters(category = VehicleCategory.MOTO)
+        val urls = MarketplaceRegistry.adapters.associate { adapter ->
+            adapter.platformId to adapter.buildSearchUrl(motoFilters.copy(regionOrCountry = "BE"))
+        }
+        assertTrue("autoscout24.be/fr/lst-moto" in urls.getValue(MarketplacePlatformId.AUTOSCOUT24_BE))
+        assertTrue("autoscout24.fr/lst-moto" in urls.getValue(MarketplacePlatformId.AUTOSCOUT24_FR))
+        assertTrue("/l/motos/" in urls.getValue(MarketplacePlatformId.DEUXIEME_MAIN))
+        assertTrue("category=3" in urls.getValue(MarketplacePlatformId.LEBONCOIN_FR))
+        assertTrue("s-motorraeder-roller" in urls.getValue(MarketplacePlatformId.KLEINANZEIGEN_DE))
+        assertTrue("/l/motoren/" in urls.getValue(MarketplacePlatformId.MARKTPLAATS_NL))
+        assertTrue("motos-de-segunda-mano" in urls.getValue(MarketplacePlatformId.MILANUNCIOS_ES))
+        assertTrue("viabovag.nl/motoren/occasion" in urls.getValue(MarketplacePlatformId.VIABOVAG_NL))
+        assertTrue("moto-occasion.be/annonces" in urls.getValue(MarketplacePlatformId.MOTO_OCCASION_BE))
+
+        val fr = MarketplaceRegistry.adapters.first { it.platformId == MarketplacePlatformId.AUTOSCOUT24_FR }
+        val carUrl = fr.buildSearchUrl(motoFilters.copy(category = VehicleCategory.CITADINE))
+        assertFalse("/fr/lst" in carUrl)
+        assertTrue("autoscout24.fr/lst" in carUrl)
     }
 
     @Test

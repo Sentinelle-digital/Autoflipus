@@ -110,6 +110,23 @@ internal object LiveMarketplaceSourcePlanner {
                         country = "BE"
                     )
                 })
+                if (isMoto) add(LiveMarketplaceFetcher.SourceTask("motooccasion_be", "Moto-Occasion.be", "BE") {
+                    val priceParam = budgetInt?.let { "?car_price_max=$it" }.orEmpty()
+                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
+                        url = "https://www.moto-occasion.be/annonces/$priceParam",
+                        sourceName = "Moto-Occasion.be",
+                        domain = "moto-occasion.be",
+                        country = "BE"
+                    )
+                })
+                if (isMoto) add(LiveMarketplaceFetcher.SourceTask("occasionsmotos_be", "Occasions Motos", "BE") {
+                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
+                        url = "https://occasions-motos.be/achat-de-motos-doccasion/",
+                        sourceName = "Occasions Motos",
+                        domain = "occasions-motos.be",
+                        country = "BE"
+                    )
+                })
             }
 
             // 2. France: web RSS + direct portals
@@ -581,9 +598,25 @@ internal object LiveMarketplaceSourcePlanner {
         val orderedPool = if (pricedOrFb.size >= 5) pricedOrFb else baseFiltered
         val dedup = ListingDedupEngine.deduplicate(orderedPool)
         val guarded = CommercialOpportunityEngine.annotateAll(ListingScamGuard.annotateAll(dedup.listings))
-        val filtered = guarded
-            .sortedByDescending { LiveMarketplaceFetcher.listingRelevanceScore(it) }
-            .take(75)
+        // Fair cap: round-robin across sources so a portal with many pages cannot fill the whole
+        // result set and hide listings found on smaller or newly added sources.
+        val sourceQueues = guarded
+            .groupBy { it.sourceDomain.ifBlank { it.sourcePlatform } }
+            .values
+            .map { sourceList ->
+                sourceList.sortedByDescending { LiveMarketplaceFetcher.listingRelevanceScore(it) }.toMutableList()
+            }
+            .sortedByDescending { queue ->
+                queue.firstOrNull()?.let { LiveMarketplaceFetcher.listingRelevanceScore(it) } ?: 0
+            }
+        val selected = mutableListOf<LiveWebListing>()
+        var cursor = 0
+        while (selected.size < 75 && sourceQueues.any { it.isNotEmpty() }) {
+            val queue = sourceQueues[cursor % sourceQueues.size]
+            if (queue.isNotEmpty()) selected += queue.removeAt(0)
+            cursor++
+        }
+        val filtered = selected
 
         if (filtered.isEmpty()) {
             val failed = reports.filter { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }

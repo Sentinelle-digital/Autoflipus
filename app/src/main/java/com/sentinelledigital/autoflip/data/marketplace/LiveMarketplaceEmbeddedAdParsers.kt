@@ -26,7 +26,7 @@ internal object LiveMarketplaceEmbeddedAdParsers {
         country: String
     ): List<LiveWebListing> {
         val anchorRegex = Regex("""<a\b[^>]*href=['"]([^'"]+)['"][^>]*>""", RegexOption.IGNORE_CASE)
-        val detailPattern = Regex("""/(?:voiture|fiche|fiche-mixte|annonce|annonces|ad|offre|offres|detail|vehicle|fahrzeug)/""", RegexOption.IGNORE_CASE)
+        val detailPattern = Regex("""/(?:voiture|fiche|fiche-mixte|annonce|annonces|ad|offre|offres|detail|vehicle|vehicules?|fahrzeug)/""", RegexOption.IGNORE_CASE)
         val matches = anchorRegex.findAll(html).toList()
         val out = mutableListOf<LiveWebListing>()
         val seenHrefs = mutableSetOf<String>()
