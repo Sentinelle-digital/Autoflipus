@@ -20,7 +20,7 @@ object BackendListingMerger {
     fun merge(
         primary: List<LiveWebListing>,
         secondary: List<LiveWebListing>,
-        maxResults: Int = 100
+        maxResults: Int = 300
     ): List<LiveWebListing> {
         val merged = primary.toMutableList()
         val seenUrls = primary.mapNotNull { canonicalUrl(it.listingUrl).takeIf(String::isNotBlank) }.toMutableSet()

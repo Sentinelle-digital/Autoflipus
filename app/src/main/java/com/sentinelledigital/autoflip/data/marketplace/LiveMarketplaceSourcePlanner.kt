@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.data.marketplace
 
+import android.util.Log
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingDataQuality
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
@@ -25,6 +26,9 @@ import java.util.Locale
 
 /** Builds and executes the parallel marketplace source plan for a search. */
 internal object LiveMarketplaceSourcePlanner {
+    /** Upper bound of listings returned by one scan (all sources combined, after dedup). */
+    private const val MAX_RESULTS = 300
+
     /** Pure helper: which vehicle family drives source planning for this request. */
     fun resolveQueryCategory(rawQuery: String, category: VehicleCategory): VehicleCategory =
         category.takeIf { it != VehicleCategory.TOUTES }
@@ -52,7 +56,30 @@ internal object LiveMarketplaceSourcePlanner {
             if (isMoto) "$base/lst-moto?sort=age&desc=1&cy=$countryCode"
             else "$base/lst?sort=age&desc=1&cy=$countryCode&atype=C"
 
-        val tasks = buildList<LiveMarketplaceFetcher.SourceTask> {
+        // One portal page rarely lists more than ~25 ads, so fetch several pages when the site
+        // supports pagination. Pages share the same source id and are merged into one report.
+        fun addPortalPages(
+            target: MutableList<LiveMarketplaceFetcher.SourceTask>,
+            id: String,
+            label: String,
+            country: String,
+            sourceName: String,
+            domain: String,
+            urls: List<String>
+        ) {
+            urls.forEach { pageUrl ->
+                target.add(LiveMarketplaceFetcher.SourceTask(id, label, country) {
+                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
+                        url = pageUrl,
+                        sourceName = sourceName,
+                        domain = domain,
+                        country = country
+                    )
+                })
+            }
+        }
+
+        val tasks = mutableListOf<LiveMarketplaceFetcher.SourceTask>().apply {
             val upperCountry = when {
                 countryFilter.trim().uppercase().startsWith("TOUS") -> "TOUS"
                 else -> countryFilter.trim().uppercase()
@@ -73,30 +100,33 @@ internal object LiveMarketplaceSourcePlanner {
                         budgetInt = budgetInt
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("autoscout_be", "AutoScout24.be", "BE") {
-                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
-                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = autoScoutPath("https://www.autoscout24.be/fr", "B") + qParam + priceParam,
-                        sourceName = "AutoScout24.be",
-                        domain = "autoscout24.be",
-                        country = "BE"
-                    )
-                })
-                add(LiveMarketplaceFetcher.SourceTask("2ememain_be", "2ememain.be", "BE") {
-                    val url = when {
-                        isMoto && encodedQuery.isNotBlank() -> "https://www.2ememain.be/l/motos/q/$encodedQuery/"
-                        isMoto -> "https://www.2ememain.be/l/motos/"
-                        encodedQuery.isNotBlank() -> "https://www.2ememain.be/l/autos/q/$encodedQuery/"
-                        else -> "https://www.2ememain.be/l/autos/"
-                    }
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = url,
-                        sourceName = "2ememain.be",
-                        domain = "2ememain.be",
-                        country = "BE"
-                    )
-                })
+                val autoScoutBeBase = autoScoutPath("https://www.autoscout24.be/fr", "B") +
+                    (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
+                    (budgetInt?.let { "&priceto=$it" }.orEmpty())
+                addPortalPages(
+                    this,
+                    id = "autoscout_be",
+                    label = "AutoScout24.be",
+                    country = "BE",
+                    sourceName = "AutoScout24.be",
+                    domain = "autoscout24.be",
+                    urls = listOf(autoScoutBeBase, "$autoScoutBeBase&page=2")
+                )
+                val twoMemeMainBase = when {
+                    isMoto && encodedQuery.isNotBlank() -> "https://www.2ememain.be/l/motos/q/$encodedQuery/"
+                    isMoto -> "https://www.2ememain.be/l/motos/"
+                    encodedQuery.isNotBlank() -> "https://www.2ememain.be/l/autos/q/$encodedQuery/"
+                    else -> "https://www.2ememain.be/l/autos/"
+                }
+                addPortalPages(
+                    this,
+                    id = "2ememain_be",
+                    label = "2ememain.be",
+                    country = "BE",
+                    sourceName = "2ememain.be",
+                    domain = "2ememain.be",
+                    urls = listOf(twoMemeMainBase, "${twoMemeMainBase}p/2/", "${twoMemeMainBase}p/3/")
+                )
                 if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("gocar_be", "Gocar.be", "BE") {
                     val url = if (encodedQuery.isNotBlank()) {
                         "https://www.gocar.be/fr/voitures-d-occasion?q=$encodedQuery"
@@ -138,16 +168,18 @@ internal object LiveMarketplaceSourcePlanner {
                         budgetInt = budgetInt
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("autoscout_fr", "AutoScout24.fr", "FR") {
-                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
-                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = autoScoutPath("https://www.autoscout24.fr", "F") + qParam + priceParam,
-                        sourceName = "AutoScout24.fr",
-                        domain = "autoscout24.fr",
-                        country = "FR"
-                    )
-                })
+                val autoScoutFrBase = autoScoutPath("https://www.autoscout24.fr", "F") +
+                    (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
+                    (budgetInt?.let { "&priceto=$it" }.orEmpty())
+                addPortalPages(
+                    this,
+                    id = "autoscout_fr",
+                    label = "AutoScout24.fr",
+                    country = "FR",
+                    sourceName = "AutoScout24.fr",
+                    domain = "autoscout24.fr",
+                    urls = listOf(autoScoutFrBase, "$autoScoutFrBase&page=2")
+                )
                 add(LiveMarketplaceFetcher.SourceTask("paruvendu_fr", "ParuVendu", "FR") {
                     val url = if (encodedQuery.isNotBlank()) {
                         "https://www.paruvendu.fr/auto-moto/listefo/default/default?kw=$encodedQuery"
@@ -229,30 +261,40 @@ internal object LiveMarketplaceSourcePlanner {
                         budgetInt = budgetInt
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("kleinanzeigen_de", "Kleinanzeigen", "DE") {
-                    val url = when {
-                        isMoto && encodedQuery.isNotBlank() -> "https://www.kleinanzeigen.de/s-motorraeder-roller/$encodedQuery/k0c305"
-                        isMoto -> "https://www.kleinanzeigen.de/s-motorraeder-roller/c305"
-                        encodedQuery.isNotBlank() -> "https://www.kleinanzeigen.de/s-autos/$encodedQuery/k0c216"
-                        else -> "https://www.kleinanzeigen.de/s-autos/c216"
-                    }
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = url,
-                        sourceName = "Kleinanzeigen",
-                        domain = "kleinanzeigen.de",
-                        country = "DE"
+                // Keyword searches on Kleinanzeigen use another URL shape, so page 2 is only fetched for browse listings.
+                val kleinanzeigenUrls = when {
+                    isMoto && encodedQuery.isNotBlank() -> listOf("https://www.kleinanzeigen.de/s-motorraeder-roller/$encodedQuery/k0c305")
+                    isMoto -> listOf(
+                        "https://www.kleinanzeigen.de/s-motorraeder-roller/c305",
+                        "https://www.kleinanzeigen.de/s-motorraeder-roller/seite:2/c305"
                     )
-                })
-                add(LiveMarketplaceFetcher.SourceTask("autoscout_de", "AutoScout24.de", "DE") {
-                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
-                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = autoScoutPath("https://www.autoscout24.de", "D") + qParam + priceParam,
-                        sourceName = "AutoScout24.de",
-                        domain = "autoscout24.de",
-                        country = "DE"
+                    encodedQuery.isNotBlank() -> listOf("https://www.kleinanzeigen.de/s-autos/$encodedQuery/k0c216")
+                    else -> listOf(
+                        "https://www.kleinanzeigen.de/s-autos/c216",
+                        "https://www.kleinanzeigen.de/s-autos/seite:2/c216"
                     )
-                })
+                }
+                addPortalPages(
+                    this,
+                    id = "kleinanzeigen_de",
+                    label = "Kleinanzeigen",
+                    country = "DE",
+                    sourceName = "Kleinanzeigen",
+                    domain = "kleinanzeigen.de",
+                    urls = kleinanzeigenUrls
+                )
+                val autoScoutDeBase = autoScoutPath("https://www.autoscout24.de", "D") +
+                    (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
+                    (budgetInt?.let { "&priceto=$it" }.orEmpty())
+                addPortalPages(
+                    this,
+                    id = "autoscout_de",
+                    label = "AutoScout24.de",
+                    country = "DE",
+                    sourceName = "AutoScout24.de",
+                    domain = "autoscout24.de",
+                    urls = listOf(autoScoutDeBase, "$autoScoutDeBase&page=2")
+                )
             }
 
             // 4. Netherlands: web RSS + Marktplaats + AutoScout24
@@ -264,30 +306,33 @@ internal object LiveMarketplaceSourcePlanner {
                         budgetInt = budgetInt
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("marktplaats_nl", "Marktplaats.nl", "NL") {
-                    val url = when {
-                        isMoto && encodedQuery.isNotBlank() -> "https://www.marktplaats.nl/l/motoren/q/$encodedQuery/"
-                        isMoto -> "https://www.marktplaats.nl/l/motoren/"
-                        encodedQuery.isNotBlank() -> "https://www.marktplaats.nl/l/auto-s/q/$encodedQuery/"
-                        else -> "https://www.marktplaats.nl/l/auto-s/"
-                    }
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = url,
-                        sourceName = "Marktplaats.nl",
-                        domain = "marktplaats.nl",
-                        country = "NL"
-                    )
-                })
-                add(LiveMarketplaceFetcher.SourceTask("autoscout_nl", "AutoScout24.nl", "NL") {
-                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
-                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = autoScoutPath("https://www.autoscout24.nl", "NL") + qParam + priceParam,
-                        sourceName = "AutoScout24.nl",
-                        domain = "autoscout24.nl",
-                        country = "NL"
-                    )
-                })
+                val marktplaatsBase = when {
+                    isMoto && encodedQuery.isNotBlank() -> "https://www.marktplaats.nl/l/motoren/q/$encodedQuery/"
+                    isMoto -> "https://www.marktplaats.nl/l/motoren/"
+                    encodedQuery.isNotBlank() -> "https://www.marktplaats.nl/l/auto-s/q/$encodedQuery/"
+                    else -> "https://www.marktplaats.nl/l/auto-s/"
+                }
+                addPortalPages(
+                    this,
+                    id = "marktplaats_nl",
+                    label = "Marktplaats.nl",
+                    country = "NL",
+                    sourceName = "Marktplaats.nl",
+                    domain = "marktplaats.nl",
+                    urls = listOf(marktplaatsBase, "${marktplaatsBase}p/2/")
+                )
+                val autoScoutNlBase = autoScoutPath("https://www.autoscout24.nl", "NL") +
+                    (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
+                    (budgetInt?.let { "&priceto=$it" }.orEmpty())
+                addPortalPages(
+                    this,
+                    id = "autoscout_nl",
+                    label = "AutoScout24.nl",
+                    country = "NL",
+                    sourceName = "AutoScout24.nl",
+                    domain = "autoscout24.nl",
+                    urls = listOf(autoScoutNlBase, "$autoScoutNlBase&page=2")
+                )
             }
 
             // 5. Luxembourg: web RSS + AutoScout24 LU + Luxauto
@@ -299,16 +344,18 @@ internal object LiveMarketplaceSourcePlanner {
                         budgetInt = budgetInt
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("autoscout_lu", "AutoScout24.lu", "LU") {
-                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
-                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = autoScoutPath("https://www.autoscout24.lu", "L") + qParam + priceParam,
-                        sourceName = "AutoScout24.lu",
-                        domain = "autoscout24.lu",
-                        country = "LU"
-                    )
-                })
+                val autoScoutLuBase = autoScoutPath("https://www.autoscout24.lu", "L") +
+                    (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
+                    (budgetInt?.let { "&priceto=$it" }.orEmpty())
+                addPortalPages(
+                    this,
+                    id = "autoscout_lu",
+                    label = "AutoScout24.lu",
+                    country = "LU",
+                    sourceName = "AutoScout24.lu",
+                    domain = "autoscout24.lu",
+                    urls = listOf(autoScoutLuBase, "$autoScoutLuBase&page=2")
+                )
                 if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("luxauto_lu", "Luxauto.lu", "LU") {
                     val url = if (encodedQuery.isNotBlank()) {
                         "https://www.luxauto.lu/fr/recherche?q=$encodedQuery"
@@ -333,16 +380,18 @@ internal object LiveMarketplaceSourcePlanner {
                         budgetInt = budgetInt
                     )
                 })
-                add(LiveMarketplaceFetcher.SourceTask("autoscout_es", "AutoScout24.es", "ES") {
-                    val qParam = if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else ""
-                    val priceParam = budgetInt?.let { "&priceto=$it" }.orEmpty()
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = autoScoutPath("https://www.autoscout24.es", "E") + qParam + priceParam,
-                        sourceName = "AutoScout24.es",
-                        domain = "autoscout24.es",
-                        country = "ES"
-                    )
-                })
+                val autoScoutEsBase = autoScoutPath("https://www.autoscout24.es", "E") +
+                    (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
+                    (budgetInt?.let { "&priceto=$it" }.orEmpty())
+                addPortalPages(
+                    this,
+                    id = "autoscout_es",
+                    label = "AutoScout24.es",
+                    country = "ES",
+                    sourceName = "AutoScout24.es",
+                    domain = "autoscout24.es",
+                    urls = listOf(autoScoutEsBase, "$autoScoutEsBase&page=2")
+                )
                 add(LiveMarketplaceFetcher.SourceTask("wallapop_es", "Wallapop", "ES") {
                     val keyword = if (searchKeyword.isNotBlank()) searchKeyword else if (isMoto) "moto" else "coches de segunda mano"
                     LiveMarketplaceFetcher.fetchWallapopOrThrow(keyword, budgetInt)
@@ -574,7 +623,32 @@ internal object LiveMarketplaceSourcePlanner {
             }.awaitAll()
         }
 
+        // Paginated portals emit one outcome per page: merge them into one source report.
         val reports = outcomes.map { it.report }
+            .groupBy { it.sourceId }
+            .map { (_, group) ->
+                if (group.size == 1) {
+                    group.first()
+                } else {
+                    val total = group.sumOf { it.resultCount }
+                    val failure = group.firstOrNull { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }
+                    group.first().copy(
+                        status = when {
+                            total > 0 -> SourceStatus.OK
+                            failure != null -> failure.status
+                            else -> SourceStatus.EMPTY
+                        },
+                        resultCount = total,
+                        httpCode = if (total > 0) null else failure?.httpCode,
+                        message = when {
+                            total > 0 -> ""
+                            failure != null -> failure.message
+                            else -> group.first().message
+                        },
+                        durationMs = group.maxOf { it.durationMs }
+                    )
+                }
+            }
         val results = outcomes.flatMap { it.listings }
         val criteria = SourcingCriteriaParser.parse(rawTrimmed, maxBudget, includeCommercial || queryCategory.isCommercialCategory)
 
@@ -588,6 +662,7 @@ internal object LiveMarketplaceSourcePlanner {
             .filter { SourcingCriteriaParser.matches(it, criteria) }
             .toList()
 
+        Log.d("LivePlanner", "outcomes=${results.size} baseFiltered=${baseFiltered.size}")
         val pricedOrFb = baseFiltered.filter {
             it.askingPrice >= 400.0 ||
                 "facebook" in it.sourceDomain.lowercase() ||
@@ -596,7 +671,9 @@ internal object LiveMarketplaceSourcePlanner {
                 SourceKind.fromListing(it) in setOf(SourceKind.FACEBOOK_GROUPE, SourceKind.WHATSAPP, SourceKind.TELEGRAM)
         }
         val orderedPool = if (pricedOrFb.size >= 5) pricedOrFb else baseFiltered
+        Log.d("LivePlanner", "pricedOrFb=${pricedOrFb.size} pool=${orderedPool.size}")
         val dedup = ListingDedupEngine.deduplicate(orderedPool)
+        Log.d("LivePlanner", "dedup=${dedup.listings.size} merged=${dedup.mergedCount}")
         val guarded = CommercialOpportunityEngine.annotateAll(ListingScamGuard.annotateAll(dedup.listings))
         // Fair cap: round-robin across sources so a portal with many pages cannot fill the whole
         // result set and hide listings found on smaller or newly added sources.
@@ -611,12 +688,13 @@ internal object LiveMarketplaceSourcePlanner {
             }
         val selected = mutableListOf<LiveWebListing>()
         var cursor = 0
-        while (selected.size < 75 && sourceQueues.any { it.isNotEmpty() }) {
+        while (selected.size < MAX_RESULTS && sourceQueues.any { it.isNotEmpty() }) {
             val queue = sourceQueues[cursor % sourceQueues.size]
             if (queue.isNotEmpty()) selected += queue.removeAt(0)
             cursor++
         }
         val filtered = selected
+        Log.d("LivePlanner", "selected=${filtered.size} queues=${sourceQueues.size}")
 
         if (filtered.isEmpty()) {
             val failed = reports.filter { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }

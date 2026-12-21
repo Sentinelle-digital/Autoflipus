@@ -140,9 +140,11 @@ internal class LiveSearchUseCase {
                 val pricedOrFb = deduped.listings.filter {
                     it.askingPrice >= 400.0 || "facebook" in it.sourceDomain.lowercase()
                 }
+                // Keep the full scan (up to 300 after the source planner) instead of cutting at 75.
                 val mergedListings = (if (pricedOrFb.size >= 5) pricedOrFb else deduped.listings)
                     .sortedByDescending { LiveMarketplaceFetcher.listingRelevanceScore(it) }
-                    .take(75)
+                    .take(300)
+                Log.d(AI_TAG, "merge direct=${directListings.size} ai=${aiListings.size} deduped=${deduped.listings.size} priced=${pricedOrFb.size} kept=${mergedListings.size}")
 
                 if (mergedListings.isNotEmpty()) {
                     val finalListings = LiveMarketplaceFetcher.enrichListingsMetadata(mergedListings)

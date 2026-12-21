@@ -2,6 +2,8 @@ package com.sentinelledigital.autoflip.ui.viewmodel
 
 import android.util.Log
 import com.sentinelledigital.autoflip.data.ai.AiGateway
+import com.sentinelledigital.autoflip.data.marketplace.CachedLiveView
+import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.domain.engine.BackendListingMerger
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
@@ -18,6 +20,7 @@ import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +34,9 @@ import java.util.Locale
 
 private const val TAG = "LiveMarketplace"
 
+private inline fun <reified T : Enum<T>> cacheEnumOrDefault(name: String, default: T): T =
+    runCatching { enumValueOf<T>(name) }.getOrDefault(default)
+
 /**
  * État et logique du sourcing live : filtres, recherche IA + backend, filtrage local,
  * veille périodique et détection des nouvelles annonces.
@@ -40,6 +46,7 @@ internal class LiveMarketplaceController(
     private val scope: CoroutineScope,
     private val aiService: AiGateway,
     private val backendListingLoader: (suspend () -> List<LiveWebListing>)?,
+    private val searchCache: LiveSearchCacheStore? = null,
     private val targetMarketProvider: () -> String,
     private val onSyncWatchPrefs: (
         query: String,
@@ -103,6 +110,12 @@ internal class LiveMarketplaceController(
 
     /** Dernier résultat non filtré : les changements de filtres/tri s'appliquent sans réseau. */
     private var lastRawSearchResult: LiveWebSearchResult? = null
+    private var lastCacheQuery: String? = null
+    private var lastCacheCountry: String? = null
+    private var lastCacheMaxBudget: String? = null
+    private var lastCacheIncludeCommercial: Boolean? = null
+    private var lastCacheCategory: VehicleCategory? = null
+    private var lastCacheSavedAtMs: Long = 0L
 
     private val _isLiveWatchEnabled = MutableStateFlow(false)
     val isLiveWatchEnabled: StateFlow<Boolean> = _isLiveWatchEnabled.asStateFlow()
@@ -214,6 +227,7 @@ internal class LiveMarketplaceController(
             }
         }
         _liveListingsState.value = state.copy(data = state.data.copy(listings = merged))
+        persistCacheView()
     }
 
     private fun currentSourcingCriteria(): SourcingCriteria = SourcingCriteria(
@@ -240,6 +254,101 @@ internal class LiveMarketplaceController(
             criteria = currentSourcingCriteria()
         )
         return result.copy(listings = filtered)
+    }
+
+    /**
+     * Restores the last visited sourcing page (filters + results) so the app opens without a
+     * loading screen. Returns true when cached data was found.
+     */
+    fun restoreCachedSearch(): Boolean {
+        val cached = searchCache?.load() ?: return false
+        val view = cached.view
+        val category = cacheEnumOrDefault(view.category, VehicleCategory.TOUTES)
+        _liveSearchQuery.value = view.rawQuery
+        _liveCountryFilter.value = view.countryFilter
+        _liveMaxBudget.value = view.maxBudget
+        _liveIncludeCommercial.value = view.includeCommercial
+        _liveCategory.value = category
+        _liveMinBudget.value = view.minBudget
+        _liveEuroFilter.value = cacheEnumOrDefault(view.euroFilter, EuroFilter.TOUTES)
+        _liveSort.value = cacheEnumOrDefault(view.sort, SourcingSort.PERTINENCE)
+        _liveSourceKind.value = cacheEnumOrDefault(view.sourceKind, SourceKind.TOUTES)
+        _liveLanguage.value = cacheEnumOrDefault(view.language, SourcingLanguage.AUTO)
+        _liveFuel.value = view.fuel
+        _liveGearbox.value = view.gearbox
+        _liveSellerFilter.value = view.sellerFilter
+        _liveMinYear.value = view.minYear
+        _liveMaxMileage.value = view.maxMileage
+        lastRawSearchResult = cached.result
+        _liveListingsState.value = AiTaskState.Success(applySourcingFilters(cached.result))
+        val stamp = runCatching {
+            SimpleDateFormat("dd/MM HH:mm", Locale.FRANCE).format(Date(view.savedAtMs))
+        }.getOrDefault("")
+        _lastLiveSyncLabel.value = if (stamp.isNotBlank()) "Cache $stamp" else "Cache"
+        // The next successful scan refreshes the baseline silently (no popup for old cached items).
+        hasBaselineListings = false
+        lastAppliedQuery = null
+        seenListingUrls.clear()
+        seenListingUrls.addAll(cached.result.listings.map { ListingDedupEngine.canonicalUrl(it.listingUrl) })
+        lastCacheQuery = view.rawQuery
+        lastCacheCountry = view.countryFilter
+        lastCacheMaxBudget = view.maxBudget
+        lastCacheIncludeCommercial = view.includeCommercial
+        lastCacheCategory = category
+        lastCacheSavedAtMs = view.savedAtMs
+        Log.d(TAG, "Restored cached search: ${cached.result.listings.size} listings (savedAt=${view.savedAtMs})")
+        return true
+    }
+
+    private fun buildCacheView(): CachedLiveView = CachedLiveView(
+        savedAtMs = lastCacheSavedAtMs,
+        rawQuery = lastCacheQuery ?: _liveSearchQuery.value,
+        countryFilter = lastCacheCountry ?: _liveCountryFilter.value,
+        maxBudget = lastCacheMaxBudget ?: _liveMaxBudget.value,
+        includeCommercial = lastCacheIncludeCommercial ?: _liveIncludeCommercial.value,
+        category = (lastCacheCategory ?: _liveCategory.value).name,
+        minBudget = _liveMinBudget.value,
+        euroFilter = _liveEuroFilter.value.name,
+        sort = _liveSort.value.name,
+        sourceKind = _liveSourceKind.value.name,
+        language = _liveLanguage.value.name,
+        fuel = _liveFuel.value,
+        gearbox = _liveGearbox.value,
+        sellerFilter = _liveSellerFilter.value,
+        minYear = _liveMinYear.value,
+        maxMileage = _liveMaxMileage.value
+    )
+
+    private fun publishLiveSearch(
+        rawResult: LiveWebSearchResult,
+        query: String,
+        countryFilter: String,
+        maxBudget: String,
+        includeCommercial: Boolean,
+        category: VehicleCategory
+    ) {
+        lastRawSearchResult = rawResult
+        lastCacheQuery = query
+        lastCacheCountry = countryFilter
+        lastCacheMaxBudget = maxBudget
+        lastCacheIncludeCommercial = includeCommercial
+        lastCacheCategory = category
+        lastCacheSavedAtMs = System.currentTimeMillis()
+        applyLiveSearchSuccess(applySourcingFilters(rawResult))
+        persistCacheResult(rawResult)
+    }
+
+    private fun persistCacheResult(rawResult: LiveWebSearchResult) {
+        val cache = searchCache ?: return
+        val view = buildCacheView()
+        scope.launch(Dispatchers.IO) { cache.save(rawResult, view) }
+    }
+
+    private fun persistCacheView() {
+        val cache = searchCache ?: return
+        if (lastCacheSavedAtMs <= 0L) return
+        val view = buildCacheView()
+        scope.launch(Dispatchers.IO) { cache.saveView(view) }
     }
 
     fun setLiveWatchEnabled(enabled: Boolean) {
@@ -306,8 +415,7 @@ internal class LiveMarketplaceController(
                     val marketScored = combined.copy(
                         listings = CommercialOpportunityEngine.annotateAll(combined.listings, targetMarket = targetMarket)
                     )
-                    lastRawSearchResult = marketScored
-                    applyLiveSearchSuccess(applySourcingFilters(marketScored))
+                    publishLiveSearch(marketScored, query, countryFilter, maxBudget, includeCommercial, category)
                 }.onFailure { err ->
                     if (backendListings.isNotEmpty()) {
                         val fallback = LiveWebSearchResult(
@@ -319,8 +427,7 @@ internal class LiveMarketplaceController(
                         val marketScored = fallback.copy(
                             listings = CommercialOpportunityEngine.annotateAll(fallback.listings, targetMarket = targetMarket)
                         )
-                        lastRawSearchResult = marketScored
-                        applyLiveSearchSuccess(applySourcingFilters(marketScored))
+                        publishLiveSearch(marketScored, query, countryFilter, maxBudget, includeCommercial, category)
                     } else if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
                         _liveListingsState.value = AiTaskState.Error(
                             err.localizedMessage ?: "Impossible de charger les annonces web en direct."

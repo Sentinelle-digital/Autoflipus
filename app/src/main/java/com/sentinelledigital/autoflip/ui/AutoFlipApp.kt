@@ -95,6 +95,7 @@ import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
 import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.marketplace.FirestoreListingReader
+import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.FirestoreMonetizationRepository
 import com.sentinelledigital.autoflip.data.monetization.LocalMonetizationRepository
 import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
@@ -292,6 +293,7 @@ private fun TerminalShell(
                     initialAutoWatchSave = LiveWatchPrefs.isAutoSaveEnabled(app),
                     onSyncAutoWatchSave = { enabled -> LiveWatchPrefs.saveAutoSave(app, enabled) },
                     monetization = monetization,
+                    liveSearchCache = LiveSearchCacheStore(app),
                     backendListingLoader = cloudDb?.let { db ->
                         {
                             FirestoreListingReader.fetchRecent(db = db, limit = 60)

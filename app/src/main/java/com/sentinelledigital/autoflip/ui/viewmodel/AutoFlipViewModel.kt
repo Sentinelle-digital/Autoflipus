@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
+import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.MonetizationRepository
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
@@ -124,7 +125,9 @@ class AutoFlipViewModel(
     /** Loads backend-scraped listings from the Firestore mirror; null = not available. */
     private val backendListingLoader: (suspend () -> List<LiveWebListing>)? = null,
     /** Plan et compteurs d'usage ; null = quotas non appliqués (tests et anciens appels). */
-    private val monetization: MonetizationRepository? = null
+    private val monetization: MonetizationRepository? = null,
+    /** Cache local de la dernière recherche sourcing ; null = pas de cache (tests). */
+    private val liveSearchCache: LiveSearchCacheStore? = null
 ) : ViewModel() {
 
     private fun <T> Flow<T>.toSafeStateFlow(initial: StreamState<T>): StateFlow<StreamState<T>> =
@@ -219,6 +222,7 @@ class AutoFlipViewModel(
         scope = viewModelScope,
         aiService = aiService,
         backendListingLoader = backendListingLoader,
+        searchCache = liveSearchCache,
         targetMarketProvider = { (userProfileState.value as? StreamState.Success)?.data?.defaultMarket ?: "BE" },
         onSyncWatchPrefs = onSyncWatchPrefs,
         onNewListingsPopup = onNewListingsPopup,
@@ -264,13 +268,18 @@ class AutoFlipViewModel(
             }
         }
         viewModelScope.launch { monetizationController.load() }
-        // Safe to launch AFTER all MutableStateFlow properties are initialized
-        fetchLiveWebListings(
-            query = "voitures occasion et utilitaires bonnes affaires",
-            countryFilter = "Tous",
-            maxBudget = "",
-            includeCommercial = true
-        )
+        // Safe to launch AFTER all MutableStateFlow properties are initialized.
+        // With a cached last search, the cached page is shown at once and refreshed silently.
+        if (liveMarketplace.restoreCachedSearch()) {
+            fetchLiveWebListings(isAutoPoll = true)
+        } else {
+            fetchLiveWebListings(
+                query = "voitures occasion et utilitaires bonnes affaires",
+                countryFilter = "Tous",
+                maxBudget = "",
+                includeCommercial = true
+            )
+        }
     }
 
     fun selectVehicle(vehicleId: String?) {
