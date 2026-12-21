@@ -21,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
@@ -599,7 +600,10 @@ internal object LiveMarketplaceSourcePlanner {
         val slots = arrayOfNulls<LiveMarketplaceFetcher.SourceOutcome>(tasks.size)
         val completedOutcomes = mutableListOf<LiveMarketplaceFetcher.SourceOutcome>()
         val outcomesLock = Any()
-        val outcomes = coroutineScope {
+        // Photo/phone lookups start as soon as a partial result lists candidates, then the
+        // final result reuses them instead of waiting for a fresh batch after the last source.
+        val enrichment = LiveMarketplaceProgressiveEnricher()
+        val outcomes = coroutineScope scanScope@{
             val signal = Channel<Unit>(Channel.CONFLATED)
             val jobs = tasks.mapIndexed { index, task ->
                 async {
@@ -617,21 +621,25 @@ internal object LiveMarketplaceSourcePlanner {
                     var lastEmitAt = 0L
                     for (ignored in signal) {
                         val snapshot = synchronized(outcomesLock) { completedOutcomes.toList() }
-                        val now = System.currentTimeMillis()
-                        if (snapshot.size < tasks.size && now - lastEmitAt < 500L) continue
-                        lastEmitAt = now
+                        // Keep the freshest update instead of dropping it: wait for the throttle
+                        // window, then emit a snapshot that also includes any new enrichment.
+                        val wait = 500L - (System.currentTimeMillis() - lastEmitAt)
+                        if (snapshot.size < tasks.size && wait > 0) delay(wait)
+                        lastEmitAt = System.currentTimeMillis()
                         val partial = assembleSearchResult(
                             outcomes = snapshot,
                             displayQuery = displayQuery,
                             criteria = criteria,
                             budgetInt = budgetInt,
                             enrichMetadata = false,
-                            logStages = false
+                            logStages = false,
+                            enrichment = enrichment
                         )
                         if (partial != null) {
+                            enrichment.startMissing(partial.listings, this@scanScope) { signal.trySend(Unit) }
                             Log.d(
                                 "LivePlanner",
-                                "partial sources=${partial.verifiedWebSources.size} listings=${partial.listings.size} done=${snapshot.size}/${tasks.size}"
+                                "partial sources=${partial.verifiedWebSources.size} listings=${partial.listings.size} done=${snapshot.size}/${tasks.size} launched=${enrichment.launchedCount} filled=${enrichment.filledCount} photos=${partial.listings.count { it.imageUrl.isNotBlank() }} phones=${partial.listings.count { it.sellerPhone.isNotBlank() }}"
                             )
                             try {
                                 emitPartial(partial)
@@ -650,13 +658,19 @@ internal object LiveMarketplaceSourcePlanner {
             slots.filterNotNull()
         }
         val reports = mergeSourceReports(outcomes)
+        val finalStartedAt = System.currentTimeMillis()
         val finalResult = assembleSearchResult(
             outcomes = outcomes,
             displayQuery = displayQuery,
             criteria = criteria,
             budgetInt = budgetInt,
             enrichMetadata = true,
-            logStages = true
+            logStages = true,
+            enrichment = enrichment
+        )
+        Log.d(
+            "LivePlanner",
+            "final assembled in ${System.currentTimeMillis() - finalStartedAt} ms launched=${enrichment.launchedCount} filled=${enrichment.filledCount}"
         )
         if (finalResult != null) {
             Result.success(finalResult)
@@ -771,7 +785,8 @@ internal object LiveMarketplaceSourcePlanner {
         criteria: SourcingCriteria,
         budgetInt: Int?,
         enrichMetadata: Boolean,
-        logStages: Boolean
+        logStages: Boolean,
+        enrichment: LiveMarketplaceProgressiveEnricher? = null
     ): LiveWebSearchResult? {
         val reports = mergeSourceReports(outcomes)
         val results = outcomes.flatMap { it.listings }
@@ -802,7 +817,12 @@ internal object LiveMarketplaceSourcePlanner {
         if (logStages) Log.d("LivePlanner", "selected=${filtered.size} queues=${guarded.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct().size}")
 
         if (filtered.isEmpty()) return null
-        val enriched = if (enrichMetadata) LiveMarketplaceFetcher.enrichListingsMetadata(filtered) else filtered
+        val cachedMeta = enrichment?.applyCached(filtered) ?: filtered
+        val enriched = when {
+            !enrichMetadata -> cachedMeta
+            enrichment != null -> enrichment.enrichNow(cachedMeta)
+            else -> LiveMarketplaceFetcher.enrichListingsMetadata(cachedMeta)
+        }
         val refreshed = enriched.map { ListingDataQuality.refreshConfidence(it) }
         val sources = refreshed.map { it.sourceDomain.ifBlank { it.sourcePlatform } }.distinct()
         return LiveWebSearchResult(

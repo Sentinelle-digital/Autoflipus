@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
 import com.sentinelledigital.autoflip.data.marketplace.CachedLiveView
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceImageEnricher
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceProgressiveEnricher
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceSourcePlanner
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.domain.engine.BackendListingMerger
@@ -21,6 +23,8 @@ import com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel
 import com.sentinelledigital.autoflip.ui.viewmodel.LiveScanProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -33,6 +37,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.coroutineContext
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -291,5 +297,90 @@ class LiveSearchCacheTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+    @Test
+    fun `progressive enrichment fills partial cards early and final reuses the cache`() = runBlocking {
+        val calls = mutableListOf<String>()
+        val enricher = LiveMarketplaceProgressiveEnricher(
+            fetchMeta = { item ->
+                calls += item.id
+                LiveMarketplaceImageEnricher.DetailMeta(
+                    imageUrl = "https://img.example/${item.id}.jpg",
+                    phone = "+32470000001",
+                    sellerName = "Garage ${item.id}"
+                )
+            }
+        )
+        val missing = listing(1).copy(imageUrl = "", sellerPhone = "")
+        val complete = listing(2)
+        val later = listing(3).copy(imageUrl = "", sellerPhone = "")
+        val updates = AtomicInteger(0)
+
+        val started = enricher.startMissing(listOf(missing, complete), this) { updates.incrementAndGet() }
+        assertEquals(1, started)
+        coroutineContext[Job]!!.children.toList().forEach { it.join() }
+
+        val partial = enricher.applyCached(listOf(missing, complete))
+        assertEquals("https://img.example/listing-1.jpg", partial[0].imageUrl)
+        assertEquals("+32470000001", partial[0].sellerPhone)
+        assertEquals("https://img.autoscout24.be/2.jpg", partial[1].imageUrl)
+        assertTrue(updates.get() >= 1)
+        assertEquals(listOf("listing-1"), calls)
+
+        // The same listing on a later partial never triggers a second lookup.
+        assertEquals(0, enricher.startMissing(listOf(missing), this) { })
+        // The final result only looks up candidates that were never tried.
+        val finalListings = enricher.enrichNow(listOf(missing, complete, later))
+        assertEquals(listOf("listing-1", "listing-3"), calls)
+        assertEquals("https://img.example/listing-3.jpg", finalListings[2].imageUrl)
+        assertEquals(2, enricher.launchedCount)
+        assertEquals(2, enricher.filledCount)
+    }
+
+    @Test
+    fun `progressive enrichment respects the lookup cap and skips completed listings`() = runBlocking {
+        var calls = 0
+        val enricher = LiveMarketplaceProgressiveEnricher(
+            maxLookups = 2,
+            fetchMeta = {
+                calls += 1
+                LiveMarketplaceImageEnricher.DetailMeta(imageUrl = "https://img.example/${it.id}.jpg")
+            }
+        )
+        val candidates = (1..5).map { listing(it).copy(imageUrl = "", sellerPhone = "") }
+        val complete = listing(9)
+
+        val first = enricher.enrichNow(listOf(complete) + candidates)
+        assertEquals(2, calls)
+        assertEquals(2, enricher.launchedCount)
+        assertEquals(2, first.count { it.imageUrl.startsWith("https://img.example/") })
+
+        val second = enricher.enrichNow(candidates)
+        assertEquals(2, calls)
+        assertEquals(2, enricher.launchedCount)
+        assertEquals(2, second.count { it.imageUrl.startsWith("https://img.example/") })
+    }
+
+    @Test
+    fun `progressive enrichment prioritizes missing photos and reserves phone lookups`() = runBlocking {
+        val calls = mutableListOf<String>()
+        val enricher = LiveMarketplaceProgressiveEnricher(
+            maxLookups = 6,
+            fetchMeta = {
+                calls += it.id
+                LiveMarketplaceImageEnricher.DetailMeta(imageUrl = "https://img.example/${it.id}.jpg")
+            }
+        )
+        val phoneOnly = (1..4).map { listing(it).copy(sellerPhone = "") } // photo already present
+        val noPhoto = listing(10).copy(imageUrl = "", sellerPhone = "")
+
+        // Partial without any photo-less listing: only 2 phone-only lookups are allowed.
+        assertEquals(2, enricher.startMissing(phoneOnly, this) { })
+        // A photo-less listing arriving later still gets its lookup before extra phones.
+        assertEquals(1, enricher.startMissing(phoneOnly.drop(2) + noPhoto, this) { })
+        coroutineContext[Job]!!.children.toList().forEach { it.join() }
+        assertTrue("listing-10" in calls)
+        assertEquals(3, calls.size)
     }
 }
