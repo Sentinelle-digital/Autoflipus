@@ -939,7 +939,8 @@ private fun TerminalShell(
                                 onTestPopupNotification = ::requestTestPopup,
                                 entitlement = entitlement,
                                 usageToday = usageToday,
-                                savedSearchCount = savedSearchCount
+                                savedSearchCount = savedSearchCount,
+                                onOpenSources = { navigateSingleTop(AutoFlipRoute.Search) }
                             )
                         }
                     }

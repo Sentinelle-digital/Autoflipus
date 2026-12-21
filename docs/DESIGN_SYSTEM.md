@@ -98,6 +98,7 @@ Carte recto-verso, rayon 18, fond `Surface`, clic = retournement 3D doux + hapti
    - Chargement : 3 squelettes de VehicleCard + ligne d'état.
    - Succès : pill « X annonces • Y sites », bouton « Sources actives », bouton Actualiser, chips par site, puis VehicleCards espacées de 16 dp.
    - Échec / vide : `EmptyTerminalState` avec relance.
+   - Pull-to-refresh : tirer la liste vers le bas relance une recherche.
 6. **Sources actives** (remplace l'ancien log technique) :
    - Titre, dernière synchronisation, bouton Actualiser.
    - Statistiques : sources actives, annonces, sources en échec.
@@ -107,10 +108,10 @@ Carte recto-verso, rayon 18, fond `Surface`, clic = retournement 3D doux + hapti
 
 ## 6. Autres écrans
 
-- **Accueil** (`TerminalDashboardScreen.kt`) : hero, opportunités du jour, statistiques rapides, alertes. Hérite des tokens et des surfaces propres.
+- **Accueil** (`TerminalDashboardScreen.kt`) : stats rapides en grille 2×2 (Suivis, En négociation, Vendus, Bénéfice réalisé), hero compact avec CTA « Scanner tous les sites », bloc Alertes en direct, puis Opportunités du jour (squelettes au chargement).
 - **Détail annonce** : verso de la VehicleCard (galerie photo, analyse de prix, notes, CTA) + fiche complète.
 - **Stock** (`CrmPipelineScreen.kt`) : strip Kanban léger en haut — À contacter / En négociation / Acheté / Archivé — avec compteurs, filtre au tap, puis dossier du véhicule.
-- **Profil** (`SettingsScreen.kt`) : abonnement Pro, préférences, sources liées, export, notifications. Hérite des tokens.
+- **Profil** (`SettingsScreen.kt`) : carte compte, carte Sources liées (ouvre Sourcing), carte Abonnement Pro, alertes, sauvegarde / export, notifications.
 - **Radar**, **Marché**, **Analyseur** : héritent des tokens et des surfaces.
 
 ## 7. Recommandations d'implémentation

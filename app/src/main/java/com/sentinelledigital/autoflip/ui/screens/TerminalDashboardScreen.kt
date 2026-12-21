@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,6 +77,8 @@ import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.NotificationItem
 import com.sentinelledigital.autoflip.domain.model.Vehicle
+import com.sentinelledigital.autoflip.ui.components.AutoFlipIconButton
+import com.sentinelledigital.autoflip.ui.components.AutoFlipPrimaryButton
 import com.sentinelledigital.autoflip.ui.components.CrmStatusBadge
 import com.sentinelledigital.autoflip.ui.components.EmptyTerminalState
 import com.sentinelledigital.autoflip.ui.components.LiveWebListingCard
@@ -81,6 +86,7 @@ import com.sentinelledigital.autoflip.ui.components.RiskBadge
 import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
+import com.sentinelledigital.autoflip.ui.components.VehicleCardSkeleton
 import com.sentinelledigital.autoflip.ui.components.VehicleThumbnail
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
@@ -95,6 +101,7 @@ import com.sentinelledigital.autoflip.ui.theme.TerminalCard
 import com.sentinelledigital.autoflip.ui.theme.TerminalElevated
 import com.sentinelledigital.autoflip.ui.theme.TerminalMonoNumberStyle
 import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
+import com.sentinelledigital.autoflip.ui.theme.TextMuted
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 import com.sentinelledigital.autoflip.ui.viewmodel.AiTaskState
@@ -217,93 +224,55 @@ fun TerminalDashboardScreen(
             }
         }
 
-        // 1. Visual Hero Banner — Explains immediately what AutoFlip Pro does + 1-Tap CTA
+        // Quick stats — 2x2 grid, always visible, masked in Discreet Client Mode.
         item {
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.52f)),
-                colors = CardDefaults.cardColors(containerColor = TerminalCard),
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag("dashboard_quick_stats"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_autoflip_hero_1797219624197),
-                        contentDescription = "AutoFlip Pro achat-revente automobile BE FR DE",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clip(RoundedCornerShape(22.dp))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        TerminalObsidian.copy(alpha = 0.94f),
-                                        TerminalObsidian.copy(alpha = 0.84f),
-                                        TerminalObsidian.copy(alpha = 0.58f)
-                                    )
-                                )
-                            )
-                    )
-
-                    Column(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            StatusPill(
-                            text = "BE  /  DE  /  FR  /  NL  /  LU  /  ES",
-                                textColor = SignalOrange,
-                                containerColor = SignalOrangeContainer
-                            )
-                            StatusPill(
-                            text = "6 PAYS",
-                                textColor = MarketCyan,
-                                containerColor = MarketCyanContainer
-                            )
-                        }
-
-                        Text(
-                            text = "Ta prochaine bonne affaire t'attend.",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = "On fouille les annonces de 6 pays, on calcule tes frais et on te sort les meilleurs plans.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextPrimary.copy(alpha = 0.86f)
-                        )
-
-                        Spacer(Modifier.height(2.dp))
-
-                        Button(
-                            onClick = onAutoAnalyzeAllSites,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SignalOrange,
-                                contentColor = TerminalObsidian
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .testTag("dashboard_auto_analyze_button")
-                        ) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Scanner tous les sites",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickStatTile("Suivis", kpis.analyzedCount.toString(), TextPrimary, Modifier.weight(1f))
+                    QuickStatTile("En négociation", kpis.negotiatingCount.toString(), SignalOrange, Modifier.weight(1f))
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickStatTile("Vendus", kpis.soldCount.toString(), BullishGreen, Modifier.weight(1f))
+                    QuickStatTile(
+                        "Bénéfice réalisé",
+                        if (isDiscreetClientMode) "•••• €" else "${ProfitabilityEngine.formatEuroInt(kpis.cumulativeNetProfit)} €",
+                        if (kpis.cumulativeNetProfit >= 0) BullishGreen else AlertRed,
+                        Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // 1. Hero — flat premium card: one promise, one primary action.
+        item {
+            TerminalCardContainer {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusPill(text = "6 PAYS", textColor = SignalOrange, containerColor = SignalOrangeContainer)
+                    StatusPill(text = "31 SITES", textColor = MarketCyan, containerColor = MarketCyanContainer)
+                }
+                Text(
+                    text = "Ta prochaine bonne affaire t'attend.",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "On fouille les annonces de 6 pays, on calcule tes frais et on te sort les meilleurs plans.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                AutoFlipPrimaryButton(
+                    text = "Scanner tous les sites",
+                    onClick = onAutoAnalyzeAllSites,
+                    leadingIcon = Icons.Filled.AutoAwesome,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    testTag = "dashboard_auto_analyze_button"
+                )
             }
         }
 
@@ -360,6 +329,13 @@ fun TerminalDashboardScreen(
                     Switch(
                         checked = isLiveWatchEnabled,
                         onCheckedChange = onToggleLiveWatch,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = TerminalObsidian,
+                            checkedTrackColor = SignalOrange,
+                            uncheckedThumbColor = TextMuted,
+                            uncheckedTrackColor = TerminalElevated,
+                            uncheckedBorderColor = TerminalBorder
+                        ),
                         modifier = Modifier.testTag("dashboard_live_watch_switch")
                     )
                 }
@@ -370,17 +346,21 @@ fun TerminalDashboardScreen(
         item {
             val totalLiveCount = (liveListingsState as? AiTaskState.Success)?.data?.listings?.size ?: 0
             SectionHeader(
-                title = if (totalLiveCount > 0) "Annonces en direct ($totalLiveCount)" else "Annonces en direct",
-                subtitle = "AutoScout24, 2ememain, Leboncoin, La Centrale, Gocar, mobile.de, FB...",
+                title = if (totalLiveCount > 0) "Opportunités du jour ($totalLiveCount)" else "Opportunités du jour",
+                subtitle = "Annonces en direct des sites partenaires",
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onRefreshLiveListings) {
-                            Icon(Icons.Filled.Refresh, contentDescription = "Actualiser", tint = SignalOrange)
-                        }
+                        AutoFlipIconButton(
+                            icon = Icons.Filled.Refresh,
+                            description = "Actualiser",
+                            onClick = onRefreshLiveListings
+                        )
+                        Spacer(Modifier.width(6.dp))
                         OutlinedButton(
                             onClick = onGoToSearch,
-                            border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text("Tout voir", style = MaterialTheme.typography.labelMedium, color = SignalOrange)
                         }
@@ -393,30 +373,25 @@ fun TerminalDashboardScreen(
             is AiTaskState.Idle -> Unit
             is AiTaskState.Loading -> {
                 item {
-                    TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.35f)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(
                                 color = SignalOrange,
-                                modifier = Modifier.size(26.dp),
-                                strokeWidth = 2.5.dp
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
                             )
-                            Column {
-                                Text(
-                                    text = "Analyse automatique des sites en cours...",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = TextPrimary
-                                )
-                                Text(
-                                    text = "Récupération des voitures et utilitaires en cours sur Internet.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
-                                )
-                            }
+                            Text(
+                                text = "Analyse automatique des sites en cours…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
                         }
+                        VehicleCardSkeleton()
+                        VehicleCardSkeleton()
                     }
                 }
             }
@@ -464,7 +439,7 @@ fun TerminalDashboardScreen(
                     }
                 }
                 if (bestLive.isNotEmpty()) {
-                    item { SectionHeader("Les meilleurs plans du moment", "Vraies annonces du dernier scan, triées pour toi") }
+                    item { SectionHeader("Les meilleurs plans du jour", "Vraies annonces du dernier scan, triées pour toi") }
                     items(bestLive, key = { "dash_best_${it.id}" }) { listing ->
                         LiveWebListingCard(
                             listing = listing,
@@ -664,6 +639,36 @@ fun TerminalDashboardScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QuickStatTile(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Surface(
+        color = TerminalCard,
+        border = BorderStroke(1.dp, TerminalBorder),
+        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.testTag("dashboard_stat_${label.lowercase().replace(' ', '_')}")
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge.merge(TerminalMonoNumberStyle),
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

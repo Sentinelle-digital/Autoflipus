@@ -17,8 +17,9 @@ android {
     applicationId = "com.sentinelledigital.autoflip"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    // CI builds (GitHub Actions) get a higher version code so the new APK installs over the old one.
+    versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100)) ?: 1
+    versionName = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.let { "1.0.$it" } ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

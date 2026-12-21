@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -66,9 +67,12 @@ import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
 import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
+import com.sentinelledigital.autoflip.ui.components.AutoFlipFilterChip
+import com.sentinelledigital.autoflip.ui.components.AutoFlipPrimaryButton
 import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
+import com.sentinelledigital.autoflip.ui.components.autoFlipFieldColors
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
@@ -76,6 +80,7 @@ import com.sentinelledigital.autoflip.ui.theme.BullishGreenContainer
 import com.sentinelledigital.autoflip.ui.theme.MarketCyan
 import com.sentinelledigital.autoflip.ui.theme.MarketCyanContainer
 import com.sentinelledigital.autoflip.ui.theme.SignalOrange
+import com.sentinelledigital.autoflip.ui.theme.SignalOrangeContainer
 import com.sentinelledigital.autoflip.ui.theme.TerminalBorder
 import com.sentinelledigital.autoflip.ui.theme.TerminalCard
 import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
@@ -107,6 +112,7 @@ fun SettingsScreen(
     entitlement: UserEntitlement = UserEntitlement(),
     usageToday: UsageCounters = UsageCounters(),
     savedSearchCount: Int = 0,
+    onOpenSources: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -204,8 +210,8 @@ fun SettingsScreen(
     ) {
         item {
             SectionHeader(
-                title = "Ton espace",
-                subtitle = "Ton activité, tes marchés, tes réglages"
+                title = "Profil",
+                subtitle = "Ton compte, ton abonnement, tes préférences"
             )
         }
 
@@ -258,6 +264,8 @@ fun SettingsScreen(
                     onValueChange = { displayName = it },
                     label = { Text("Ton nom ou ta société") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = autoFlipFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -268,11 +276,11 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf("BE" to "Belgique", "DE" to "Allemagne", "FR" to "France", "NL" to "Pays-Bas", "LU" to "Luxembourg", "ES" to "Espagne").forEach { (code, label) ->
-                        FilterChip(
+                        AutoFlipFilterChip(
+                            text = label,
                             selected = defaultMarket == code,
                             onClick = { defaultMarket = code },
-                            label = { Text(label, maxLines = 1) },
-                            modifier = Modifier.testTag("profile_market_$code")
+                            testTag = "profile_market_$code"
                         )
                     }
                 }
@@ -283,10 +291,13 @@ fun SettingsScreen(
                     label = { Text("Marge visée (%)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = autoFlipFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Button(
+                AutoFlipPrimaryButton(
+                    text = "Enregistrer",
                     onClick = {
                         onSaveSettings(
                             displayName,
@@ -294,38 +305,35 @@ fun SettingsScreen(
                             targetMarginStr.toDoubleOrNull() ?: 15.0
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = TerminalObsidian),
-                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Enregistrer")
-                }
+                )
 
                 if (isCloudSynced) {
                     OutlinedButton(
                         onClick = onSignOut,
                         border = BorderStroke(1.dp, TerminalBorder),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().testTag("sign_out_button")
                     ) {
                         Text("Déconnecter ce compte", color = TextSecondary)
                     }
                 } else {
-                    Button(
+                    OutlinedButton(
                         onClick = onConnectGoogle,
                         enabled = !isConnectingGoogle,
-                        colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = TerminalObsidian),
-                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = SignalOrange),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().testTag("optional_google_sign_in_button")
                     ) {
                         if (isConnectingGoogle) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = TerminalObsidian, strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = SignalOrange, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text("Connexion...")
+                            Text("Connexion...", color = SignalOrange)
                         } else {
-                            Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp), tint = SignalOrange)
                             Spacer(Modifier.width(8.dp))
-                            Text("Créer mon compte / me connecter")
+                            Text("Créer mon compte / me connecter", color = SignalOrange)
                         }
                     }
                     Text(
@@ -333,6 +341,32 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
+                }
+            }
+        }
+
+        // Linked sources: overview of the sourcing catalog managed from Sourcing.
+        item {
+            TerminalCardContainer {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.Public, contentDescription = null, tint = SignalOrange)
+                    Text("Sources liées", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                }
+                Text(
+                    "31 portails dans 6 pays : AutoScout24, 2ememain, Leboncoin, La Centrale, mobile.de, Kleinanzeigen, Marktplaats, Moto-Occasion.be, Occasions Motos…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                OutlinedButton(
+                    onClick = onOpenSources,
+                    border = BorderStroke(1.dp, TerminalBorder),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("profile_sources_button")
+                ) {
+                    Icon(Icons.Filled.Public, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Gérer les sources dans Sourcing", color = SignalOrange)
                 }
             }
         }
@@ -351,7 +385,6 @@ fun SettingsScreen(
                 }
             }
             TerminalCardContainer(
-                borderColor = MarketCyan.copy(alpha = 0.45f),
                 modifier = Modifier.testTag("settings_plan_card")
             ) {
                 Row(
@@ -364,13 +397,13 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = MarketCyan)
-                        Text("Plan & utilisation", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Icon(Icons.Filled.Star, contentDescription = null, tint = SignalOrange)
+                        Text("Abonnement Pro", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     }
                     StatusPill(
                         text = effectiveTier.label,
-                        textColor = MarketCyan,
-                        containerColor = MarketCyanContainer
+                        textColor = SignalOrange,
+                        containerColor = SignalOrangeContainer
                     )
                 }
                 if (entitlement.isTrialActive(nowMs)) {
@@ -400,11 +433,11 @@ fun SettingsScreen(
                 )
                 OutlinedButton(
                     onClick = { showPlans = !showPlans },
-                    border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
-                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, TerminalBorder),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().testTag("settings_plan_toggle")
                 ) {
-                    Text(if (showPlans) "Masquer les offres" else "Voir les offres Pro et Business", color = MarketCyan)
+                    Text(if (showPlans) "Masquer les offres" else "Voir les offres Pro et Business", color = SignalOrange)
                 }
                 AnimatedVisibility(showPlans) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -427,7 +460,7 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = {},
                             enabled = false,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().testTag("settings_upgrade_cta")
                         ) {
                             Text("Paiement bientôt disponible")
