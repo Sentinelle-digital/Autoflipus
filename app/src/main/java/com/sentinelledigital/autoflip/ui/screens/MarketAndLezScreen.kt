@@ -80,6 +80,7 @@ import com.sentinelledigital.autoflip.domain.model.Expense
 import com.sentinelledigital.autoflip.domain.model.MarketComparable
 import com.sentinelledigital.autoflip.domain.model.Vehicle
 import com.sentinelledigital.autoflip.ui.components.EmptyTerminalState
+import com.sentinelledigital.autoflip.ui.components.InfoTooltipButton
 import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
@@ -953,6 +954,11 @@ private fun ProfitabilityCalculatorCard(
             ) {
                 Icon(Icons.Filled.Calculate, contentDescription = null, tint = SignalOrange)
                 Text("Bénéfice estimé (3 hypothèses)", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                InfoTooltipButton(
+                    title = "Bénéfice estimé",
+                    message = "Trois scénarios de revente (prudent, conseillé, ambitieux) à partir du coût total engagé. Le bénéfice réel dépend du prix de vente final, des frais imprévus et du temps de vente.",
+                    tint = TextSecondary
+                )
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

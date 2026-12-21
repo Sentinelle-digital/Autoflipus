@@ -47,6 +47,7 @@ import com.sentinelledigital.autoflip.domain.model.RiskRecommendation
 import com.sentinelledigital.autoflip.domain.model.Vehicle
 import com.sentinelledigital.autoflip.domain.model.VehicleCheck
 import com.sentinelledigital.autoflip.ui.components.EmptyTerminalState
+import com.sentinelledigital.autoflip.ui.components.InfoTooltipButton
 import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
@@ -177,7 +178,14 @@ fun AntiScamRadarScreen(
                                 style = MaterialTheme.typography.headlineSmall.merge(TerminalMonoNumberStyle),
                                 color = scoreColor
                             )
-                            Text("/100", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("/100", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                InfoTooltipButton(
+                                    title = "Score de vigilance",
+                                    message = "Un score sur 100 qui résume les signes repérés dans l'annonce. Plus il est haut, plus l'annonce semble fiable. Ce n'est ni une preuve de fraude ni une garantie : vérifie toujours les documents et le véhicule sur place.",
+                                    tint = TextSecondary
+                                )
+                            }
                         }
                     }
 

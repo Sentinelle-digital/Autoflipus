@@ -489,6 +489,13 @@ private fun TerminalShell(
 
     var showIntro by rememberSaveable { mutableStateOf(true) }
 
+    val onboardingPrefs = remember(context) {
+        context.getSharedPreferences("autoflip_onboarding", android.content.Context.MODE_PRIVATE)
+    }
+    var showOnboarding by remember {
+        mutableStateOf(!onboardingPrefs.getBoolean("seen", false))
+    }
+
     AuroraBackground {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
@@ -972,5 +979,13 @@ private fun TerminalShell(
         }
     }
     if (showIntro) AutoFlipIntro(onFinished = { showIntro = false })
+    if (showOnboarding && !showIntro) {
+        com.sentinelledigital.autoflip.ui.components.OnboardingOverlay(
+            onFinished = {
+                onboardingPrefs.edit().putBoolean("seen", true).apply()
+                showOnboarding = false
+            }
+        )
+    }
     }
 }
