@@ -8,6 +8,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -82,8 +84,10 @@ import com.sentinelledigital.autoflip.ui.theme.Danger
 import com.sentinelledigital.autoflip.ui.theme.DangerMuted
 import com.sentinelledigital.autoflip.ui.theme.MetaTextStyle
 import com.sentinelledigital.autoflip.ui.theme.PriceTextStyle
+import com.sentinelledigital.autoflip.domain.engine.DescriptionHighlights
 import com.sentinelledigital.autoflip.ui.theme.Primary
 import com.sentinelledigital.autoflip.ui.theme.PrimaryMuted
+import com.sentinelledigital.autoflip.ui.theme.Success
 import com.sentinelledigital.autoflip.ui.theme.Surface
 import com.sentinelledigital.autoflip.ui.theme.SurfaceElevated
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
@@ -446,6 +450,7 @@ private fun ListingFront(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColumnScope.ListingBack(
     listing: LiveWebListing,
@@ -521,20 +526,58 @@ private fun ColumnScope.ListingBack(
             }
         }
 
-        BackSection("Description") {
-            Text(
-                text = cleanDescription(listing.summary).ifBlank { "Aucune description récupérée. Ouvre l'annonce pour la lire en entier." },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (listing.summary.isBlank()) TextTertiary else TextPrimary,
-                maxLines = 10,
-                overflow = TextOverflow.Ellipsis
-            )
-            val details = buildList {
+        BackSection("En bref") {
+            val facts = buildList {
+                if (listing.year in 1950..2035) add(listing.year.toString())
+                if (listing.mileageKm > 0) add("${ProfitabilityEngine.formatEuroInt(listing.mileageKm.toDouble())} km")
+                if (listing.fuel.isNotBlank() && listing.fuel != "À vérifier") add(listing.fuel)
+                if (listing.gearbox.isNotBlank() && listing.gearbox != "À vérifier") add(listing.gearbox)
                 if (listing.powerHp > 0) add("${listing.powerHp} ch")
                 if (listing.location.isNotBlank()) add(listing.location)
             }
-            if (details.isNotEmpty()) {
-                Text(details.joinToString(" • "), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+            val highlights = remember(listing.summary) { DescriptionHighlights.extract(listing.summary) }
+            if (facts.isNotEmpty() || highlights.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    facts.forEach { SubtlePill(it, TextPrimary, Surface) }
+                    highlights.forEach { h ->
+                        SubtlePill(
+                            text = if (h.positive) "✓ ${h.label}" else "⚠ ${h.label}",
+                            color = if (h.positive) Success else Warning,
+                            container = if (h.positive) Success.copy(alpha = 0.14f) else Warning.copy(alpha = 0.14f)
+                        )
+                    }
+                }
+            }
+            val description = cleanDescription(listing.summary)
+            var expanded by remember(listing.id) { mutableStateOf(false) }
+            if (description.isBlank()) {
+                Text(
+                    "Pas de description ici. Ouvre l'annonce pour la lire en entier.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextTertiary
+                )
+            } else {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextPrimary,
+                    maxLines = if (expanded) Int.MAX_VALUE else 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (description.length > 160) {
+                    Text(
+                        if (expanded) "Réduire" else "Lire la suite",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Primary,
+                        modifier = Modifier
+                            .clickable { expanded = !expanded }
+                            .padding(vertical = 4.dp)
+                            .testTag("description_toggle_${listing.id}")
+                    )
+                }
             }
         }
 

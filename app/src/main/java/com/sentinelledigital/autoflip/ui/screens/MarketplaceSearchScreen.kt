@@ -58,11 +58,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sentinelledigital.autoflip.domain.engine.VehicleModelCatalog
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
 import com.sentinelledigital.autoflip.domain.marketplace.MarketplaceRegistry
 import com.sentinelledigital.autoflip.domain.marketplace.SearchFilters
@@ -189,10 +191,14 @@ fun MarketplaceSearchScreen(
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
     var disabledSourceIds by remember { mutableStateOf(setOf<String>()) }
 
+    val focusManager = LocalFocusManager.current
     val runSearch: () -> Unit = {
+        focusManager.clearFocus()
         selectedSiteFilter = null
         onRunSearch(query, countryFilter, maxBudget, includeCommercial)
     }
+
+    val searchSuggestions = remember(query) { VehicleModelCatalog.suggestions(query, limit = 12) }
 
     val quickFilters = remember(
         query, countryFilter, minBudget, maxBudget, minYear, maxMileage, fuel, gearbox,
@@ -276,7 +282,7 @@ fun MarketplaceSearchScreen(
                 AutoFlipSearchBar(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = "Golf 7, BMW 320d, Trafic…",
+                    placeholder = "Marque ou modèle : Audi, RS3, Golf…",
                     onSearch = runSearch,
                     modifier = Modifier.weight(1f),
                     testTag = "search_brand_input"
@@ -286,6 +292,36 @@ fun MarketplaceSearchScreen(
                     onClick = runSearch,
                     testTag = "search_run_button"
                 )
+            }
+        }
+
+        // Ready-made keywords: "Audi" → Audi A1, A3, RS3, Q2…; a tap on a model runs the search.
+        if (searchSuggestions.isNotEmpty()) {
+            item {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("search_suggestions"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    searchSuggestions.forEach { suggestion ->
+                        AutoFlipFilterChip(
+                            text = suggestion,
+                            selected = false,
+                            onClick = {
+                                if (VehicleModelCatalog.brands.any { it.name == suggestion }) {
+                                    onQueryChange("$suggestion ")
+                                } else {
+                                    focusManager.clearFocus()
+                                    selectedSiteFilter = null
+                                    onQueryChange(suggestion)
+                                    onRunSearch(suggestion, countryFilter, maxBudget, includeCommercial)
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
 

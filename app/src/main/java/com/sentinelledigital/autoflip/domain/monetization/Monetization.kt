@@ -77,12 +77,46 @@ object PlanCatalog {
     }
 }
 
+/** Offre affichée dans l'espace compte. Prix indicatifs (ECONOMIE.md), paiement pas encore branché. */
+data class PlanOffer(val tier: PlanTier, val price: String, val perks: List<String>)
+
+/** Pack de crédits IA affiché dans l'espace compte. */
+data class CreditPack(val credits: Int, val price: String)
+
+object OfferCatalog {
+    val plans: List<PlanOffer> = listOf(
+        PlanOffer(
+            PlanTier.FREE, "0 €",
+            listOf(
+                "${PlanCatalog.FREE.maxAiAnalysesPerDay} analyses IA par jour",
+                "${PlanCatalog.FREE.maxSavedSearches} recherches sauvegardées",
+                "Recherche sur tous les sites"
+            )
+        ),
+        PlanOffer(
+            PlanTier.PRO, "14,99 € / mois",
+            listOf("Analyses IA illimitées", "Recherches sauvegardées illimitées", "Alertes même app fermée")
+        ),
+        PlanOffer(
+            PlanTier.BUSINESS, "49,99 € / mois",
+            listOf("Tout le forfait Pro", "Jusqu'à 3 comptes", "Travail en équipe")
+        )
+    )
+
+    val creditPacks: List<CreditPack> = listOf(CreditPack(20, "2,99 €"), CreditPack(60, "6,99 €"))
+}
+
 /** Plan actif d'un utilisateur, lu depuis Firestore ou le cache local. */
 data class UserEntitlement(
     val tier: PlanTier = PlanTier.FREE,
     /** Fin d'essai gratuit (epoch ms) ; 0 = aucun essai. Un essai actif donne le plan Pro. */
     val trialEndsAtMs: Long = 0L,
-    val updatedAtMs: Long = 0L
+    val updatedAtMs: Long = 0L,
+    /**
+     * Crédits IA achetés (analyses en plus du quota du jour). Écrits uniquement par le backend
+     * de facturation ; TODO(billing): décompte serveur à chaque analyse au-delà du quota.
+     */
+    val aiCredits: Int = 0
 ) {
     fun isTrialActive(nowMs: Long): Boolean = tier == PlanTier.FREE && trialEndsAtMs > nowMs
 

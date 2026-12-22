@@ -8,6 +8,8 @@ import com.sentinelledigital.autoflip.domain.engine.BackendListingMerger
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
+import com.sentinelledigital.autoflip.domain.engine.SourcingCriteriaParser
+import com.sentinelledigital.autoflip.domain.engine.VehicleModelCatalog
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
 import com.sentinelledigital.autoflip.domain.marketplace.SourceKind
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingCatalogEngine
@@ -291,8 +293,13 @@ internal class LiveMarketplaceController(
         _liveSellerFilter.value = view.sellerFilter
         _liveMinYear.value = view.minYear
         _liveMaxMileage.value = view.maxMileage
-        lastRawSearchResult = cached.result
-        _liveListingsState.value = AiTaskState.Success(applySourcingFilters(cached.result))
+        // Results cached by an older version may hold near-miss models (A3 for an RS3 search).
+        val models = VehicleModelCatalog.findModels(view.rawQuery)
+        val restored = cached.result.copy(
+            listings = cached.result.listings.filter { SourcingCriteriaParser.matchesModels(it, models) }
+        )
+        lastRawSearchResult = restored
+        _liveListingsState.value = AiTaskState.Success(applySourcingFilters(restored))
         val stamp = runCatching {
             SimpleDateFormat("dd/MM HH:mm", Locale.FRANCE).format(Date(view.savedAtMs))
         }.getOrDefault("")
@@ -538,7 +545,10 @@ internal class LiveMarketplaceController(
             Log.w(TAG, "Backend listings unavailable: ${t.javaClass.simpleName}")
             emptyList()
         }
-        return listings.filter { BackendListingMerger.matchesQuery(it, query) }
+        val models = VehicleModelCatalog.findModels(query)
+        return listings.filter {
+            BackendListingMerger.matchesQuery(it, query) && SourcingCriteriaParser.matchesModels(it, models)
+        }
     }
 
     internal fun applyLiveSearchSuccess(result: LiveWebSearchResult) {

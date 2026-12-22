@@ -24,7 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
@@ -37,6 +37,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.sentinelledigital.autoflip.ui.components.autoFlipFieldColors
+import com.sentinelledigital.autoflip.ui.theme.BullishGreenContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -226,19 +241,42 @@ fun signOutUser(
     }
 }
 
+/** Maps Firebase Auth failures to short French messages. */
+private fun authErrorMessage(t: Throwable): String = when (t) {
+    is FirebaseAuthWeakPasswordException -> "Mot de passe trop court : 6 caractères minimum."
+    is FirebaseAuthUserCollisionException -> "Un compte existe déjà avec cet e-mail. Connecte-toi."
+    is FirebaseAuthInvalidUserException -> "Aucun compte avec cet e-mail."
+    is FirebaseAuthInvalidCredentialsException -> "E-mail ou mot de passe incorrect."
+    is FirebaseNetworkException -> "Pas de connexion internet. Réessaie."
+    else -> "Connexion impossible pour le moment. Réessaie."
+}
+
+/**
+ * Mandatory sign-in gate: e-mail/password (sign in, sign up, reset) and Google.
+ * [onContinueWithoutAccount] is only offered when this build has no Firebase configuration,
+ * because nobody could sign in at all otherwise.
+ */
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    isFirebaseReady: Boolean,
+    onAuthSuccess: () -> Unit,
+    onContinueWithoutAccount: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val googleAvailable = remember(context) { isFirebaseReady && resolveDefaultWebClientId(context) != null }
 
     var isLoading by remember { mutableStateOf(false) }
-    var isCheckingAutoSignIn by remember { mutableStateOf(true) }
+    var isCheckingAutoSignIn by remember { mutableStateOf(googleAvailable) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var infoMessage by remember { mutableStateOf<String?>(null) }
+    var isSignUp by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
+        if (!googleAvailable) return@LaunchedEffect
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
@@ -252,6 +290,60 @@ fun AuthScreen(
             scope = scope
         )
     }
+
+    fun submitEmail() {
+        val cleanEmail = email.trim()
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+            errorMessage = "Entre une adresse e-mail valide."
+            return
+        }
+        if (password.length < 6) {
+            errorMessage = "Mot de passe : 6 caractères minimum."
+            return
+        }
+        errorMessage = null
+        infoMessage = null
+        isLoading = true
+        scope.launch {
+            try {
+                if (isSignUp) {
+                    Firebase.auth.createUserWithEmailAndPassword(cleanEmail, password).await()
+                } else {
+                    Firebase.auth.signInWithEmailAndPassword(cleanEmail, password).await()
+                }
+                isLoading = false
+                onAuthSuccess()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Auth", "E-mail auth failed: ${e.javaClass.simpleName}")
+                isLoading = false
+                errorMessage = authErrorMessage(e)
+            }
+        }
+    }
+
+    fun sendReset() {
+        val cleanEmail = email.trim()
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+            errorMessage = "Entre ton e-mail ci-dessus, puis appuie à nouveau sur « Mot de passe oublié »."
+            return
+        }
+        errorMessage = null
+        scope.launch {
+            try {
+                Firebase.auth.sendPasswordResetEmail(cleanEmail).await()
+                infoMessage = "E-mail envoyé à $cleanEmail pour choisir un nouveau mot de passe."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errorMessage = authErrorMessage(e)
+            }
+        }
+    }
+
+    val busy = isLoading || isCheckingAutoSignIn
+    val fieldsEnabled = isFirebaseReady && !busy
 
     Box(
         modifier = Modifier
@@ -271,15 +363,15 @@ fun AuthScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                com.sentinelledigital.autoflip.ui.components.AutoFlipLogo(height = 84.dp)
+                com.sentinelledigital.autoflip.ui.components.AutoFlipLogo(height = 72.dp)
                 Text(
-                    text = "Ton copilote pour acheter et revendre des voitures en Europe",
+                    text = "Trouve les bonnes affaires auto en Europe",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -292,91 +384,154 @@ fun AuthScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    FeatureRow(
-                        icon = Icons.Filled.Analytics,
-                        title = "Analyse d'annonces & Comparateur BE/FR/DE",
-                        subtitle = "Extraction structurée, médiane marché et calculateur de marge 3 scénarios"
-                    )
-                    FeatureRow(
-                        icon = Icons.Filled.Shield,
-                        title = "Radar anti-arnaque & LEZ / Import",
-                        subtitle = "Score de vigilance /100, checklist 9 points et compatibilité Bruxelles/Anvers/Gand"
-                    )
-                    FeatureRow(
-                        icon = Icons.Filled.DirectionsCar,
-                        title = "CRM Achat-Revente isolé par compte",
-                        subtitle = "Suivi du stock, dépenses réelles, messages FR/NL et persistance sécurisée"
-                    )
+                    FeatureRow(Icons.Filled.Search, "Cherche partout d'un coup", "31 sites, 6 pays, en une recherche")
+                    FeatureRow(Icons.Filled.Shield, "Évite les arnaques", "On te signale les annonces douteuses")
+                    FeatureRow(Icons.Filled.DirectionsCar, "Suis ton stock", "Achats, frais et marges au même endroit")
                 }
             }
 
-            if (errorMessage != null) {
-                Surface(
-                    color = AlertRedContainer,
-                    border = BorderStroke(1.dp, AlertRed.copy(alpha = 0.5f)),
+            if (!isFirebaseReady) {
+                AuthNotice(
+                    "La connexion n'est pas encore activée sur cette version. Tu peux utiliser l'app sans compte en attendant : tout reste sur ton téléphone.",
+                    SignalOrange,
+                    SignalOrangeContainer
+                )
+                Button(
+                    onClick = onContinueWithoutAccount,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SignalOrange,
+                        contentColor = TerminalObsidian
+                    ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("auth_continue_offline")
                 ) {
-                    Text(
-                        text = errorMessage.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AlertRed,
-                        modifier = Modifier.padding(14.dp)
-                    )
+                    Text("Continuer sans compte", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                 }
             }
 
-            Button(
-                onClick = {
-                    errorMessage = null
-                    isLoading = true
-                    onGoogleSignInClicked(
-                        context = context,
-                        credentialManager = credentialManager,
-                        onAuthSuccess = {
-                            isLoading = false
-                            onAuthSuccess()
-                        },
-                        onAuthError = { msg ->
-                            isLoading = false
-                            errorMessage = msg
-                        },
-                        scope = scope,
-                        onAuthCancelled = {
-                            isLoading = false
-                        }
-                    )
-                },
-                enabled = !isLoading && !isCheckingAutoSignIn,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = SignalOrange,
-                    contentColor = TerminalObsidian
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("google_sign_in_button")
+            Card(
+                colors = CardDefaults.cardColors(containerColor = TerminalCard),
+                border = BorderStroke(1.dp, TerminalBorder),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                if (isLoading || isCheckingAutoSignIn) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = TerminalObsidian,
-                        strokeWidth = 2.5.dp
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        AuthModeTab("Connexion", selected = !isSignUp, modifier = Modifier.weight(1f)) {
+                            isSignUp = false
+                            errorMessage = null
+                        }
+                        AuthModeTab("Créer un compte", selected = isSignUp, modifier = Modifier.weight(1f)) {
+                            isSignUp = true
+                            errorMessage = null
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text("E-mail") },
+                        singleLine = true,
+                        enabled = fieldsEnabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = autoFlipFieldColors(),
+                        modifier = Modifier.fillMaxWidth().testTag("auth_email")
                     )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = if (isCheckingAutoSignIn) "Vérification session..." else "Connexion en cours...",
-                        style = MaterialTheme.typography.labelLarge
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Mot de passe") },
+                        singleLine = true,
+                        enabled = fieldsEnabled,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submitEmail() }),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = autoFlipFieldColors(),
+                        modifier = Modifier.fillMaxWidth().testTag("auth_password")
                     )
-                } else {
-                    Text(
-                        text = "Se connecter avec Google",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                    )
+
+                    errorMessage?.let { AuthNotice(it, AlertRed, AlertRedContainer) }
+                    infoMessage?.let { AuthNotice(it, BullishGreen, BullishGreenContainer) }
+
+                    Button(
+                        onClick = ::submitEmail,
+                        enabled = fieldsEnabled,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SignalOrange,
+                            contentColor = TerminalObsidian
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("auth_submit")
+                    ) {
+                        if (busy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = TerminalObsidian,
+                                strokeWidth = 2.5.dp
+                            )
+                        } else {
+                            Text(
+                                text = if (isSignUp) "Créer mon compte" else "Me connecter",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+
+                    if (!isSignUp) {
+                        TextButton(
+                            onClick = ::sendReset,
+                            enabled = fieldsEnabled,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) { Text("Mot de passe oublié ?", color = TextSecondary) }
+                    }
+
+                    if (googleAvailable) {
+                        OutlinedButton(
+                            onClick = {
+                                errorMessage = null
+                                isLoading = true
+                                onGoogleSignInClicked(
+                                    context = context,
+                                    credentialManager = credentialManager,
+                                    onAuthSuccess = {
+                                        isLoading = false
+                                        onAuthSuccess()
+                                    },
+                                    onAuthError = { msg ->
+                                        isLoading = false
+                                        errorMessage = msg
+                                    },
+                                    scope = scope,
+                                    onAuthCancelled = {
+                                        isLoading = false
+                                    }
+                                )
+                            },
+                            enabled = !busy,
+                            border = BorderStroke(1.dp, TerminalBorder),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("google_sign_in_button")
+                        ) {
+                            Text("Continuer avec Google", color = TextPrimary)
+                        }
+                    }
                 }
             }
 
@@ -391,12 +546,48 @@ fun AuthScreen(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "Données strictement isolées par utilisateur via authentification Google",
+                    text = "Tes données sont privées : toi seul y as accès",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AuthModeTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = if (selected) SignalOrangeContainer else TerminalSurface,
+        border = BorderStroke(1.dp, if (selected) SignalOrange else TerminalBorder),
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.height(40.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) SignalOrange else TextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthNotice(text: String, textColor: androidx.compose.ui.graphics.Color, container: androidx.compose.ui.graphics.Color) {
+    Surface(
+        color = container,
+        border = BorderStroke(1.dp, textColor.copy(alpha = 0.5f)),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = textColor,
+            modifier = Modifier.padding(12.dp)
+        )
     }
 }
 

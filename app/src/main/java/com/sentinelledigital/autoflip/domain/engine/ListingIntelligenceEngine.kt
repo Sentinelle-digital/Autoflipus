@@ -353,6 +353,8 @@ object ListingFreshness {
 data class SourcingCriteria(
     val rawQuery: String = "",
     val brand: String? = null,
+    /** Catalogue models named in the query (e.g. "RS3"); every listing must name all of them. */
+    val models: List<String> = emptyList(),
     val minYear: Int? = null,
     val maxYear: Int? = null,
     val maxMileageKm: Int? = null,
@@ -364,7 +366,7 @@ data class SourcingCriteria(
     val includeCommercial: Boolean = true
 ) {
     val hasStructuredFilters: Boolean
-        get() = brand != null || minYear != null || maxYear != null || maxMileageKm != null ||
+        get() = brand != null || models.isNotEmpty() || minYear != null || maxYear != null || maxMileageKm != null ||
             minPrice != null || maxPrice != null || fuel != null || gearbox != null || sellerType != null
 }
 
@@ -391,6 +393,8 @@ object SourcingCriteriaParser {
         val brand = brands.firstOrNull { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(compact) }
             ?.let { if (it == "vw") "Volkswagen" else it.split(" ").joinToString(" ") { w -> w.replaceFirstChar { c -> c.uppercase() } } }
             ?.let { if (it.equals("Citroen", true)) "Citroën" else it }
+            ?: VehicleModelCatalog.findBrand(compact)?.name
+        val models = VehicleModelCatalog.findModels(query)
 
         var minYear: Int? = null
         var maxYear: Int? = null
@@ -445,6 +449,7 @@ object SourcingCriteriaParser {
         return SourcingCriteria(
             rawQuery = query,
             brand = brand,
+            models = models,
             minYear = minYear,
             maxYear = maxYear,
             maxMileageKm = maxMileageKm,
@@ -462,18 +467,35 @@ object SourcingCriteriaParser {
      * Known values that contradict a criterion are excluded. Unknown values (0 / "À vérifier")
      * are kept because they cannot be confirmed nor contradicted here.
      */
+    /**
+     * Exact model filter: "RS3" keeps only listings whose title, model or version names an RS3
+     * (an "A3" or "S3" is dropped). The description is ignored because sellers often compare
+     * their car with another model there.
+     */
+    fun matchesModels(listing: LiveWebListing, models: List<String>): Boolean {
+        if (models.isEmpty()) return true
+        val text = "${listing.title} ${listing.model} ${listing.version}"
+        return models.all { VehicleModelCatalog.listingMatchesModel(text, it) }
+    }
+
     fun matches(listing: LiveWebListing, criteria: SourcingCriteria): Boolean {
         if (!criteria.includeCommercial && listing.isCommercialOrUtility) return false
 
         criteria.brand?.let { wanted ->
             val haystack = " ${listing.brand} ${listing.title} ".lowercase(Locale.ROOT)
-            val tokens = if (wanted.equals("Volkswagen", ignoreCase = true)) {
-                listOf("volkswagen", " vw ")
-            } else {
-                listOf(wanted.lowercase(Locale.ROOT))
+            val catalogBrand = VehicleModelCatalog.brands.firstOrNull {
+                it.name.equals(wanted, ignoreCase = true) || it.aliases.any { a -> a.equals(wanted, ignoreCase = true) }
             }
-            if (tokens.none { haystack.contains(it) }) return false
+            val brandMatched = if (catalogBrand != null) {
+                val words = VehicleModelCatalog.words(haystack)
+                (listOf(catalogBrand.name) + catalogBrand.aliases)
+                    .any { VehicleModelCatalog.containsPhrase(words, it) }
+            } else {
+                haystack.contains(wanted.lowercase(Locale.ROOT))
+            }
+            if (!brandMatched) return false
         }
+        if (!matchesModels(listing, criteria.models)) return false
         criteria.minYear?.let { minY ->
             if (listing.year in 1950..2035 && listing.year < minY) return false
         }

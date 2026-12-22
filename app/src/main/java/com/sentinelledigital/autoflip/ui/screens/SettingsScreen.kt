@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,8 +62,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.sentinelledigital.autoflip.domain.model.NotificationItem
 import com.sentinelledigital.autoflip.domain.model.UserProfile
-import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
-import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
 import com.sentinelledigital.autoflip.ui.components.AutoFlipFilterChip
@@ -87,9 +84,6 @@ import com.sentinelledigital.autoflip.ui.theme.TerminalObsidian
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextMuted
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -118,7 +112,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showWatchHelp by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
-    var showPlans by remember { mutableStateOf(false) }
     var displayName by remember { mutableStateOf(userProfile?.displayName?.takeUnless { it.contains("Accès Ouvert", ignoreCase = true) } ?: "") }
     var defaultMarket by remember { mutableStateOf(userProfile?.defaultMarket ?: "BE") }
     var targetMarginStr by remember { mutableStateOf((userProfile?.targetMarginPercent ?: 15.0).toInt().toString()) }
@@ -210,8 +203,16 @@ fun SettingsScreen(
     ) {
         item {
             SectionHeader(
-                title = "Profil",
-                subtitle = "Ton compte, ton abonnement, tes préférences"
+                title = "Mon espace",
+                subtitle = "Ton forfait, tes crédits et ton compte"
+            )
+        }
+
+        item {
+            AccountDashboard(
+                entitlement = entitlement,
+                usageToday = usageToday,
+                savedSearchCount = savedSearchCount
             )
         }
 
@@ -333,11 +334,11 @@ fun SettingsScreen(
                         } else {
                             Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp), tint = SignalOrange)
                             Spacer(Modifier.width(8.dp))
-                            Text("Créer mon compte / me connecter", color = SignalOrange)
+                            Text("Se connecter", color = SignalOrange)
                         }
                     }
                     Text(
-                        "Pas obligatoire : tout marche sans compte. Te connecter active le cloud, mais tes données déjà sur le téléphone ne sont pas transférées toutes seules.",
+                        "Connecte-toi pour garder ton stock et ton forfait sur tous tes appareils.",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -367,110 +368,6 @@ fun SettingsScreen(
                     Icon(Icons.Filled.Public, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Choisir mes sites dans Sourcing", color = SignalOrange)
-                }
-            }
-        }
-
-        // Plan, quota and upgrade information (payment itself is not wired yet).
-        item {
-            val nowMs = System.currentTimeMillis()
-            val effectiveTier = entitlement.effectiveTier(nowMs)
-            val limits = PlanCatalog.limitsFor(effectiveTier)
-            val aiUsedToday = EntitlementsEngine.usageToday(usageToday, nowMs).aiAnalyses
-            val trialEndsAt = remember(entitlement.trialEndsAtMs) {
-                if (entitlement.trialEndsAtMs > 0L) {
-                    SimpleDateFormat("dd/MM/yyyy", Locale.FRANCE).format(Date(entitlement.trialEndsAtMs))
-                } else {
-                    ""
-                }
-            }
-            TerminalCardContainer(
-                modifier = Modifier.testTag("settings_plan_card")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = SignalOrange)
-                        Text("Abonnement Pro", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    }
-                    StatusPill(
-                        text = effectiveTier.label,
-                        textColor = SignalOrange,
-                        containerColor = SignalOrangeContainer
-                    )
-                }
-                if (entitlement.isTrialActive(nowMs)) {
-                    Text(
-                        "Essai Pro actif jusqu'au $trialEndsAt.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BullishGreen
-                    )
-                }
-                Text(
-                    text = if (limits.maxAiAnalysesPerDay <= 0) {
-                        "Analyses avec l'IA aujourd'hui : $aiUsedToday (illimité)"
-                    } else {
-                        "Analyses avec l'IA aujourd'hui : $aiUsedToday / ${limits.maxAiAnalysesPerDay}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-                Text(
-                    text = if (limits.maxSavedSearches <= 0) {
-                        "Recherches sauvegardées : $savedSearchCount (illimité)"
-                    } else {
-                        "Recherches sauvegardées : $savedSearchCount / ${limits.maxSavedSearches}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-                OutlinedButton(
-                    onClick = { showPlans = !showPlans },
-                    border = BorderStroke(1.dp, TerminalBorder),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("settings_plan_toggle")
-                ) {
-                    Text(if (showPlans) "Masquer les offres" else "Voir les offres Pro et Business", color = SignalOrange)
-                }
-                AnimatedVisibility(showPlans) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "Gratuit : tout fonctionne sur ton téléphone, avec ${PlanCatalog.FREE.maxAiAnalysesPerDay} analyses IA par jour et " +
-                                "${PlanCatalog.FREE.maxSavedSearches} recherches sauvegardées.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        Text(
-                            "Pro : analyses IA et recherches sauvegardées illimitées, et alertes même quand l'app est fermée.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        Text(
-                            "Business : tout le plan Pro, plus plusieurs comptes et le travail en équipe.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        OutlinedButton(
-                            onClick = {},
-                            enabled = false,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().testTag("settings_upgrade_cta")
-                        ) {
-                            Text("Paiement bientôt disponible")
-                        }
-                        Text(
-                            "L'abonnement et le paiement seront activés dans une prochaine mise à jour.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextMuted
-                        )
-                    }
                 }
             }
         }

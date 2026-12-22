@@ -99,7 +99,8 @@ internal class MonetizationCache(
             return UserEntitlement(
                 tier = PlanTier.fromRaw(prefs.getString(KEY_PLAN, null)),
                 trialEndsAtMs = prefs.getLong(KEY_TRIAL_ENDS_AT, 0L),
-                updatedAtMs = prefs.getLong(KEY_ENTITLEMENT_UPDATED_AT, 0L)
+                updatedAtMs = prefs.getLong(KEY_ENTITLEMENT_UPDATED_AT, 0L),
+                aiCredits = prefs.getInt(KEY_AI_CREDITS, 0)
             )
         }
     }
@@ -110,6 +111,7 @@ internal class MonetizationCache(
                 .putString(KEY_PLAN, entitlement.tier.name)
                 .putLong(KEY_TRIAL_ENDS_AT, entitlement.trialEndsAtMs)
                 .putLong(KEY_ENTITLEMENT_UPDATED_AT, entitlement.updatedAtMs)
+                .putInt(KEY_AI_CREDITS, entitlement.aiCredits)
                 .putLong(KEY_CACHED_AT, nowMs())
                 .apply()
         }
@@ -122,6 +124,7 @@ internal class MonetizationCache(
                 .remove(KEY_PLAN)
                 .remove(KEY_TRIAL_ENDS_AT)
                 .remove(KEY_ENTITLEMENT_UPDATED_AT)
+                .remove(KEY_AI_CREDITS)
                 .remove(KEY_CACHED_AT)
                 .apply()
         }
@@ -155,6 +158,7 @@ internal class MonetizationCache(
         const val KEY_PLAN = "plan_tier"
         const val KEY_TRIAL_ENDS_AT = "trial_ends_at_ms"
         const val KEY_ENTITLEMENT_UPDATED_AT = "entitlement_updated_at_ms"
+        const val KEY_AI_CREDITS = "entitlement_ai_credits"
         const val KEY_CACHED_AT = "entitlement_cached_at_ms"
         const val KEY_USAGE_DAY = "usage_day"
         const val KEY_AI_COUNT = "usage_ai_count"
@@ -190,7 +194,8 @@ class FirestoreMonetizationRepository(
             val entitlement = UserEntitlement(
                 tier = PlanTier.fromRaw(doc.getString("plan")),
                 trialEndsAtMs = doc.getTimestamp("trialEndsAt")?.toDate()?.time ?: 0L,
-                updatedAtMs = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
+                updatedAtMs = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
+                aiCredits = (doc.getLong("aiCredits") ?: 0L).toInt().coerceAtLeast(0)
             )
             cache.storeEntitlement(entitlement)
             entitlement

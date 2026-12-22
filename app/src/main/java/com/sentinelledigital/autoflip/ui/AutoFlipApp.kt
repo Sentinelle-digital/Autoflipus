@@ -38,7 +38,7 @@ import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -116,6 +116,7 @@ import com.sentinelledigital.autoflip.domain.marketplace.SourcingLanguage
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingSort
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
+import com.sentinelledigital.autoflip.ui.auth.AuthScreen
 import com.sentinelledigital.autoflip.ui.auth.onGoogleSignInClicked
 import com.sentinelledigital.autoflip.ui.auth.signOutUser
 import com.sentinelledigital.autoflip.worker.LiveOffersScheduler
@@ -170,7 +171,7 @@ private val primaryDestinations = listOf(
     NavDestinationItem(AutoFlipRoute.Dashboard, "Accueil", Icons.Filled.Dashboard, "nav_dashboard"),
     NavDestinationItem(AutoFlipRoute.Search, "Sourcing", Icons.Filled.Search, "nav_search"),
     NavDestinationItem(AutoFlipRoute.Crm, "Stock", Icons.Filled.BusinessCenter, "nav_crm"),
-    NavDestinationItem(AutoFlipRoute.Settings, "Profil", Icons.Filled.Settings, "nav_profile")
+    NavDestinationItem(AutoFlipRoute.Settings, "Compte", Icons.Filled.Person, "nav_profile")
 )
 
 private val allRailDestinations = listOf(
@@ -179,7 +180,7 @@ private val allRailDestinations = listOf(
     NavDestinationItem(AutoFlipRoute.Crm, "Stock", Icons.Filled.BusinessCenter, "rail_crm"),
     NavDestinationItem(AutoFlipRoute.Radar, "Radar", Icons.Filled.Shield, "rail_radar"),
     NavDestinationItem(AutoFlipRoute.Market, "Marché", Icons.Filled.CompareArrows, "rail_market"),
-    NavDestinationItem(AutoFlipRoute.Settings, "Profil", Icons.Filled.Settings, "rail_settings")
+    NavDestinationItem(AutoFlipRoute.Settings, "Compte", Icons.Filled.Person, "rail_settings")
 )
 
 @Composable
@@ -205,6 +206,28 @@ fun AutoFlipApp() {
     val user = currentUser
     val activeUserId = user?.uid ?: "local_open_user"
     val isCloudSynced = user != null
+
+    // Sign-in is mandatory. Only a build without Firebase configuration may go on without an
+    // account, since nobody could sign in there; that choice is ignored once Firebase is set up.
+    val authPrefs = remember(appContext) {
+        appContext.getSharedPreferences("autoflip_auth", android.content.Context.MODE_PRIVATE)
+    }
+    var continuedWithoutAccount by remember {
+        mutableStateOf(!isFirebaseReady && authPrefs.getBoolean("offline", false))
+    }
+    if (user == null && !continuedWithoutAccount) {
+        AuthScreen(
+            isFirebaseReady = isFirebaseReady,
+            onAuthSuccess = {
+                if (isFirebaseReady) currentUser = Firebase.auth.currentUser
+            },
+            onContinueWithoutAccount = {
+                authPrefs.edit().putBoolean("offline", true).apply()
+                continuedWithoutAccount = true
+            }
+        )
+        return
+    }
 
     key(activeUserId) {
         TerminalShell(
