@@ -96,6 +96,12 @@ object ImportCostEstimator {
                 items += ImportCostItem("Plaque et immatriculation DIV", 35.0)
                 items += if (powerKw > 0 && age >= 0) {
                     ImportCostItem("Taxe de mise en circulation", belgianTmc(powerKw, age), "Barème Wallonie/Bruxelles ; la Flandre calcule selon le CO₂")
+                } else if (age >= 0) {
+                    val max = belgianTmc(Int.MAX_VALUE, age)
+                    ImportCostItem(
+                        "Taxe de mise en circulation", null,
+                        "Puissance inconnue : entre 62 € et ${ProfitabilityEngine.formatEuroInt(max)} € pour ce millésime"
+                    )
                 } else {
                     ImportCostItem("Taxe de mise en circulation", null, "Dépend de la puissance (kW) et de l'âge")
                 }

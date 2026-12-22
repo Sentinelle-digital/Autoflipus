@@ -61,7 +61,12 @@ object VinDecoder {
         return listOf(base, base + 30)
     }
 
-    fun check(rawVin: String, advertBrand: String = "", advertYear: Int = 0, currentYear: Int = 2026): VinReport {
+    fun check(
+        rawVin: String,
+        advertBrand: String = "",
+        advertYear: Int = 0,
+        currentYear: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+    ): VinReport {
         val vin = normalize(rawVin)
         if (!vinRegex.matches(vin)) {
             val hint = when {

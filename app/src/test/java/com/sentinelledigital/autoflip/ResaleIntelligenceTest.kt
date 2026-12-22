@@ -98,6 +98,15 @@ class ResaleIntelligenceTest {
     }
 
     @Test
+    fun unknownPowerGivesARangeButNoAmount() {
+        val e = ImportCostEstimator.estimate("LU", "BE", 40_000.0, 2020, 40_000, 0, currentYear = 2026)
+        val tmc = e.items.single { it.label == "Taxe de mise en circulation" }
+        assertNull(tmc.amount)
+        // 6 years old → 50 % of the 4 957 € top rate.
+        assertTrue(tmc.note, tmc.note.contains("2 479"))
+    }
+
+    @Test
     fun netherlandsBpmIsFlaggedAsUnknown() {
         val e = ImportCostEstimator.estimate("BE", "NL", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
         assertTrue("BPM" in e.unknowns)
@@ -170,15 +179,38 @@ class ResaleIntelligenceTest {
 
     // --- 6. Real deals ---------------------------------------------------------------------
 
+    private val bePeers = listOf(
+        car("be1", 48_000.0, km = 55_000), car("be2", 50_000.0, km = 62_000), car("be3", 52_000.0, km = 48_000)
+    )
+
+    private fun scored(listing: LiveWebListing) =
+        CommercialOpportunityEngine.annotateAll(listOf(listing), targetMarket = "BE", referencePeers = bePeers).single()
+
     @Test
-    fun realDealNeedsComparablesGapAndNoScam() {
-        val base = car("a", 40_000.0).copy(marketMedianPrice = 50_000.0, comparableCount = 3)
-        assertTrue(RealDealEngine.isRealDeal(base))
-        assertFalse(RealDealEngine.isRealDeal(base.copy(comparableCount = 2)))
-        assertFalse(RealDealEngine.isRealDeal(base.copy(scamRiskLevel = "HIGH")))
-        assertFalse(RealDealEngine.isRealDeal(base.copy(askingPrice = 46_000.0)))
+    fun realDealNeedsComparablesGapMarginAndNoScam() {
+        val deal = scored(car("a", 40_000.0))
+        assertTrue(RealDealEngine.isRealDeal(deal))
+        assertFalse(RealDealEngine.isRealDeal(deal.copy(comparableCount = 2)))
+        assertFalse(RealDealEngine.isRealDeal(deal.copy(scamRiskLevel = "HIGH")))
+        // 8 % under the market: not enough.
+        assertFalse(RealDealEngine.isRealDeal(scored(car("b", 46_000.0))))
         // 20 % under the market, but import eats it down to 8 %.
-        assertFalse(RealDealEngine.isRealDeal(base.copy(importCostEstimate = 6_000.0)))
+        assertFalse(RealDealEngine.isRealDeal(deal.copy(importCostEstimate = 6_000.0)))
+        // Without the peer list the margin cannot be checked: no claim.
+        assertFalse(RealDealEngine.isRealDeal(deal.copy(marketComparables = emptyList())))
+    }
+
+    @Test
+    fun vinYearDefaultsToTheCurrentYear() {
+        // 'R' = 1994 or 2024; with no advert year the most recent plausible one wins.
+        assertEquals(2024, VinDecoder.check("WAUZZZ8V0RA012345").modelYear)
+    }
+
+    @Test
+    fun serverAlertIsOffWhenOnlyRealDealsAreWanted() {
+        val search = SavedSearch(id = "s", name = "x", query = "golf", onlyRealDeals = true)
+        val json = com.sentinelledigital.autoflip.data.alerts.ServerAlertSync.alertPayloadJson(search, fcmToken = "")
+        assertEquals("false", json["enabled"].toString())
     }
 
     @Test

@@ -329,8 +329,9 @@ object ServerAlertSync {
         val maxPrice = search.maxBudget.toDoubleOrNull()?.takeIf { it > 0.0 }
         if (maxPrice != null) put("max_price", maxPrice) else put("max_price", JsonNull)
         if (fcmToken.isNotBlank()) put("fcm_token", fcmToken)
-        // Backend rules alert on new listings only: mirror the user's new-listing preference.
-        put("enabled", search.isActive && search.alertOnNewListing)
+        // Backend rules alert on every new listing: off when the user wants "vraies bonnes
+        // affaires" only, which the app checks itself against real comparables.
+        put("enabled", search.isActive && search.alertOnNewListing && !search.onlyRealDeals)
     }
 
     /** Maps the app country filter ("Tous", "BE", "BENELUX"...) to backend ISO codes. */

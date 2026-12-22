@@ -484,7 +484,11 @@ internal class LiveMarketplaceController(
                     onPartialResult = { partial ->
                         if (generation == liveSearchGeneration) {
                             val marketScored = partial.copy(
-                                listings = CommercialOpportunityEngine.annotateAll(partial.listings, targetMarket = targetMarket)
+                                listings = CommercialOpportunityEngine.annotateAll(
+                                    partial.listings,
+                                    targetMarket = targetMarket,
+                                    referencePeers = cachedReferencePeers(partial.listings, targetMarket)
+                                )
                             )
                             withContext(Dispatchers.Main.immediate) {
                                 if (generation == liveSearchGeneration) {
@@ -524,8 +528,9 @@ internal class LiveMarketplaceController(
                             verifiedWebSources = listOf("Backend AutoFlip"),
                             searchQueriesExecuted = emptyList()
                         )
+                        val scored = CommercialOpportunityEngine.annotateAll(fallback.listings, targetMarket = targetMarket)
                         val marketScored = fallback.copy(
-                            listings = CommercialOpportunityEngine.annotateAll(fallback.listings, targetMarket = targetMarket)
+                            listings = historyStore?.let { store -> withContext(Dispatchers.IO) { store.observe(scored) } } ?: scored
                         )
                         publishLiveSearch(marketScored, query, countryFilter, maxBudget, includeCommercial, category)
                     } else if (!isAutoPoll || _liveListingsState.value !is AiTaskState.Success) {
@@ -608,7 +613,9 @@ internal class LiveMarketplaceController(
                     Log.w(TAG, "Reference search failed for $term: ${t.javaClass.simpleName}")
                     null
                 }
-                val peers = result?.listings.orEmpty().filter { it.originCountry.equals(market, ignoreCase = true) }
+                // A failed search is not cached, so the next scan tries again.
+                if (result == null) continue
+                val peers = result.listings.filter { it.originCountry.equals(market, ignoreCase = true) }
                 referencePeerCache["$market|$term"] = ReferencePeers(System.currentTimeMillis(), peers)
                 if (peers.isNotEmpty()) fetchedAny = true
             }
