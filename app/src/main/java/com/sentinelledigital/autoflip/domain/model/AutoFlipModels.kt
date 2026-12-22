@@ -477,6 +477,8 @@ data class LiveWebListing(
     val imageUrl: String = "",
     val sellerPhone: String = "",
     val sellerName: String = "",
+    /** Seller e-mail when the advert shows one publicly (dealer pages mostly). */
+    val sellerEmail: String = "",
     val summary: String = "",
     val isCommercialOrUtility: Boolean = false,
     val isFreshDrop: Boolean = false,

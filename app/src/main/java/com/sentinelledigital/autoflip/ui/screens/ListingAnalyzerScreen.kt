@@ -249,229 +249,7 @@ fun ListingAnalyzerScreen(
             )
         }
 
-        // PRIMARY 1-TAP AUTOMATIC MULTI-SITE ANALYZER CARD (Zero mandatory form!)
-        item {
-            TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.55f)) {
-                OutlinedTextField(
-                    value = liveSearchQuery,
-                    onValueChange = onQueryChange,
-                    placeholder = { Text("Optionnel : ex. Golf, BMW 320d, utilitaire...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = SignalOrange) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(
-                        onSearch = {
-                            selectedSiteFilter = null
-                            onAutoScanAllSites(liveSearchQuery, liveCountryFilter, liveMaxBudget, liveIncludeCommercial)
-                        }
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("analyzer_auto_query_input")
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    autoScanPresets.forEach { preset ->
-                        AssistChip(
-                            onClick = {
-                                selectedSiteFilter = null
-                                onQueryChange(preset.query)
-                                onCountryChange(preset.country)
-                                onMaxBudgetChange(preset.maxBudget)
-                                onIncludeCommercialChange(preset.includeCommercial)
-                                onAutoScanAllSites(preset.query, preset.country, preset.maxBudget, preset.includeCommercial)
-                            },
-                            label = { Text(preset.label) },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = TerminalElevated,
-                                labelColor = TextPrimary
-                            ),
-                            border = BorderStroke(1.dp, TerminalBorder)
-                        )
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        selectedSiteFilter = null
-                        val queryToRun = liveSearchQuery.ifBlank { "voitures occasion et utilitaires bonnes affaires" }
-                        onAutoScanAllSites(queryToRun, liveCountryFilter, liveMaxBudget, liveIncludeCommercial)
-                    },
-                    enabled = !isAutoScanning,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SignalOrange,
-                        contentColor = TerminalObsidian
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .testTag("analyzer_auto_scan_all_button")
-                ) {
-                    if (isAutoScanning) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = TerminalObsidian,
-                            strokeWidth = 2.5.dp
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = "Analyse de tous les sites en cours...",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                        )
-                    } else {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Scanner tous les sites",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                }
-            }
-        }
-
-        // AUTOMATIC MULTI-SITE OFFERS RESULTS
-        when (liveListingsState) {
-            is AiTaskState.Idle -> Unit
-            is AiTaskState.Loading -> {
-                item {
-                    TerminalCardContainer {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CircularProgressIndicator(
-                                color = SignalOrange,
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.5.dp
-                            )
-                            Text(
-                                text = "Collecte des offres réelles en cours sur tous les portails BE / FR / DE / NL...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
-                        }
-                    }
-                }
-            }
-            is AiTaskState.Error -> {
-                item {
-                    EmptyTerminalState(
-                        icon = Icons.Filled.Public,
-                        title = "Analyse web indisponible",
-                        subtitle = liveListingsState.message,
-                        actionLabel = "Réessayer le scan",
-                        onAction = {
-                            onAutoScanAllSites(
-                                liveSearchQuery.ifBlank { "voitures occasion et utilitaires bonnes affaires" },
-                                liveCountryFilter,
-                                liveMaxBudget,
-                                liveIncludeCommercial
-                            )
-                        }
-                    )
-                }
-            }
-            is AiTaskState.Success -> {
-                val result = liveListingsState.data
-                val allListings = result.listings
-                val siteCounts = allListings.groupingBy { it.sourcePlatform }.eachCount()
-                val visibleListings = if (selectedSiteFilter == null) {
-                    allListings
-                } else {
-                    allListings.filter { it.sourcePlatform == selectedSiteFilter }
-                }
-
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            StatusPill(
-                                text = "${allListings.size} offres analysées sur ${siteCounts.size} sites",
-                                textColor = BullishGreen,
-                                containerColor = BullishGreenContainer
-                            )
-                            Text(
-                                text = "Temps réel",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MarketCyan
-                            )
-                        }
-
-                        if (siteCounts.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FilterChip(
-                                    selected = selectedSiteFilter == null,
-                                    onClick = { selectedSiteFilter = null },
-                                    label = { Text("Tous (${allListings.size})") },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SignalOrangeContainer,
-                                        selectedLabelColor = SignalOrange
-                                    )
-                                )
-                                siteCounts.forEach { (platform, count) ->
-                                    FilterChip(
-                                        selected = selectedSiteFilter == platform,
-                                        onClick = {
-                                            selectedSiteFilter = if (selectedSiteFilter == platform) null else platform
-                                        },
-                                        label = { Text("$platform ($count)") },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MarketCyanContainer,
-                                            selectedLabelColor = MarketCyan
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (visibleListings.isEmpty()) {
-                    item {
-                        EmptyTerminalState(
-                            icon = Icons.Filled.Search,
-                            title = "Aucune offre retournée",
-                            subtitle = "Appuyez sur « Analyser tous les sites automatiquement » pour relancer le scan.",
-                            actionLabel = "Réessayer",
-                            onAction = {
-                                selectedSiteFilter = null
-                                onAutoScanAllSites("voitures occasion et utilitaires bonnes affaires", "Tous", "", true)
-                            }
-                        )
-                    }
-                } else {
-                    items(visibleListings, key = { "analyzer_live_${it.id}" }) { listing ->
-                        LiveWebListingCard(
-                            listing = listing,
-                            isSaving = isSaving,
-                            onFollow = onFollowLiveListing,
-                            targetMarginPercent = targetMarginPercent,
-                            isDiscreetClientMode = isDiscreetClientMode
-                        )
-                    }
-                }
-            }
-        }
-
-        // COLLAPSIBLE ADVANCED MANUAL / PASTE / CSV-JSON SECTION (Never blocks the user)
+        // Paste one advert (Facebook / WhatsApp / site) or import a file: kept at the top so it is found at once.
         item {
             TerminalCardContainer {
                 Row(
@@ -481,12 +259,12 @@ fun ListingAnalyzerScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Analyser une annonce précise / Importer",
+                            text = "Analyser une annonce",
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Coller un message (Facebook / WhatsApp / annonce) ou importer CSV/JSON",
+                            text = "Colle le texte d'une annonce (site, Facebook, WhatsApp) ou importe un fichier",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -852,5 +630,228 @@ fun ListingAnalyzerScreen(
                 }
             }
         }
+
+        // PRIMARY 1-TAP AUTOMATIC MULTI-SITE ANALYZER CARD (Zero mandatory form!)
+        item {
+            TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.55f)) {
+                OutlinedTextField(
+                    value = liveSearchQuery,
+                    onValueChange = onQueryChange,
+                    placeholder = { Text("Optionnel : ex. Golf, BMW 320d, utilitaire...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = SignalOrange) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            selectedSiteFilter = null
+                            onAutoScanAllSites(liveSearchQuery, liveCountryFilter, liveMaxBudget, liveIncludeCommercial)
+                        }
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("analyzer_auto_query_input")
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    autoScanPresets.forEach { preset ->
+                        AssistChip(
+                            onClick = {
+                                selectedSiteFilter = null
+                                onQueryChange(preset.query)
+                                onCountryChange(preset.country)
+                                onMaxBudgetChange(preset.maxBudget)
+                                onIncludeCommercialChange(preset.includeCommercial)
+                                onAutoScanAllSites(preset.query, preset.country, preset.maxBudget, preset.includeCommercial)
+                            },
+                            label = { Text(preset.label) },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = TerminalElevated,
+                                labelColor = TextPrimary
+                            ),
+                            border = BorderStroke(1.dp, TerminalBorder)
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        selectedSiteFilter = null
+                        val queryToRun = liveSearchQuery.ifBlank { "voitures occasion et utilitaires bonnes affaires" }
+                        onAutoScanAllSites(queryToRun, liveCountryFilter, liveMaxBudget, liveIncludeCommercial)
+                    },
+                    enabled = !isAutoScanning,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SignalOrange,
+                        contentColor = TerminalObsidian
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .testTag("analyzer_auto_scan_all_button")
+                ) {
+                    if (isAutoScanning) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = TerminalObsidian,
+                            strokeWidth = 2.5.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Analyse de tous les sites en cours...",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                    } else {
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Scanner tous les sites",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+            }
+        }
+
+        // AUTOMATIC MULTI-SITE OFFERS RESULTS
+        when (liveListingsState) {
+            is AiTaskState.Idle -> Unit
+            is AiTaskState.Loading -> {
+                item {
+                    TerminalCardContainer {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                color = SignalOrange,
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.5.dp
+                            )
+                            Text(
+                                text = "Collecte des offres réelles en cours sur tous les portails BE / FR / DE / NL...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                }
+            }
+            is AiTaskState.Error -> {
+                item {
+                    EmptyTerminalState(
+                        icon = Icons.Filled.Public,
+                        title = "Analyse web indisponible",
+                        subtitle = liveListingsState.message,
+                        actionLabel = "Réessayer le scan",
+                        onAction = {
+                            onAutoScanAllSites(
+                                liveSearchQuery.ifBlank { "voitures occasion et utilitaires bonnes affaires" },
+                                liveCountryFilter,
+                                liveMaxBudget,
+                                liveIncludeCommercial
+                            )
+                        }
+                    )
+                }
+            }
+            is AiTaskState.Success -> {
+                val result = liveListingsState.data
+                val allListings = result.listings
+                val siteCounts = allListings.groupingBy { it.sourcePlatform }.eachCount()
+                val visibleListings = if (selectedSiteFilter == null) {
+                    allListings
+                } else {
+                    allListings.filter { it.sourcePlatform == selectedSiteFilter }
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StatusPill(
+                                text = "${allListings.size} offres analysées sur ${siteCounts.size} sites",
+                                textColor = BullishGreen,
+                                containerColor = BullishGreenContainer
+                            )
+                            Text(
+                                text = "Temps réel",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MarketCyan
+                            )
+                        }
+
+                        if (siteCounts.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterChip(
+                                    selected = selectedSiteFilter == null,
+                                    onClick = { selectedSiteFilter = null },
+                                    label = { Text("Tous (${allListings.size})") },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = SignalOrangeContainer,
+                                        selectedLabelColor = SignalOrange
+                                    )
+                                )
+                                siteCounts.forEach { (platform, count) ->
+                                    FilterChip(
+                                        selected = selectedSiteFilter == platform,
+                                        onClick = {
+                                            selectedSiteFilter = if (selectedSiteFilter == platform) null else platform
+                                        },
+                                        label = { Text("$platform ($count)") },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MarketCyanContainer,
+                                            selectedLabelColor = MarketCyan
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (visibleListings.isEmpty()) {
+                    item {
+                        EmptyTerminalState(
+                            icon = Icons.Filled.Search,
+                            title = "Aucune offre retournée",
+                            subtitle = "Appuyez sur « Analyser tous les sites automatiquement » pour relancer le scan.",
+                            actionLabel = "Réessayer",
+                            onAction = {
+                                selectedSiteFilter = null
+                                onAutoScanAllSites("voitures occasion et utilitaires bonnes affaires", "Tous", "", true)
+                            }
+                        )
+                    }
+                } else {
+                    items(visibleListings, key = { "analyzer_live_${it.id}" }) { listing ->
+                        LiveWebListingCard(
+                            listing = listing,
+                            isSaving = isSaving,
+                            onFollow = onFollowLiveListing,
+                            targetMarginPercent = targetMarginPercent,
+                            isDiscreetClientMode = isDiscreetClientMode
+                        )
+                    }
+                }
+            }
+        }
+
     }
 }

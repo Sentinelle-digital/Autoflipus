@@ -2,6 +2,7 @@ package com.sentinelledigital.autoflip.data.marketplace
 
 import android.util.Log
 import com.sentinelledigital.autoflip.domain.engine.ListingDataQuality
+import com.sentinelledigital.autoflip.domain.engine.SellerEmailExtractor
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import kotlinx.coroutines.CancellationException
@@ -21,9 +22,10 @@ internal object LiveMarketplaceImageEnricher {
     internal data class DetailMeta(
         val imageUrl: String = "",
         val phone: String = "",
-        val sellerName: String = ""
+        val sellerName: String = "",
+        val email: String = ""
     ) {
-        fun hasData(): Boolean = imageUrl.isNotBlank() || phone.isNotBlank() || sellerName.isNotBlank()
+        fun hasData(): Boolean = imageUrl.isNotBlank() || phone.isNotBlank() || sellerName.isNotBlank() || email.isNotBlank()
     }
 
     const val DEFAULT_MAX_LOOKUPS = 24
@@ -40,15 +42,19 @@ internal object LiveMarketplaceImageEnricher {
         val photo = if (item.imageUrl.isBlank()) extractOpenGraphImage(html, item.listingUrl) else ""
         val phone = if (item.sellerPhone.isBlank()) LiveMarketplaceFetcher.extractSellerPhone(html) else ""
         val seller = if (item.sellerName.isBlank()) LiveMarketplaceFetcher.extractSellerName(html) else ""
-        return DetailMeta(photo, phone, seller)
+        val email = if (item.sellerEmail.isBlank()) SellerEmailExtractor.extract(html, item.sourceDomain) else ""
+        return DetailMeta(photo, phone, seller, email)
     }
 
     fun applyDetailMeta(item: LiveWebListing, found: DetailMeta): LiveWebListing {
         val image = if (item.imageUrl.isBlank() && found.imageUrl.isNotBlank()) found.imageUrl else item.imageUrl
         val phone = if (item.sellerPhone.isBlank() && found.phone.isNotBlank()) found.phone else item.sellerPhone
         val seller = if (item.sellerName.isBlank() && found.sellerName.isNotBlank()) found.sellerName else item.sellerName
-        if (image == item.imageUrl && phone == item.sellerPhone && seller == item.sellerName) return item
-        return ListingDataQuality.refreshConfidence(item.copy(imageUrl = image, sellerPhone = phone, sellerName = seller))
+        val email = item.sellerEmail.ifBlank { found.email }
+        if (image == item.imageUrl && phone == item.sellerPhone && seller == item.sellerName && email == item.sellerEmail) return item
+        return ListingDataQuality.refreshConfidence(
+            item.copy(imageUrl = image, sellerPhone = phone, sellerName = seller, sellerEmail = email)
+        )
     }
 
     /** One-shot enrichment for callers that do not stream partial scan results. */

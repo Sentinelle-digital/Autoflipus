@@ -95,9 +95,10 @@ class SourcingIntelligenceTest {
         val dossier = OpportunityDossierEngine.build(assessed)
         val report = dossier.profitability
         assertNotNull(report)
-        assertEquals(17_000.0, report!!.pessimistic.resalePrice, 0.01)
-        assertEquals(18_000.0, report.realistic.resalePrice, 0.01)
-        assertEquals(19_000.0, report.optimistic.resalePrice, 0.01)
+        // Quartiles of the peer asking prices, minus 5 % for the final buyer's negotiation.
+        assertEquals(17_500.0 * 0.95, report!!.pessimistic.resalePrice, 0.01)
+        assertEquals(18_000.0 * 0.95, report.realistic.resalePrice, 0.01)
+        assertEquals(18_500.0 * 0.95, report.optimistic.resalePrice, 0.01)
         assertTrue(report.isHypothetical)
         assertTrue(report.unknownCategories.any { "import" in it.lowercase() || "formalités" in it.lowercase() })
         assertTrue(dossier.editableMessage.contains("€"))

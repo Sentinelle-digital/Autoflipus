@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +34,8 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -85,6 +88,7 @@ import com.sentinelledigital.autoflip.ui.theme.DangerMuted
 import com.sentinelledigital.autoflip.ui.theme.MetaTextStyle
 import com.sentinelledigital.autoflip.ui.theme.PriceTextStyle
 import com.sentinelledigital.autoflip.domain.engine.DescriptionHighlights
+import com.sentinelledigital.autoflip.domain.engine.SellerEmailExtractor
 import com.sentinelledigital.autoflip.ui.theme.Primary
 import com.sentinelledigital.autoflip.ui.theme.PrimaryMuted
 import com.sentinelledigital.autoflip.ui.theme.Success
@@ -358,6 +362,7 @@ private fun ListingFront(
                     target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
                     maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
                     resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
+                    comparableCount = listing.comparableCount,
                     isHeuristic = dossier.profitability == null,
                     modifier = Modifier
                         .padding(top = 4.dp)
@@ -365,6 +370,12 @@ private fun ListingFront(
                 )
             }
         }
+
+        SellerContactBar(
+            listing = listing,
+            message = dossier.editableMessage,
+            modifier = Modifier.padding(top = 6.dp)
+        )
 
         // Footer — discreet score pill + actions. Never louder than the vehicle itself.
         Row(
@@ -424,15 +435,6 @@ private fun ListingFront(
                                 putExtra(Intent.EXTRA_TEXT, shareText)
                             }
                             runCatching { context.startActivity(Intent.createChooser(send, "Partager l'annonce")) }
-                        }
-                    )
-                } else if (listing.sellerPhone.isNotBlank()) {
-                    AutoFlipIconButton(
-                        icon = Icons.AutoMirrored.Filled.Chat,
-                        description = "Écrire sur WhatsApp",
-                        modifier = Modifier.testTag("wa_live_${listing.id}"),
-                        onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, buildWhatsAppUri(listing.sellerPhone, listing.originCountry))) }
                         }
                     )
                 }
@@ -617,6 +619,7 @@ private fun ColumnScope.ListingBack(
                         target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
                         maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
                         resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
+                    comparableCount = listing.comparableCount,
                         isHeuristic = dossier.profitability == null
                     )
                 }
@@ -655,14 +658,17 @@ private fun ColumnScope.ListingBack(
                         MarginTile("Prix max", opportunity.maxRecommendedBuyPrice, Modifier.weight(1f))
                     }
                 } else {
-                    Text("Bénéfice non calculé : informations insuffisantes", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+                    Text(
+                        "Bénéfice non calculé : il faut au moins 3 annonces similaires en ${listing.marketTargetCountry} pour estimer la revente. Lance une recherche plus large sur ce modèle.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextTertiary
+                    )
                 }
             }
         }
 
-        if (listing.sellerPhone.isNotBlank() || listing.sellerName.isNotBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.Call, contentDescription = null, tint = Primary, modifier = Modifier.size(16.dp))
+        BackSection("Contacter le vendeur") {
+            if (listing.sellerName.isNotBlank() || listing.sellerPhone.isNotBlank()) {
                 Text(
                     listOfNotNull(
                         listing.sellerName.takeIf { it.isNotBlank() },
@@ -670,31 +676,11 @@ private fun ColumnScope.ListingBack(
                     ).joinToString(" • "),
                     style = MaterialTheme.typography.labelLarge,
                     color = TextPrimary,
-                    modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (listing.sellerPhone.isNotBlank()) {
-                    AutoFlipIconButton(
-                        icon = Icons.AutoMirrored.Filled.Chat,
-                        description = "Écrire sur WhatsApp",
-                        tint = Primary,
-                        modifier = Modifier.testTag("wa_live_${listing.id}"),
-                        onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, buildWhatsAppUri(listing.sellerPhone, listing.originCountry))) }
-                        }
-                    )
-                    AutoFlipIconButton(
-                        icon = Icons.Filled.Call,
-                        description = "Appeler le vendeur",
-                        tint = Primary,
-                        modifier = Modifier.testTag("call_live_${listing.id}"),
-                        onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${listing.sellerPhone}"))) }
-                        }
-                    )
-                }
             }
+            SellerContactBar(listing = listing, message = dossier.editableMessage)
         }
 
         TextButton(
@@ -740,6 +726,7 @@ private fun PriceEstimatePanel(
     maxBuy: Double?,
     resale: Double?,
     isHeuristic: Boolean,
+    comparableCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     if (target == null && maxBuy == null && resale == null) return
@@ -751,13 +738,34 @@ private fun PriceEstimatePanel(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        if (resale == null) {
+            // No similar adverts: only an opening offer, never an invented resale price.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PriceCell("Offre de départ", target, Primary, "pour négocier", Modifier.weight(1f))
+                Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Revente", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Text(
+                        "Pas assez d'annonces similaires pour l'estimer",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextTertiary
+                    )
+                }
+            }
+            return@Column
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PriceCell("À proposer", target, Primary, "ton offre", Modifier.weight(1f))
             PriceCell("Prix max", maxBuy, TextPrimary, "conseillé", Modifier.weight(1f))
             PriceCell("Revente", resale, TextPrimary, "estimée", Modifier.weight(1f))
         }
         Text(
-            text = if (isHeuristic) "Prix indicatifs : à confirmer sur l'annonce." else "Estimations indicatives, pas un bénéfice garanti.",
+            text = if (comparableCount >= 3) {
+                "D'après $comparableCount annonces similaires (prix affichés, pas des ventes). Pas un bénéfice garanti."
+            } else if (isHeuristic) {
+                "Prix indicatifs : à confirmer sur l'annonce."
+            } else {
+                "Estimations indicatives, pas un bénéfice garanti."
+            },
             style = MaterialTheme.typography.labelSmall,
             color = TextTertiary
         )
@@ -783,6 +791,91 @@ private fun PriceCell(label: String, value: Double?, color: Color, caption: Stri
             overflow = TextOverflow.Ellipsis
         )
         Text(caption, style = MaterialTheme.typography.labelSmall, color = TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Call, SMS, WhatsApp and e-mail shortcuts, prefilled with a polite message in the seller's
+ * language. Only the channels the advert really exposes are shown; otherwise the advert
+ * itself is the way to reach the seller.
+ */
+@Composable
+private fun SellerContactBar(listing: LiveWebListing, message: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val phone = listing.sellerPhone.trim()
+    val email = remember(listing.sellerEmail, listing.summary) {
+        listing.sellerEmail.ifBlank { SellerEmailExtractor.extract(listing.summary, listing.sourceDomain) }
+    }
+    val body = remember(listing.id, message) {
+        buildString {
+            append(message)
+            if (listing.listingUrl.startsWith("http")) append("\n").append(listing.listingUrl)
+        }
+    }
+    fun launch(intent: Intent) {
+        runCatching { context.startActivity(intent) }.onFailure {
+            android.widget.Toast.makeText(context, "Aucune application pour ce contact.", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    val actions = buildList {
+        if (phone.isNotBlank()) {
+            add(Triple("Appeler", Icons.Filled.Call) { launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(phone)}"))) })
+            add(Triple("SMS", Icons.Filled.Sms) {
+                launch(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(phone)}")).putExtra("sms_body", body))
+            })
+            add(Triple("WhatsApp", Icons.AutoMirrored.Filled.Chat) {
+                val wa = buildWhatsAppUri(phone, listing.originCountry).buildUpon().appendQueryParameter("text", body).build()
+                launch(Intent(Intent.ACTION_VIEW, wa))
+            })
+        }
+        if (email.isNotBlank()) {
+            add(Triple("E-mail", Icons.Filled.Email) {
+                launch(
+                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+                        putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+                        putExtra(Intent.EXTRA_SUBJECT, listing.title)
+                        putExtra(Intent.EXTRA_TEXT, body)
+                    }
+                )
+            })
+        }
+    }
+    if (actions.isEmpty()) {
+        if (!listing.listingUrl.startsWith("http")) return
+        Surface(
+            onClick = { launch(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) },
+            color = SurfaceElevated,
+            shape = RoundedCornerShape(AutoFlipRadius.button),
+            modifier = modifier.fillMaxWidth().height(40.dp).testTag("contact_via_ad_${listing.id}")
+        ) {
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Pas de numéro affiché : contacter via l'annonce", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+            }
+        }
+        return
+    }
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        actions.forEach { (label, icon, onClick) ->
+            Surface(
+                onClick = onClick,
+                color = PrimaryMuted,
+                shape = RoundedCornerShape(AutoFlipRadius.button),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .testTag("contact_${label.lowercase()}_${listing.id}")
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(icon, contentDescription = label, tint = Primary, modifier = Modifier.size(18.dp))
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = Primary, maxLines = 1)
+                }
+            }
+        }
     }
 }
 

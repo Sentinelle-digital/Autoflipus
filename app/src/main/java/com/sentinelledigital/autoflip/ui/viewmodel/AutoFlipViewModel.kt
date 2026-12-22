@@ -564,8 +564,12 @@ class AutoFlipViewModel(
                 monetizationController.recordAiAnalysis(negotiationDraft = false)
                 _aiExtractionState.value = AiTaskState.Success(draft)
             }.onFailure { err ->
-                _aiExtractionState.value = AiTaskState.Error(
-                    err.localizedMessage ?: "Échec de l'analyse IA."
+                // The AI can be missing (no Firebase config) or unreachable: never leave the user
+                // with a raw technical error, run the local analysis instead and say so.
+                Log.w(TAG, "AI extraction unavailable, local fallback: ${err.javaClass.simpleName}")
+                val local = ListingParserEngine.parseFromTextHeuristic(rawText, sourcePlatform)
+                _aiExtractionState.value = AiTaskState.Success(
+                    local.copy(extractionSource = "Analyse locale — l'IA n'est pas disponible pour le moment")
                 )
             }
         }

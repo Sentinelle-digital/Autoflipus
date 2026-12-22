@@ -24,11 +24,14 @@ object OpportunityDossierEngine {
         val peers = listing.marketComparables.filter { it.price > 0 }
         val prices = peers.map { it.price }.sorted()
         val hasMarket = prices.size >= 3 && listing.marketMedianPrice != null
+        // Peers are asking prices, not sales: the final buyer also negotiates, so resale is
+        // taken [BUYER_DISCOUNT] below them. Quartiles instead of min/max keep one odd advert
+        // (damaged car, typo price) from setting the prudent or ambitious case.
         val vehicle = listing.toVehicle(targetMarginPercent).copy(
             negotiatedPrice = 0.0,
-            resalePrudent = if (hasMarket) prices.first() else 0.0,
-            resaleRealistic = listing.marketMedianPrice?.takeIf { hasMarket } ?: 0.0,
-            resaleAmbitious = if (hasMarket) prices.last() else 0.0
+            resalePrudent = if (hasMarket) quantile(prices, 0.25) * (1 - BUYER_DISCOUNT) else 0.0,
+            resaleRealistic = listing.marketMedianPrice?.takeIf { hasMarket }?.let { it * (1 - BUYER_DISCOUNT) } ?: 0.0,
+            resaleAmbitious = if (hasMarket) quantile(prices, 0.75) * (1 - BUYER_DISCOUNT) else 0.0
         )
         val report = if (hasMarket) AdvancedProfitabilityEngine.calculate(
             vehicle,
@@ -65,7 +68,7 @@ object OpportunityDossierEngine {
             else -> "AUCUNE"
         }
         val basis = when {
-            report != null && listing.comparableCount >= 3 -> "Prix cible calculé à partir de ${listing.comparableCount} annonces similaires, avec des frais estimés et sans TVA renseignée. Ce sont des prix affichés, pas des ventes conclues."
+            report != null && listing.comparableCount >= 3 -> "Prix cible calculé à partir de ${listing.comparableCount} annonces similaires, avec des frais estimés, sans TVA renseignée et 5 % de négociation de ton acheteur. Ce sont des prix affichés, pas des ventes conclues."
             else -> "Pas assez d'annonces similaires : les prix cible et plafond ne sont pas calculables."
         }
         val message = negotiationMessage(language, targetBuy)
@@ -79,6 +82,18 @@ object OpportunityDossierEngine {
                 "Vérifier kilométrage, entretien, contrôle technique et conformité des documents"
             ), targetBuy, maximum, targetMarginPercent.coerceIn(5.0, 50.0), pricingBasis, basis, message
         )
+    }
+
+    /** Typical gap between an advert's asking price and the price it really sells for. */
+    private const val BUYER_DISCOUNT = 0.05
+
+    /** Linear-interpolated quantile of a sorted list. */
+    private fun quantile(sorted: List<Double>, q: Double): Double {
+        if (sorted.size == 1) return sorted.first()
+        val pos = q * (sorted.size - 1)
+        val low = sorted[pos.toInt()]
+        val high = sorted[minOf(pos.toInt() + 1, sorted.size - 1)]
+        return low + (high - low) * (pos - pos.toInt())
     }
 
     private fun sellerQuestions(listing: LiveWebListing, language: String): List<String> = when (language) {

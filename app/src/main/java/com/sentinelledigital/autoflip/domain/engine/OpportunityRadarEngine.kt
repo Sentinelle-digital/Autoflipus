@@ -223,7 +223,32 @@ object OpportunityRadarEngine {
             listing.marketTargetCountry.isNotBlank() &&
             !listing.originCountry.equals(listing.marketTargetCountry, ignoreCase = true)
         ) listOf("Transport, immatriculation et fiscalité vers ${listing.marketTargetCountry} à chiffrer") else emptyList()
-        return base.copy(risks = (base.risks + risks + crossBorderRisks).distinct())
+        val allRisks = (base.risks + risks + crossBorderRisks).distinct()
+        if (base.marketEstimateBasis == "COMPARABLES") return base.copy(risks = allRisks)
+        // Without real similar adverts the "resale" would be computed from the asking price
+        // itself, so every car would look profitable. Keep only an opening offer (usual
+        // seller discount) and show no resale, margin or ceiling.
+        val openingOffer = ProfitabilityEngine.suggestDealStrategy(
+            askingPrice = listing.askingPrice,
+            targetMarginPercent = targetMarginPercent,
+            originCountry = listing.originCountry
+        ).recommendedNegotiatedBuy
+        return base.copy(
+            grade = if (base.grade == OpportunityGrade.RISQUE_ELEVE) base.grade else OpportunityGrade.A_NEGOCIER,
+            estimatedMarketPrice = null,
+            marketEstimateBasis = "AUCUNE",
+            differenceVsMarketPercent = null,
+            potentialNetMargin = 0.0,
+            potentialRoiPercent = 0.0,
+            targetBuyPrice = openingOffer,
+            maxRecommendedBuyPrice = 0.0,
+            negotiationPotentialPercent = if (listing.askingPrice > 0.0 && openingOffer > 0.0) {
+                ((listing.askingPrice - openingOffer) / listing.askingPrice * 100.0).coerceIn(0.0, 50.0)
+            } else 0.0,
+            risks = allRisks,
+            explanation = "Pas assez d'annonces similaires pour estimer la revente : seule une offre de départ " +
+                "(remise habituelle) est proposée. Estimation hypothétique, pas un bénéfice garanti."
+        )
     }
 
     /** Evaluation for a saved vehicle with its imported comparables for one market. */

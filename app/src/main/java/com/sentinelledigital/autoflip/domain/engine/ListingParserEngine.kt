@@ -21,6 +21,16 @@ data class ParsedListingDraft(
 
 object ListingParserEngine {
 
+    /** Main cities of the six markets, used to fill the city of a pasted advert. */
+    private val knownCities = listOf(
+        "Bruxelles", "Brussel", "Anvers", "Antwerpen", "Gand", "Gent", "Charleroi", "Liège", "Liege", "Namur",
+        "Mons", "Louvain", "Leuven", "Bruges", "Brugge", "Hasselt", "Malines", "Mechelen", "Wavre", "Arlon", "Tournai",
+        "Luxembourg", "Esch-sur-Alzette", "Amsterdam", "Rotterdam", "Den Haag", "Utrecht", "Eindhoven", "Maastricht",
+        "Paris", "Lille", "Lyon", "Marseille", "Strasbourg", "Metz", "Nancy", "Reims", "Bordeaux", "Toulouse", "Nantes",
+        "Berlin", "Köln", "Koeln", "Cologne", "Aachen", "Aix-la-Chapelle", "Düsseldorf", "Dusseldorf", "Frankfurt",
+        "Hamburg", "München", "Munich", "Stuttgart", "Madrid", "Barcelona", "Valencia", "Sevilla", "Málaga", "Malaga"
+    )
+
     fun parseFromTextHeuristic(rawText: String, platformHint: String = "Annonce collée"): ParsedListingDraft {
         val text = rawText.trim()
         val lower = text.lowercase()
@@ -145,6 +155,9 @@ object ListingParserEngine {
         }
 
         val sellerPhone = extractPhoneFallback(text)
+        val city = knownCities.firstOrNull { c ->
+            Regex("(?<![\\p{L}])${Regex.escape(c)}(?![\\p{L}])", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        }.orEmpty()
 
         val vehicle = Vehicle(
             brand = brand.ifBlank { "À préciser" },
@@ -162,6 +175,7 @@ object ListingParserEngine {
             vin = vin,
             sourcePlatform = platformHint,
             sellerPhone = sellerPhone,
+            location = city,
             equipment = knownEquipment,
             missingFields = missing
         )
