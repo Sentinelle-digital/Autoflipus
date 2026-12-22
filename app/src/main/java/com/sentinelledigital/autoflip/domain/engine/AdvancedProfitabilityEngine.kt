@@ -150,7 +150,7 @@ object AdvancedProfitabilityEngine {
         val isCrossBorder = !vehicle.originCountry.equals(assumptions.targetMarketCountry, ignoreCase = true)
         if (isCrossBorder) {
             if (assumptions.importCost > 0.0) {
-                lines += CostLine("import", "Frais d'importation / TVA import", assumptions.importCost, CostStatus.ESTIMATED, "Hypothèse utilisateur")
+                lines += CostLine("import", "Frais d'importation / TVA import", assumptions.importCost, CostStatus.ESTIMATED, "Transport, contrôle et immatriculation estimés")
             } else {
                 lines += CostLine("import", "Frais d'importation / formalités", null, CostStatus.UNKNOWN, "Import ${vehicle.originCountry} → ${assumptions.targetMarketCountry.uppercase()} : montant à confirmer (immatriculation, conformité, taxes)")
             }

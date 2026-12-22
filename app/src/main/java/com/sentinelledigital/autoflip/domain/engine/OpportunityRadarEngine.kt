@@ -217,12 +217,23 @@ object OpportunityRadarEngine {
             // as the riskScore parameter of evaluate(). Do not invert it.
             riskScore = listing.scamScore.coerceIn(0, 100),
             targetMarginPercent = targetMarginPercent,
+            // Import costs (transport, inspection, registration) are added to the usual reserve.
+            estimatedPrepCost = listing.importCostEstimate.takeIf { it > 0.0 }?.let { importCost ->
+                ProfitabilityEngine.suggestDealStrategy(
+                    askingPrice = listing.askingPrice,
+                    targetMarginPercent = targetMarginPercent,
+                    originCountry = listing.originCountry
+                ).estimatedFeesReserve + importCost
+            },
             missingData = missing
         )
-        val crossBorderRisks = if (
-            listing.marketTargetCountry.isNotBlank() &&
+        val crossBorder = listing.marketTargetCountry.isNotBlank() &&
             !listing.originCountry.equals(listing.marketTargetCountry, ignoreCase = true)
-        ) listOf("Transport, immatriculation et fiscalité vers ${listing.marketTargetCountry} à chiffrer") else emptyList()
+        val crossBorderRisks = when {
+            !crossBorder -> emptyList()
+            listing.importCostEstimate > 0.0 -> listOf("Frais d'import vers ${listing.marketTargetCountry} estimés à ~${ProfitabilityEngine.formatEuroInt(listing.importCostEstimate)} € (inclus) : à confirmer par un devis")
+            else -> listOf("Transport, immatriculation et fiscalité vers ${listing.marketTargetCountry} à chiffrer")
+        }
         val allRisks = (base.risks + risks + crossBorderRisks).distinct()
         if (base.marketEstimateBasis == "COMPARABLES") return base.copy(risks = allRisks)
         // Without real similar adverts the "resale" would be computed from the asking price

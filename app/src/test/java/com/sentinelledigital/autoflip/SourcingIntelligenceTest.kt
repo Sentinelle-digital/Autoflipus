@@ -100,7 +100,8 @@ class SourcingIntelligenceTest {
         assertEquals(18_000.0 * 0.95, report.realistic.resalePrice, 0.01)
         assertEquals(18_500.0 * 0.95, report.optimistic.resalePrice, 0.01)
         assertTrue(report.isHypothetical)
-        assertTrue(report.unknownCategories.any { "import" in it.lowercase() || "formalités" in it.lowercase() })
+        // DE → BE import is now estimated (transport, inspection, registration) and deducted.
+        assertTrue(report.costLines.any { it.key == "import" && (it.amount ?: 0.0) > 0.0 })
         assertTrue(dossier.editableMessage.contains("€"))
         assertEquals("COMPARABLES", dossier.pricingBasis)
         assertNotNull(dossier.negotiationTarget)

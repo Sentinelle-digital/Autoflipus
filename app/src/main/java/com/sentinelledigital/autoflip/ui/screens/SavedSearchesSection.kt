@@ -117,6 +117,7 @@ fun SavedSearchesSection(
     var formPriceDropPercent by remember { mutableStateOf("3") }
     var formBelowMarket by remember { mutableStateOf(true) }
     var formBelowMarketPercent by remember { mutableStateOf("10") }
+    var formOnlyRealDeals by remember { mutableStateOf(false) }
     var formBudget by remember { mutableStateOf(true) }
     var formTargetBudget by remember { mutableStateOf("") }
     var formTargetMargin by remember { mutableStateOf("15") }
@@ -161,6 +162,7 @@ fun SavedSearchesSection(
         formPriceDropPercent = "3"
         formBelowMarket = true
         formBelowMarketPercent = "10"
+        formOnlyRealDeals = false
         formBudget = true
         formTargetBudget = maxBudget.takeIf { it.isNotBlank() }.orEmpty()
         formTargetMargin = "15"
@@ -175,6 +177,7 @@ fun SavedSearchesSection(
         formPriceDropPercent = search.priceDropMinPercent.toString().removeSuffix(".0")
         formBelowMarket = search.alertOnBelowMarket
         formBelowMarketPercent = search.belowMarketMinPercent.toString().removeSuffix(".0")
+        formOnlyRealDeals = search.onlyRealDeals
         formBudget = search.alertOnBudget
         formTargetBudget = search.targetBudgetEur?.toLong()?.toString().orEmpty()
         formTargetMargin = search.targetMarginPercent.toString().removeSuffix(".0")
@@ -325,6 +328,14 @@ fun SavedSearchesSection(
                     color = TextSecondary
                 )
 
+                ToggleLine("Seulement les vraies bonnes affaires", formOnlyRealDeals) { formOnlyRealDeals = it }
+                if (formOnlyRealDeals) {
+                    Text(
+                        text = "Tu ne reçois une alerte que si l'annonce est au moins 10 % sous le prix d'au moins 3 annonces similaires, sans signal d'arnaque. Les autres réglages ci-dessous servent seulement à décrire l'alerte.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                }
                 ToggleLine("Nouvelle annonce détectée", formNewListing) { formNewListing = it }
                 ToggleLine("Baisse de prix", formPriceDrop) { formPriceDrop = it }
                 if (formPriceDrop) {
@@ -405,6 +416,7 @@ fun SavedSearchesSection(
                                 priceDropMinPercent = formPriceDropPercent.toDoubleOrNull() ?: 3.0,
                                 alertOnBelowMarket = formBelowMarket,
                                 belowMarketMinPercent = formBelowMarketPercent.toDoubleOrNull() ?: 10.0,
+                                onlyRealDeals = formOnlyRealDeals,
                                 alertOnBudget = formBudget && targetBudget != null,
                                 targetBudgetEur = targetBudget,
                                 targetMarginPercent = formTargetMargin.toDoubleOrNull() ?: 15.0,
@@ -499,6 +511,7 @@ fun SavedSearchesSection(
                             textColor = MarketCyan,
                             containerColor = MarketCyanContainer
                         )
+                        if (search.onlyRealDeals) StatusPill("VRAIES AFFAIRES", BullishGreen, BullishGreenContainer)
                         if (search.alertOnNewListing) StatusPill("NOUVEAU", BullishGreen, BullishGreenContainer)
                         if (search.alertOnPriceDrop) StatusPill("BAISSE ≥ ${search.priceDropMinPercent.toInt()} %", SignalOrange, SignalOrangeContainer)
                         if (search.alertOnBelowMarket) StatusPill("MARCHÉ ≥ ${search.belowMarketMinPercent.toInt()} %", MarketCyan, MarketCyanContainer)

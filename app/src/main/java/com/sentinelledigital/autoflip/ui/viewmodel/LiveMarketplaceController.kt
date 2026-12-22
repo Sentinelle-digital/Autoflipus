@@ -3,11 +3,13 @@ package com.sentinelledigital.autoflip.ui.viewmodel
 import android.util.Log
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.marketplace.CachedLiveView
+import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.domain.engine.BackendListingMerger
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
+import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.domain.engine.SourcingCriteriaParser
 import com.sentinelledigital.autoflip.domain.engine.VehicleModelCatalog
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
@@ -36,6 +38,8 @@ import java.util.Date
 import java.util.Locale
 
 private const val TAG = "LiveMarketplace"
+private const val MAX_REFERENCE_SEARCHES = 2
+private const val REFERENCE_TTL_MS = 6L * 60 * 60 * 1000
 
 /** Progress of a live scan while sources are still answering. */
 data class LiveScanProgress(
@@ -56,6 +60,9 @@ internal class LiveMarketplaceController(
     private val aiService: AiGateway,
     private val backendListingLoader: (suspend () -> List<LiveWebListing>)?,
     private val searchCache: LiveSearchCacheStore? = null,
+    private val historyStore: ListingHistoryStore? = null,
+    /** When true, the in-app popup only fires for "vraies bonnes affaires". */
+    private val onlyRealDealsProvider: () -> Boolean = { true },
     private val targetMarketProvider: () -> String,
     private val onSyncWatchPrefs: (
         query: String,
@@ -144,6 +151,10 @@ internal class LiveMarketplaceController(
     private var lastAppliedQuery: String? = null
     private var liveWatchJob: Job? = null
     private var liveSearchGeneration = 0
+
+    /** Same-model adverts from the resale country, keyed "market|search term", kept a few hours. */
+    private data class ReferencePeers(val fetchedAtMs: Long, val listings: List<LiveWebListing>)
+    private val referencePeerCache = mutableMapOf<String, ReferencePeers>()
 
     fun updateLiveQuery(query: String) {
         _liveSearchQuery.value = query
@@ -295,9 +306,8 @@ internal class LiveMarketplaceController(
         _liveMaxMileage.value = view.maxMileage
         // Results cached by an older version may hold near-miss models (A3 for an RS3 search).
         val models = VehicleModelCatalog.findModels(view.rawQuery)
-        val restored = cached.result.copy(
-            listings = cached.result.listings.filter { SourcingCriteriaParser.matchesModels(it, models) }
-        )
+        val kept = cached.result.listings.filter { SourcingCriteriaParser.matchesModels(it, models) }
+        val restored = cached.result.copy(listings = historyStore?.enrich(kept) ?: kept)
         lastRawSearchResult = restored
         _liveListingsState.value = AiTaskState.Success(applySourcingFilters(restored))
         val stamp = runCatching {
@@ -496,10 +506,16 @@ internal class LiveMarketplaceController(
                     val combined = result.copy(
                         listings = BackendListingMerger.merge(result.listings, backendListings)
                     )
-                    val marketScored = combined.copy(
-                        listings = CommercialOpportunityEngine.annotateAll(combined.listings, targetMarket = targetMarket)
+                    val cachedPeers = cachedReferencePeers(combined.listings, targetMarket)
+                    val scored = CommercialOpportunityEngine.annotateAll(
+                        combined.listings, targetMarket = targetMarket, referencePeers = cachedPeers
                     )
+                    val withHistory = historyStore?.let { store -> withContext(Dispatchers.IO) { store.observe(scored) } } ?: scored
+                    val marketScored = combined.copy(listings = withHistory)
                     publishLiveSearch(marketScored, query, countryFilter, maxBudget, includeCommercial, category)
+                    if (generation == liveSearchGeneration) {
+                        refreshWithReferencePeers(generation, query, targetMarket, includeCommercial)
+                    }
                 }.onFailure { err ->
                     if (backendListings.isNotEmpty()) {
                         val fallback = LiveWebSearchResult(
@@ -532,6 +548,90 @@ internal class LiveMarketplaceController(
                     _liveScanProgress.value = null
                 }
             }
+        }
+    }
+
+    private fun referenceTermsFor(listings: List<LiveWebListing>, query: String): List<String> {
+        // Foreign adverts with too few comparables in the resale country; the model typed by the
+        // user first, then the most frequent.
+        val lacking = listings.filter {
+            it.askingPrice > 0 && it.comparableCount < RealDealEngine.MIN_COMPARABLES &&
+                !it.originCountry.equals(it.marketTargetCountry, ignoreCase = true)
+        }
+        val counts = lacking.mapNotNull { CommercialOpportunityEngine.referenceSearchTerm(it) }
+            .groupingBy { it }.eachCount()
+        val typed = VehicleModelCatalog.findModels(query).map { it.lowercase(Locale.ROOT) }
+        return counts.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { entry ->
+                typed.any { entry.key.lowercase(Locale.ROOT).endsWith(" $it") }
+            }.thenByDescending { it.value })
+            .map { it.key }
+            .take(MAX_REFERENCE_SEARCHES)
+    }
+
+    private fun cachedReferencePeers(listings: List<LiveWebListing>, targetMarket: String): List<LiveWebListing> {
+        val now = System.currentTimeMillis()
+        referencePeerCache.entries.removeAll { now - it.value.fetchedAtMs > REFERENCE_TTL_MS }
+        val terms = listings.mapNotNull { CommercialOpportunityEngine.referenceSearchTerm(it) }.toSet()
+        return terms.flatMap { referencePeerCache["${targetMarket.uppercase(Locale.ROOT)}|$it"]?.listings.orEmpty() }
+    }
+
+    /**
+     * Cross-border adverts only get a price estimate when the same car is also listed in the
+     * resale country. This searches that country for the models still lacking comparables,
+     * then re-scores the current results without touching the "Nouveau" badges.
+     */
+    private fun refreshWithReferencePeers(
+        generation: Int,
+        query: String,
+        targetMarket: String,
+        includeCommercial: Boolean
+    ) {
+        val current = lastRawSearchResult ?: return
+        val market = targetMarket.uppercase(Locale.ROOT)
+        val terms = referenceTermsFor(current.listings, query)
+            .filter { "$market|$it" !in referencePeerCache }
+        if (terms.isEmpty()) return
+        scope.launch {
+            var fetchedAny = false
+            for (term in terms) {
+                if (generation != liveSearchGeneration) return@launch
+                val result = try {
+                    aiService.searchLiveWebListings(
+                        query = term,
+                        countryFilter = market,
+                        includeCommercial = includeCommercial
+                    ).getOrNull()
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Reference search failed for $term: ${t.javaClass.simpleName}")
+                    null
+                }
+                val peers = result?.listings.orEmpty().filter { it.originCountry.equals(market, ignoreCase = true) }
+                referencePeerCache["$market|$term"] = ReferencePeers(System.currentTimeMillis(), peers)
+                if (peers.isNotEmpty()) fetchedAny = true
+            }
+            if (!fetchedAny || generation != liveSearchGeneration) return@launch
+            val raw = lastRawSearchResult ?: return@launch
+            val pool = cachedReferencePeers(raw.listings, market)
+            val rescored = CommercialOpportunityEngine.annotateAll(raw.listings, targetMarket = market, referencePeers = pool)
+            if (generation != liveSearchGeneration) return@launch
+            val updated = raw.copy(listings = rescored)
+            lastRawSearchResult = updated
+            val previous = (_liveListingsState.value as? AiTaskState.Success)?.data
+            val flagsById = previous?.listings?.associateBy { it.id }.orEmpty()
+            val filtered = applySourcingFilters(updated)
+            // Keep expired items and badges exactly as they were displayed.
+            val shownIds = filtered.listings.map { it.id }.toSet()
+            val expired = previous?.listings.orEmpty().filter { it.isPossiblyExpired && it.id !in shownIds }
+            _liveListingsState.value = AiTaskState.Success(filtered.copy(listings = filtered.listings.map { item ->
+                flagsById[item.id]?.let { item.copy(isFreshDrop = it.isFreshDrop, isPossiblyExpired = it.isPossiblyExpired) } ?: item
+            } + expired))
+            persistCacheResult(updated)
+            val gained = rescored.count { it.comparableCount >= RealDealEngine.MIN_COMPARABLES } -
+                raw.listings.count { it.comparableCount >= RealDealEngine.MIN_COMPARABLES }
+            if (gained > 0) onMessage("Prix de revente $market ajouté pour $gained annonce(s) étrangère(s).")
         }
     }
 
@@ -598,7 +698,8 @@ internal class LiveMarketplaceController(
 
         if (freshDrops.isNotEmpty()) {
             _newDealsCount.value += freshDrops.size
-            onNewListingsPopup(freshDrops)
+            val popupDrops = if (onlyRealDealsProvider()) RealDealEngine.filter(freshDrops) else freshDrops
+            if (popupDrops.isNotEmpty()) onNewListingsPopup(popupDrops)
             onMessage("${freshDrops.size} nouvelle(s) offre(s) détectée(s) !")
             onFreshListingsDetected(freshDrops)
         }

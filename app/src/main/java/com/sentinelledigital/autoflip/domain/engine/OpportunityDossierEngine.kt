@@ -38,7 +38,8 @@ object OpportunityDossierEngine {
             assumptions = AdvancedProfitabilityEngine.defaultAssumptions(vehicle).copy(
                 vatRegime = VatRegime.UNKNOWN,
                 targetMarketCountry = listing.marketTargetCountry,
-                targetMarginPercent = targetMarginPercent
+                targetMarginPercent = targetMarginPercent,
+                importCost = listing.importCostEstimate
             )
         ) else null
         val language = listing.originCountry.uppercase()
@@ -49,7 +50,12 @@ object OpportunityDossierEngine {
             if (!hasMarket) add("Pas assez d'annonces similaires : bénéfice non chiffré")
             if (listing.year !in 1950..2035) add("Année non confirmée")
             if (listing.mileageKm <= 0) add("Kilométrage non confirmé")
-            if (!listing.originCountry.equals(listing.marketTargetCountry, ignoreCase = true)) add("Frais d'importation et papiers vers ${listing.marketTargetCountry} à prévoir")
+            if (!listing.originCountry.equals(listing.marketTargetCountry, ignoreCase = true)) {
+                add(
+                    if (listing.importCostEstimate > 0.0) "Frais d'import vers ${listing.marketTargetCountry} estimés (~${ProfitabilityEngine.formatEuroInt(listing.importCostEstimate)} €), à confirmer par un devis"
+                    else "Frais d'importation et papiers vers ${listing.marketTargetCountry} à prévoir"
+                )
+            }
             if (listing.isPossiblyExpired) add("Annonce absente du dernier scan : disponibilité à confirmer")
         }.distinct()
         val strengths = buildList {

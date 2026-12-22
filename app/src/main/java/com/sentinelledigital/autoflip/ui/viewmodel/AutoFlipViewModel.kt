@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
+import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.MonetizationRepository
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
@@ -122,6 +123,11 @@ class AutoFlipViewModel(
     ) -> Unit = { _, _, _, _, _, _ -> },
     initialAutoWatchSave: Boolean = false,
     private val onSyncAutoWatchSave: (Boolean) -> Unit = {},
+    /** The app passes the saved switch (on by default); tests keep the old "every new advert" popup. */
+    initialOnlyRealDeals: Boolean = false,
+    /** Saves the "vraies bonnes affaires only" switch and the resale market for background alerts. */
+    private val onSyncRealDealAlerts: (onlyRealDeals: Boolean, targetMarket: String) -> Unit = { _, _ -> },
+    private val listingHistory: ListingHistoryStore? = null,
     /** Loads backend-scraped listings from the Firestore mirror; null = not available. */
     private val backendListingLoader: (suspend () -> List<LiveWebListing>)? = null,
     /** Plan et compteurs d'usage ; null = quotas non appliqués (tests et anciens appels). */
@@ -218,13 +224,34 @@ class AutoFlipViewModel(
     val usageTodayState: StateFlow<UsageCounters> get() = monetizationController.usageTodayState
     val entitlementLoadedState: StateFlow<Boolean> get() = monetizationController.loadedState
 
+    private fun currentTargetMarket(): String =
+        (userProfileState.value as? StreamState.Success)?.data?.defaultMarket ?: "BE"
+
+    private val _isOnlyRealDealsAlerts = MutableStateFlow(initialOnlyRealDeals)
+    val isOnlyRealDealsAlerts: StateFlow<Boolean> = _isOnlyRealDealsAlerts.asStateFlow()
+
+    fun setOnlyRealDealsAlerts(enabled: Boolean) {
+        _isOnlyRealDealsAlerts.value = enabled
+        onSyncRealDealAlerts(enabled, currentTargetMarket())
+        _feedbackMessage.value = if (enabled) {
+            "Alertes uniquement pour les vraies bonnes affaires (au moins 10 % sous le marché, import compris)."
+        } else {
+            "Alertes pour toutes les nouvelles annonces."
+        }
+    }
+
     private val liveMarketplace = LiveMarketplaceController(
         scope = viewModelScope,
         aiService = aiService,
         backendListingLoader = backendListingLoader,
         searchCache = liveSearchCache,
-        targetMarketProvider = { (userProfileState.value as? StreamState.Success)?.data?.defaultMarket ?: "BE" },
-        onSyncWatchPrefs = onSyncWatchPrefs,
+        historyStore = listingHistory,
+        onlyRealDealsProvider = { _isOnlyRealDealsAlerts.value },
+        targetMarketProvider = ::currentTargetMarket,
+        onSyncWatchPrefs = { q, country, budget, commercial, enabled, seen ->
+            onSyncWatchPrefs(q, country, budget, commercial, enabled, seen)
+            onSyncRealDealAlerts(_isOnlyRealDealsAlerts.value, currentTargetMarket())
+        },
         onNewListingsPopup = onNewListingsPopup,
         onFreshListingsDetected = { fresh ->
             if (_isAutoWatchSaveEnabled.value) autoSaveFreshListings(fresh)

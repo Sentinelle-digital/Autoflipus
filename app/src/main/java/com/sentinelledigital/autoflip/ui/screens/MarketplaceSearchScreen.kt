@@ -176,6 +176,8 @@ fun MarketplaceSearchScreen(
     onOpenCatalog: () -> Unit = {},
     isAutoWatchSaveEnabled: Boolean = false,
     onToggleAutoWatchSave: (Boolean) -> Unit = {},
+    isOnlyRealDealsAlerts: Boolean = true,
+    onToggleOnlyRealDeals: (Boolean) -> Unit = {},
     onImportSharedAds: (ads: List<String>, onOneImported: () -> Unit) -> Unit = { _, _ -> },
     maxSavedSearches: Int = 0,
     serverAlertUserId: String = "",
@@ -595,6 +597,13 @@ fun MarketplaceSearchScreen(
                         checked = isLiveWatchEnabled,
                         onCheckedChange = onToggleLiveWatch,
                         testTag = "search_live_watch_switch"
+                    )
+                    SwitchRow(
+                        title = "Seulement les vraies bonnes affaires",
+                        subtitle = if (isOnlyRealDealsAlerts) "Alerte si 10 % sous le prix courant, import compris, avec au moins 3 annonces comparables" else "Off • alerte pour chaque nouvelle annonce",
+                        checked = isOnlyRealDealsAlerts,
+                        onCheckedChange = onToggleOnlyRealDeals,
+                        testTag = "search_only_real_deals_switch"
                     )
                     SwitchRow(
                         title = "Veille auto → Stock",

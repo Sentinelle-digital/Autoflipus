@@ -34,14 +34,36 @@ object CommercialOpportunityEngine {
         val version: String,
         val rawFuel: String,
         val rawGearbox: String,
-        val rawVersion: String
+        val rawVersion: String,
+        val powerHp: Int
     )
+
+    /** "Mercedes" and "Mercedes-Benz", "VW" and "Volkswagen" are the same brand. */
+    private fun brandKey(listing: LiveWebListing): String =
+        VehicleModelCatalog.findBrand("${listing.brand} ${listing.title}")?.name?.let(::norm) ?: norm(listing.brand)
+
+    /**
+     * Catalogue model named in the advert ("RS3" for "RS3 Sportback 2.5 TFSI"), so sellers who
+     * write the model differently still count as peers. Falls back to the raw model field.
+     */
+    private fun modelKey(listing: LiveWebListing): String {
+        val brand = VehicleModelCatalog.findBrand("${listing.brand} ${listing.title}")
+        val found = brand?.let { VehicleModelCatalog.findModels("${listing.model} ${listing.title}", it) }.orEmpty()
+        return found.firstOrNull()?.let { VehicleModelCatalog.compact(it) } ?: norm(listing.model.ifBlank { listing.title })
+    }
+
+    /** "Audi RS3"-style search term for the car in [listing], or null when the model is not in the catalogue. */
+    fun referenceSearchTerm(listing: LiveWebListing): String? {
+        val brand = VehicleModelCatalog.findBrand("${listing.brand} ${listing.title}") ?: return null
+        val model = VehicleModelCatalog.findModels("${listing.model} ${listing.title}", brand).firstOrNull() ?: return null
+        return "${brand.name} $model"
+    }
 
     private fun peerKeys(listing: LiveWebListing): PeerKeys = PeerKeys(
         listing = listing,
         id = listing.id,
-        brand = norm(listing.brand),
-        model = norm(listing.model.ifBlank { listing.title }),
+        brand = brandKey(listing),
+        model = modelKey(listing),
         countryLower = listing.originCountry.lowercase(Locale.ROOT),
         year = listing.year,
         mileageKm = listing.mileageKm,
@@ -51,12 +73,22 @@ object CommercialOpportunityEngine {
         version = norm(listing.version),
         rawFuel = listing.fuel,
         rawGearbox = listing.gearbox,
-        rawVersion = listing.version
+        rawVersion = listing.version,
+        powerHp = listing.powerHp
     )
 
     /** Build same-model peers from the fetched results; duplicate adverts are collapsed before this call. */
-    fun annotateAll(listings: List<LiveWebListing>, nowMs: Long = System.currentTimeMillis(), targetMarket: String = "BE"): List<LiveWebListing> {
-        val uniquePool = ListingDedupEngine.deduplicate(listings).listings
+    /**
+     * [referencePeers] are extra adverts fetched only to price the market (e.g. the same model
+     * searched in the resale country); they are used as peers but never returned.
+     */
+    fun annotateAll(
+        listings: List<LiveWebListing>,
+        nowMs: Long = System.currentTimeMillis(),
+        targetMarket: String = "BE",
+        referencePeers: List<LiveWebListing> = emptyList()
+    ): List<LiveWebListing> {
+        val uniquePool = ListingDedupEngine.deduplicate(listings + referencePeers).listings
         // Bucket by (brand, model) once: comparing every listing with the whole pool was O(n^2)
         // with regex normalisation on every pair.
         val buckets = uniquePool.map { peerKeys(it) }.groupBy { it.brand to it.model }
@@ -93,12 +125,24 @@ object CommercialOpportunityEngine {
         val gap = if (listing.askingPrice > 0 && comparableMarket != null) {
             (comparableMarket - listing.askingPrice) / comparableMarket * 100.0
         } else null
+        val crossBorder = !listing.originCountry.equals(targetMarket, ignoreCase = true)
+        val importCost = if (crossBorder && listing.askingPrice > 0) {
+            ImportCostEstimator.estimate(
+                originCountry = listing.originCountry, targetCountry = targetMarket,
+                askingPrice = listing.askingPrice, year = listing.year,
+                mileageKm = listing.mileageKm, powerHp = listing.powerHp
+            ).total
+        } else 0.0
+        // The market score uses the landed price (asking price + import), not the sticker price.
+        val landedGap = if (gap != null && comparableMarket != null) {
+            (comparableMarket - listing.askingPrice - importCost) / comparableMarket * 100.0
+        } else null
         val marketPart = when {
-            gap == null -> 0
-            gap >= 20 -> weights.marketGap
-            gap >= 12 -> (weights.marketGap * .8).roundToInt()
-            gap >= 5 -> (weights.marketGap * .6).roundToInt()
-            gap >= 0 -> (weights.marketGap * .4).roundToInt()
+            landedGap == null -> 0
+            landedGap >= 20 -> weights.marketGap
+            landedGap >= 12 -> (weights.marketGap * .8).roundToInt()
+            landedGap >= 5 -> (weights.marketGap * .6).roundToInt()
+            landedGap >= 0 -> (weights.marketGap * .4).roundToInt()
             else -> (weights.marketGap * .15).roundToInt()
         }
         val qualityPart = (weights.dataQuality * (listing.confidenceScore.coerceIn(0, 100) / 100.0)).roundToInt()
@@ -119,7 +163,7 @@ object CommercialOpportunityEngine {
         // Cross-border costs are likewise unknown unless the vehicle is sourced in the target market.
         val evidenceCap = when {
             comparableMarket == null -> 64
-            !listing.originCountry.equals(targetMarket, ignoreCase = true) -> 69
+            crossBorder -> 74
             else -> 79
         }
         val score = minOf(raw, evidenceCap).coerceIn(0, 100)
@@ -131,7 +175,10 @@ object CommercialOpportunityEngine {
             if (listing.year !in 1950..2035) add("Année manquante")
             if (listing.mileageKm <= 0) add("Kilométrage manquant")
             add("Pas de données de ventes réelles : la revente reste une estimation")
-            if (!listing.originCountry.equals(targetMarket, ignoreCase = true)) add("Frais d'importation vers ${targetMarket.uppercase(Locale.ROOT)} non comptés")
+            if (crossBorder && importCost > 0) {
+                add("Frais d'import vers ${targetMarket.uppercase(Locale.ROOT)} estimés ~${ProfitabilityEngine.formatEuroInt(importCost)} € (comptés dans le score)")
+                if (landedGap != null) add("Après import : ${landedGap.roundToInt()} % sous le prix courant")
+            }
         }
         val breakdown = listOf(
             "Prix/marché $marketPart/${weights.marketGap}",
@@ -141,7 +188,7 @@ object CommercialOpportunityEngine {
             "Sources $sourcePart/${weights.sourceBreadth}",
             "Absence de signaux anti-arnaque $riskPart/${weights.lowScamRisk}",
             "Demande/vitesse de revente non notées"
-        ) + if (!listing.originCountry.equals(targetMarket, ignoreCase = true)) listOf("Import vers ${targetMarket.uppercase(Locale.ROOT)} non chiffré : plafond appliqué") else emptyList()
+        ) + if (crossBorder) listOf("Import vers ${targetMarket.uppercase(Locale.ROOT)} estimé, pas devisé : plafond appliqué") else emptyList()
         val label = when {
             listing.scamRiskLevel == "HIGH" -> "À vérifier — risque élevé"
             score >= 80 -> "Excellente opportunité"
@@ -153,6 +200,7 @@ object CommercialOpportunityEngine {
             commercialBreakdown = breakdown,
             marketMedianPrice = comparableMarket, comparableCount = if (comparableMarket != null) comparableCount else 0,
             belowMarketPercent = gap,
+            importCostEstimate = importCost,
             marketTargetCountry = targetMarket.uppercase(Locale.ROOT),
             marketComparables = if (comparableMarket != null) comparableListings.take(12).map {
                 LiveMarketComparable(it.title, it.askingPrice, it.year, it.mileageKm, it.fuel,
@@ -168,7 +216,11 @@ object CommercialOpportunityEngine {
         if (target.mileageKm > 0 && candidate.mileageKm > 0 && kotlin.math.abs(target.mileageKm - candidate.mileageKm) > maxOf(40_000.0, target.mileageKm * .35)) return false
         if (target.rawFuel.isNotBlank() && candidate.rawFuel.isNotBlank() && target.fuel != candidate.fuel) return false
         if (target.rawGearbox.isNotBlank() && candidate.rawGearbox.isNotBlank() && target.gearbox != candidate.gearbox) return false
-        if (target.rawVersion.isNotBlank() && candidate.rawVersion.isNotBlank() && target.version != candidate.version) return false
+        // Version strings are written in many ways; engine power is the reliable difference
+        // (a 150 ch and a 300 ch of the same model are not the same market).
+        if (target.powerHp > 0 && candidate.powerHp > 0 &&
+            kotlin.math.abs(target.powerHp - candidate.powerHp) > maxOf(20.0, target.powerHp * 0.2)
+        ) return false
         return true
     }
 

@@ -45,7 +45,9 @@ data class SavedSearch(
     val alertOnBudget: Boolean = true,
     val targetBudgetEur: Double? = null,
     val targetMarginPercent: Double = 15.0,
-    val createdAtMs: Long = 0L
+    val createdAtMs: Long = 0L,
+    /** Only notify "vraies bonnes affaires": at least 10 % under 3+ real comparables, no scam alert. */
+    val onlyRealDeals: Boolean = false
 ) {
     fun normalized(): SavedSearch = copy(
         name = name.trim().ifBlank { query.trim().ifBlank { "Recherche sauvegardée" } }.take(60),
@@ -229,7 +231,9 @@ object SavedSearchAlertEngine {
             val types = mutableListOf<AlertType>()
             // Below-market alerts use REAL peer listings from the same scan (same brand/model,
             // year ±2, mileage within 30 %). At least 3 peers are required, otherwise no claim is made.
-            val assessment = if (!baselineMode && rules.alertOnBelowMarket && price > 0.0) {
+            val checkMarket = rules.alertOnBelowMarket || rules.onlyRealDeals
+            val marketThreshold = if (rules.onlyRealDeals) maxOf(rules.belowMarketMinPercent, RealDealEngine.MIN_GAP_PERCENT) else rules.belowMarketMinPercent
+            val assessment = if (!baselineMode && checkMarket && price > 0.0) {
                 findBelowMarketAssessment(listing, key, listings, rules)
             } else null
 
@@ -254,15 +258,18 @@ object SavedSearchAlertEngine {
                     if (rules.alertOnBudget && target != null && price >= MIN_CREDIBLE_BUDGET_PRICE && price <= target) {
                         types += AlertType.BUDGET_MATCH
                     }
-                    if (rules.alertOnBelowMarket && assessment != null) {
+                    if (checkMarket && assessment != null) {
                         val diff = assessment.differenceVsMarketPercent ?: 0.0
-                        val risky = assessment.grade == OpportunityGrade.RISQUE_ELEVE
-                        if (!risky && diff >= rules.belowMarketMinPercent) {
+                        val risky = assessment.grade == OpportunityGrade.RISQUE_ELEVE || listing.scamRiskLevel == "HIGH"
+                        if (!risky && diff >= marketThreshold) {
                             types += AlertType.BELOW_MARKET
                         }
                     }
                 }
             }
+
+            // "Vraies bonnes affaires" only: a new advert or a price drop alone is not enough.
+            if (rules.onlyRealDeals && AlertType.BELOW_MARKET !in types) types.clear()
 
             // Dedup: drop types already notified for this listing at the same price.
             val baseAlerted = old?.alertedKeys.orEmpty().filter {

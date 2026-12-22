@@ -17,6 +17,8 @@ import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
 import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
 import com.sentinelledigital.autoflip.data.repository.LocalAutoFlipDataSource
 import com.sentinelledigital.autoflip.domain.engine.AntiScamRadarEngine
+import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
+import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.domain.engine.LiveListingStockBuilder
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.model.ListingSourceFormat
@@ -37,6 +39,8 @@ object LiveWatchPrefs {
     private const val KEY_COMMERCIAL = "watch_commercial"
     private const val KEY_SEEN_URLS = "seen_urls"
     private const val KEY_AUTO_SAVE = "auto_save_stock"
+    private const val KEY_ONLY_REAL_DEALS = "only_real_deals"
+    private const val KEY_TARGET_MARKET = "target_market"
 
     fun saveConfig(
         context: Context,
@@ -94,6 +98,21 @@ object LiveWatchPrefs {
             .edit()
             .putBoolean(KEY_AUTO_SAVE, enabled)
             .apply()
+    }
+
+    /** When on (default), alerts only fire for "vraies bonnes affaires" (≥ 10 % under real comparables). */
+    fun isOnlyRealDeals(context: Context): Boolean =
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getBoolean(KEY_ONLY_REAL_DEALS, true)
+
+    fun saveOnlyRealDeals(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONLY_REAL_DEALS, enabled).apply()
+    }
+
+    fun readTargetMarket(context: Context): String =
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getString(KEY_TARGET_MARKET, "BE").orEmpty().ifBlank { "BE" }
+
+    fun saveTargetMarket(context: Context, market: String) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().putString(KEY_TARGET_MARKET, market).apply()
     }
 
     fun readSeenUrls(context: Context): Set<String> =
@@ -189,7 +208,10 @@ class LiveOffersWorker(
 
         val searchResult = result.getOrNull() ?: return true
         val seen = LiveWatchPrefs.readSeenUrls(applicationContext).toMutableSet()
-        val listings = searchResult.listings
+        // Score against the resale market so "vraie bonne affaire" can be checked offline.
+        val listings = CommercialOpportunityEngine.annotateAll(
+            searchResult.listings, targetMarket = LiveWatchPrefs.readTargetMarket(applicationContext)
+        )
 
         if (seen.isEmpty()) {
             LiveWatchPrefs.saveSeenUrls(
@@ -213,19 +235,25 @@ class LiveOffersWorker(
                 0
             }
 
-            val top = fresh.first()
+            val alertable = if (LiveWatchPrefs.isOnlyRealDeals(applicationContext)) RealDealEngine.filter(fresh) else fresh
+            if (alertable.isEmpty()) return false
+            val top = alertable.maxByOrNull { RealDealEngine.landedGapPercent(it) ?: -100.0 } ?: alertable.first()
+            val dealSuffix = RealDealEngine.landedGapPercent(top)
+                ?.takeIf { RealDealEngine.isRealDeal(top) }
+                ?.let { " • ${it.toInt()} % sous le marché" }.orEmpty()
             val priceLabel = if (top.askingPrice > 0) {
                 "${ProfitabilityEngine.formatEuroInt(top.askingPrice)} €"
             } else {
                 "Prix à voir"
             }
-            val title = if (fresh.size == 1) {
-                "Nouvelle offre ${top.sourcePlatform}"
-            } else {
-                "${fresh.size} nouvelles offres auto"
+            val title = when {
+                dealSuffix.isNotEmpty() && alertable.size == 1 -> "Vraie bonne affaire ${top.sourcePlatform}"
+                dealSuffix.isNotEmpty() -> "${alertable.size} vraies bonnes affaires"
+                alertable.size == 1 -> "Nouvelle offre ${top.sourcePlatform}"
+                else -> "${alertable.size} nouvelles offres auto"
             }
             val savedSuffix = if (autoSaved > 0) " • $autoSaved ajoutée(s) au stock" else ""
-            val body = "${top.title} ($priceLabel) • ${top.originCountry}$savedSuffix — appuie pour voir si ça vaut le coup."
+            val body = "${top.title} ($priceLabel) • ${top.originCountry}$dealSuffix$savedSuffix — appuie pour voir si ça vaut le coup."
             OfferNotificationManager.showNewOfferPopup(
                 context = applicationContext,
                 title = title,

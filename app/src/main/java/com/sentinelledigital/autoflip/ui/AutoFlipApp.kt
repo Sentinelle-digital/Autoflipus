@@ -95,6 +95,7 @@ import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
 import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.marketplace.FirestoreListingReader
+import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.FirestoreMonetizationRepository
 import com.sentinelledigital.autoflip.data.monetization.LocalMonetizationRepository
@@ -315,6 +316,12 @@ private fun TerminalShell(
                     },
                     initialAutoWatchSave = LiveWatchPrefs.isAutoSaveEnabled(app),
                     onSyncAutoWatchSave = { enabled -> LiveWatchPrefs.saveAutoSave(app, enabled) },
+                    initialOnlyRealDeals = LiveWatchPrefs.isOnlyRealDeals(app),
+                    onSyncRealDealAlerts = { only, market ->
+                        LiveWatchPrefs.saveOnlyRealDeals(app, only)
+                        LiveWatchPrefs.saveTargetMarket(app, market)
+                    },
+                    listingHistory = ListingHistoryStore(app),
                     monetization = monetization,
                     liveSearchCache = LiveSearchCacheStore(app),
                     backendListingLoader = cloudDb?.let { db ->
@@ -364,6 +371,7 @@ private fun TerminalShell(
     val isDiscreetClientMode by viewModel.isDiscreetClientMode.collectAsStateWithLifecycle()
     val isLiveWatchEnabled by viewModel.isLiveWatchEnabled.collectAsStateWithLifecycle()
     val isAutoWatchSaveEnabled by viewModel.isAutoWatchSaveEnabled.collectAsStateWithLifecycle()
+    val isOnlyRealDealsAlerts by viewModel.isOnlyRealDealsAlerts.collectAsStateWithLifecycle()
     val lastLiveSyncLabel by viewModel.lastLiveSyncLabel.collectAsStateWithLifecycle()
     val newDealsCount by viewModel.newDealsCount.collectAsStateWithLifecycle()
 
@@ -778,6 +786,8 @@ private fun TerminalShell(
                                 onOpenCatalog = { navigateSingleTop(AutoFlipRoute.Catalog) },
                                 isAutoWatchSaveEnabled = isAutoWatchSaveEnabled,
                                 onToggleAutoWatchSave = viewModel::setAutoWatchSaveEnabled,
+                                isOnlyRealDealsAlerts = isOnlyRealDealsAlerts,
+                                onToggleOnlyRealDeals = viewModel::setOnlyRealDealsAlerts,
                                 onImportSharedAds = { texts, onOneImported ->
                                     val ads = texts.flatMap { GroupWatchEngine.splitAds(it) }
                                     viewModel.importSharedAds(ads) { listingId, vehicleId ->

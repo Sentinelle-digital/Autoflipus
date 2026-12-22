@@ -513,7 +513,16 @@ data class LiveWebListing(
     val comparableCount: Int = 0,
     val belowMarketPercent: Double? = null,
     val marketComparables: List<LiveMarketComparable> = emptyList(),
-    val marketTargetCountry: String = "BE"
+    val marketTargetCountry: String = "BE",
+    /** First time the app saw this advert (epoch ms, 0 = never recorded). */
+    val firstSeenAtMs: Long = 0L,
+    /** First price the app saw for this advert, to show the total drop. */
+    val initialAskingPrice: Double = 0.0,
+    /** Price before the last change seen by the app. */
+    val previousAskingPrice: Double = 0.0,
+    val lastPriceChangeAtMs: Long = 0L,
+    /** Estimated cost to bring the car to [marketTargetCountry] (0 = same country or unknown). */
+    val importCostEstimate: Double = 0.0
 ) {
     val confidenceEnum: DataConfidence
         get() = DataConfidence.fromScore(confidenceScore)

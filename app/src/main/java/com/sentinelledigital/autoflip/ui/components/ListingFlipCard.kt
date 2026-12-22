@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +59,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +71,11 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceImageEnricher
+import com.sentinelledigital.autoflip.domain.engine.ImportCostEstimator
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
+import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
+import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
+import com.sentinelledigital.autoflip.domain.engine.VinDecoder
 import com.sentinelledigital.autoflip.domain.engine.ListingScamGuard
 import com.sentinelledigital.autoflip.domain.engine.OpportunityDossier
 import com.sentinelledigital.autoflip.domain.engine.OpportunityDossierEngine
@@ -333,7 +340,10 @@ private fun ListingFront(
         }
 
         if (!isDiscreetClientMode) {
-            val hasBadges = opportunity != null ||
+            val nowMs = remember(listing.id) { System.currentTimeMillis() }
+            val timePills = remember(listing, nowMs) { historyPills(listing, nowMs) }
+            val realDeal = remember(listing) { RealDealEngine.isRealDeal(listing) }
+            val hasBadges = opportunity != null || timePills.isNotEmpty() || realDeal ||
                 listing.isFreshDrop || ListingScamGuard.isUnder1000Gem(listing) || networkLabel(listing) != null
             if (hasBadges) {
                 Row(
@@ -353,6 +363,11 @@ private fun ListingFront(
                         )
                     }
                     if (listing.isFreshDrop) SubtlePill("Nouveau", Primary, PrimaryMuted)
+                    if (realDeal) SubtlePill("Vraie bonne affaire", Success, Success.copy(alpha = 0.14f), Modifier.testTag("real_deal_${listing.id}"))
+                    timePills.forEach { (text, isDrop) ->
+                        if (isDrop) SubtlePill(text, Success, Success.copy(alpha = 0.14f), Modifier.testTag("price_drop_${listing.id}"))
+                        else SubtlePill(text, TextSecondary, SurfaceElevated, Modifier.testTag("days_online_${listing.id}"))
+                    }
                     if (ListingScamGuard.isUnder1000Gem(listing)) SubtlePill("Pépite < 1 000 €", Primary, PrimaryMuted)
                     networkLabel(listing)?.let { SubtlePill(it, TextSecondary, SurfaceElevated) }
                 }
@@ -601,6 +616,8 @@ private fun ColumnScope.ListingBack(
             }
         }
 
+        HistorySection(listing)
+
         if (listing.scamRiskLevel == "HIGH" || listing.scamRiskLevel == "MODERATE" || listing.scamFlags.isNotEmpty()) {
             BackSection(if (listing.scamRiskLevel == "HIGH") "Attention, ça sent l'arnaque" else "Points à vérifier") {
                 listing.scamFlags.take(4).forEach {
@@ -664,8 +681,11 @@ private fun ColumnScope.ListingBack(
                         color = TextTertiary
                     )
                 }
+                ImportCostBlock(listing)
             }
         }
+
+        VinSection(listing)
 
         BackSection("Contacter le vendeur") {
             if (listing.sellerName.isNotBlank() || listing.sellerPhone.isNotBlank()) {
@@ -967,4 +987,161 @@ private fun gradeColors(grade: OpportunityGrade): Pair<Color, Color> = when (gra
     OpportunityGrade.A_NEGOCIER -> TextSecondary to SurfaceElevated
     OpportunityGrade.RISQUE_ELEVE -> Warning to WarningMuted
     OpportunityGrade.NON_RENTABLE -> TextSecondary to SurfaceElevated
+}
+
+/** Front pills: time online and price drop. Second value = true for a price drop. */
+private fun historyPills(listing: LiveWebListing, nowMs: Long): List<Pair<String, Boolean>> = buildList {
+    ListingHistoryEngine.daysOnline(listing, nowMs)?.let { days ->
+        val known = ListingHistoryEngine.isPublishedDateKnown(listing, nowMs)
+        val text = when {
+            days <= 0 -> if (known) "En ligne aujourd'hui" else null
+            known -> "En ligne depuis $days j"
+            else -> "Vue depuis $days j"
+        }
+        text?.let { add(it to false) }
+    }
+    ListingHistoryEngine.totalDrop(listing)?.let { drop ->
+        val since = listing.firstSeenAtMs.takeIf { it > 0 }?.let {
+            java.text.SimpleDateFormat("dd/MM", java.util.Locale.FRANCE).format(java.util.Date(it))
+        }
+        add("↓ ${euro(drop)}${since?.let { " depuis le $it" }.orEmpty()}" to true)
+    }
+}
+
+@Composable
+private fun HistorySection(listing: LiveWebListing) {
+    val nowMs = remember(listing.id) { System.currentTimeMillis() }
+    val days = ListingHistoryEngine.daysOnline(listing, nowMs)
+    val drop = ListingHistoryEngine.totalDrop(listing)
+    val hint = ListingHistoryEngine.negotiationHint(listing, nowMs)
+    if (days == null && drop == null) return
+    BackSection("Depuis quand et à quel prix") {
+        if (days != null) {
+            val known = ListingHistoryEngine.isPublishedDateKnown(listing, nowMs)
+            Text(
+                when {
+                    known && days <= 0 -> "Publiée aujourd'hui."
+                    known -> "En ligne depuis $days jour(s) d'après le site."
+                    days <= 0 -> "Repérée aujourd'hui par l'app (date de publication inconnue)."
+                    else -> "Repérée par l'app il y a $days jour(s) (date de publication inconnue, elle peut être plus ancienne)."
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = TextPrimary
+            )
+        }
+        if (drop != null) {
+            val pct = drop / listing.initialAskingPrice * 100
+            Text(
+                "Prix baissé de ${euro(drop)} (${pct.roundToInt()} %) : ${euro(listing.initialAskingPrice)} → ${euro(listing.askingPrice)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = Success,
+                modifier = Modifier.testTag("price_history_${listing.id}")
+            )
+        } else if (listing.previousAskingPrice > 0 && listing.previousAskingPrice < listing.askingPrice) {
+            Text("Prix remonté (avant : ${euro(listing.previousAskingPrice)}).", style = MaterialTheme.typography.labelMedium, color = Warning)
+        }
+        hint?.let {
+            Text("💡 $it", style = MaterialTheme.typography.labelMedium, color = Primary, modifier = Modifier.testTag("negotiation_hint_${listing.id}"))
+        }
+    }
+}
+
+@Composable
+private fun ImportCostBlock(listing: LiveWebListing) {
+    val target = listing.marketTargetCountry.ifBlank { "BE" }
+    if (listing.originCountry.equals(target, ignoreCase = true) || listing.askingPrice <= 0) return
+    val estimate = remember(listing) {
+        ImportCostEstimator.estimate(
+            originCountry = listing.originCountry, targetCountry = target, askingPrice = listing.askingPrice,
+            year = listing.year, mileageKm = listing.mileageKm, powerHp = listing.powerHp
+        )
+    }
+    var expanded by remember(listing.id) { mutableStateOf(false) }
+    Text(
+        "Frais d'import estimés ${estimate.originCountry} → ${estimate.targetCountry} : ~${euro(estimate.total)}" +
+            (if (estimate.unknowns.isNotEmpty()) " + ${estimate.unknowns.joinToString(", ")}" else "") +
+            (if (expanded) "  ▲" else "  ▼"),
+        style = MaterialTheme.typography.labelLarge,
+        color = Warning,
+        modifier = Modifier
+            .clickable { expanded = !expanded }
+            .padding(vertical = 2.dp)
+            .testTag("import_cost_${listing.id}")
+    )
+    if (expanded) {
+        estimate.items.forEach { item ->
+            Text(
+                "• ${item.label} : ${item.amount?.let(::euro) ?: "à chiffrer"}" + if (item.note.isNotBlank()) " (${item.note})" else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
+        }
+        Text(estimate.vatNote, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+        Text("Ces frais sont déjà déduits du bénéfice. Ordres de grandeur : demande un devis transport.", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+    }
+}
+
+private const val CARVERTICAL_URL = "https://www.carvertical.com/fr"
+private const val AUTODNA_URL = "https://www.autodna.com/"
+
+@Composable
+private fun VinSection(listing: LiveWebListing) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val found = remember(listing.summary, listing.title) { VinDecoder.extract("${listing.title} ${listing.summary}") }
+    var typed by rememberSaveable(listing.id) { mutableStateOf("") }
+    val vin = found ?: VinDecoder.normalize(typed).takeIf { it.length == 17 }
+    val report = remember(vin, listing.brand, listing.year) { vin?.let { VinDecoder.check(it, listing.brand, listing.year) } }
+    fun open(url: String) {
+        vin?.let { clipboard.setText(AnnotatedString(it)) }
+        android.widget.Toast.makeText(context, "VIN copié : colle-le sur le site", android.widget.Toast.LENGTH_SHORT).show()
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+    BackSection("Vérifier le VIN") {
+        if (found != null) {
+            Text("VIN trouvé dans l'annonce : $found", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+        } else {
+            Text("Pas de VIN dans l'annonce : demande-le au vendeur (17 caractères, sur la carte grise).", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+            OutlinedTextField(
+                value = typed,
+                onValueChange = { typed = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(17) },
+                label = { Text("VIN du vendeur") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("vin_input_${listing.id}")
+            )
+        }
+        report?.let { r ->
+            if (r.isValidFormat) {
+                val facts = listOfNotNull(r.manufacturer, r.modelYear?.let { "année $it" })
+                if (facts.isNotEmpty()) Text("Lu dans le VIN : ${facts.joinToString(", ")}", style = MaterialTheme.typography.labelMedium, color = Success)
+            }
+            r.warnings.forEach { Text("⚠ $it", style = MaterialTheme.typography.labelMedium, color = Danger) }
+            r.notes.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = TextSecondary) }
+        }
+        if (vin != null && report?.isValidFormat == true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    onClick = { open(CARVERTICAL_URL) },
+                    color = PrimaryMuted,
+                    shape = RoundedCornerShape(AutoFlipRadius.button),
+                    modifier = Modifier.weight(1f).height(40.dp).testTag("vin_carvertical_${listing.id}")
+                ) {
+                    Box(contentAlignment = Alignment.Center) { Text("carVertical", style = MaterialTheme.typography.labelLarge, color = Primary) }
+                }
+                Surface(
+                    onClick = { open(AUTODNA_URL) },
+                    color = PrimaryMuted,
+                    shape = RoundedCornerShape(AutoFlipRadius.button),
+                    modifier = Modifier.weight(1f).height(40.dp).testTag("vin_autodna_${listing.id}")
+                ) {
+                    Box(contentAlignment = Alignment.Center) { Text("autoDNA", style = MaterialTheme.typography.labelLarge, color = Primary) }
+                }
+            }
+            Text(
+                "Chaque bouton copie le VIN : colle-le sur le site (rapport payant : km, accidents, vol). Belgique : exige le Car-Pass. France : rapport HistoVec gratuit à demander au vendeur.",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextTertiary
+            )
+        }
+    }
 }
