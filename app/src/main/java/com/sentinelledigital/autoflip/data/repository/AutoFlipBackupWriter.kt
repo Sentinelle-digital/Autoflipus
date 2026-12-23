@@ -30,7 +30,7 @@ internal object AutoFlipBackupWriter {
         notes: List<Note>,
         notifications: List<NotificationItem>
     ): String = JSONObject().apply {
-        put("app", "AutoFlip Pro")
+        put("app", "Flipus")
         put("schemaVersion", 2)
         put("exportedAtEpochMs", System.currentTimeMillis())
         put("profile", JSONObject().apply {

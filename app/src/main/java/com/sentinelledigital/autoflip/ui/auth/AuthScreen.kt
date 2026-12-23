@@ -369,7 +369,7 @@ fun AuthScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                com.sentinelledigital.autoflip.ui.components.AutoFlipLogo(height = 72.dp)
+                com.sentinelledigital.autoflip.ui.components.FlipusLogo(height = 96.dp)
                 Text(
                     text = "Trouve les bonnes affaires auto en Europe",
                     style = MaterialTheme.typography.bodyMedium,

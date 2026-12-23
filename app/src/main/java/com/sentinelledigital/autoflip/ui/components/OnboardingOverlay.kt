@@ -53,7 +53,7 @@ private data class OnboardingPage(
 private val ONBOARDING_PAGES = listOf(
     OnboardingPage(
         icon = Icons.Filled.Dashboard,
-        title = "Bienvenue sur AutoFlip",
+        title = "Bienvenue sur Flipus",
         body = "Trouve une annonce, calcule ton bénéfice et revends plus cher. Tout se fait en 4 onglets en bas de l'écran."
     ),
     OnboardingPage(

@@ -1,5 +1,9 @@
 package com.sentinelledigital.autoflip.ui.components
 
+import com.sentinelledigital.autoflip.R
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -128,71 +132,24 @@ fun Modifier.revealOnAppear(delayMs: Int = 0): Modifier = composed {
 }
 
 /**
- * The AutoFlip mark redrawn for dark backgrounds: two "flip" arrows orbit the wordmark,
- * "Auto" in white and "Flip" in the brand orange gradient.
- * [orbit] slides both arrows along their ellipse (degrees) and [reveal] (0..1) draws them in,
- * so the ellipse keeps its shape whatever the animation.
+ * The Flipus logo (official artwork). On dark backgrounds the silver version, on light
+ * backgrounds the dark one. No other logo is drawn anywhere in the app.
  */
 @Composable
-fun AutoFlipLogo(modifier: Modifier = Modifier, height: Dp = 40.dp, orbit: Float = 0f, reveal: Float = 1f) {
-    Box(modifier = modifier.height(height).aspectRatio(2.1f), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) { drawFlipArrows(size, orbit, reveal) }
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(color = TextPrimary)) { append("Auto") }
-                withStyle(SpanStyle(brush = Brush.verticalGradient(listOf(BrandOrangeLight, BrandOrange)))) { append("Flip") }
-            },
-            style = TextStyle(
-                fontFamily = SpaceGroteskFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontStyle = FontStyle.Italic,
-                fontSize = (height.value * 0.38f).sp,
-                letterSpacing = (-0.02f * height.value).sp
-            ),
-            maxLines = 1
-        )
-    }
-}
-
-private fun DrawScope.drawFlipArrows(size: Size, orbit: Float, reveal: Float) {
-    if (reveal <= 0f) return
-    val stroke = size.height * 0.075f
-    val arcSize = Size(size.width * 0.80f, size.height - stroke * 2.2f)
-    val topLeft = Offset((size.width - arcSize.width) / 2, stroke * 1.1f)
-    val brush = Brush.linearGradient(listOf(BrandOrangeLight, BrandOrange), start = Offset.Zero, end = Offset(size.width, size.height))
-    val sweep = 108f * reveal.coerceIn(0f, 1f)
-    // Upper arrow travels over the word towards the right, lower arrow under it towards the left.
-    for (start in listOf(214f, 34f)) {
-        val from = start + orbit
-        drawArc(brush, startAngle = from, sweepAngle = sweep, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawArrowHead(from + sweep, arcSize, topLeft, stroke, brush)
-    }
-}
-
-private fun DrawScope.drawArrowHead(angleDeg: Float, arcSize: Size, topLeft: Offset, stroke: Float, brush: Brush) {
-    val rad = Math.toRadians(angleDeg.toDouble())
-    val rx = arcSize.width / 2
-    val ry = arcSize.height / 2
-    val tip = Offset(topLeft.x + rx + rx * cos(rad).toFloat(), topLeft.y + ry + ry * sin(rad).toFloat())
-    // Unit tangent of the ellipse in the direction of travel (increasing angle).
-    val tx = -rx * sin(rad).toFloat()
-    val ty = ry * cos(rad).toFloat()
-    val len = kotlin.math.sqrt(tx * tx + ty * ty).coerceAtLeast(1f)
-    val dx = tx / len
-    val dy = ty / len
-    val head = stroke * 2.1f
-    val path = Path().apply {
-        moveTo(tip.x + dx * head * 1.1f, tip.y + dy * head * 1.1f)
-        lineTo(tip.x - dy * head, tip.y + dx * head)
-        lineTo(tip.x + dy * head, tip.y - dx * head)
-        close()
-    }
-    drawPath(path, brush)
+fun FlipusLogo(modifier: Modifier = Modifier, height: Dp = 40.dp, onLightBackground: Boolean = false) {
+    val painter = painterResource(if (onLightBackground) R.drawable.flipus_logo_dark else R.drawable.flipus_logo_light)
+    val ratio = painter.intrinsicSize.let { if (it.height > 0f && it.width > 0f) it.width / it.height else 2.06f }
+    Image(
+        painter = painter,
+        contentDescription = "Flipus",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.height(height).aspectRatio(ratio)
+    )
 }
 
 /** Launch intro: the logo springs in while its arrows do one full flip, then the whole thing fades out. */
 @Composable
-fun AutoFlipIntro(onFinished: () -> Unit) {
+fun FlipusIntro(onFinished: () -> Unit) {
     val scale = remember { Animatable(0.6f) }
     val flip = remember { Animatable(-180f) }
     val reveal = remember { Animatable(0f) }
@@ -215,10 +172,10 @@ fun AutoFlipIntro(onFinished: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            AutoFlipLogo(
+            FlipusLogo(
                 height = 120.dp,
-                reveal = reveal.value,
                 modifier = Modifier.graphicsLayer {
+                    this.alpha = reveal.value.coerceIn(0f, 1f)
                     scaleX = scale.value
                     scaleY = scale.value
                     rotationY = flip.value

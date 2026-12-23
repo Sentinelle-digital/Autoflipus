@@ -16,7 +16,7 @@ class AutoFlipMessagingService : FirebaseMessagingService() {
         val notification = message.notification
         val title = notification?.title?.takeIf { it.isNotBlank() }
             ?: data["title"]?.takeIf { it.isNotBlank() }
-            ?: "Nouvelle annonce AutoFlip"
+            ?: "Nouvelle annonce Flipus"
         val body = notification?.body?.takeIf { it.isNotBlank() }
             ?: data["body"]?.takeIf { it.isNotBlank() }
             ?: data["message"].orEmpty()

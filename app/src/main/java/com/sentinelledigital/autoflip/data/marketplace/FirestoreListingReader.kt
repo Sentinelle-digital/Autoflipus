@@ -54,7 +54,7 @@ object FirestoreListingReader {
         val country = text(fields["country"]).ifBlank { text(fields["originCountry"]) }.uppercase(Locale.ROOT)
         val sellerTypeRaw = text(fields["sellerType"]).uppercase(Locale.ROOT)
         val sellerType = if (sellerTypeRaw in setOf("PRIVATE", "DEALER")) sellerTypeRaw else "UNKNOWN"
-        val sourcePlatform = source.ifBlank { "Backend AutoFlip" }
+        val sourcePlatform = source.ifBlank { "Serveur Flipus" }
         val bodyType = text(fields["bodyType"])
         val commercial = VehicleTaxonomy.isCommercialOrUtility("$title $bodyType $description $sourcePlatform")
 

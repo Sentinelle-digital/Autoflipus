@@ -20,7 +20,7 @@ import com.sentinelledigital.autoflip.domain.engine.AlertType
 object OfferNotificationManager {
 
     const val CHANNEL_ID = "autoflip_live_offers_high"
-    private const val CHANNEL_NAME = "Nouvelles offres AutoFlip (Pop-up)"
+    private const val CHANNEL_NAME = "Nouvelles offres Flipus (Pop-up)"
     private const val CHANNEL_DESC = "Alertes temps réel dès qu'une nouvelle voiture ou utilitaire apparaît"
 
     const val ALERTS_CHANNEL_ID = "autoflip_saved_search_alerts"
@@ -86,7 +86,7 @@ object OfferNotificationManager {
                 if (events.size > 5) style.setSummaryText("+${events.size - 5} autre(s)")
                 val summaryText = events.take(2).joinToString(" • ") { it.types.firstOrNull()?.label ?: "Alerte" }
                 val summary = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_notif_car)
+                    .setSmallIcon(R.drawable.ic_notif_flipus)
                     .setContentTitle("${events.size} alertes sur vos recherches sauvegardées")
                     .setContentText(summaryText)
                     .setStyle(style)
@@ -126,7 +126,7 @@ object OfferNotificationManager {
             (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
         }
         val builder = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notif_car)
+            .setSmallIcon(R.drawable.ic_notif_flipus)
             .setContentTitle(title.take(90))
             .setContentText(message.take(180))
             .setStyle(NotificationCompat.BigTextStyle().bigText(message.take(600)))
@@ -154,7 +154,7 @@ object OfferNotificationManager {
             append(" Estimation indicative, à vérifier sur l'annonce.")
         }
         val builder = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notif_car)
+            .setSmallIcon(R.drawable.ic_notif_flipus)
             .setContentTitle(title.take(90))
             .setContentText(event.message.take(180))
             .setStyle(NotificationCompat.BigTextStyle().bigText(details.take(600)))
@@ -184,7 +184,7 @@ object OfferNotificationManager {
             webIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        builder.addAction(R.drawable.ic_notif_car, "Ouvrir l'annonce", webPendingIntent)
+        builder.addAction(R.drawable.ic_notif_flipus, "Ouvrir l'annonce", webPendingIntent)
     }
 
     private fun appPendingIntent(context: Context, requestCode: Int): PendingIntent {
@@ -241,7 +241,7 @@ object OfferNotificationManager {
         )
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notif_car)
+            .setSmallIcon(R.drawable.ic_notif_flipus)
             .setContentTitle(title.take(90))
             .setContentText(message.take(180))
             .setStyle(NotificationCompat.BigTextStyle().bigText(message.take(400)))
@@ -260,7 +260,7 @@ object OfferNotificationManager {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             builder.addAction(
-                R.drawable.ic_notif_car,
+                R.drawable.ic_notif_flipus,
                 "Ouvrir l'annonce",
                 webPendingIntent
             )

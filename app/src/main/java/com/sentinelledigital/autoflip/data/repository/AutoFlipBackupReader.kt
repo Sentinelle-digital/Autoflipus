@@ -69,7 +69,7 @@ internal object AutoFlipBackupReader {
         val root = try {
             JSONObject(json.trim())
         } catch (e: JSONException) {
-            throw IllegalArgumentException("Fichier illisible : ce n'est pas une sauvegarde AutoFlip.", e)
+            throw IllegalArgumentException("Fichier illisible : ce n'est pas une sauvegarde Flipus.", e)
         }
         val vehiclesArr = root.optJSONArray("vehicles")
             ?: throw IllegalArgumentException("Sauvegarde invalide : aucune liste de véhicules.")

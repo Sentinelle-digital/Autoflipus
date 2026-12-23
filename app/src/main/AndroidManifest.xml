@@ -21,7 +21,7 @@
             android:value="autoflip_saved_search_alerts" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_notif_car" />
+            android:resource="@drawable/ic_notif_flipus" />
 
         <service
             android:name=".notifications.AutoFlipMessagingService"

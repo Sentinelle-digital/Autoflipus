@@ -437,7 +437,7 @@ fun CommunityGroupsSection(
                     }
                 }
                 Text(
-                    text = "Comment capter un groupe : dans WhatsApp ou Facebook, appuie sur l'annonce → Partager → AutoFlip, ou colle-la ci-dessus. L'app ne se connecte pas à ton compte, ne lit aucun message privé et n'utilise aucun compte caché.",
+                    text = "Comment capter un groupe : dans WhatsApp ou Facebook, appuie sur l'annonce → Partager → Flipus, ou colle-la ci-dessus. L'app ne se connecte pas à ton compte, ne lit aucun message privé et n'utilise aucun compte caché.",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )

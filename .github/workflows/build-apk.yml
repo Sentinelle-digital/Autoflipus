@@ -131,9 +131,11 @@ jobs:
           AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
         run: |
           gradle :app:assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
-          APK_NAME="AutoFlip-Pro-BE-DE-build-${GITHUB_RUN_NUMBER}.apk"
+          APK_NAME="Flipus-build-${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
           # Stable file name used by the permanent latest-apk release.
+          cp app/build/outputs/apk/debug/app-debug.apk Flipus.apk
+          # Old file name kept so links shared before the rename keep working.
           cp app/build/outputs/apk/debug/app-debug.apk AutoFlip-Pro-BE-DE.apk
           echo "BUILD_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
@@ -141,7 +143,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AutoFlip-Pro-BE-DE-APK-build-${{ github.run_number }}
+          name: Flipus-APK-build-${{ github.run_number }}
           path: ${{ env.APK_NAME }}
 
       - name: Publish Direct Download Release
@@ -149,7 +151,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-build-${{ github.run_number }}
-          name: AutoFlip Pro BE/DE - build ${{ github.run_number }} (${{ env.BUILD_DATE }})
+          name: Flipus - build ${{ github.run_number }} (${{ env.BUILD_DATE }})
           body: |
             Build number: ${{ github.run_number }}
             Date: ${{ env.BUILD_DATE }}
@@ -163,10 +165,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          NOTES=$(printf 'Dernier APK AutoFlip Pro BE/DE\n\nBuild number: %s\nDate: %s\nCommit: %s\nBranche: %s' "$GITHUB_RUN_NUMBER" "$BUILD_DATE" "$GITHUB_SHA" "$GITHUB_REF_NAME")
+          NOTES=$(printf 'Dernier APK Flipus\n\nBuild number: %s\nDate: %s\nCommit: %s\nBranche: %s' "$GITHUB_RUN_NUMBER" "$BUILD_DATE" "$GITHUB_SHA" "$GITHUB_REF_NAME")
           if gh release view latest-apk >/dev/null 2>&1; then
-            gh release edit latest-apk --title "AutoFlip Pro BE/DE (Dernier APK)" --notes "$NOTES"
+            gh release edit latest-apk --title "Flipus (Dernier APK)" --notes "$NOTES"
           else
-            gh release create latest-apk --title "AutoFlip Pro BE/DE (Dernier APK)" --notes "$NOTES"
+            gh release create latest-apk --title "Flipus (Dernier APK)" --notes "$NOTES"
           fi
-          gh release upload latest-apk AutoFlip-Pro-BE-DE.apk --clobber
+          gh release upload latest-apk Flipus.apk AutoFlip-Pro-BE-DE.apk --clobber

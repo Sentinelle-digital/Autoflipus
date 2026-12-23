@@ -535,7 +535,7 @@ internal class LiveMarketplaceController(
                         val fallback = LiveWebSearchResult(
                             queryUsed = query,
                             listings = backendListings,
-                            verifiedWebSources = listOf("Backend AutoFlip"),
+                            verifiedWebSources = listOf("Serveur Flipus"),
                             searchQueriesExecuted = emptyList()
                         )
                         val scored = CommercialOpportunityEngine.annotateAll(fallback.listings, targetMarket = targetMarket, region = regionProvider())

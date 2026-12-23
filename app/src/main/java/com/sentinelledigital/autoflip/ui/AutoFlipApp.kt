@@ -1,8 +1,8 @@
 package com.sentinelledigital.autoflip.ui
 
 import com.sentinelledigital.autoflip.ui.components.glassSurface
-import com.sentinelledigital.autoflip.ui.components.AutoFlipLogo
-import com.sentinelledigital.autoflip.ui.components.AutoFlipIntro
+import com.sentinelledigital.autoflip.ui.components.FlipusLogo
+import com.sentinelledigital.autoflip.ui.components.FlipusIntro
 import com.sentinelledigital.autoflip.ui.components.AuroraBackground
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -456,7 +456,7 @@ private fun TerminalShell(
     fun fireTestPopupNotification() {
         val sent = OfferNotificationManager.showNewOfferPopup(
             context = context,
-            title = "Alerte Test AutoFlip Pro BE/DE",
+            title = "Alerte test Flipus",
             message = "C'est parti ! Dès qu'une nouvelle voiture ou un utilitaire sort, tu es prévenu direct.",
             listingUrl = ""
         )
@@ -576,7 +576,7 @@ private fun TerminalShell(
             topBar = {
                 TopAppBar(
                     title = {
-                        AutoFlipLogo(height = 32.dp, modifier = Modifier.testTag("topbar_logo"))
+                        FlipusLogo(height = 40.dp, modifier = Modifier.testTag("topbar_logo"))
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = TerminalObsidian,
@@ -1057,7 +1057,7 @@ private fun TerminalShell(
             }
         }
     }
-    if (showIntro) AutoFlipIntro(onFinished = { showIntro = false })
+    if (showIntro) FlipusIntro(onFinished = { showIntro = false })
     if (showOnboarding && !showIntro) {
         com.sentinelledigital.autoflip.ui.components.OnboardingOverlay(
             onFinished = {

@@ -501,7 +501,7 @@ fun CrmPipelineScreen(
                     onSaveMessageToLog = { noteType, text -> onAddNote(selectedVehicle.id, noteType, text) },
                     onCopyText = { text ->
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("AutoFlip Message", text))
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Flipus Message", text))
                     }
                 )
             }

@@ -319,7 +319,7 @@ object ServerAlertSync {
     }
 
     internal fun alertPayloadJson(search: SavedSearch, fcmToken: String, userId: String = ""): JsonObject = buildJsonObject {
-        put("name", search.name.ifBlank { search.query.ifBlank { "Recherche AutoFlip" } }.take(120))
+        put("name", search.name.ifBlank { search.query.ifBlank { "Recherche Flipus" } }.take(120))
         if (userId.isNotBlank()) put("userId", userId)
         put("query", search.query.take(300))
         putJsonArray("countries") {
