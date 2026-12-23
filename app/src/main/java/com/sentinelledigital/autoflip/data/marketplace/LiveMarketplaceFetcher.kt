@@ -474,6 +474,37 @@ object LiveMarketplaceFetcher {
         }
     }
 
+    /**
+     * Downloads one advert page for the followed-listing check. Returns the HTTP code
+     * (0 on network error) and the first [maxChars] of the page when the request succeeded.
+     */
+    internal fun fetchPageForCheck(url: String, maxChars: Int = 400_000): Pair<Int, String?> = runCatching {
+        val checkClient = client.newBuilder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .callTimeout(15, TimeUnit.SECONDS)
+            .build()
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", BROWSER_UA)
+            .header("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8")
+            .header("Accept-Language", "fr-BE,fr;q=0.9,nl;q=0.8,de;q=0.7,en;q=0.6")
+            .build()
+        checkClient.newCall(request).execute().use { response ->
+            val code = response.code
+            if (!response.isSuccessful) return@use code to null
+            val reader = response.body?.charStream() ?: return@use code to null
+            val buffer = CharArray(8192)
+            val sb = StringBuilder()
+            while (sb.length < maxChars) {
+                val read = reader.read(buffer)
+                if (read <= 0) break
+                sb.append(buffer, 0, read)
+            }
+            code to sb.toString()
+        }
+    }.getOrElse { 0 to null }
+
     internal fun extractOpenGraphImage(html: String, baseUrl: String): String =
         LiveMarketplaceImageEnricher.extractOpenGraphImage(html, baseUrl)
 

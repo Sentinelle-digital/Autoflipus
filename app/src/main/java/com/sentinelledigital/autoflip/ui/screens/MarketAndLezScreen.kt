@@ -73,6 +73,7 @@ import com.sentinelledigital.autoflip.domain.engine.LezAndImportEngine
 import com.sentinelledigital.autoflip.domain.engine.LezStatus
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityAssumptions
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
+import com.sentinelledigital.autoflip.domain.engine.LiveListingStockBuilder
 import com.sentinelledigital.autoflip.domain.engine.ScenarioResult
 import com.sentinelledigital.autoflip.domain.engine.VatRegime
 import com.sentinelledigital.autoflip.ui.components.VehicleThumbnail
@@ -1064,6 +1065,14 @@ private fun ProfitabilityCalculatorCard(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
+                )
+            }
+            if (vehicle.missingFields.any { it.startsWith(LiveListingStockBuilder.IMPORT_ESTIMATE_NOTE) }) {
+                Text(
+                    text = "Les frais d'import estimés par l'app sont déjà dans Transport / Contrôle (et TVA dans Autres). Laisse « Frais import » à 0 sauf pour un coût en plus, sinon tu les comptes deux fois.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CautionAmber,
+                    modifier = Modifier.testTag("import_double_count_hint")
                 )
             }
 

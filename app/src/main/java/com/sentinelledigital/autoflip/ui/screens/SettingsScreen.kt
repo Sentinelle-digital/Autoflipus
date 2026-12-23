@@ -110,6 +110,11 @@ fun SettingsScreen(
     onOpenSources: () -> Unit = {},
     belgianRegion: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES,
     onBelgianRegionChange: (BelgianRegion) -> Unit = {},
+    isFollowedTrackingEnabled: Boolean = true,
+    isCheckingFollowed: Boolean = false,
+    followedCount: Int = 0,
+    onToggleFollowedTracking: (Boolean) -> Unit = {},
+    onCheckFollowedNow: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -450,6 +455,51 @@ fun SettingsScreen(
                     Icon(Icons.Filled.Notifications, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Tester une alerte", color = SignalOrange)
+                }
+            }
+        }
+
+        // Followed stock adverts (price drop / removed)
+        item {
+            TerminalCardContainer(borderColor = MarketCyan.copy(alpha = 0.4f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Suivi des annonces de ton stock", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(
+                            text = when {
+                                !isFollowedTrackingEnabled -> "Désactivé"
+                                followedCount == 0 -> "Aucune annonce à suivre pour l'instant"
+                                else -> "$followedCount annonce(s) suivie(s) • vérif. chaque jour"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isFollowedTrackingEnabled && followedCount > 0) BullishGreen else TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = isFollowedTrackingEnabled,
+                        onCheckedChange = onToggleFollowedTracking,
+                        modifier = Modifier.testTag("settings_followed_switch")
+                    )
+                }
+                Text(
+                    "L'app rouvre les annonces des voitures de ton stock pas encore achetées (à contacter, visite, négo) et te prévient si le prix baisse ou si l'annonce disparaît. Certains sites bloquent cette vérification : dans ce cas rien ne change.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                OutlinedButton(
+                    onClick = onCheckFollowedNow,
+                    enabled = !isCheckingFollowed,
+                    border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_followed_check_button")
+                ) {
+                    Text(if (isCheckingFollowed) "Vérification en cours…" else "Vérifier maintenant", color = MarketCyan)
                 }
             }
         }

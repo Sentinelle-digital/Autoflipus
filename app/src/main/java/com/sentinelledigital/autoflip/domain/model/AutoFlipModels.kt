@@ -524,7 +524,11 @@ data class LiveWebListing(
     /** Estimated cost to bring the car to [marketTargetCountry] (0 = same country or unknown). */
     val importCostEstimate: Double = 0.0,
     /** Belgian region used for the registration tax (BelgianRegion name), "" outside Belgium. */
-    val marketTargetRegion: String = ""
+    val marketTargetRegion: String = "",
+    /** Median days the app saw adverts of the same model before they left the searches (0 = unknown). */
+    val modelDaysOnMarketMedian: Int = 0,
+    /** Number of adverts of the same model behind [modelDaysOnMarketMedian]. */
+    val modelRemovedCount: Int = 0
 ) {
     val confidenceEnum: DataConfidence
         get() = DataConfidence.fromScore(confidenceScore)

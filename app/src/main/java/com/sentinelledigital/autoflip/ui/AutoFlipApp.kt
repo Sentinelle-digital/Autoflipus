@@ -96,6 +96,9 @@ import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.marketplace.FirestoreListingReader
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
+import com.sentinelledigital.autoflip.worker.FollowedListingsWorker
+import com.sentinelledigital.autoflip.worker.FollowedListingsScheduler
+import com.sentinelledigital.autoflip.data.marketplace.FollowedListingTracker
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.FirestoreMonetizationRepository
@@ -307,6 +310,15 @@ private fun TerminalShell(
                             listingUrl = top.listingUrl
                         )
                     },
+                    followedChecker = { vehicles, force ->
+                        FollowedListingTracker.run(app, dataSource, vehicles, force = force)
+                    },
+                    onFollowedEvents = { events -> FollowedListingsWorker.notify(app, events) },
+                    initialFollowedTracking = FollowedListingTracker.isEnabled(app),
+                    onSyncFollowedTracking = { enabled ->
+                        FollowedListingTracker.setEnabled(app, enabled)
+                        FollowedListingsScheduler.sync(app)
+                    },
                     initialRegion = LiveWatchPrefs.readRegion(app),
                     onSyncRegion = { region -> LiveWatchPrefs.saveRegion(app, region) },
                     onFollowedPriceDrops = { drops ->
@@ -390,6 +402,8 @@ private fun TerminalShell(
     val isAutoWatchSaveEnabled by viewModel.isAutoWatchSaveEnabled.collectAsStateWithLifecycle()
     val isOnlyRealDealsAlerts by viewModel.isOnlyRealDealsAlerts.collectAsStateWithLifecycle()
     val belgianRegion by viewModel.belgianRegion.collectAsStateWithLifecycle()
+    val isFollowedTrackingEnabled by viewModel.isFollowedTrackingEnabled.collectAsStateWithLifecycle()
+    val isCheckingFollowed by viewModel.isCheckingFollowed.collectAsStateWithLifecycle()
     val lastLiveSyncLabel by viewModel.lastLiveSyncLabel.collectAsStateWithLifecycle()
     val newDealsCount by viewModel.newDealsCount.collectAsStateWithLifecycle()
 
@@ -495,6 +509,13 @@ private fun TerminalShell(
         } else {
             fireTestPopupNotification()
         }
+    }
+
+    // Daily background re-check of followed adverts, plus one check of the due ones at start.
+    LaunchedEffect(Unit) { FollowedListingsScheduler.sync(context.applicationContext) }
+    val vehiclesLoaded = vehiclesState is StreamState.Success
+    LaunchedEffect(vehiclesLoaded) {
+        if (vehiclesLoaded) viewModel.checkFollowedListings(force = false)
     }
 
     LaunchedEffect(feedbackMessage) {
@@ -957,6 +978,11 @@ private fun TerminalShell(
                                 notifications = notifications,
                                 onSaveSettings = viewModel::updateSettings,
                                 belgianRegion = belgianRegion,
+                                isFollowedTrackingEnabled = isFollowedTrackingEnabled,
+                                isCheckingFollowed = isCheckingFollowed,
+                                followedCount = (vehiclesState as? StreamState.Success)?.data?.let { FollowedListingTracker.trackable(it).size } ?: 0,
+                                onToggleFollowedTracking = viewModel::setFollowedTrackingEnabled,
+                                onCheckFollowedNow = { viewModel.checkFollowedListings(force = true) },
                                 onBelgianRegionChange = viewModel::setBelgianRegion,
                                 onMarkNotificationRead = viewModel::markNotificationRead,
                                 onBuildBackupJson = {

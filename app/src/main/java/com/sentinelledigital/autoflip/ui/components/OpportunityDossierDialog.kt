@@ -105,6 +105,10 @@ internal fun OpportunityDossierDialog(
                     }
                     ListingHistoryEngine.negotiationHint(listing, nowMs)?.let { Text(it, color = MarketCyan) }
                 }
+                ListingHistoryEngine.marketSpeedText(listing)?.let {
+                    Text("Vitesse du marché", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text(it, color = TextSecondary)
+                }
                 if (listing.importCostEstimate > 0) {
                     Text(
                         "Frais d'import ${listing.originCountry} → ${listing.marketTargetCountry} estimés à ~${ProfitabilityEngine.formatEuroInt(listing.importCostEstimate)} €" +

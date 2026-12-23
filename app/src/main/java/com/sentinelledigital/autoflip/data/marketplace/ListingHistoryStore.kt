@@ -35,7 +35,8 @@ class ListingHistoryStore(context: Context) {
     /** Applies known history without recording a new sighting (cached results). */
     fun enrich(listings: List<LiveWebListing>): List<LiveWebListing> = synchronized(lock) {
         val history = load()
-        listings.map { listing -> history[ListingHistoryEngine.key(listing)]?.let { ListingHistoryEngine.apply(listing, it) } ?: listing }
+        val speeds = ListingHistoryEngine.modelSpeeds(history)
+        listings.map { listing -> history[ListingHistoryEngine.key(listing)]?.let { ListingHistoryEngine.apply(listing, it, speeds) } ?: listing }
     }
 
     private companion object {

@@ -59,6 +59,21 @@ data class ImportCostEstimate(
  * public tariffs (checked December 2026) and must be confirmed for each car.
  */
 object ImportCostEstimator {
+    private val co2Regexes = listOf(
+        Regex("""co\s*[2₂](?:[- ]?(?:emissions?|emission|ausstoß|ausstoss|uitstoot|émissions?|emisiones))?[^0-9\n]{0,40}?(\d{2,3})(?:[.,]\d)?\s*g\s*/\s*km""", RegexOption.IGNORE_CASE),
+        Regex("""(\d{2,3})(?:[.,]\d)?\s*g\s*/\s*km\s*(?:de\s*)?co\s*[2₂]""", RegexOption.IGNORE_CASE)
+    )
+
+    /** CO₂ emissions (g/km) written in the advert, or null. Used by the official tax calculators. */
+    fun extractCo2(text: String): Int? {
+        co2Regexes.forEach { regex ->
+            regex.findAll(text).forEach { m ->
+                m.groupValues[1].toIntOrNull()?.takeIf { it in 20..500 }?.let { return it }
+            }
+        }
+        return null
+    }
+
 
     /** Approximate road distance in km between the main car markets of two countries. */
     private val distanceKm: Map<Set<String>, Int> = mapOf(

@@ -1015,7 +1015,8 @@ private fun HistorySection(listing: LiveWebListing) {
     val days = ListingHistoryEngine.daysOnline(listing, nowMs)
     val drop = ListingHistoryEngine.totalDrop(listing)
     val hint = ListingHistoryEngine.negotiationHint(listing, nowMs)
-    if (days == null && drop == null) return
+    val speed = ListingHistoryEngine.marketSpeedText(listing)
+    if (days == null && drop == null && speed == null) return
     BackSection("Depuis quand et à quel prix") {
         if (days != null) {
             val known = ListingHistoryEngine.isPublishedDateKnown(listing, nowMs)
@@ -1043,6 +1044,9 @@ private fun HistorySection(listing: LiveWebListing) {
         }
         hint?.let {
             Text("💡 $it", style = MaterialTheme.typography.labelMedium, color = Primary, modifier = Modifier.testTag("negotiation_hint_${listing.id}"))
+        }
+        speed?.let {
+            Text("⏱ $it", style = MaterialTheme.typography.labelMedium, color = TextSecondary, modifier = Modifier.testTag("market_speed_${listing.id}"))
         }
     }
 }
@@ -1090,6 +1094,16 @@ private fun ImportCostBlock(listing: LiveWebListing) {
                 color = TextTertiary
             )
         }
+    }
+    val co2 = remember(listing.title, listing.summary) { ImportCostEstimator.extractCo2("${listing.title} ${listing.summary}") }
+    if (estimate.items.any { it.officialUrl.isNotBlank() }) {
+        Text(
+            if (co2 != null) "CO₂ indiqué dans l'annonce : $co2 g/km (à saisir dans le calculateur officiel)."
+            else "CO₂ non indiqué dans l'annonce : demande-le au vendeur (certificat de conformité) avant de calculer la taxe.",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (co2 != null) TextPrimary else TextTertiary,
+            modifier = Modifier.testTag("co2_${listing.id}")
+        )
     }
     estimate.items.filter { it.officialUrl.isNotBlank() }.distinctBy { it.officialUrl }.forEach { item ->
         Text(

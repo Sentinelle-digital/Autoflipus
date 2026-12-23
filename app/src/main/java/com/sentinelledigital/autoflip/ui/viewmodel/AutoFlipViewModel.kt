@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
+import com.sentinelledigital.autoflip.domain.engine.FollowedListingEvent
+import com.sentinelledigital.autoflip.data.marketplace.FollowedListingTracker
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
@@ -134,6 +136,11 @@ class AutoFlipViewModel(
     private val onSyncRegion: (BelgianRegion) -> Unit = {},
     /** Followed adverts (in the stock) whose price just dropped. */
     private val onFollowedPriceDrops: (List<LiveWebListing>) -> Unit = {},
+    /** Re-opens followed adverts (stock vehicles); null in tests. Second arg = force all. */
+    private val followedChecker: (suspend (List<Vehicle>, Boolean) -> List<FollowedListingEvent>)? = null,
+    private val onFollowedEvents: (List<FollowedListingEvent>) -> Unit = {},
+    initialFollowedTracking: Boolean = true,
+    private val onSyncFollowedTracking: (Boolean) -> Unit = {},
     /** Loads backend-scraped listings from the Firestore mirror; null = not available. */
     private val backendListingLoader: (suspend () -> List<LiveWebListing>)? = null,
     /** Plan et compteurs d'usage ; null = quotas non appliqués (tests et anciens appels). */
@@ -232,6 +239,52 @@ class AutoFlipViewModel(
 
     private fun currentTargetMarket(): String =
         (userProfileState.value as? StreamState.Success)?.data?.defaultMarket ?: "BE"
+
+    private val _isFollowedTrackingEnabled = MutableStateFlow(initialFollowedTracking)
+    val isFollowedTrackingEnabled: StateFlow<Boolean> = _isFollowedTrackingEnabled.asStateFlow()
+
+    private val _isCheckingFollowed = MutableStateFlow(false)
+    val isCheckingFollowed: StateFlow<Boolean> = _isCheckingFollowed.asStateFlow()
+
+    fun setFollowedTrackingEnabled(enabled: Boolean) {
+        _isFollowedTrackingEnabled.value = enabled
+        onSyncFollowedTracking(enabled)
+        _feedbackMessage.value = if (enabled) {
+            "Suivi activé : l'app revérifie chaque jour les annonces de ton stock (prix, annonce retirée)."
+        } else {
+            "Suivi des annonces du stock désactivé."
+        }
+    }
+
+    /**
+     * Re-checks the adverts of stock vehicles not bought yet. [force] = manual button: every
+     * advert is checked now and a summary is shown even when nothing changed.
+     */
+    fun checkFollowedListings(force: Boolean) {
+        val checker = followedChecker ?: return
+        if (!_isFollowedTrackingEnabled.value && !force) return
+        if (_isCheckingFollowed.value) return
+        viewModelScope.launch {
+            _isCheckingFollowed.value = true
+            try {
+                val vehicles = (vehiclesState.value as? StreamState.Success)?.data.orEmpty()
+                val tracked = FollowedListingTracker.trackable(vehicles).size
+                val events = runCatching { checker(vehicles, force) }.getOrElse { emptyList() }
+                if (events.isNotEmpty()) {
+                    onFollowedEvents(events)
+                    _feedbackMessage.value = "${events.size} changement(s) sur tes annonces suivies : regarde les rappels dans ton stock."
+                } else if (force) {
+                    _feedbackMessage.value = if (tracked == 0) {
+                        "Aucune annonce à suivre : ajoute des annonces à ton stock (avant achat)."
+                    } else {
+                        "$tracked annonce(s) vérifiée(s) : pas de changement (certains sites bloquent la vérification)."
+                    }
+                }
+            } finally {
+                _isCheckingFollowed.value = false
+            }
+        }
+    }
 
     private val _belgianRegion = MutableStateFlow(initialRegion)
     val belgianRegion: StateFlow<BelgianRegion> = _belgianRegion.asStateFlow()
