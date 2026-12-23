@@ -82,11 +82,25 @@ object LiveMarketplaceFetcher {
 
     internal data class TelegramPublicChannel(val handle: String, val label: String, val country: String)
 
-    /** Verified public Telegram channels with a readable web preview (https://t.me/s/<handle>). */
+    /**
+     * Public Telegram channels with a readable web preview (https://t.me/s/<handle>), each one
+     * checked on 2026-12-23 (vehicle ads with prices, post in the last months). Private groups
+     * are read through the in-app group reader (Telegram Web, user's own account).
+     */
     internal val telegramPublicChannels = listOf(
-        TelegramPublicChannel("voiture_france", "Voiture France", "FR"),
-        TelegramPublicChannel("coches_segunda_mano", "Coches de Segunda Mano", "ES"),
-        TelegramPublicChannel("gebrauchtwagen", "Gebrauchtwagen NRW", "DE")
+        TelegramPublicChannel("carsbelgium", "Cars Belgium", "BE"),
+        TelegramPublicChannel("autobazar_nl", "AutoBazar Pays-Bas", "NL"),
+        TelegramPublicChannel("automarkt_de", "AutoMarkt DE", "DE"),
+        TelegramPublicChannel("rnautomobile", "R.N. Automobile", "DE"),
+        TelegramPublicChannel("autobazargermany", "AutoBazar Allemagne", "DE"),
+        TelegramPublicChannel("autobazar_de", "AutoBazar Allemagne (UA)", "DE"),
+        TelegramPublicChannel("frankfurtauto", "Frankfurt Auto (export)", "DE"),
+        TelegramPublicChannel("DiMelAuctions", "DiMel enchères (VU, autos)", "DE"),
+        TelegramPublicChannel("autoseredingermany", "Auto Seredin (export luxe)", "DE"),
+        TelegramPublicChannel("auto_ueropua", "Europe Auto", "DE"),
+        TelegramPublicChannel("motoocasion", "Moto-Ocasión", "ES"),
+        TelegramPublicChannel("chorizaelcoche", "Choriza el Coche", "ES"),
+        TelegramPublicChannel("autoinspain", "Auto in Spain", "ES")
     )
 
     internal data class SourceOutcome(

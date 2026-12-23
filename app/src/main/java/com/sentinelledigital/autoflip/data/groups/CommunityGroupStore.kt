@@ -10,7 +10,27 @@ import java.util.UUID
 enum class CommunityNetwork(val label: String) {
     FACEBOOK_GROUP("Groupe Facebook"),
     FACEBOOK_MARKETPLACE("Facebook Marketplace"),
-    WHATSAPP_GROUP("Groupe / canal WhatsApp")
+    WHATSAPP_GROUP("Groupe / canal WhatsApp"),
+    TELEGRAM_GROUP("Groupe / canal Telegram");
+
+    /** Facebook and Telegram groups can be read in the in-app reader; WhatsApp cannot. */
+    val canBeRead: Boolean get() = this != WHATSAPP_GROUP
+}
+
+/**
+ * Page opened by the in-app reader: Telegram links go through Telegram Web (works for private
+ * groups the user belongs to, once signed in); Facebook links open as they are.
+ */
+fun CommunityGroup.readerUrl(): String {
+    if (network != CommunityNetwork.TELEGRAM_GROUP) return url
+    val handle = Regex("""(?:t\.me|telegram\.me)/(?:s/)?([A-Za-z0-9_]{4,})/?$""").find(url.trim())?.groupValues?.get(1)
+    return when {
+        url.contains("web.telegram.org") -> url
+        // Public channel preview: readable without signing in.
+        url.contains("t.me/s/") -> url
+        handle != null -> "https://web.telegram.org/k/#@$handle"
+        else -> "https://web.telegram.org/k/"
+    }
 }
 
 @Serializable

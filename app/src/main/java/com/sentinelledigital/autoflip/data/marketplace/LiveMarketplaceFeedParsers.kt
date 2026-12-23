@@ -112,7 +112,10 @@ internal object LiveMarketplaceFeedParsers {
             val image = bgRegex.findAll(block).map { LiveMarketplaceFetcher.decodeHtml(it.groupValues[1]) }.firstOrNull { it.startsWith("http") }.orEmpty()
             val publishedAt = parseRssDate(dateRegex.find(block)?.groupValues?.get(1).orEmpty())
             val firstLine = text.lineSequence().map { it.trim() }.firstOrNull { it.isNotBlank() }.orEmpty()
-            val title = firstLine.ifBlank { listOf(brand, model).filter { it.isNotBlank() }.joinToString(" ") }.take(90)
+            val brandModel = listOf(brand, model).filter { it.isNotBlank() }.joinToString(" ")
+            // Label posts ("Марка: Audi Модель: A6") read better as "Audi A6".
+            val title = (if (brandModel.isNotBlank() && (firstLine.contains(':') || Regex("\\p{IsCyrillic}").containsMatchIn(firstLine))) brandModel else firstLine)
+                .ifBlank { brandModel }.take(90)
             val listing = LiveWebListing(
                 id = "tg_${channel.handle}_$postNum", title = title, brand = brand, model = model, version = v.version,
                 year = if (draft.hasYear) v.year else 0, mileageKm = if (draft.hasMileage) v.mileageKm else 0,

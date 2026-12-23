@@ -75,6 +75,8 @@ import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.domain.engine.ImportCostEstimator
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
 import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
+import com.sentinelledigital.autoflip.domain.engine.ListingSpecHighlighter
+import com.sentinelledigital.autoflip.domain.engine.SpecTone
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.domain.engine.VinDecoder
 import com.sentinelledigital.autoflip.domain.engine.ListingScamGuard
@@ -207,6 +209,7 @@ fun LiveWebListingCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ListingFront(
     listing: LiveWebListing,
@@ -289,7 +292,7 @@ private fun ListingFront(
             Text(
                 text = euro(listing.askingPrice),
                 style = PriceTextStyle,
-                color = TextPrimary,
+                color = if (!isDiscreetClientMode && RealDealEngine.isRealDeal(listing)) Success else TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -310,21 +313,18 @@ private fun ListingFront(
             overflow = TextOverflow.Ellipsis
         )
 
-        val specs = buildList {
-            if (listing.year > 1990) add(listing.year.toString())
-            if (listing.mileageKm > 0) add("${ProfitabilityEngine.formatEuroInt(listing.mileageKm.toDouble())} km")
-            if (listing.fuel.isNotBlank() && listing.fuel != "À vérifier") add(listing.fuel)
-            if (listing.gearbox.isNotBlank() && listing.gearbox != "À vérifier") add(listing.gearbox)
-            if (euroEstimate.norm != EuroNorm.INCONNUE) add(EuroNormEngine.label(euroEstimate))
-        }
+        val specs = remember(listing, euroEstimate) { ListingSpecHighlighter.chips(listing, euroEstimate) }
         if (specs.isNotEmpty()) {
-            Text(
-                text = specs.joinToString(" • "),
-                style = MetaTextStyle,
-                color = TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.testTag("spec_chips_${listing.id}")
+            ) {
+                specs.forEach { chip ->
+                    val color = specToneColor(chip.tone)
+                    SubtlePill(chip.text, color, color.copy(alpha = 0.14f))
+                }
+            }
         }
 
         val missingCore = listOf(
@@ -949,6 +949,22 @@ private fun NoPhoto(listing: LiveWebListing) {
             Text("Photos sur ${listing.sourcePlatform.ifBlank { "l'annonce" }}", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
         }
     }
+}
+
+/** One colour per meaning: green good, amber check, red brake; fuel and gearbox get their own. */
+internal fun specToneColor(tone: SpecTone): Color = when (tone) {
+    SpecTone.GOOD -> Success
+    SpecTone.NEUTRAL -> Color(0xFF8AB4F8)
+    SpecTone.CAUTION -> Warning
+    SpecTone.BAD -> Danger
+    SpecTone.ELECTRIC -> Color(0xFF40C4FF)
+    SpecTone.HYBRID -> Color(0xFF64FFDA)
+    SpecTone.DIESEL -> Color(0xFFFFD54F)
+    SpecTone.PETROL -> Color(0xFFFF8A65)
+    SpecTone.GAS -> Color(0xFFCE93D8)
+    SpecTone.AUTOMATIC -> Color(0xFFB39DDB)
+    SpecTone.MANUAL -> Color(0xFFB0BEC5)
+    SpecTone.POWER -> Color(0xFFFF80AB)
 }
 
 @Composable

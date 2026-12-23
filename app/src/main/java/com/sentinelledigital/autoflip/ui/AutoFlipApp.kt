@@ -1,7 +1,7 @@
 package com.sentinelledigital.autoflip.ui
 
 import com.sentinelledigital.autoflip.ui.components.glassSurface
-import com.sentinelledigital.autoflip.ui.components.FlipusLogo
+import com.sentinelledigital.autoflip.ui.components.FlipusAnimatedLogo
 import com.sentinelledigital.autoflip.ui.components.FlipusIntro
 import com.sentinelledigital.autoflip.ui.components.AuroraBackground
 import androidx.compose.ui.graphics.Color
@@ -112,6 +112,8 @@ import com.sentinelledigital.autoflip.domain.engine.GroupWatchEngine
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.engine.SharedListingAssessment
 import com.sentinelledigital.autoflip.domain.engine.SharedListingIntake
+import com.sentinelledigital.autoflip.ui.components.GroupReaderDialog
+import com.sentinelledigital.autoflip.domain.engine.GroupReaderEngine
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
 import com.sentinelledigital.autoflip.domain.monetization.Feature
 import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
@@ -409,10 +411,8 @@ private fun TerminalShell(
 
     val pendingSharedText by SharedListingIntake.pendingText.collectAsStateWithLifecycle()
     var sharedAssessment by remember { mutableStateOf<SharedListingAssessment?>(null) }
-
-    LaunchedEffect(pendingSharedText) {
-        val raw = pendingSharedText?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
-        SharedListingIntake.consume()
+    var sharedFacebookUrl by remember { mutableStateOf<String?>(null) }
+    fun routeShared(raw: String) {
         sharedAssessment = GroupWatchShareRouter.route(
             context = context,
             raw = raw,
@@ -422,6 +422,31 @@ private fun TerminalShell(
                     GroupWatchStore.markImported(context, listingId, vehicleId)
                 }
             }
+        )
+    }
+
+    LaunchedEffect(pendingSharedText) {
+        val raw = pendingSharedText?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        SharedListingIntake.consume()
+        val link = GroupReaderEngine.firstUrl(raw)
+        if (link != null && GroupReaderEngine.isFacebookUrl(link) && GroupReaderEngine.isLinkOnly(raw)) {
+            // Facebook sent only the link: open the post in the reader (user's own session).
+            sharedFacebookUrl = link
+            return@LaunchedEffect
+        }
+        routeShared(raw)
+    }
+    sharedFacebookUrl?.let { link ->
+        GroupReaderDialog(
+            title = "Annonce Facebook partagée",
+            url = link,
+            singlePost = true,
+            onCapture = {},
+            onAnalyze = { text ->
+                sharedFacebookUrl = null
+                routeShared(text)
+            },
+            onDismiss = { sharedFacebookUrl = null }
         )
     }
 
@@ -576,7 +601,7 @@ private fun TerminalShell(
             topBar = {
                 TopAppBar(
                     title = {
-                        FlipusLogo(height = 40.dp, modifier = Modifier.testTag("topbar_logo"))
+                        FlipusAnimatedLogo(height = 40.dp, animate = false, modifier = Modifier.testTag("topbar_logo"))
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = TerminalObsidian,

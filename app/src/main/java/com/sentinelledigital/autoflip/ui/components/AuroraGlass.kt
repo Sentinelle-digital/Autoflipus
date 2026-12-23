@@ -1,5 +1,11 @@
 package com.sentinelledigital.autoflip.ui.components
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
 import com.sentinelledigital.autoflip.R
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -147,22 +153,107 @@ fun FlipusLogo(modifier: Modifier = Modifier, height: Dp = 40.dp, onLightBackgro
     )
 }
 
-/** Launch intro: the logo springs in while its arrows do one full flip, then the whole thing fades out. */
+/**
+ * Animated Flipus logo (silver artwork, dark backgrounds): the car and wordmark slide in,
+ * the green arrow shoots up from its tail to its tip, then a light reflection sweeps across.
+ * With [animate] false the logo is shown complete and only the reflection plays.
+ * [shineEveryMs] > 0 repeats the reflection.
+ */
+@Composable
+fun FlipusAnimatedLogo(
+    modifier: Modifier = Modifier,
+    height: Dp = 40.dp,
+    animate: Boolean = true,
+    shineEveryMs: Long = 0L
+) {
+    val car = remember { Animatable(if (animate) 0f else 1f) }
+    val arrow = remember { Animatable(if (animate) 0f else 1f) }
+    val shine = remember { Animatable(0f) }
+    LaunchedEffect(animate) {
+        kotlinx.coroutines.coroutineScope {
+            launch { car.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
+            launch {
+                kotlinx.coroutines.delay(if (animate) 380 else 0)
+                arrow.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+            }
+        }
+        do {
+            shine.snapTo(0f)
+            shine.animateTo(1f, tween(900, easing = LinearEasing))
+            if (shineEveryMs > 0) kotlinx.coroutines.delay(shineEveryMs)
+        } while (shineEveryMs > 0)
+    }
+    val base = painterResource(R.drawable.flipus_logo_light_base)
+    val arrowPainter = painterResource(R.drawable.flipus_logo_light_arrow)
+    val ratio = base.intrinsicSize.let { if (it.height > 0f && it.width > 0f) it.width / it.height else 2.06f }
+    Box(
+        modifier = modifier
+            .height(height)
+            .aspectRatio(ratio)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val p = shine.value
+                if (p in 0.001f..0.999f) {
+                    // Diagonal light band, drawn only over the logo pixels (SrcAtop).
+                    val band = size.width * 0.22f
+                    val x = -band + (size.width + band * 2) * p
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
+                            start = Offset(x - band, 0f),
+                            end = Offset(x + band, size.height)
+                        ),
+                        blendMode = BlendMode.SrcAtop
+                    )
+                }
+            }
+            .semantics { contentDescription = "Flipus" }
+    ) {
+        Image(
+            painter = base,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = car.value
+                    translationX = (1f - car.value) * -0.18f * size.width
+                }
+        )
+        Image(
+            painter = arrowPainter,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = (arrow.value * 1.6f).coerceAtMost(1f)
+                    translationY = (1f - arrow.value) * 0.06f * size.height
+                }
+                .drawWithContent {
+                    // Reveal from the tail (bottom left) to the tip (top right).
+                    val from = size.width * 0.47f
+                    clipRect(right = from + (size.width - from) * arrow.value, top = size.height * (1f - arrow.value) * 0.9f) {
+                        this@drawWithContent.drawContent()
+                    }
+                }
+        )
+    }
+}
+
+/** Launch intro: the animated logo plays, the tagline rises, then everything fades out. */
 @Composable
 fun FlipusIntro(onFinished: () -> Unit) {
-    val scale = remember { Animatable(0.6f) }
-    val flip = remember { Animatable(-180f) }
-    val reveal = remember { Animatable(0f) }
+    val scale = remember { Animatable(0.85f) }
     val alpha = remember { Animatable(1f) }
     val tagline = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.coroutineScope {
-            launch { scale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow)) }
-            launch { flip.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessVeryLow)) }
-            launch { kotlinx.coroutines.delay(250); reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
-            launch { kotlinx.coroutines.delay(500); tagline.animateTo(1f, tween(500)) }
+            launch { scale.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow)) }
+            launch { kotlinx.coroutines.delay(800); tagline.animateTo(1f, tween(450)) }
         }
-        kotlinx.coroutines.delay(350)
+        kotlinx.coroutines.delay(1100)
         alpha.animateTo(0f, tween(380))
         onFinished()
     }
@@ -172,14 +263,11 @@ fun FlipusIntro(onFinished: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            FlipusLogo(
-                height = 120.dp,
+            FlipusAnimatedLogo(
+                height = 130.dp,
                 modifier = Modifier.graphicsLayer {
-                    this.alpha = reveal.value.coerceIn(0f, 1f)
                     scaleX = scale.value
                     scaleY = scale.value
-                    rotationY = flip.value
-                    cameraDistance = 12f * density
                 }
             )
             Spacer(Modifier.height(18.dp))

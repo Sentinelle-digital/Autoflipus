@@ -11,7 +11,7 @@ object GroupWatchEngine {
 
     private val explicitSeparator = Regex("""(?m)^\s*(?:[-_=*•]{3,}|—{2,})\s*$""")
     private val priceSignal = Regex("""(?:\d[\d\s.,']{2,})\s*(?:€|eur(?:os)?\b|e\b)""", RegexOption.IGNORE_CASE)
-    private val mileageSignal = Regex("""\b\d[\d\s.,']{2,}\s*(?:km|kilom[eè]tres?|kilometer)\b""", RegexOption.IGNORE_CASE)
+    private val mileageSignal = Regex("""\b\d[\d\s.,']{1,}\s*(?:k\s*)?(?:km|kms|klm|kilom[eè]tres?|kilometers?)\b""", RegexOption.IGNORE_CASE)
     private val yearSignal = Regex("""\b(19[5-9]\d|20[0-3]\d)\b""")
     private val vehicleWords = listOf(
         "voiture", "auto", "coche", "wagen", "occasion", "utilitaire", "fourgon", "camionnette",
@@ -23,7 +23,10 @@ object GroupWatchEngine {
         "dacia", "opel", "ford", "toyota", "volvo", "skoda", "seat", "cupra", "hyundai", "kia",
         "nissan", "mazda", "fiat", "tesla", "porsche", "yamaha", "honda", "suzuki", "kawasaki",
         "ktm", "ducati", "triumph", "piaggio", "vespa", "man", "scania", "daf", "iveco",
-        "adria", "hymer", "knaus", "pilote"
+        "adria", "hymer", "knaus", "pilote", "lexus", "jaguar", "land rover", "range rover", "mini", "smart",
+        "mitsubishi", "subaru", "jeep", "alfa", "ds", "mg", "byd", "polestar", "maserati", "lancia", "chevrolet",
+        "bestelwagen", "transporter", "bakwagen", "pick-up", "pickup", "4x4", "suv", "motor", "brommer",
+        "à vendre", "a vendre", "te koop", "zu verkaufen", "se vende", "for sale", "export"
     )
     private val vehiclePatterns: List<Regex> by lazy {
         vehicleWords.map { word -> Regex("(?<![a-z0-9])${Regex.escape(word)}(?![a-z0-9])") }
@@ -92,7 +95,7 @@ object GroupWatchEngine {
 
     /** True when the text carries at least one concrete vehicle signal; pure chatter is rejected. */
     fun isLikelyVehicleAd(raw: String): Boolean {
-        val text = raw.trim()
+        val text = raw.replace(Regex("[\\u00A0\\u202F\\u2007\\u2009]"), " ").trim()
         if (text.length < 16) return false
         val lower = text.lowercase()
         val hasWord = hasVehicleWord(lower)

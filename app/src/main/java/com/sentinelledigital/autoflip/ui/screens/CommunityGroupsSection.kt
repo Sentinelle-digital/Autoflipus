@@ -21,6 +21,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.TravelExplore
+import com.sentinelledigital.autoflip.data.groups.readerUrl
+import com.sentinelledigital.autoflip.ui.components.GroupReaderDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -87,6 +90,8 @@ fun CommunityGroupsSection(
     var formCountry by remember { mutableStateOf("BE") }
     var formCategory by remember { mutableStateOf(VehicleCategory.TOUTES.label) }
     var error by remember { mutableStateOf<String?>(null) }
+    var readingGroup by remember { mutableStateOf<CommunityGroup?>(null) }
+    var readerFeedback by remember { mutableStateOf<String?>(null) }
 
     fun openUrl(url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -152,12 +157,12 @@ fun CommunityGroupsSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Groupes Facebook & WhatsApp (${groups.size})",
+                    text = "Groupes Facebook, Telegram & WhatsApp (${groups.size})",
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Répertoire local par réseau, pays et catégorie. Les groupes publics remontent aussi dans la recherche avec leur provenance.",
+                    text = "Ajoute tes groupes (même privés) et capte leurs annonces dans Flipus avec 🔍.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     maxLines = 2,
@@ -426,6 +431,11 @@ fun CommunityGroupsSection(
                                     Text(group.category, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                                     Text(group.url, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                if (group.network.canBeRead) {
+                                    IconButton(onClick = { readingGroup = group }, modifier = Modifier.testTag("group_read_${group.id}")) {
+                                        Icon(Icons.Filled.TravelExplore, contentDescription = "Capter les annonces du groupe dans Flipus", tint = com.sentinelledigital.autoflip.ui.theme.Primary)
+                                    }
+                                }
                                 IconButton(onClick = { openUrl(group.url) }) {
                                     Icon(Icons.Filled.OpenInNew, contentDescription = "Ouvrir le groupe", tint = MarketCyan)
                                 }
@@ -436,12 +446,39 @@ fun CommunityGroupsSection(
                         }
                     }
                 }
+                readerFeedback?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = com.sentinelledigital.autoflip.ui.theme.Primary)
+                }
                 Text(
-                    text = "Comment capter un groupe : dans WhatsApp ou Facebook, appuie sur l'annonce → Partager → Flipus, ou colle-la ci-dessus. L'app ne se connecte pas à ton compte, ne lit aucun message privé et n'utilise aucun compte caché.",
+                    text = "Capter un groupe Facebook ou Telegram (même privé) : ajoute-le puis appuie sur 🔍. Il s'ouvre dans Flipus : connecte-toi une fois avec ton compte, fais défiler, et chaque annonce affichée est captée. Flipus ne publie rien, ne like rien et ne fait pas défiler à ta place. WhatsApp : appuie sur l'annonce → Partager → Flipus, ou colle-la ci-dessus.",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
             }
         }
+    }
+
+    readingGroup?.let { group ->
+        var sessionCount by remember(group.id) { mutableStateOf(0) }
+        GroupReaderDialog(
+            title = group.name,
+            url = group.readerUrl(),
+            singlePost = false,
+            onCapture = { ad ->
+                val post = GroupWatchStore.record(context, ad, "${group.network.label} · ${group.name}")
+                if (post != null) {
+                    sessionCount++
+                    if (autoImport) onImportSharedAds(listOf(ad)) { posts = GroupWatchStore.loadPosts(context) }
+                }
+                posts = GroupWatchStore.loadPosts(context)
+            },
+            onAnalyze = {},
+            onDismiss = {
+                readerFeedback = if (sessionCount > 0) {
+                    "$sessionCount annonce(s) captée(s) dans « ${group.name} »" + if (autoImport) " et envoyée(s) dans ton stock." else " : retrouve-les ci-dessus."
+                } else "Aucune nouvelle annonce captée dans « ${group.name} »."
+                readingGroup = null
+            }
+        )
     }
 }

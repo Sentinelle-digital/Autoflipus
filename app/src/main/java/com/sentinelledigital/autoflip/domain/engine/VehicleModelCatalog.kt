@@ -125,6 +125,14 @@ object VehicleModelCatalog {
         }
     }
 
+    /** Brand and model when only a distinctive model is named ("Golf 7 TDI" → Volkswagen Golf). */
+    fun brandOfModel(text: String): Pair<Brand, String>? {
+        val textWords = words(text)
+        return modelIndex
+            .filter { (_, model) -> isDistinctiveAlone(model) && containsPhrase(textWords, model) }
+            .maxByOrNull { compact(it.second).length }
+    }
+
     /**
      * Without a brand, short plain words ("Up", "One", "IS") are too common to be read as a
      * model; keep names with a digit or at least 4 letters.
