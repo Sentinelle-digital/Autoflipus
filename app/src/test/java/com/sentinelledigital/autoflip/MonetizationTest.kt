@@ -11,6 +11,7 @@ import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.Vehicle
 import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
 import com.sentinelledigital.autoflip.domain.monetization.Feature
+import com.sentinelledigital.autoflip.domain.monetization.OfferCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PlanTier
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
@@ -60,7 +61,11 @@ class MonetizationTest {
         assertTrue(PlanCatalog.canUse(PlanTier.PRO, Feature.SERVER_ALERTS))
         assertFalse(PlanCatalog.canUse(PlanTier.PRO, Feature.MULTI_ACCOUNT))
         assertTrue(PlanCatalog.canUse(PlanTier.BUSINESS, Feature.MULTI_ACCOUNT))
-        assertEquals(5, PlanCatalog.limitsFor(PlanTier.FREE).maxAiAnalysesPerDay)
+        assertEquals(2, PlanCatalog.limitsFor(PlanTier.FREE).maxAiAnalysesPerDay)
+        assertFalse(PlanCatalog.canUse(PlanTier.FREE, Feature.AI_NEGOTIATION))
+        assertFalse(PlanCatalog.canUse(PlanTier.FREE, Feature.LIVE_WATCH))
+        assertFalse(PlanCatalog.canUse(PlanTier.PRO, Feature.FACEBOOK_SOURCES))
+        assertTrue(PlanCatalog.canUse(PlanTier.BUSINESS, Feature.FACEBOOK_SOURCES))
         assertNull(PlanCatalog.limitsFor(PlanTier.PRO).remainingAiAnalyses(99))
     }
 
@@ -68,11 +73,11 @@ class MonetizationTest {
     fun `free daily AI quota blocks after limit and resets next day`() {
         val free = UserEntitlement(tier = PlanTier.FREE)
         val today = EntitlementsEngine.todayKey(now)
-        val allowed = EntitlementsEngine.checkAiAnalysis(free, UsageCounters(dayKey = today, aiAnalyses = 4), now)
+        val allowed = EntitlementsEngine.checkAiAnalysis(free, UsageCounters(dayKey = today, aiAnalyses = 1), now)
         assertTrue(allowed.allowed)
         assertEquals(1, allowed.remaining)
 
-        val blocked = EntitlementsEngine.checkAiAnalysis(free, UsageCounters(dayKey = today, aiAnalyses = 5), now)
+        val blocked = EntitlementsEngine.checkAiAnalysis(free, UsageCounters(dayKey = today, aiAnalyses = 2), now)
         assertFalse(blocked.allowed)
         assertTrue(blocked.message.orEmpty().contains("Limite du plan Gratuit"))
         assertEquals(0, blocked.remaining)
@@ -109,15 +114,29 @@ class MonetizationTest {
     }
 
     @Test
-    fun `saved search quota allows three on free and is unlimited on pro`() {
+    fun `saved search quota allows one on free and is unlimited on pro`() {
         val free = UserEntitlement(tier = PlanTier.FREE)
-        assertTrue(EntitlementsEngine.checkSavedSearch(free, 2, now).allowed)
-        assertEquals(1, EntitlementsEngine.checkSavedSearch(free, 2, now).remaining)
-        val blocked = EntitlementsEngine.checkSavedSearch(free, 3, now)
+        assertTrue(EntitlementsEngine.checkSavedSearch(free, 0, now).allowed)
+        assertEquals(1, EntitlementsEngine.checkSavedSearch(free, 0, now).remaining)
+        val blocked = EntitlementsEngine.checkSavedSearch(free, 1, now)
         assertFalse(blocked.allowed)
-        assertTrue(blocked.message.orEmpty().contains("3 recherches sauvegardées"))
+        assertTrue(blocked.message.orEmpty().contains("1 recherches sauvegardées"))
         assertTrue(EntitlementsEngine.checkSavedSearch(UserEntitlement(tier = PlanTier.PRO), 50, now).allowed)
         assertNull(EntitlementsEngine.checkSavedSearch(UserEntitlement(tier = PlanTier.PRO), 50, now).remaining)
+    }
+
+    @Test
+    fun `free plan caps live searches and stock, pro does not`() {
+        val free = UserEntitlement(tier = PlanTier.FREE)
+        assertTrue(EntitlementsEngine.checkLiveSearch(free, 4, now).allowed)
+        assertEquals(1, EntitlementsEngine.checkLiveSearch(free, 4, now).remaining)
+        assertFalse(EntitlementsEngine.checkLiveSearch(free, 5, now).allowed)
+        assertTrue(EntitlementsEngine.checkLiveSearch(UserEntitlement(tier = PlanTier.PRO), 500, now).allowed)
+        assertTrue(EntitlementsEngine.checkStock(free, 4, now).allowed)
+        assertFalse(EntitlementsEngine.checkStock(free, 5, now).allowed)
+        assertTrue(EntitlementsEngine.checkStock(UserEntitlement(tier = PlanTier.BUSINESS), 900, now).allowed)
+        assertTrue(OfferCatalog.plans.first { it.tier == PlanTier.PRO }.price.startsWith("49,99"))
+        assertTrue(OfferCatalog.plans.first { it.tier == PlanTier.BUSINESS }.price.startsWith("99,99"))
     }
 
     @Test

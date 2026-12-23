@@ -24,6 +24,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sentinelledigital.autoflip.domain.engine.ListingQualityGuard
 import com.sentinelledigital.autoflip.domain.engine.ListingSpecHighlighter
 import com.sentinelledigital.autoflip.domain.marketplace.SearchSpelling
 import java.net.URLEncoder
@@ -793,7 +794,10 @@ internal object LiveMarketplaceSourcePlanner {
     ): LiveWebSearchResult? {
         val reports = mergeSourceReports(outcomes)
         // Mileage written only in the title or description still feeds the km filter, sort and card.
-        val results = outcomes.flatMap { it.listings }.map(ListingSpecHighlighter::withTextMileage)
+        val rawResults = outcomes.flatMap { it.listings }.map(ListingSpecHighlighter::withTextMileage)
+        // Quality agent (rules): off-topic posts, parts, rentals and impossible values never reach the user.
+        val quality = ListingQualityGuard.screen(rawResults)
+        val results = quality.kept
         val baseFiltered = results
             .asSequence()
             .filter { it.title.isNotBlank() && it.listingUrl.startsWith("http") }
@@ -835,7 +839,9 @@ internal object LiveMarketplaceSourcePlanner {
             verifiedWebSources = sources,
             searchQueriesExecuted = listOf(displayQuery),
             sourceReports = reports,
-            duplicatesMerged = dedup.mergedCount
+            duplicatesMerged = dedup.mergedCount,
+            qualityRemoved = quality.removed,
+            qualitySuspectIds = quality.suspects.map { it.id }.filter { id -> refreshed.any { it.id == id } }
         )
     }
 }

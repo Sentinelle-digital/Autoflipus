@@ -29,6 +29,7 @@ open class AutoFlipAiService : AiGateway {
     private val listingExtraction = ListingExtractionUseCase()
     private val negotiation = NegotiationUseCase()
     private val liveSearch = LiveSearchUseCase()
+    private val listingAudit = ListingAuditUseCase()
 
     open override suspend fun extractListingDetails(rawText: String, sourcePlatform: String): Result<ParsedListingDraft> =
         listingExtraction.extract(rawText, sourcePlatform)
@@ -49,4 +50,8 @@ open class AutoFlipAiService : AiGateway {
         onPartialResult: (suspend (LiveWebSearchResult) -> Unit)?
     ): Result<LiveWebSearchResult> =
         liveSearch.search(query, countryFilter, maxBudget, includeCommercial, category, onPartialResult)
+
+    open override suspend fun auditListings(
+        listings: List<com.sentinelledigital.autoflip.domain.model.LiveWebListing>
+    ): Result<List<com.sentinelledigital.autoflip.domain.engine.QualityRemoval>> = listingAudit.audit(listings)
 }

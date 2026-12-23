@@ -6,7 +6,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Plans commerciaux d'AutoFlip Pro. Les limites chiffrées vivent dans [PlanCatalog], pas dans
+ * Plans commerciaux de Flipus. Les limites chiffrées vivent dans [PlanCatalog], pas dans
  * l'UI ni dans les moteurs, pour pouvoir changer la politique commerciale sans refonte.
  *
  * TODO(billing): le plan réel sera écrit par le backend de facturation (Google Play Billing,
@@ -27,11 +27,16 @@ enum class PlanTier(val label: String) {
 /** Fonctions monétisables. Ajouter une valeur ici, puis l'utiliser via [PlanCatalog.canUse]. */
 enum class Feature(val label: String, val minimumPlan: PlanTier) {
     AI_LISTING_ANALYSIS("Analyse IA d'annonce", PlanTier.FREE),
-    AI_NEGOTIATION("Messages de négociation IA", PlanTier.FREE),
-    LIVE_RADAR("Veille live multi-sources", PlanTier.FREE),
-    BACKUP_EXPORT("Sauvegarde JSON complète", PlanTier.FREE),
-    SERVER_ALERTS("Alertes serveur FCM", PlanTier.PRO),
+    LIVE_RADAR("Recherche multi-sites", PlanTier.FREE),
+    AI_NEGOTIATION("Messages de négociation IA", PlanTier.PRO),
+    LIVE_WATCH("Veille automatique en arrière-plan", PlanTier.PRO),
+    REAL_DEAL_ALERTS("Alertes vraies bonnes affaires", PlanTier.PRO),
+    AUTO_STOCK_SAVE("Ajout automatique au stock", PlanTier.PRO),
+    GROUP_IMPORT("Import groupé d'annonces (groupes, fichiers)", PlanTier.PRO),
+    BACKUP_EXPORT("Sauvegarde et export complets", PlanTier.PRO),
+    SERVER_ALERTS("Alertes même app fermée", PlanTier.PRO),
     UNLIMITED_SAVED_SEARCHES("Recherches sauvegardées illimitées", PlanTier.PRO),
+    FACEBOOK_SOURCES("Facebook Marketplace et groupes publics", PlanTier.BUSINESS),
     MULTI_ACCOUNT("Multi-comptes / équipe", PlanTier.BUSINESS)
 }
 
@@ -41,7 +46,10 @@ enum class Feature(val label: String, val minimumPlan: PlanTier) {
  */
 data class PlanLimits(
     val maxAiAnalysesPerDay: Int,
-    val maxSavedSearches: Int
+    val maxSavedSearches: Int,
+    val maxLiveSearchesPerDay: Int = 0,
+    val maxResultsPerSearch: Int = 0,
+    val maxStockVehicles: Int = 0
 ) {
     fun allowsAiAnalysis(usedToday: Int): Boolean =
         maxAiAnalysesPerDay <= 0 || usedToday < maxAiAnalysesPerDay
@@ -56,11 +64,23 @@ data class PlanLimits(
     /** Recherches sauvegardées encore disponibles, ou null si le plan est illimité. */
     fun remainingSavedSearches(count: Int): Int? =
         if (maxSavedSearches <= 0) null else (maxSavedSearches - count).coerceAtLeast(0)
+
+    fun allowsLiveSearch(usedToday: Int): Boolean =
+        maxLiveSearchesPerDay <= 0 || usedToday < maxLiveSearchesPerDay
+
+    fun allowsStockVehicle(count: Int): Boolean =
+        maxStockVehicles <= 0 || count < maxStockVehicles
 }
 
-/** Catalogue des plans. Point unique de réglage des quotas (ex. 5 analyses IA/jour en Gratuit). */
+/** Catalogue des plans. Point unique de réglage des quotas. */
 object PlanCatalog {
-    val FREE = PlanLimits(maxAiAnalysesPerDay = 5, maxSavedSearches = 3)
+    val FREE = PlanLimits(
+        maxAiAnalysesPerDay = 2,
+        maxSavedSearches = 1,
+        maxLiveSearchesPerDay = 5,
+        maxResultsPerSearch = 10,
+        maxStockVehicles = 5
+    )
     val PRO = PlanLimits(maxAiAnalysesPerDay = 0, maxSavedSearches = 0)
     val BUSINESS = PlanLimits(maxAiAnalysesPerDay = 0, maxSavedSearches = 0)
 
@@ -88,22 +108,51 @@ object OfferCatalog {
         PlanOffer(
             PlanTier.FREE, "0 €",
             listOf(
+                "${PlanCatalog.FREE.maxLiveSearchesPerDay} recherches par jour, ${PlanCatalog.FREE.maxResultsPerSearch} résultats visibles",
                 "${PlanCatalog.FREE.maxAiAnalysesPerDay} analyses IA par jour",
-                "${PlanCatalog.FREE.maxSavedSearches} recherches sauvegardées",
-                "Recherche sur tous les sites"
+                "${PlanCatalog.FREE.maxSavedSearches} recherche sauvegardée, ${PlanCatalog.FREE.maxStockVehicles} véhicules en stock",
+                "Agent qualité anti-annonces hors sujet"
             )
         ),
         PlanOffer(
-            PlanTier.PRO, "14,99 € / mois",
-            listOf("Analyses IA illimitées", "Recherches sauvegardées illimitées", "Alertes même app fermée")
+            PlanTier.PRO, "49,99 € / mois",
+            listOf(
+                "Recherches et résultats illimités",
+                "Analyses IA et messages de négociation illimités",
+                "Veille auto, alertes même app fermée, vraies bonnes affaires",
+                "Stock illimité, import groupé, export complet"
+            )
         ),
         PlanOffer(
-            PlanTier.BUSINESS, "49,99 € / mois",
-            listOf("Tout le forfait Pro", "Jusqu'à 3 comptes", "Travail en équipe")
+            PlanTier.BUSINESS, "99,99 € / mois",
+            listOf(
+                "Tout le forfait Pro",
+                "Facebook Marketplace et groupes publics",
+                "Jusqu'à 3 comptes, travail en équipe"
+            )
         )
     )
 
-    val creditPacks: List<CreditPack> = listOf(CreditPack(20, "2,99 €"), CreditPack(60, "6,99 €"))
+    val creditPacks: List<CreditPack> = listOf(CreditPack(20, "4,99 €"), CreditPack(60, "11,99 €"))
+}
+
+/** Raison d'afficher l'écran d'offres : fonction réservée ou limite du plan atteinte. */
+data class PaywallPrompt(
+    val title: String,
+    val message: String,
+    val requiredTier: PlanTier
+) {
+    companion object {
+        fun forFeature(feature: Feature): PaywallPrompt = PaywallPrompt(
+            title = "${feature.label} : forfait ${feature.minimumPlan.label}",
+            message = "« ${feature.label} » est inclus dans le forfait ${feature.minimumPlan.label} " +
+                "(${OfferCatalog.plans.first { it.tier == feature.minimumPlan }.price}).",
+            requiredTier = feature.minimumPlan
+        )
+
+        fun forLimit(message: String): PaywallPrompt =
+            PaywallPrompt(title = "Limite du forfait Gratuit", message = message, requiredTier = PlanTier.PRO)
+    }
 }
 
 /** Plan actif d'un utilisateur, lu depuis Firestore ou le cache local. */
@@ -179,7 +228,7 @@ object EntitlementsEngine {
         return QuotaDecision(allowed = true, remaining = remaining)
     }
 
-    /** Contrôle la limite de recherches sauvegardées du plan (3 en Gratuit, illimité en Pro). */
+    /** Contrôle la limite de recherches sauvegardées du plan (illimité en Pro). */
     fun checkSavedSearch(
         entitlement: UserEntitlement,
         savedSearchCount: Int,
@@ -197,6 +246,44 @@ object EntitlementsEngine {
             )
         }
         return QuotaDecision(allowed = true, remaining = limits.remainingSavedSearches(count))
+    }
+
+    /** Recherches manuelles du jour (les relances automatiques ne comptent pas). */
+    fun checkLiveSearch(
+        entitlement: UserEntitlement,
+        searchesToday: Int,
+        nowMs: Long = System.currentTimeMillis()
+    ): QuotaDecision {
+        val tier = entitlement.effectiveTier(nowMs)
+        val limits = PlanCatalog.limitsFor(tier)
+        if (!limits.allowsLiveSearch(searchesToday)) {
+            return QuotaDecision(
+                allowed = false,
+                message = "Tu as fait tes ${limits.maxLiveSearchesPerDay} recherches gratuites du jour. " +
+                    "Passe à Pro pour chercher sans limite, ou reviens demain.",
+                remaining = 0
+            )
+        }
+        val remaining = if (limits.maxLiveSearchesPerDay <= 0) null
+        else (limits.maxLiveSearchesPerDay - searchesToday).coerceAtLeast(0)
+        return QuotaDecision(allowed = true, remaining = remaining)
+    }
+
+    fun checkStock(
+        entitlement: UserEntitlement,
+        stockCount: Int,
+        nowMs: Long = System.currentTimeMillis()
+    ): QuotaDecision {
+        val limits = PlanCatalog.limitsFor(entitlement.effectiveTier(nowMs))
+        if (!limits.allowsStockVehicle(stockCount)) {
+            return QuotaDecision(
+                allowed = false,
+                message = "Ton stock gratuit est plein (${limits.maxStockVehicles} véhicules). " +
+                    "Supprime un véhicule ou passe à Pro pour un stock illimité.",
+                remaining = 0
+            )
+        }
+        return QuotaDecision(allowed = true)
     }
 
     fun recordAiAnalysis(

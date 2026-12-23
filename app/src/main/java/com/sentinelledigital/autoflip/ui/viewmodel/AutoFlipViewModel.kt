@@ -14,6 +14,8 @@ import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.MonetizationRepository
+import com.sentinelledigital.autoflip.domain.monetization.Feature
+import com.sentinelledigital.autoflip.domain.monetization.PaywallPrompt
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
 import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
@@ -236,6 +238,37 @@ class AutoFlipViewModel(
     val entitlementState: StateFlow<UserEntitlement> get() = monetizationController.entitlementState
     val usageTodayState: StateFlow<UsageCounters> get() = monetizationController.usageTodayState
     val entitlementLoadedState: StateFlow<Boolean> get() = monetizationController.loadedState
+    val liveSearchesTodayState: StateFlow<Int> get() = monetizationController.liveSearchesToday
+
+    private val _paywall = MutableStateFlow<PaywallPrompt?>(null)
+    /** Invitation à changer de forfait (fonction réservée ou limite atteinte), affichée par l'UI. */
+    val paywallState: StateFlow<PaywallPrompt?> = _paywall.asStateFlow()
+
+    fun dismissPaywall() {
+        _paywall.value = null
+    }
+
+    /** Vrai si la fonction est incluse ; sinon affiche l'invitation et renvoie faux. */
+    fun requireFeature(feature: Feature): Boolean {
+        val block = monetizationController.featureBlock(feature) ?: return true
+        _paywall.value = block
+        return false
+    }
+
+    fun showPaywall(prompt: PaywallPrompt) {
+        _paywall.value = prompt
+    }
+
+    /** Résultats visibles par recherche selon le plan (0 = illimité). */
+    fun resultsLimit(): Int = monetizationController.resultsLimit()
+
+    private fun stockCount(): Int = (vehiclesState.value as? StreamState.Success)?.data?.size ?: 0
+
+    private fun requireStockRoom(adding: Int = 1): Boolean {
+        val block = monetizationController.stockBlock(stockCount() + adding - 1) ?: return true
+        _paywall.value = block
+        return false
+    }
 
     private fun currentTargetMarket(): String =
         (userProfileState.value as? StreamState.Success)?.data?.defaultMarket ?: "BE"
@@ -312,6 +345,7 @@ class AutoFlipViewModel(
     val isOnlyRealDealsAlerts: StateFlow<Boolean> = _isOnlyRealDealsAlerts.asStateFlow()
 
     fun setOnlyRealDealsAlerts(enabled: Boolean) {
+        if (enabled && !requireFeature(Feature.REAL_DEAL_ALERTS)) return
         _isOnlyRealDealsAlerts.value = enabled
         onSyncRealDealAlerts(enabled, currentTargetMarket())
         _feedbackMessage.value = if (enabled) {
@@ -331,6 +365,7 @@ class AutoFlipViewModel(
         regionProvider = { _belgianRegion.value },
         onPriceDrops = { drops -> handlePriceDrops(drops) },
         targetMarketProvider = ::currentTargetMarket,
+        facebookAllowedProvider = { monetizationController.canUse(Feature.FACEBOOK_SOURCES) },
         onSyncWatchPrefs = { q, country, budget, commercial, enabled, seen ->
             onSyncWatchPrefs(q, country, budget, commercial, enabled, seen)
             onSyncRealDealAlerts(_isOnlyRealDealsAlerts.value, currentTargetMarket())
@@ -343,6 +378,7 @@ class AutoFlipViewModel(
     )
 
     val liveSearchQuery: StateFlow<String> get() = liveMarketplace.liveSearchQuery
+    val qualityRemoved: StateFlow<List<com.sentinelledigital.autoflip.domain.engine.QualityRemoval>> get() = liveMarketplace.qualityRemoved
     val liveCountryFilter: StateFlow<String> get() = liveMarketplace.liveCountryFilter
     val liveMaxBudget: StateFlow<String> get() = liveMarketplace.liveMaxBudget
     val liveIncludeCommercial: StateFlow<Boolean> get() = liveMarketplace.liveIncludeCommercial
@@ -446,6 +482,7 @@ class AutoFlipViewModel(
     }
 
     fun setAutoWatchSaveEnabled(enabled: Boolean) {
+        if (enabled && !requireFeature(Feature.AUTO_STOCK_SAVE)) return
         _isAutoWatchSaveEnabled.value = enabled
         onSyncAutoWatchSave(enabled)
         _feedbackMessage.value = if (enabled) {
@@ -455,7 +492,21 @@ class AutoFlipViewModel(
         }
     }
 
-    fun setLiveWatchEnabled(enabled: Boolean) = liveMarketplace.setLiveWatchEnabled(enabled)
+    fun setLiveWatchEnabled(enabled: Boolean) {
+        if (enabled && !requireFeature(Feature.LIVE_WATCH)) return
+        liveMarketplace.setLiveWatchEnabled(enabled)
+    }
+
+    /** Coupe la veille et les options Pro restées actives après un passage en Gratuit. */
+    fun enforcePlanOptions() {
+        if (!monetizationController.canUse(Feature.LIVE_WATCH) && isLiveWatchEnabled.value) {
+            liveMarketplace.setLiveWatchEnabled(false)
+        }
+        if (!monetizationController.canUse(Feature.AUTO_STOCK_SAVE) && _isAutoWatchSaveEnabled.value) {
+            _isAutoWatchSaveEnabled.value = false
+            onSyncAutoWatchSave(false)
+        }
+    }
 
     fun fetchLiveWebListings(
         query: String = liveSearchQuery.value,
@@ -464,7 +515,20 @@ class AutoFlipViewModel(
         includeCommercial: Boolean = liveIncludeCommercial.value,
         category: VehicleCategory = liveCategory.value,
         isAutoPoll: Boolean = false
-    ) = liveMarketplace.fetchLiveWebListings(query, countryFilter, maxBudget, includeCommercial, category, isAutoPoll)
+    ) {
+        if (isAutoPoll) {
+            liveMarketplace.fetchLiveWebListings(query, countryFilter, maxBudget, includeCommercial, category, true)
+            return
+        }
+        viewModelScope.launch {
+            val block = monetizationController.consumeLiveSearch()
+            if (block != null) {
+                _paywall.value = block
+            } else {
+                liveMarketplace.fetchLiveWebListings(query, countryFilter, maxBudget, includeCommercial, category, false)
+            }
+        }
+    }
 
     internal fun applyLiveSearchSuccess(result: LiveWebSearchResult) =
         liveMarketplace.applyLiveSearchSuccess(result)
@@ -496,6 +560,9 @@ class AutoFlipViewModel(
      */
     fun importSharedAds(rawTexts: List<String>, onImported: (listingId: String, vehicleId: String) -> Unit = { _, _ -> }) {
         if (rawTexts.isEmpty()) return
+        val adCount = rawTexts.flatMap { GroupWatchEngine.splitAds(it) }.size
+        if (adCount > 1 && !requireFeature(Feature.GROUP_IMPORT)) return
+        if (!requireStockRoom(adCount.coerceAtLeast(1))) return
         viewModelScope.launch {
             _isSaving.value = true
             val targetMargin = (userProfileState.value as? StreamState.Success)?.data?.targetMarginPercent ?: 15.0
@@ -705,6 +772,7 @@ class AutoFlipViewModel(
         attachedDocs: List<Triple<DocumentType, String, String>>,
         onSaved: (String) -> Unit = {}
     ) {
+        if (!requireStockRoom()) return
         viewModelScope.launch {
             _isSaving.value = true
             val autoFlags = AntiScamRadarEngine.autoDetectFlags(
@@ -734,6 +802,7 @@ class AutoFlipViewModel(
     }
 
     fun importBatchVehiclesFromCsvOrJson(rawContent: String, format: ListingSourceFormat) {
+        if (!requireFeature(Feature.GROUP_IMPORT)) return
         viewModelScope.launch {
             _isSaving.value = true
             try {
@@ -1017,6 +1086,10 @@ class AutoFlipViewModel(
     }
 
     fun generateNegotiationMessages(vehicle: Vehicle, targetPrice: Double, notesContext: String) {
+        if (!requireFeature(Feature.AI_NEGOTIATION)) {
+            _negotiationDraftState.value = AiTaskState.Error(PaywallPrompt.forFeature(Feature.AI_NEGOTIATION).message)
+            return
+        }
         viewModelScope.launch {
             val blocked = monetizationController.checkAiQuotaMessage()
             if (blocked != null) {

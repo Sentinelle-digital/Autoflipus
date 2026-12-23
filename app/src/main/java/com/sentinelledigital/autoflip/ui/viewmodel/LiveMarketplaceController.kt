@@ -1,5 +1,8 @@
 package com.sentinelledigital.autoflip.ui.viewmodel
 
+import com.sentinelledigital.autoflip.domain.engine.ListingAuditPlan
+import com.sentinelledigital.autoflip.domain.engine.ListingQualityGuard
+import com.sentinelledigital.autoflip.domain.engine.QualityRemoval
 import android.util.Log
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.marketplace.CachedLiveView
@@ -69,6 +72,8 @@ internal class LiveMarketplaceController(
     /** Adverts whose price just dropped (compared with the previous scan). */
     private val onPriceDrops: (List<LiveWebListing>) -> Unit = {},
     private val targetMarketProvider: () -> String,
+    /** False when the plan does not include the server Facebook sources (Business only). */
+    private val facebookAllowedProvider: () -> Boolean = { true },
     private val onSyncWatchPrefs: (
         query: String,
         country: String,
@@ -83,6 +88,10 @@ internal class LiveMarketplaceController(
 ) {
     private val _liveSearchQuery = MutableStateFlow("")
     val liveSearchQuery: StateFlow<String> = _liveSearchQuery.asStateFlow()
+
+    /** What the quality agent removed from the last search (rules + AI sample). */
+    private val _qualityRemoved = MutableStateFlow<List<QualityRemoval>>(emptyList())
+    val qualityRemoved: StateFlow<List<QualityRemoval>> = _qualityRemoved.asStateFlow()
 
     private val _liveCountryFilter = MutableStateFlow("Tous")
     val liveCountryFilter: StateFlow<String> = _liveCountryFilter.asStateFlow()
@@ -524,6 +533,7 @@ internal class LiveMarketplaceController(
                     val combined = result.copy(
                         listings = BackendListingMerger.merge(result.listings, backendListings)
                     )
+                    _qualityRemoved.value = (result.qualityRemoved + lastBackendRemovals).distinctBy { it.url.ifBlank { it.title } }
                     val cachedPeers = cachedReferencePeers(combined.listings, targetMarket)
                     val scored = CommercialOpportunityEngine.annotateAll(
                         combined.listings, targetMarket = targetMarket, referencePeers = cachedPeers,
@@ -537,6 +547,7 @@ internal class LiveMarketplaceController(
                     publishLiveSearch(marketScored, query, countryFilter, maxBudget, includeCommercial, category)
                     if (generation == liveSearchGeneration) {
                         refreshWithReferencePeers(generation, query, targetMarket, includeCommercial)
+                        runQualityAudit(generation, marketScored.listings, result.qualitySuspectIds.toSet())
                     }
                 }.onFailure { err ->
                     if (backendListings.isNotEmpty()) {
@@ -676,6 +687,30 @@ internal class LiveMarketplaceController(
         rescoreCurrent(market.uppercase(Locale.ROOT))
     }
 
+    @Volatile private var lastBackendRemovals: List<QualityRemoval> = emptyList()
+
+    /**
+     * Quality agent, AI part: checks the doubtful listings plus a random sample, then takes
+     * out what it flags. Runs after the results are shown, so the search is never slowed down.
+     */
+    private fun runQualityAudit(generation: Int, listings: List<LiveWebListing>, suspectIds: Set<String>) {
+        val sample = ListingAuditPlan.pick(listings, listings.filter { it.id in suspectIds })
+        if (sample.isEmpty()) return
+        scope.launch {
+            val removals = aiService.auditListings(sample).getOrDefault(emptyList())
+            if (removals.isEmpty() || generation != liveSearchGeneration) return@launch
+            val urls = removals.map { ListingDedupEngine.canonicalUrl(it.url) }.toSet()
+            fun keep(item: LiveWebListing) = ListingDedupEngine.canonicalUrl(item.listingUrl) !in urls
+            lastRawSearchResult = lastRawSearchResult?.let { raw -> raw.copy(listings = raw.listings.filter(::keep)) }
+            val state = _liveListingsState.value as? AiTaskState.Success
+            if (state != null) {
+                _liveListingsState.value = state.copy(data = state.data.copy(listings = state.data.listings.filter(::keep)))
+            }
+            _qualityRemoved.value = (_qualityRemoved.value + removals).distinctBy { it.url.ifBlank { it.title } }
+            lastRawSearchResult?.let(::persistCacheResult)
+        }
+    }
+
     private suspend fun loadBackendListings(query: String): List<LiveWebListing> {
         val loader = backendListingLoader ?: return emptyList()
         val listings = try {
@@ -687,8 +722,13 @@ internal class LiveMarketplaceController(
             emptyList()
         }
         val models = VehicleModelCatalog.findModels(query)
-        return listings.filter {
-            BackendListingMerger.matchesQuery(it, query) && SourcingCriteriaParser.matchesModels(it, models)
+        // Server listings go through the same quality rules as the live ones.
+        val quality = ListingQualityGuard.screen(listings)
+        lastBackendRemovals = quality.removed
+        val facebookAllowed = facebookAllowedProvider()
+        return quality.kept.filter {
+            (facebookAllowed || !it.sourceKind.startsWith("FACEBOOK")) &&
+                BackendListingMerger.matchesQuery(it, query) && SourcingCriteriaParser.matchesModels(it, models)
         }
     }
 

@@ -120,8 +120,11 @@ Mise à jour : 20 décembre 2026. Légende : `[x]` fait et vérifié par un test
 - [x] Fonctionnalités payantes listées avec plan minimum (`Feature`, `PlanCatalog`).
 - [x] Architecture flexible : plans et limites dans `PlanCatalog`, décisions pures dans `EntitlementsEngine`, dépôts local et Firestore.
 - [x] Stockage Firestore : `users/{uid}/entitlements/current` (lecture seule) et `users/{uid}/usage/{jour}` (incréments monotones, suppression interdite).
-- [x] Quota IA Gratuit appliqué dans le ViewModel (5 analyses par jour, reset UTC) avec message français.
-- [x] Limite Gratuit de 3 recherches sauvegardées appliquée dans l'écran des recherches, avec compteur et message.
+- [x] Quota IA Gratuit appliqué dans le ViewModel (2 analyses par jour, reset UTC) avec message français.
+- [x] Fonctions Pro/Business verrouillées (veille auto, négociation IA, import groupé, export, filtres vraies affaires, Facebook en Business) avec écran d'offres.
+- [x] Quotas Gratuit : 5 recherches/jour, 10 résultats visibles, 5 véhicules en stock.
+- [x] Agent qualité : règles sur chaque annonce + audit IA d'un échantillon après chaque recherche + audit serveur.
+- [x] Limite Gratuit de 1 recherche sauvegardée appliquée dans l'écran des recherches, avec compteur et message.
 - [x] Alertes serveur réservées à Pro : côté Android (synchronisation relancée dès que le plan est chargé ; `ServerAlertSync` supprime les règles distantes si le plan ne le permet plus) et côté backend (`EntitlementService`, 403 sur `POST /v1/alerts` et `PATCH /v1/alerts/{id}`, règle ignorée à l'envoi après downgrade, cache négatif court en cas d'erreur).
 - [x] Essai gratuit supporté (`trialEndsAtMs` actif → Pro côté Android et backend).
 - [x] Cache cloud isolé par compte, expiration après 7 jours hors ligne ; mode local toujours Gratuit après déconnexion.

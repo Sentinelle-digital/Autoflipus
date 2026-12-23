@@ -7,6 +7,7 @@ from typing import Any
 from ..config import Settings
 from ..core.errors import FetchBlocked, FetchFailed, RobotsDisallowed, SourcePaused
 from ..core.normalize import clean_text, matches_query
+from ..core.quality import QualityAction, check as quality_check, reason_key
 from ..core.soft_mode import SoftModeController
 from ..models import ScrapeRunSummary, utcnow
 from ..sources.base import SourceAdapter
@@ -113,6 +114,8 @@ class ScrapeService:
         updated = 0
         duplicates = 0
         price_changes = 0
+        rejected = 0
+        rejected_reasons: dict[str, int] = {}
         status = "ok"
         error: str | None = None
 
@@ -145,6 +148,28 @@ class ScrapeService:
                 listings_seen += len(page_listings)
                 seen_ids.update(listing.source_listing_id for listing in page_listings)
                 for listing in page_listings:
+                    # Quality agent: what is not a vehicle for sale is never saved.
+                    verdict = quality_check(listing)
+                    if verdict.action == QualityAction.REJECT:
+                        rejected += 1
+                        key = reason_key(verdict.reason)
+                        rejected_reasons[key] = rejected_reasons.get(key, 0) + 1
+                        # Not "seen": a copy stored before the rule existed is retired by a full sweep.
+                        seen_ids.discard(listing.source_listing_id)
+                        logger.info(
+                            "listing_rejected_by_quality",
+                            extra={
+                                "event": "listing_rejected_by_quality",
+                                "source": adapter.name,
+                                "source_id": listing.source_listing_id,
+                                "reason": verdict.reason,
+                            },
+                        )
+                        continue
+                    if verdict.fixes:
+                        listing = type(listing)(
+                            **{**listing.model_dump(), **verdict.fixes, "fingerprint": "", "dedup_hash": ""}
+                        )
                     outcome, price_changed = self._repository.upsert_listing(listing)
                     if outcome == "created":
                         created += 1
@@ -253,6 +278,8 @@ class ScrapeService:
                 "listings_updated": updated,
                 "listings_duplicates": duplicates,
                 "listings_deactivated": deactivated,
+                "listings_rejected": rejected,
+                "rejected_reasons": rejected_reasons,
                 "price_changes": price_changes,
                 "duration_ms": round((time.perf_counter() - perf_started) * 1000, 1),
                 "error": error,
@@ -270,6 +297,7 @@ class ScrapeService:
             listings_updated=updated,
             listings_duplicates=duplicates,
             price_changes=price_changes,
+            listings_rejected=rejected,
             error=error,
             started_at=started,
             finished_at=finished,

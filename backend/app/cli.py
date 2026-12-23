@@ -8,6 +8,7 @@ from typing import Any
 from .config import get_settings
 from .core.logging import configure_logging
 from .runtime import build_runtime
+from .services.quality_audit import audit_listings
 from .services.scheduler import split_csv
 
 
@@ -38,6 +39,14 @@ async def _run(args: argparse.Namespace) -> None:
                 _print({"enabled": False, "synced": 0, "failed": 0})
             else:
                 _print(await runtime.firestore_sync.sync_all(limit=args.limit))
+        elif args.command == "audit":
+            _print(
+                await audit_listings(
+                    runtime.repository,
+                    firestore_sync=runtime.firestore_sync,
+                    sample=args.sample,
+                )
+            )
         else:  # pragma: no cover - argparse prevents this
             raise SystemExit(2)
     finally:
@@ -66,6 +75,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Mirror stored listings to Firestore (requires AUTOFLIP_FIRESTORE_SYNC_ENABLED=true)",
     )
     sync_firestore.add_argument("--limit", type=int, default=None, help="Maximum listings to sync (default: all)")
+    audit = sub.add_parser(
+        "audit",
+        help="Quality agent: deactivate stored listings that are not vehicles for sale (and hide them in Firestore)",
+    )
+    audit.add_argument("--sample", type=int, default=None, help="Audit a random sample of N active listings (default: all)")
     return parser
 
 

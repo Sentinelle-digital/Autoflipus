@@ -9,6 +9,22 @@ Ce document décrit la préparation technique et le modèle économique choisi, 
 
 ---
 
+
+## Grille appliquée dans l'app (décembre 2026)
+
+| Plan | Prix | Inclus |
+| --- | --- | --- |
+| Gratuit | 0 € | 5 recherches manuelles/jour, 10 résultats visibles par recherche, 2 analyses IA/jour, 1 recherche sauvegardée, 5 véhicules en stock, agent qualité |
+| Pro | **49,99 €/mois** | Recherches, résultats, analyses IA et négociation illimités ; veille auto en arrière-plan ; alertes serveur ; filtres vraies affaires / baisses de prix ; ajout auto au stock ; import groupé ; export complet ; stock illimité |
+| Business | **99,99 €/mois** | Tout Pro + Facebook Marketplace et groupes publics (sources serveur Apify) + multi-comptes (annoncé, pas encore livré) |
+
+Les limites vivent dans `PlanCatalog` et les fonctions payantes dans l'enum `Feature`
+(`domain/monetization/Monetization.kt`). Le ViewModel bloque chaque fonction réservée via
+`requireFeature` et affiche `PaywallDialog`, qui renvoie vers « Compte ». Le compteur de recherches
+du jour est local à l'appareil et au compte (`DailyPrefsCounter`). Le paiement réel (Google Play
+Billing) n'est pas encore branché : le plan est lu dans `users/{uid}/entitlements/current`, qui est
+écrit uniquement côté serveur.
+
 ## 1. Modèle de monétisation recommandé
 
 | Modèle | Avantages | Inconvénients | Verdict |
@@ -24,7 +40,7 @@ Ce document décrit la préparation technique et le modèle économique choisi, 
 - **Business** : tout Pro + multi-comptes / équipe.
 - **Crédits IA** en option pour les utilisateurs Gratuit qui veulent ponctuellement plus d'analyses, sans changer de plan.
 
-Prix indicatifs à valider (non codés dans l'application) : Pro 19,99 €/mois ou 199 €/an ; Business 49,99 €/mois ; pack de crédits IA à définir. L'essai gratuit est supporté par le champ `trialEndsAt` du plan.
+Prix affichés dans l'application : Pro 49,99 €/mois ; Business 99,99 €/mois ; packs de crédits IA 20 pour 4,99 € et 60 pour 11,99 €. L'essai gratuit est supporté par le champ `trialEndsAt` du plan.
 
 **Analyse de rentabilité** : coûts, marges, point mort, prix recommandés (Pro 19,99 €/mois ou 149 €/an, offre de lancement 14,99 €/119 €, Business 49,99 €/mois), packs de crédits (20 pour 2,99 €, 60 pour 6,99 €, 100 pour 4,99 €) et valorisation de revente dans [ECONOMIE.md](ECONOMIE.md).
 
@@ -69,7 +85,7 @@ data/monetization/
 **Branchement actuel :**
 
 - `AutoFlipViewModel` reçoit un `MonetizationRepository` (`Local` sans compte, `Firestore` avec Google connecté + cache local).
-- Avant chaque analyse IA ou génération de négociation, le ViewModel consulte le quota du jour (`EntitlementsEngine.checkAiAnalysis`) ; si la limite Gratuit est atteinte, il renvoie un message clair (« Limite du plan Gratuit atteinte : 5 analyses IA aujourd'hui. Passe à Pro… ») sans appeler l'IA.
+- Avant chaque analyse IA ou génération de négociation, le ViewModel consulte le quota du jour (`EntitlementsEngine.checkAiAnalysis`) ; si la limite Gratuit est atteinte, il renvoie un message clair (« Limite du plan Gratuit atteinte : 2 analyses IA aujourd'hui. Passe à Pro… ») sans appeler l'IA.
 - Chaque succès IA incrémente le compteur du jour (reset automatique à la date UTC suivante).
 - **Recherches sauvegardées** : en Gratuit, la 4ᵉ recherche est refusée avec un message et le compteur `x/3` s'affiche (`EntitlementsEngine.checkSavedSearch`, `SavedSearchesSection`).
 - **Alertes serveur (Pro)** : côté Android, le plan Gratuit ou le mode local supprime les règles distantes et n'en crée plus (`ServerAlertSync` envoie le jeton Firebase ID `Authorization: Bearer` sur `POST`, `PATCH` et `DELETE`, y compris pour les suppressions de nettoyage). Côté backend, `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=true` exige un jeton Firebase ID valide (`Authorization: Bearer`, signature RS256 vérifiée via les clés JWKS de Google, `exp`/`iat`/`auth_time`, `aud`/`iss` = projet Firebase) : l'uid vérifié `sub` devient le propriétaire de la règle et le `userId` du corps doit correspondre (sinon 403 `user_id_mismatch`). Le plan Pro/Business ou l'essai actif est lu pour cet uid (403 `plan_upgrade_required`), et la règle est ignorée à l'envoi si l'utilisateur est redescendu en Gratuit (`EntitlementService`, cache 60 s, cache négatif 30 s en cas d'erreur, fail closed). `PATCH /v1/alerts/{id}` vérifie en plus que l'appelant est le propriétaire (403 `not_alert_owner`) ; une règle possédée ne peut jamais changer de propriétaire, même en mode legacy (403 `owner_change_forbidden`), et une règle historique sans propriétaire ne peut être ni modifiée ni supprimée via l'API sous contrôle actif (403 `not_alert_owner`) : aucune récupération par devinette d'identifiant. Les lectures `GET /v1/alerts`, `GET /v1/alerts/{id}`, `GET /v1/alerts/{id}/events` et `GET /v1/alert-events` exigent le même jeton et ne renvoient que les règles et événements du propriétaire. `DELETE /v1/alerts/{id}` exige le même jeton Firebase et le propriétaire (401 sans jeton valide, 404 si la règle n'existe pas, 403 `not_alert_owner` pour un autre compte ou une règle sans propriétaire) ; la suppression n'est pas bloquée par le plan, donc un propriétaire redescendu en Gratuit peut supprimer sa propre règle. L'alias camelCase `userId` envoyé par Android est accepté comme `user_id` (envoyer les deux clés est refusé en 422). En cas de panne des clés JWKS de Google, la réponse est 503 `firebase_auth_unavailable` (pas 401). En mode legacy (`AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=false`, dev uniquement), lectures et `DELETE` restent protégés par `X-API-Key` seule. Côté Android, la synchronisation des règles serveur est relancée au démarrage dès que le plan est chargé : un compte Pro garde ses règles, un compte Gratuit ou le mode local supprime les règles distantes avec le jeton du compte. À la déconnexion (`signOutUser`), `ServerAlertSync.deleteAllRemote` supprime les règles distantes avec le jeton Firebase **avant** `Firebase.auth.signOut()`, puis efface les correspondances locales pour qu'un autre compte sur l'appareil ne les hérite pas ; un verrou et un drapeau `beginSignOut`/`endSignOut` empêchent toute synchronisation concurrente de recréer une règle pendant ce nettoyage, et le budget total est plafonné à 8 s (5 s max par requête).

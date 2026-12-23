@@ -116,6 +116,7 @@ import com.sentinelledigital.autoflip.ui.components.GroupReaderDialog
 import com.sentinelledigital.autoflip.domain.engine.GroupReaderEngine
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
 import com.sentinelledigital.autoflip.domain.monetization.Feature
+import com.sentinelledigital.autoflip.domain.monetization.PaywallPrompt
 import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
 import com.sentinelledigital.autoflip.domain.marketplace.SearchFilters
 import com.sentinelledigital.autoflip.domain.marketplace.SourceKind
@@ -397,6 +398,7 @@ private fun TerminalShell(
     val liveSellerFilter by viewModel.liveSellerFilter.collectAsStateWithLifecycle()
     val liveMinYear by viewModel.liveMinYear.collectAsStateWithLifecycle()
     val liveMaxYear by viewModel.liveMaxYear.collectAsStateWithLifecycle()
+    val qualityRemoved by viewModel.qualityRemoved.collectAsStateWithLifecycle()
     val liveMaxMileage by viewModel.liveMaxMileage.collectAsStateWithLifecycle()
     val liveListingsState by viewModel.liveListingsState.collectAsStateWithLifecycle()
     val liveScanProgress by viewModel.liveScanProgress.collectAsStateWithLifecycle()
@@ -558,6 +560,13 @@ private fun TerminalShell(
     val effectiveTier = entitlement.effectiveTier(System.currentTimeMillis())
     val maxSavedSearches = PlanCatalog.limitsFor(effectiveTier).maxSavedSearches
     val serverAlertsAllowed = PlanCatalog.canUse(effectiveTier, Feature.SERVER_ALERTS)
+    val resultsLimit = PlanCatalog.limitsFor(effectiveTier).maxResultsPerSearch
+    val proFiltersAllowed = PlanCatalog.canUse(effectiveTier, Feature.REAL_DEAL_ALERTS)
+    val liveSearchesToday by viewModel.liveSearchesTodayState.collectAsStateWithLifecycle()
+    val paywall by viewModel.paywallState.collectAsStateWithLifecycle()
+    LaunchedEffect(entitlementLoaded, effectiveTier) {
+        if (entitlementLoaded) viewModel.enforcePlanOptions()
+    }
     val savedSearchCount = remember(currentDestinationRoute) { SavedSearchStore.loadSearches(context).size }
 
     // Sync server alert rules once the plan is known: Pro keeps them with the account uid,
@@ -837,6 +846,18 @@ private fun TerminalShell(
                                 sellerFilter = liveSellerFilter,
                                 minYear = liveMinYear,
                                 maxYear = liveMaxYear,
+                                qualityRemoved = qualityRemoved,
+                                resultsLimit = resultsLimit,
+                                proFiltersAllowed = proFiltersAllowed,
+                                onUpgradeRequest = { viewModel.requireFeature(Feature.REAL_DEAL_ALERTS) },
+                                onLockedResults = {
+                                    viewModel.showPaywall(
+                                        PaywallPrompt.forLimit(
+                                            "Le forfait Gratuit montre $resultsLimit résultats par recherche. " +
+                                                "Avec Pro, tu vois toutes les annonces trouvées."
+                                        )
+                                    )
+                                },
                                 maxMileage = liveMaxMileage,
                                 onMinBudgetChange = viewModel::updateLiveMinBudget,
                                 onCategoryChange = viewModel::updateLiveCategory,
@@ -1059,11 +1080,25 @@ private fun TerminalShell(
                                 entitlement = entitlement,
                                 usageToday = usageToday,
                                 savedSearchCount = savedSearchCount,
+                                liveSearchesToday = liveSearchesToday,
+                                stockCount = (vehiclesState as? StreamState.Success)?.data?.size ?: 0,
+                                canExportBackup = { viewModel.requireFeature(Feature.BACKUP_EXPORT) },
                                 onOpenSources = { navigateSingleTop(AutoFlipRoute.Search) }
                             )
                         }
                     }
                 }
+            }
+
+            paywall?.let { prompt ->
+                com.sentinelledigital.autoflip.ui.components.PaywallDialog(
+                    prompt = prompt,
+                    onSeeOffers = {
+                        viewModel.dismissPaywall()
+                        navigateSingleTop(AutoFlipRoute.Settings)
+                    },
+                    onDismiss = viewModel::dismissPaywall
+                )
             }
 
             sharedAssessment?.let { assessment ->

@@ -450,6 +450,27 @@ class Repository:
             item["is_active"] = False
         return items
 
+    def list_active_listings(self) -> list[dict[str, Any]]:
+        """Every active listing (used by the quality audit)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM listings WHERE is_active = 1 ORDER BY source ASC, source_listing_id ASC"
+            ).fetchall()
+        return [self._row_to_listing(row) for row in rows]
+
+    def deactivate_listings(self, keys: list[tuple[str, str]]) -> int:
+        """Mark the given (source, source_listing_id) listings inactive; returns rows changed."""
+        if not keys:
+            return 0
+        with self._lock:
+            before = self._conn.total_changes
+            self._conn.executemany(
+                "UPDATE listings SET is_active = 0 WHERE source = ? AND source_listing_id = ? AND is_active = 1",
+                keys,
+            )
+            self._conn.commit()
+            return self._conn.total_changes - before
+
     def _find_duplicate(self, data: dict[str, Any]) -> sqlite3.Row | None:
         clauses: list[str] = []
         params: list[Any] = []

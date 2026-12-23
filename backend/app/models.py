@@ -326,6 +326,8 @@ class ScrapeRunSummary(BaseModel):
     listings_updated: int = 0
     listings_duplicates: int = 0
     price_changes: int = 0
+    # Listings dropped by the quality agent (not vehicles for sale); never saved.
+    listings_rejected: int = 0
     error: str | None = None
     started_at: datetime
     finished_at: datetime | None = None

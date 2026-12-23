@@ -98,6 +98,8 @@ fun SettingsScreen(
     onMarkNotificationRead: (String) -> Unit,
     onBuildBackupJson: () -> String,
     onImportBackupJson: (String) -> Unit = {},
+    /** Renvoie faux (et montre les offres) si l'export n'est pas inclus dans le plan. */
+    canExportBackup: () -> Boolean = { true },
     onConnectGoogle: () -> Unit,
     onSignOut: () -> Unit,
     isLiveWatchEnabled: Boolean = false,
@@ -107,6 +109,8 @@ fun SettingsScreen(
     entitlement: UserEntitlement = UserEntitlement(),
     usageToday: UsageCounters = UsageCounters(),
     savedSearchCount: Int = 0,
+    liveSearchesToday: Int = 0,
+    stockCount: Int = 0,
     onOpenSources: () -> Unit = {},
     belgianRegion: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES,
     onBelgianRegionChange: (BelgianRegion) -> Unit = {},
@@ -220,7 +224,9 @@ fun SettingsScreen(
             AccountDashboard(
                 entitlement = entitlement,
                 usageToday = usageToday,
-                savedSearchCount = savedSearchCount
+                savedSearchCount = savedSearchCount,
+                liveSearchesToday = liveSearchesToday,
+                stockCount = stockCount
             )
         }
 
@@ -538,7 +544,7 @@ fun SettingsScreen(
                 }
 
                 OutlinedButton(
-                    onClick = { backupLauncher.launch("autoflip_pro_backup.json") },
+                    onClick = { if (canExportBackup()) backupLauncher.launch("flipus_backup.json") },
                     border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()

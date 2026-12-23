@@ -58,7 +58,9 @@ fun AccountDashboard(
     entitlement: UserEntitlement,
     usageToday: UsageCounters,
     savedSearchCount: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    liveSearchesToday: Int = 0,
+    stockCount: Int = 0
 ) {
     val nowMs = System.currentTimeMillis()
     val tier = entitlement.effectiveTier(nowMs)
@@ -81,7 +83,9 @@ fun AccountDashboard(
                 Text("Essai Pro gratuit en cours", style = MaterialTheme.typography.bodySmall, color = BullishGreen)
             }
             UsageLine("Analyses IA aujourd'hui", aiUsed, limits.maxAiAnalysesPerDay)
+            UsageLine("Recherches aujourd'hui", liveSearchesToday, limits.maxLiveSearchesPerDay)
             UsageLine("Recherches sauvegardées", savedSearchCount, limits.maxSavedSearches)
+            UsageLine("Véhicules en stock", stockCount, limits.maxStockVehicles)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

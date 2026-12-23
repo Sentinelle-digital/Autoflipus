@@ -75,8 +75,14 @@ jobs:
         run: |
           # One country at a time: the free Apify plan only allows a few runs in parallel.
           python -m app.cli scrape --sources facebook_marketplace --countries "$COUNTRIES" \
-            | python -c "import json,sys; [print(r['source'], r['country'], r['status'], 'vues', r.get('listings_seen'), 'nouvelles', r.get('listings_created'), r.get('error') or '') for r in json.load(sys.stdin)]"
+            | python -c "import json,sys; [print(r['source'], r['country'], r['status'], 'vues', r.get('listings_seen'), 'nouvelles', r.get('listings_created'), 'rejetées', r.get('listings_rejected', 0), r.get('error') or '') for r in json.load(sys.stdin)]"
           if [ -n "$AUTOFLIP_APIFY_GROUP_URLS" ]; then
             python -m app.cli scrape --sources facebook_groups --countries "$COUNTRIES" \
-              | python -c "import json,sys; [print(r['source'], r['country'], r['status'], 'vues', r.get('listings_seen'), 'nouvelles', r.get('listings_created'), r.get('error') or '') for r in json.load(sys.stdin)]"
+              | python -c "import json,sys; [print(r['source'], r['country'], r['status'], 'vues', r.get('listings_seen'), 'nouvelles', r.get('listings_created'), 'rejetées', r.get('listings_rejected', 0), r.get('error') or '') for r in json.load(sys.stdin)]"
           fi
+
+      - name: Quality agent (hide listings that are not vehicles for sale)
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          # Re-checks the stored listings and hides funerals, wanted ads, parts, rentals... in Firestore.
+          python -m app.cli audit

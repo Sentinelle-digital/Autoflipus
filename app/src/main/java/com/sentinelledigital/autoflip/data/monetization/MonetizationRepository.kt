@@ -23,6 +23,33 @@ interface MonetizationRepository {
     suspend fun currentEntitlement(): UserEntitlement
     suspend fun todayUsage(): UsageCounters
     suspend fun recordAiAnalysis(negotiationDraft: Boolean = false): UsageCounters
+
+    /** Recherches manuelles du jour (compteur local à l'appareil et au compte). */
+    suspend fun liveSearchesToday(): Int = 0
+
+    /** Compte une recherche manuelle et renvoie le total du jour. */
+    suspend fun recordLiveSearch(): Int = 0
+}
+
+/** Compteur quotidien (jour UTC) dans un fichier de préférences. */
+internal class DailyPrefsCounter(
+    private val prefs: android.content.SharedPreferences,
+    private val name: String,
+    private val nowMs: () -> Long
+) {
+    fun read(): Int = synchronized(prefs) {
+        if (prefs.getString("${name}_day", null) != EntitlementsEngine.todayKey(nowMs())) 0
+        else prefs.getInt("${name}_count", 0)
+    }
+
+    fun increment(): Int = synchronized(prefs) {
+        val next = read() + 1
+        prefs.edit()
+            .putString("${name}_day", EntitlementsEngine.todayKey(nowMs()))
+            .putInt("${name}_count", next)
+            .apply()
+        next
+    }
 }
 
 /**
@@ -37,7 +64,13 @@ class LocalMonetizationRepository(
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    private val liveSearches = DailyPrefsCounter(prefs, "live_searches", nowMs)
+
     override suspend fun currentEntitlement(): UserEntitlement = UserEntitlement()
+
+    override suspend fun liveSearchesToday(): Int = liveSearches.read()
+
+    override suspend fun recordLiveSearch(): Int = liveSearches.increment()
 
     override suspend fun todayUsage(): UsageCounters = synchronized(prefs) { readUsage() }
 
@@ -91,6 +124,8 @@ internal class MonetizationCache(
         "autoflip_monetization_cache_${userId.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64)}",
         Context.MODE_PRIVATE
     )
+
+    val liveSearches = DailyPrefsCounter(prefs, "live_searches", nowMs)
 
     fun readEntitlement(): UserEntitlement? {
         synchronized(prefs) {
@@ -181,6 +216,10 @@ class FirestoreMonetizationRepository(
     private val nowMs: () -> Long = System::currentTimeMillis
 ) : MonetizationRepository {
     private val cache = MonetizationCache(context, userId, nowMs)
+
+    override suspend fun liveSearchesToday(): Int = cache.liveSearches.read()
+
+    override suspend fun recordLiveSearch(): Int = cache.liveSearches.increment()
 
     override suspend fun currentEntitlement(): UserEntitlement {
         return try {

@@ -604,6 +604,10 @@ data class LiveWebSearchResult(
     val verifiedWebSources: List<String>,
     val searchQueriesExecuted: List<String>,
     val sourceReports: List<SourceFetchReport> = emptyList(),
-    val duplicatesMerged: Int = 0
+    val duplicatesMerged: Int = 0,
+    /** Listings the quality agent took out (off-topic, parts, rentals...), shown on demand. */
+    val qualityRemoved: List<com.sentinelledigital.autoflip.domain.engine.QualityRemoval> = emptyList(),
+    /** Ids of kept listings the AI part of the quality agent should double-check. */
+    val qualitySuspectIds: List<String> = emptyList()
 )
 

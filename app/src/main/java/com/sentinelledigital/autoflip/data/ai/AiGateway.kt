@@ -1,6 +1,8 @@
 package com.sentinelledigital.autoflip.data.ai
 
 import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
+import com.sentinelledigital.autoflip.domain.engine.QualityRemoval
+import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.Vehicle
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
@@ -28,4 +30,10 @@ interface AiGateway {
         /** Called repeatedly with partial results while sources are still answering. */
         onPartialResult: (suspend (LiveWebSearchResult) -> Unit)? = null
     ): Result<LiveWebSearchResult>
+
+    /**
+     * Quality agent (AI part): returns the listings among [listings] that are not a coherent
+     * vehicle sale ad. Default: nothing removed (tests, builds without AI).
+     */
+    suspend fun auditListings(listings: List<LiveWebListing>): Result<List<QualityRemoval>> = Result.success(emptyList())
 }

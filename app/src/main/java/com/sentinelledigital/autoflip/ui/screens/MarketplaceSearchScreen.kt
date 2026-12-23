@@ -1,5 +1,9 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import com.sentinelledigital.autoflip.domain.engine.QualityRemoval
 import androidx.compose.material.icons.automirrored.filled.List
 import com.sentinelledigital.autoflip.ui.components.VehiclePickerDialog
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
@@ -189,6 +193,15 @@ fun MarketplaceSearchScreen(
     maxSavedSearches: Int = 0,
     serverAlertUserId: String = "",
     serverAlertsAllowed: Boolean = true,
+    qualityRemoved: List<QualityRemoval> = emptyList(),
+    /** Résultats visibles par recherche (0 = illimité, plan payant). */
+    resultsLimit: Int = 0,
+    /** Filtres « vraies affaires » et « baisses de prix » inclus dans le plan. */
+    proFiltersAllowed: Boolean = true,
+    /** Ouvre l'invitation à passer Pro pour les filtres réservés. */
+    onUpgradeRequest: () -> Unit = {},
+    /** Ouvre l'invitation à passer Pro pour voir les résultats masqués. */
+    onLockedResults: () -> Unit = onUpgradeRequest,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -825,6 +838,38 @@ fun MarketplaceSearchScreen(
                                 color = TextTertiary
                             )
                         }
+                        if (qualityRemoved.isNotEmpty()) {
+                            var showQualityReport by remember { mutableStateOf(false) }
+                            Text(
+                                text = "🛡️ Agent qualité : ${qualityRemoved.size} annonce(s) hors sujet retirée(s) — voir",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Primary,
+                                modifier = Modifier
+                                    .clickable { showQualityReport = true }
+                                    .testTag("quality_agent_report")
+                            )
+                            if (showQualityReport) {
+                                AlertDialog(
+                                    onDismissRequest = { showQualityReport = false },
+                                    confirmButton = { TextButton(onClick = { showQualityReport = false }) { Text("OK") } },
+                                    title = { Text("Retirées par l'agent qualité") },
+                                    text = {
+                                        LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            items(qualityRemoved) { removal ->
+                                                Column {
+                                                    Text(removal.title.ifBlank { "(sans titre)" }, style = MaterialTheme.typography.bodyMedium, color = TextPrimary, maxLines = 2)
+                                                    Text(
+                                                        "${removal.reason} • ${removal.source}" + if (removal.by == "AI") " • vérifié par l'IA" else "",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = TextSecondary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
                         if (result.duplicatesMerged > 0) {
                             Text(
                                 text = "${result.duplicatesMerged} doublon(s) fusionné(s) entre sources (même annonce ou véhicule similaire)",
@@ -855,14 +900,14 @@ fun MarketplaceSearchScreen(
                                 AutoFlipFilterChip(
                                     text = "Vraies affaires (${realDealIds.size})",
                                     selected = onlyRealDealsFilter,
-                                    onClick = { onlyRealDealsFilter = !onlyRealDealsFilter },
+                                    onClick = { if (proFiltersAllowed || onlyRealDealsFilter) onlyRealDealsFilter = !onlyRealDealsFilter else onUpgradeRequest() },
                                     testTag = "filter_real_deals"
                                 )
                                 if (priceDropIds.isNotEmpty() || onlyPriceDropsFilter) {
                                     AutoFlipFilterChip(
                                         text = "Prix en baisse (${priceDropIds.size})",
                                         selected = onlyPriceDropsFilter,
-                                        onClick = { onlyPriceDropsFilter = !onlyPriceDropsFilter },
+                                        onClick = { if (proFiltersAllowed || onlyPriceDropsFilter) onlyPriceDropsFilter = !onlyPriceDropsFilter else onUpgradeRequest() },
                                         testTag = "filter_price_drops"
                                     )
                                 }
@@ -906,7 +951,9 @@ fun MarketplaceSearchScreen(
                         )
                     }
                 } else {
-                    items(visibleListings, key = { it.id }) { listing ->
+                    val shownListings = if (resultsLimit > 0) visibleListings.take(resultsLimit) else visibleListings
+                    val hiddenCount = visibleListings.size - shownListings.size
+                    items(shownListings, key = { it.id }) { listing ->
                         LiveWebListingCard(
                             listing = listing,
                             isSaving = isSaving,
@@ -914,6 +961,30 @@ fun MarketplaceSearchScreen(
                             targetMarginPercent = targetMarginPercent,
                             isDiscreetClientMode = isDiscreetClientMode
                         )
+                    }
+                    if (hiddenCount > 0) {
+                        item(key = "locked_results") {
+                            TerminalCardContainer(
+                                borderColor = Primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("locked_results_card")
+                                    .clickable(onClick = onLockedResults)
+                            ) {
+                                Text(
+                                    "🔒 $hiddenCount autre(s) annonce(s) trouvée(s)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    "Le forfait Gratuit montre $resultsLimit résultats par recherche. " +
+                                        "Passe à Pro pour tout voir.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                                Text("Voir les offres →", style = MaterialTheme.typography.labelLarge, color = Primary)
+                            }
+                        }
                     }
                 }
             }

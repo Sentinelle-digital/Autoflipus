@@ -102,7 +102,25 @@ object GroupWatchEngine {
         val hasPrice = priceSignal.containsMatchIn(text)
         val hasKm = mileageSignal.containsMatchIn(text)
         val hasYear = yearSignal.containsMatchIn(text)
-        return hasPrice || (hasWord && (hasYear || hasKm))
+        if (!(hasPrice || (hasWord && (hasYear || hasKm)))) return false
+        // A price alone is not enough (a fundraiser or a flat also has one): the quality agent decides.
+        return ListingQualityGuard.check(asGroupListing(text)).action != QualityAction.REJECT
+    }
+
+    /** The post seen as a group listing, for the quality agent. */
+    fun asGroupListing(text: String): com.sentinelledigital.autoflip.domain.model.LiveWebListing {
+        val firstLine = text.lineSequence().map { it.trim() }.firstOrNull { it.isNotBlank() }.orEmpty().take(120)
+        return com.sentinelledigital.autoflip.domain.model.LiveWebListing(
+            id = fingerprint(text).hashCode().toString(),
+            title = firstLine,
+            brand = "",
+            model = "",
+            year = Regex("\\b(19[5-9]\\d|20[0-3]\\d)\\b").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0,
+            mileageKm = ListingParserEngine.parseKm(text),
+            askingPrice = ListingParserEngine.parsePrice(text),
+            summary = text,
+            sourceKind = "FACEBOOK_GROUPE"
+        )
     }
 
     /** Builds a stable key for deduplication across share intents and pasted blocks. */
