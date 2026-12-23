@@ -6,6 +6,8 @@ import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -191,6 +193,27 @@ fun GroupReaderDialog(
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         addJavascriptInterface(bridge, "FlipusReader")
                         webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                                when (val target = GroupReaderEngine.webTarget(request.url.toString())) {
+                                    GroupReaderEngine.WebTarget.Load -> false
+                                    is GroupReaderEngine.WebTarget.Open -> {
+                                        view.loadUrl(target.url)
+                                        true
+                                    }
+                                    // fb:// "open in the app" links: stay on the web page.
+                                    GroupReaderEngine.WebTarget.Ignore -> true
+                                }
+
+                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                // Safety net: an app link that still slipped through shows Chrome's error page.
+                                if (request.isForMainFrame &&
+                                    GroupReaderEngine.webTarget(request.url.toString()) !is GroupReaderEngine.WebTarget.Load &&
+                                    view.canGoBack()
+                                ) {
+                                    view.goBack()
+                                }
+                            }
+
                             override fun onPageFinished(view: WebView, url: String?) {
                                 view.evaluateJavascript(READ_POSTS_JS, null)
                             }

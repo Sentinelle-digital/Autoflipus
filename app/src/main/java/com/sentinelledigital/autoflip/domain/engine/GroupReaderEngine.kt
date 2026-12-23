@@ -48,4 +48,47 @@ object GroupReaderEngine {
         Regex("https?://(?:[a-z]+\\.)?(?:facebook\\.com|fb\\.com|fb\\.me|fb\\.watch)/", RegexOption.IGNORE_CASE).containsMatchIn(url)
 
     fun firstUrl(text: String): String? = Regex("https?://\\S+").find(text)?.value?.trimEnd('.', ',', ')')
+
+    /**
+     * What the reader does with a link the page wants to open. Facebook (and Telegram) push
+     * their app with fb://, intent:// or tg:// links, which a WebView cannot open: the page
+     * shows "net::ERR_UNKNOWN_URL_SCHEME". Web links load, app links become a web page when
+     * we can tell which one, otherwise they are ignored and the current page stays.
+     */
+    fun webTarget(url: String): WebTarget {
+        val trimmed = url.trim()
+        val lower = trimmed.lowercase()
+        if (lower.startsWith("http://") || lower.startsWith("https://")) return WebTarget.Load
+        if (lower.startsWith("about:") || lower.startsWith("data:") || lower.startsWith("blob:") || lower.startsWith("javascript:")) {
+            return WebTarget.Load
+        }
+        if (lower.startsWith("intent:")) {
+            val fallback = Regex("S\\.browser_fallback_url=([^;]+)").find(trimmed)?.groupValues?.get(1)
+                ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+            if (fallback != null && (fallback.startsWith("https://") || fallback.startsWith("http://"))) {
+                return WebTarget.Open(fallback)
+            }
+            return WebTarget.Ignore
+        }
+        if (lower.startsWith("fb://")) {
+            val path = trimmed.substringAfter("://").substringBefore("?")
+            val parts = path.split('/').filter { it.isNotBlank() }
+            val kind = parts.getOrNull(0)?.lowercase()
+            val id = parts.getOrNull(1)?.takeIf { it.all(Char::isDigit) }
+            return when {
+                id != null && kind in setOf("profile", "page") -> WebTarget.Open("https://m.facebook.com/$id")
+                id != null && kind == "group" -> WebTarget.Open("https://m.facebook.com/groups/$id")
+                id != null && kind in setOf("post", "story") -> WebTarget.Open("https://m.facebook.com/$id")
+                id != null && kind == "marketplace_item" -> WebTarget.Open("https://m.facebook.com/marketplace/item/$id/")
+                else -> WebTarget.Ignore // fb://native_post/<encoded>: the web page already shows the post
+            }
+        }
+        return WebTarget.Ignore
+    }
+
+    sealed interface WebTarget {
+        data object Load : WebTarget
+        data class Open(val url: String) : WebTarget
+        data object Ignore : WebTarget
+    }
 }
