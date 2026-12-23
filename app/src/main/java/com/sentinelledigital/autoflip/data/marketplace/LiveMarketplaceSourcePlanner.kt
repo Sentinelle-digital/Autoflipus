@@ -24,6 +24,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sentinelledigital.autoflip.domain.engine.ListingSpecHighlighter
+import com.sentinelledigital.autoflip.domain.marketplace.SearchSpelling
 import java.net.URLEncoder
 import java.net.UnknownHostException
 import java.util.Locale
@@ -75,7 +77,8 @@ internal object LiveMarketplaceSourcePlanner {
     ): Result<LiveWebSearchResult> = withContext(Dispatchers.IO) {
         val rawTrimmed = query.trim()
         val isGeneric = LiveMarketplaceFetcher.isGenericBrowseQuery(rawTrimmed)
-        val searchKeyword = if (isGeneric) "" else rawTrimmed
+        // Portals answer the glued spelling best: "T-MAX" is searched as "tmax".
+        val searchKeyword = if (isGeneric) "" else SearchSpelling.portalQuery(rawTrimmed)
         val displayQuery = rawTrimmed.ifBlank { "Toutes opportunités auto & utilitaires" }
         val budgetInt = maxBudget.trim().toIntOrNull()
         val encodedQuery = if (searchKeyword.isNotBlank()) URLEncoder.encode(searchKeyword, "UTF-8") else ""
@@ -789,7 +792,8 @@ internal object LiveMarketplaceSourcePlanner {
         enrichment: LiveMarketplaceProgressiveEnricher? = null
     ): LiveWebSearchResult? {
         val reports = mergeSourceReports(outcomes)
-        val results = outcomes.flatMap { it.listings }
+        // Mileage written only in the title or description still feeds the km filter, sort and card.
+        val results = outcomes.flatMap { it.listings }.map(ListingSpecHighlighter::withTextMileage)
         val baseFiltered = results
             .asSequence()
             .filter { it.title.isNotBlank() && it.listingUrl.startsWith("http") }

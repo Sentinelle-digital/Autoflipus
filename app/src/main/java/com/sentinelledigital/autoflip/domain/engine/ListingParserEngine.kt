@@ -260,7 +260,10 @@ object ListingParserEngine {
             if (v != null && v > 0) return (v * 1000).toInt()
         }
         Regex("(\\d{1,3}(?:[ .,']\\d{3})+|\\d{3,7})\\s*(?:km|kms|km's|klm|kilom[eè]tres?|kilometer|kilometers|kilometros|км)(?![a-zа-я])", RegexOption.IGNORE_CASE)
-            .find(text)?.groupValues?.get(1)?.replace(Regex("[^\\d]"), "")?.toIntOrNull()
+            .findAll(text)
+            // "bj 2012 km 250000": a bare year right before "km" is not the mileage.
+            .filterNot { Regex("(?:19[5-9]\\d|20[0-3]\\d)").matches(it.groupValues[1]) }
+            .firstOrNull()?.groupValues?.get(1)?.replace(Regex("[^\\d]"), "")?.toIntOrNull()
             ?.takeIf { it in 1..2_000_000 }?.let { return it }
         Regex("(?:kilom[eé]trage|kilometerstand|km-stand|kilometraje|mileage|пробег|пробіг|km)\\s*[:=\\-]?\\s*(\\d{1,3}(?:[ .,']\\d{3})+|\\d{3,7})", RegexOption.IGNORE_CASE)
             .find(text)?.groupValues?.get(1)?.replace(Regex("[^\\d]"), "")?.toIntOrNull()

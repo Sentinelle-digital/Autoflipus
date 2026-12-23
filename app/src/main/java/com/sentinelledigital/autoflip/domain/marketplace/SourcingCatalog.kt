@@ -258,6 +258,8 @@ enum class VehicleCategory(
         if (allKeywords.any { keyword ->
                 Regex("(?<![a-z0-9])${Regex.escape(keyword)}(?![a-z0-9])").containsMatchIn(haystack)
             }) return true
+        // Bike models are written many ways: "TMAX" = "T-Max" = "T MAX", "MT-07" = "MT07".
+        if (this == MOTO && SearchSpelling.flexibleMotoRegex.containsMatchIn(SearchSpelling.foldAccents(haystack))) return true
         if (this == ELECTRIQUE_HYBRIDE) {
             return haystack.let { "élect" in it || "elect" in it || "hybrid" in it || "hybr" in it }
         }

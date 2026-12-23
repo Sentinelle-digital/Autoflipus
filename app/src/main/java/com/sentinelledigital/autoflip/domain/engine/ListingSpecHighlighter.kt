@@ -23,10 +23,14 @@ object ListingSpecHighlighter {
         euro: EuroNormEstimate = EuroNormEngine.infer(listing),
         currentYear: Int = Calendar.getInstance().get(Calendar.YEAR)
     ): List<SpecChip> = buildList {
-        if (listing.year > 1990) add(SpecChip(listing.year.toString(), yearTone(listing.year, currentYear)))
-        if (listing.mileageKm > 0) {
-            add(SpecChip("${ProfitabilityEngine.formatEuroInt(listing.mileageKm.toDouble())} km", kmTone(listing.mileageKm, listing.year, currentYear)))
+        // Mileage first and always shown: a missing figure is a question to ask the seller.
+        val km = mileageOf(listing)
+        if (km > 0) {
+            add(SpecChip("${ProfitabilityEngine.formatEuroInt(km.toDouble())} km", kmTone(km, listing.year, currentYear)))
+        } else {
+            add(SpecChip("Km ?", SpecTone.CAUTION))
         }
+        if (listing.year > 1990) add(SpecChip(listing.year.toString(), yearTone(listing.year, currentYear)))
         fuelTone(listing.fuel)?.let { add(SpecChip(listing.fuel, it)) }
         gearboxTone(listing.gearbox)?.let { add(SpecChip(listing.gearbox, it)) }
         if (listing.powerHp >= 60) {
@@ -34,6 +38,15 @@ object ListingSpecHighlighter {
         }
         if (euro.norm != EuroNorm.INCONNUE) add(SpecChip(EuroNormEngine.label(euro), euroTone(euro.norm)))
     }
+
+    /** Mileage of the listing, or the one written in its title / description when the site gave none. */
+    fun mileageOf(listing: LiveWebListing): Int =
+        listing.mileageKm.takeIf { it > 0 }
+            ?: ListingParserEngine.parseKm("${listing.title} ${listing.version} ${listing.summary}")
+
+    /** Same listing with its mileage filled from the text when the site left it empty. */
+    fun withTextMileage(listing: LiveWebListing): LiveWebListing =
+        if (listing.mileageKm > 0) listing else mileageOf(listing).let { km -> if (km > 0) listing.copy(mileageKm = km) else listing }
 
     fun yearTone(year: Int, currentYear: Int): SpecTone {
         val age = currentYear - year

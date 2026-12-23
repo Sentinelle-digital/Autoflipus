@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.domain.engine
 
+import com.sentinelledigital.autoflip.domain.marketplace.SearchSpelling
+
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import java.text.Normalizer
 import java.util.Locale
@@ -37,9 +39,11 @@ object BackendListingMerger {
 
     /** True when the listing matches at least one meaningful word of the search query. */
     fun matchesQuery(listing: LiveWebListing, query: String): Boolean {
-        val tokens = tokens(query).filter { it.length >= 2 && it !in fillerTokens }
-        if (tokens.isEmpty()) return true
-        val haystack = tokens(
+        val single = tokens(query).filter { it.length >= 2 && it !in fillerTokens }
+        if (single.isEmpty()) return true
+        // "T-MAX" also means "TMAX" and the other way round: glued neighbours count as words.
+        val tokens = (single + SearchSpelling.wordsWithGluedPairs(query).drop(tokens(query).size)).distinct()
+        val haystack = SearchSpelling.wordsWithGluedPairs(
             "${listing.title} ${listing.brand} ${listing.model} ${listing.version} " +
                 "${listing.summary} ${listing.fuel} ${listing.gearbox} ${listing.location}"
         )

@@ -329,7 +329,7 @@ private fun ListingFront(
 
         val missingCore = listOf(
             listing.year <= 1990,
-            listing.mileageKm <= 0,
+            ListingSpecHighlighter.mileageOf(listing) <= 0,
             listing.fuel.isBlank() || listing.fuel == "À vérifier"
         ).count { it }
         if (missingCore >= 2) {
@@ -547,7 +547,7 @@ private fun ColumnScope.ListingBack(
         BackSection("En bref") {
             val facts = buildList {
                 if (listing.year in 1950..2035) add(listing.year.toString())
-                if (listing.mileageKm > 0) add("${ProfitabilityEngine.formatEuroInt(listing.mileageKm.toDouble())} km")
+                ListingSpecHighlighter.mileageOf(listing).takeIf { it > 0 }?.let { add("${ProfitabilityEngine.formatEuroInt(it.toDouble())} km") }
                 if (listing.fuel.isNotBlank() && listing.fuel != "À vérifier") add(listing.fuel)
                 if (listing.gearbox.isNotBlank() && listing.gearbox != "À vérifier") add(listing.gearbox)
                 if (listing.powerHp > 0) add("${listing.powerHp} ch")
