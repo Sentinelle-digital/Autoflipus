@@ -35,6 +35,8 @@ def build_adapters(settings=None) -> dict[str, SourceAdapter]:
     token = settings.apify_token.get_secret_value() if settings is not None else ""
     limit = settings.apify_results_limit if settings is not None else 30
     timeout = settings.apify_timeout_seconds if settings is not None else 240.0
+    budget = settings.apify_monthly_budget_usd if settings is not None else 4.0
+    details = settings.apify_include_details if settings is not None else True
     adapters: list[SourceAdapter] = [
         AutoScout24Adapter(),
         ClassifiedsAdapter(
@@ -60,9 +62,20 @@ def build_adapters(settings=None) -> dict[str, SourceAdapter]:
         ViaBovagAdapter(),
         AutoTrackAdapter(),
         FacebookMarketplaceApifyAdapter(
-            token, limit, timeout, urls=settings.apify_marketplace_urls if settings is not None else ""
+            token,
+            limit,
+            timeout,
+            urls=settings.apify_marketplace_urls if settings is not None else "",
+            monthly_budget_usd=budget,
+            include_details=details,
         ),
-        FacebookGroupsApifyAdapter(token, limit, timeout, urls=settings.apify_group_urls if settings is not None else ""),
+        FacebookGroupsApifyAdapter(
+            token,
+            limit,
+            timeout,
+            urls=settings.apify_group_urls if settings is not None else "",
+            monthly_budget_usd=budget,
+        ),
     ]
     return {adapter.name: adapter for adapter in adapters}
 

@@ -39,7 +39,7 @@ def configure_logging(level: str = "INFO", json_logs: bool = False, *, force: bo
     """Configure root logging once (or replace handlers when force=True)."""
     root = logging.getLogger()
     if force or not root.handlers:
-        handler = logging.StreamHandler(sys.stdout)
+        handler = logging.StreamHandler(sys.stderr)
         if json_logs:
             handler.setFormatter(JsonFormatter())
         else:

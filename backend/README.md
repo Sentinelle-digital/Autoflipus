@@ -510,4 +510,10 @@ Exemples existants : `viabovag.py` (cartes HTML + pagination par chemin), `autot
 `apify~facebook-groups-scraper`) instead of fetching Facebook directly. They stay `not_configured`
 until `AUTOFLIP_APIFY_TOKEN` is set in the backend environment (never in the app). Groups also need
 `AUTOFLIP_APIFY_GROUP_URLS` (public groups only). The scheduler skips them when unconfigured and runs
-them at most every 30 minutes, since every result is billed by Apify.
+them at most every 6 hours, since every result is billed by Apify. Before each run the adapter
+reads the Apify monthly usage and stops once `AUTOFLIP_APIFY_MONTHLY_BUDGET_USD` (default 4 $) or
+the plan cap is reached. Only cars in the requested country, with a brand and a real price, are kept.
+
+Without a hosted backend, `.github/workflows/facebook-sync.yml` runs the same scrape every 6 hours
+on GitHub Actions and mirrors it to Firestore. It needs the repository secrets
+`AUTOFLIP_APIFY_TOKEN` and `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` (service account).

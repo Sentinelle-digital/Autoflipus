@@ -1,0 +1,82 @@
+name: Facebook sync (Apify)
+
+# Every 6 hours: Facebook Marketplace (and public groups) through Apify, mirrored to Firestore
+# so the Flipus app shows them. Needs two repository secrets:
+#   AUTOFLIP_APIFY_TOKEN               Apify API token
+#   AUTOFLIP_FIREBASE_CREDENTIALS_JSON Firebase service-account JSON (Firestore write)
+# Optional repository variables: AUTOFLIP_APIFY_COUNTRIES (default "BE,NL"),
+# AUTOFLIP_APIFY_GROUP_URLS, AUTOFLIP_APIFY_RESULTS_LIMIT, AUTOFLIP_APIFY_MONTHLY_BUDGET_USD.
+on:
+  schedule:
+    - cron: "17 5,11,17,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: facebook-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      AUTOFLIP_APIFY_TOKEN: ${{ secrets.AUTOFLIP_APIFY_TOKEN }}
+      AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
+      AUTOFLIP_FIRESTORE_SYNC_ENABLED: "true"
+      AUTOFLIP_DATABASE_PATH: ${{ github.workspace }}/backend/data/autoflip_scraper.db
+      AUTOFLIP_APIFY_GROUP_URLS: ${{ vars.AUTOFLIP_APIFY_GROUP_URLS }}
+      AUTOFLIP_APIFY_RESULTS_LIMIT: ${{ vars.AUTOFLIP_APIFY_RESULTS_LIMIT || '15' }}
+      AUTOFLIP_APIFY_MONTHLY_BUDGET_USD: ${{ vars.AUTOFLIP_APIFY_MONTHLY_BUDGET_USD || '4' }}
+      COUNTRIES: ${{ vars.AUTOFLIP_APIFY_COUNTRIES || 'BE,NL' }}
+    steps:
+      - name: Check secrets
+        id: check
+        working-directory: .
+        run: |
+          if [ -z "$AUTOFLIP_APIFY_TOKEN" ] || [ -z "$AUTOFLIP_FIREBASE_CREDENTIALS_JSON" ]; then
+            echo "::warning::Add the AUTOFLIP_APIFY_TOKEN and AUTOFLIP_FIREBASE_CREDENTIALS_JSON secrets to enable the Facebook sync."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Restore listing history
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: backend/data
+          key: facebook-sync-db-${{ github.run_id }}
+          restore-keys: facebook-sync-db-
+
+      - name: Install
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          mkdir -p data
+          python -m pip install -r requirements.txt
+
+      - name: Scrape Facebook through Apify and mirror to Firestore
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          # One country at a time: the free Apify plan only allows a few runs in parallel.
+          python -m app.cli scrape --sources facebook_marketplace --countries "$COUNTRIES" \
+            | python -c "import json,sys; [print(r['source'], r['country'], r['status'], 'vues', r.get('listings_seen'), 'nouvelles', r.get('listings_created'), r.get('error') or '') for r in json.load(sys.stdin)]"
+          if [ -n "$AUTOFLIP_APIFY_GROUP_URLS" ]; then
+            python -m app.cli scrape --sources facebook_groups --countries "$COUNTRIES" \
+              | python -c "import json,sys; [print(r['source'], r['country'], r['status'], 'vues', r.get('listings_seen'), 'nouvelles', r.get('listings_created'), r.get('error') or '') for r in json.load(sys.stdin)]"
+          fi

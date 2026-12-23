@@ -84,8 +84,11 @@ class Settings(BaseSettings):
     apify_token: SecretStr = SecretStr("")
     apify_marketplace_urls: str = ""
     apify_group_urls: str = ""
-    apify_results_limit: int = Field(default=30, ge=1, le=200)
+    apify_results_limit: int = Field(default=15, ge=1, le=200)
     apify_timeout_seconds: float = Field(default=240.0, gt=0, le=600)
+    # Runs stop once this month's Apify spend reaches this amount (free plan: 5 $).
+    apify_monthly_budget_usd: float = Field(default=4.0, ge=0, le=10_000)
+    apify_include_details: bool = True
 
     # Server-side plan enforcement: server alerts require Pro/Business (or an active trial).
     plan_enforcement_enabled: bool = False

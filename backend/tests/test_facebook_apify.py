@@ -52,7 +52,79 @@ GROUP_POSTS = [
 ]
 
 
+DETAIL_ITEMS = [
+    {  # camelCase shape returned with includeListingDetails
+        "id": "333",
+        "itemUrl": "https://www.facebook.com/marketplace/item/333/",
+        "listingTitle": "peugeot",
+        "customSubTitlesWithRenderingFlags": [{"subtitle": ""}],
+        "description": {"text": "Peugeot 308 bj 2012 km 250000 euro 5 diesel"},
+        "listingPrice": {"amount": "1000.00", "currency": "EUR"},
+        "location": {"reverse_geocode": {"city": "Willebroek", "state": "VLG"}},
+        "primaryListingPhoto": {"photo_image_url": "https://img.example/333.jpg"},
+        "isSold": False,
+        "isLive": True,
+    },
+    {  # ambiguous slug: an American advert
+        "id": "444",
+        "itemUrl": "https://www.facebook.com/marketplace/item/444/",
+        "listingTitle": "2023 Nissan Rogue · SV",
+        "listingPrice": {"amount": "1500.00", "currency": "USD"},
+        "location": {"reverse_geocode_detailed": {"country_alpha_two": "US"}},
+    },
+    {  # not a car
+        "id": "555",
+        "itemUrl": "https://www.facebook.com/marketplace/item/555/",
+        "listingTitle": "Michelin-banden in goede staat.",
+        "listingPrice": {"amount": "120.00", "currency": "EUR"},
+    },
+    {
+        "id": "666",
+        "itemUrl": "https://www.facebook.com/marketplace/item/666/",
+        "listingTitle": "POLO 0032488434996",
+        "listingPrice": {"amount": "3250.00", "currency": "EUR"},
+    },
+]
+
+
+def test_detail_items_cars_only_in_the_right_country():
+    adapter = FacebookMarketplaceApifyAdapter(token="t")
+    listings = adapter.parse_search_page(json.dumps(DETAIL_ITEMS), "u", "BE").listings
+    assert [listing.source_listing_id for listing in listings] == ["333", "666"]
+    peugeot, polo = listings
+    assert peugeot.brand == "Peugeot"
+    assert peugeot.year == 2012
+    assert peugeot.mileage_km == 250000
+    assert peugeot.fuel == "Diesel"
+    assert peugeot.image_url == "https://img.example/333.jpg"
+    assert polo.brand == "Volkswagen"
+    assert polo.title == "POLO"  # phone number removed
+
+
+def test_budget_guard_stops_before_the_run(monkeypatch):
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if request.url.path.endswith("/limits"):
+            return httpx.Response(
+                200, json={"data": {"current": {"monthlyUsageUsd": 4.9}, "limits": {"maxMonthlyUsageUsd": 5}}}
+            )
+        return httpx.Response(200, json=[])
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        facebook_apify.httpx,
+        "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+    )
+    with pytest.raises(FetchBlocked):
+        asyncio.run(FacebookMarketplaceApifyAdapter(token="t").fetch_remote("u", "BE"))
+    assert calls == ["/v2/users/me/limits"]  # the paid run was never started
+
+
 def test_text_helpers():
+    assert parse_km_text("Peugeot bj 2012 km 250000") == 250000
     assert parse_km_text("145K km") == 145000
     assert parse_km_text("120.000 km") == 120000
     assert split_brand_model("2016 Volkswagen Golf 1.6 TDI")[0] == "Volkswagen"
@@ -61,7 +133,7 @@ def test_text_helpers():
 
 
 def test_without_token_sources_are_not_configured():
-    adapters = build_adapters(Settings())
+    adapters = build_adapters(Settings(apify_token=""))
     assert adapters["facebook_marketplace"].availability == "not_configured"
     assert adapters["facebook_groups"].availability == "not_configured"
     assert resolve_adapter(adapters, "facebook").name == "facebook_marketplace"
@@ -109,6 +181,8 @@ def test_fetch_remote_calls_apify_with_bearer(monkeypatch):
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/limits"):
+            return httpx.Response(200, json={"data": {"current": {"monthlyUsageUsd": 0.5}}})
         seen["auth"] = request.headers.get("authorization")
         seen["url"] = str(request.url)
         seen["body"] = json.loads(request.content)
@@ -145,7 +219,7 @@ class _FakeService:
 
 
 def test_scheduler_skips_unconfigured_and_throttles_paid_sources():
-    settings = Settings(scheduler_interval_minutes=15)
+    settings = Settings(scheduler_interval_minutes=15, apify_token="")
     off = ScrapeScheduler(_FakeService(build_adapters(settings)), settings)
     assert "facebook_marketplace" not in off.configured_sources()
     assert "facebook_groups" not in off.configured_sources()
@@ -153,5 +227,5 @@ def test_scheduler_skips_unconfigured_and_throttles_paid_sources():
     paid = Settings(scheduler_interval_minutes=15, apify_token="t")
     on = ScrapeScheduler(_FakeService(build_adapters(paid)), paid)
     assert "facebook_marketplace" in on.configured_sources()
-    assert on.interval_seconds("facebook_marketplace") >= 1800
+    assert on.interval_seconds("facebook_marketplace") >= 6 * 3600
     assert on.interval_seconds("2dehands") == 900
