@@ -81,14 +81,38 @@ class ResaleIntelligenceTest {
     }
 
     @Test
-    fun germanyToBelgiumCountsTransportInspectionAndRegistrationTax() {
+    fun germanyToBelgiumCountsTransportAndInspectionButNotTheBuyersRegistrationTax() {
         val e = ImportCostEstimator.estimate("DE", "BE", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
         assertEquals(360.0, ImportCostEstimator.transportCost("DE", "BE"), 0.0)
         // 150 ch = 110 kW → 867 € base, 8 years old → 40 %.
         assertEquals(346.8, ImportCostEstimator.belgianTmc(110, 8), 0.01)
-        assertEquals(360.0 + 130.0 + 35.0 + 346.8, e.total, 0.01)
+        // The TMC and the plate are paid by whoever registers the car (as for any Belgian
+        // used car): shown, never deducted.
+        assertEquals(360.0 + 130.0, e.total, 0.01)
+        val tmc = e.informational.single { it.label == "Taxe de mise en circulation" }
+        assertEquals(346.8, tmc.amount!!, 0.01)
         assertTrue(e.unknowns.isEmpty())
         assertTrue(e.vatNote.contains("pas de TVA"))
+    }
+
+    @Test
+    fun flandersShowsBivWithTheOfficialSimulator() {
+        val e = ImportCostEstimator.estimate("DE", "BE", 20_000.0, 2018, 90_000, 150, currentYear = 2026,
+            region = com.sentinelledigital.autoflip.domain.engine.BelgianRegion.FLANDRE)
+        val biv = e.informational.single { it.label.startsWith("BIV") }
+        assertNull(biv.amount)
+        assertEquals(ImportCostEstimator.FLANDERS_BIV_URL, biv.officialUrl)
+        assertEquals(490.0, e.total, 0.01)
+    }
+
+    @Test
+    fun dutchBpmIsCountedButUnknownAndLinksToTheTaxOffice() {
+        val e = ImportCostEstimator.estimate("BE", "NL", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
+        val bpm = e.items.single { it.label == "BPM" }
+        assertTrue(bpm.counted)
+        assertEquals(ImportCostEstimator.NL_BPM_URL, bpm.officialUrl)
+        val old = ImportCostEstimator.estimate("BE", "NL", 5_000.0, 2006, 200_000, 100, currentYear = 2026)
+        assertEquals(0.0, old.items.single { it.label == "BPM" }.amount!!, 0.0)
     }
 
     @Test
@@ -104,6 +128,13 @@ class ResaleIntelligenceTest {
         assertNull(tmc.amount)
         // 6 years old → 50 % of the 4 957 € top rate.
         assertTrue(tmc.note, tmc.note.contains("2 479"))
+    }
+
+    @Test
+    fun franceImportMalusIsCountedButCarteGriseIsNot() {
+        val e = ImportCostEstimator.estimate("BE", "FR", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
+        assertTrue("Malus écologique (import)" in e.unknowns)
+        assertTrue(e.informational.any { it.label == "Carte grise" })
     }
 
     @Test
@@ -219,15 +250,54 @@ class ResaleIntelligenceTest {
             id = "s", name = "Golf", query = "golf", frequency = AlertFrequency.HORAIRE,
             alertOnNewListing = true, alertOnBelowMarket = true, alertOnBudget = false, onlyRealDeals = true
         )
-        fun golf(id: String, price: Double) = LiveWebListing(
+        fun golf(id: String, price: Double, km: Int) = LiveWebListing(
             id = id, title = "Volkswagen Golf 7 1.6 TDI", brand = "Volkswagen", model = "Golf", year = 2016,
-            mileageKm = 120_000, askingPrice = price, listingUrl = "https://example.com/g/$id", originCountry = "BE"
+            mileageKm = km, askingPrice = price, listingUrl = "https://example.com/g/$id", originCountry = "BE",
+            fuel = "Diesel", gearbox = "Manuelle", sourcePlatform = "Portal $id"
         )
-        val baseline = listOf(golf("a", 15_000.0), golf("b", 15_500.0), golf("c", 16_000.0))
-        val first = SavedSearchAlertEngine.evaluate(search, baseline, SearchAlertState("s"), t0)
-        val ordinary = SavedSearchAlertEngine.evaluate(search, baseline + golf("d", 15_200.0), first.updatedState, t0 + day)
+        // The runner scores listings exactly like the Sourcing screen before evaluating.
+        fun scan(vararg l: LiveWebListing) = CommercialOpportunityEngine.annotateAll(l.toList(), targetMarket = "BE")
+        val baseline = arrayOf(golf("a", 15_000.0, 110_000), golf("b", 15_500.0, 120_000), golf("c", 16_000.0, 130_000))
+        val first = SavedSearchAlertEngine.evaluate(search, scan(*baseline), SearchAlertState("s"), t0)
+        val ordinary = SavedSearchAlertEngine.evaluate(search, scan(*baseline, golf("d", 15_200.0, 115_000)), first.updatedState, t0 + day)
         assertTrue(ordinary.events.isEmpty())
-        val bargain = SavedSearchAlertEngine.evaluate(search, baseline + golf("e", 11_000.0), first.updatedState, t0 + day)
-        assertNotNull(bargain.events.singleOrNull { AlertType.BELOW_MARKET in it.types })
+        val bargain = SavedSearchAlertEngine.evaluate(search, scan(*baseline, golf("e", 11_000.0, 118_000)), first.updatedState, t0 + day)
+        val event = bargain.events.single { AlertType.BELOW_MARKET in it.types }
+        assertTrue(event.message, event.message.startsWith("Vraie bonne affaire"))
+        assertTrue(event.differenceVsMarketPercent!! >= 10.0)
+    }
+
+    // --- Seller message, stock and profitability ---------------------------------------------
+
+    @Test
+    fun sellerMessageUsesNegotiationLeversInTheSellersLanguage() {
+        val german = car("de", 40_000.0, country = "DE").copy(
+            marketTargetCountry = "BE", publishedAtMs = t0 - 40 * day, initialAskingPrice = 42_000.0
+        )
+        val msg = OpportunityDossierEngine.build(german, nowMs = t0).editableMessage
+        assertTrue(msg, msg.contains("schon eine Weile online"))
+        assertTrue(msg, msg.contains("Preis bereits gesenkt"))
+        assertTrue(msg, msg.contains("Ich komme aus Belgien"))
+
+        val luxembourg = car("lu", 40_000.0, country = "LU").copy(marketTargetCountry = "BE")
+        assertTrue(OpportunityDossierEngine.build(luxembourg, nowMs = t0).editableMessage.contains("Je viens de Belgique"))
+
+        val local = car("be", 40_000.0).copy(marketTargetCountry = "BE")
+        val plain = OpportunityDossierEngine.build(local, nowMs = t0).editableMessage
+        assertFalse(plain.contains("Je viens"))
+        assertFalse(plain.contains("en ligne depuis"))
+    }
+
+    @Test
+    fun followingAForeignAdvertCarriesEstimatedImportCostsIntoTheStock() {
+        val german = scored(car("de", 40_000.0, country = "DE")).copy(initialAskingPrice = 41_500.0)
+        val built = com.sentinelledigital.autoflip.domain.engine.LiveListingStockBuilder.build(german).vehicle
+        assertEquals(360.0, built.transportCost, 0.0)
+        assertEquals(130.0, built.inspectionCost, 0.0)
+        assertTrue(built.missingFields.any { it.startsWith("Frais d'import estimés par l'app") })
+        assertTrue(built.reminderText.contains("1 500"))
+
+        val report = com.sentinelledigital.autoflip.domain.engine.AdvancedProfitabilityEngine.calculate(built)
+        assertFalse(report.costLines.any { it.key == "import" && it.amount == null })
     }
 }

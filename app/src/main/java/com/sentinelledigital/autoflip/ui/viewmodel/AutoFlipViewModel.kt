@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
+import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
+import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.MonetizationRepository
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
@@ -128,6 +130,10 @@ class AutoFlipViewModel(
     /** Saves the "vraies bonnes affaires only" switch and the resale market for background alerts. */
     private val onSyncRealDealAlerts: (onlyRealDeals: Boolean, targetMarket: String) -> Unit = { _, _ -> },
     private val listingHistory: ListingHistoryStore? = null,
+    initialRegion: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES,
+    private val onSyncRegion: (BelgianRegion) -> Unit = {},
+    /** Followed adverts (in the stock) whose price just dropped. */
+    private val onFollowedPriceDrops: (List<LiveWebListing>) -> Unit = {},
     /** Loads backend-scraped listings from the Firestore mirror; null = not available. */
     private val backendListingLoader: (suspend () -> List<LiveWebListing>)? = null,
     /** Plan et compteurs d'usage ; null = quotas non appliqués (tests et anciens appels). */
@@ -227,6 +233,28 @@ class AutoFlipViewModel(
     private fun currentTargetMarket(): String =
         (userProfileState.value as? StreamState.Success)?.data?.defaultMarket ?: "BE"
 
+    private val _belgianRegion = MutableStateFlow(initialRegion)
+    val belgianRegion: StateFlow<BelgianRegion> = _belgianRegion.asStateFlow()
+
+    fun setBelgianRegion(region: BelgianRegion) {
+        if (_belgianRegion.value == region) return
+        _belgianRegion.value = region
+        onSyncRegion(region)
+        liveMarketplace.onScoringSettingsChanged()
+    }
+
+    /** Keeps only price drops on adverts already in the stock (same canonical URL). */
+    private fun handlePriceDrops(drops: List<LiveWebListing>) {
+        val vehicles = (vehiclesState.value as? StreamState.Success)?.data.orEmpty()
+        val followed = vehicles.mapNotNull { v -> v.listingUrl.takeIf { it.isNotBlank() }?.let(ListingDedupEngine::canonicalUrl) }.toSet()
+        if (followed.isEmpty()) return
+        val hits = drops.filter { ListingDedupEngine.canonicalUrl(it.listingUrl) in followed }
+        if (hits.isEmpty()) return
+        val top = hits.first()
+        _feedbackMessage.value = "Baisse de prix sur ${hits.size} annonce(s) suivie(s) : ${top.title.take(40)} passe à ${ProfitabilityEngine.formatEuroInt(top.askingPrice)} €."
+        onFollowedPriceDrops(hits)
+    }
+
     private val _isOnlyRealDealsAlerts = MutableStateFlow(initialOnlyRealDeals)
     val isOnlyRealDealsAlerts: StateFlow<Boolean> = _isOnlyRealDealsAlerts.asStateFlow()
 
@@ -247,6 +275,8 @@ class AutoFlipViewModel(
         searchCache = liveSearchCache,
         historyStore = listingHistory,
         onlyRealDealsProvider = { _isOnlyRealDealsAlerts.value },
+        regionProvider = { _belgianRegion.value },
+        onPriceDrops = { drops -> handlePriceDrops(drops) },
         targetMarketProvider = ::currentTargetMarket,
         onSyncWatchPrefs = { q, country, budget, commercial, enabled, seen ->
             onSyncWatchPrefs(q, country, budget, commercial, enabled, seen)
@@ -966,6 +996,11 @@ class AutoFlipViewModel(
     fun updateSettings(displayName: String, defaultMarket: String, targetMarginPercent: Double) {
         viewModelScope.launch {
             val res = repository.updateUserSettings(displayName, defaultMarket, targetMarginPercent)
+            if (res.isSuccess) {
+                // The profile flow may lag behind: re-score with the market just saved.
+                onSyncRealDealAlerts(_isOnlyRealDealsAlerts.value, defaultMarket)
+                liveMarketplace.onScoringSettingsChanged(defaultMarket)
+            }
             _feedbackMessage.value = if (res.isSuccess) {
                 "Paramètres enregistrés."
             } else {

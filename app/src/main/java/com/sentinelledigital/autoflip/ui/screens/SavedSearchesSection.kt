@@ -331,7 +331,7 @@ fun SavedSearchesSection(
                 ToggleLine("Seulement les vraies bonnes affaires", formOnlyRealDeals) { formOnlyRealDeals = it }
                 if (formOnlyRealDeals) {
                     Text(
-                        text = "Tu ne reçois une alerte que si l'annonce est au moins 10 % sous le prix d'au moins 3 annonces similaires, sans signal d'arnaque. Les autres réglages ci-dessous servent seulement à décrire l'alerte.",
+                        text = "Tu ne reçois une alerte que si l'annonce est au moins 10 % sous le prix d'au moins 3 annonces similaires de ton pays de revente, frais d'import compris, avec un bénéfice estimé positif et sans signal d'arnaque. Les nouvelles annonces et baisses de prix seules ne déclenchent rien.",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )

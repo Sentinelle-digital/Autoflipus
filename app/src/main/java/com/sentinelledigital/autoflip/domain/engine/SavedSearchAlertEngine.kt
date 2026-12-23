@@ -231,8 +231,14 @@ object SavedSearchAlertEngine {
             val types = mutableListOf<AlertType>()
             // Below-market alerts use REAL peer listings from the same scan (same brand/model,
             // year ±2, mileage within 30 %). At least 3 peers are required, otherwise no claim is made.
-            val checkMarket = rules.alertOnBelowMarket || rules.onlyRealDeals
-            val marketThreshold = if (rules.onlyRealDeals) maxOf(rules.belowMarketMinPercent, RealDealEngine.MIN_GAP_PERCENT) else rules.belowMarketMinPercent
+            // "Vraies bonnes affaires" use the same rule as the rest of the app (comparables
+            // from the resale country, import costs, positive margin): listings must be scored
+            // by CommercialOpportunityEngine first. Otherwise the in-scan peer check is used.
+            val realDeal = rules.onlyRealDeals && !baselineMode && RealDealEngine.isRealDeal(
+                listing, maxOf(rules.belowMarketMinPercent, RealDealEngine.MIN_GAP_PERCENT)
+            )
+            val checkMarket = rules.alertOnBelowMarket && !rules.onlyRealDeals
+            val marketThreshold = rules.belowMarketMinPercent
             val assessment = if (!baselineMode && checkMarket && price > 0.0) {
                 findBelowMarketAssessment(listing, key, listings, rules)
             } else null
@@ -258,6 +264,7 @@ object SavedSearchAlertEngine {
                     if (rules.alertOnBudget && target != null && price >= MIN_CREDIBLE_BUDGET_PRICE && price <= target) {
                         types += AlertType.BUDGET_MATCH
                     }
+                    if (realDeal) types += AlertType.BELOW_MARKET
                     if (checkMarket && assessment != null) {
                         val diff = assessment.differenceVsMarketPercent ?: 0.0
                         val risky = assessment.grade == OpportunityGrade.RISQUE_ELEVE || listing.scamRiskLevel == "HIGH"
@@ -296,7 +303,8 @@ object SavedSearchAlertEngine {
                     newPrice = price,
                     dropPercent = dropPercent,
                     assessment = assessment,
-                    nowMs = nowMs
+                    nowMs = nowMs,
+                    realDeal = realDeal
                 )
             }
 
@@ -428,14 +436,19 @@ object SavedSearchAlertEngine {
         newPrice: Double,
         dropPercent: Double?,
         assessment: OpportunityAssessment?,
-        nowMs: Long
+        nowMs: Long,
+        realDeal: Boolean = false
     ): AlertEvent {
         val parts = mutableListOf<String>()
         if (AlertType.PRICE_DROP in types) {
             val pct = dropPercent ?: 0.0
             parts += "Baisse de prix : ${euro(oldPrice)} → ${euro(newPrice)} (${signedPercent(-pct, decimals = 1)})."
         }
-        if (AlertType.BELOW_MARKET in types && assessment?.estimatedMarketPrice != null) {
+        val landedGap = if (realDeal) RealDealEngine.landedGapPercent(listing) else null
+        if (AlertType.BELOW_MARKET in types && realDeal && landedGap != null) {
+            val importPart = if (listing.importCostEstimate > 0) ", frais d'import (~${euro(listing.importCostEstimate)}) compris" else ""
+            parts += "Vraie bonne affaire : ${signedPercent(landedGap)} vs le prix courant de ${listing.comparableCount} annonces similaires à ${euro(listing.marketMedianPrice ?: 0.0)}$importPart."
+        } else if (AlertType.BELOW_MARKET in types && assessment?.estimatedMarketPrice != null) {
             val diff = assessment.differenceVsMarketPercent ?: 0.0
             parts += "Sous le prix du marché : ${signedPercent(diff)} vs médiane de ${assessment.comparablesCount} annonce(s) similaire(s) à ${euro(assessment.estimatedMarketPrice)} (à vérifier : état, options, historique)."
         }
@@ -465,8 +478,8 @@ object SavedSearchAlertEngine {
             originCountry = listing.originCountry,
             oldPrice = oldPrice,
             newPrice = newPrice,
-            estimatedMarketPrice = assessment?.estimatedMarketPrice,
-            differenceVsMarketPercent = assessment?.differenceVsMarketPercent,
+            estimatedMarketPrice = if (realDeal) listing.marketMedianPrice else assessment?.estimatedMarketPrice,
+            differenceVsMarketPercent = landedGap ?: assessment?.differenceVsMarketPercent,
             priceDropPercent = dropPercent,
             message = parts.joinToString(" "),
             createdAtMs = nowMs

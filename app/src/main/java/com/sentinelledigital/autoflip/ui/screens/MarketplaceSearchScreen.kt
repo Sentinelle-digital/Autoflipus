@@ -1,5 +1,8 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
+import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -191,6 +194,8 @@ fun MarketplaceSearchScreen(
     var showSavedSearches by remember { mutableStateOf(false) }
     var showSourcesSheet by remember { mutableStateOf(false) }
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
+    var onlyRealDealsFilter by rememberSaveable { mutableStateOf(false) }
+    var onlyPriceDropsFilter by rememberSaveable { mutableStateOf(false) }
     var disabledSourceIds by remember { mutableStateOf(setOf<String>()) }
 
     val focusManager = LocalFocusManager.current
@@ -688,11 +693,12 @@ fun MarketplaceSearchScreen(
                     platform !in disabledKeys && domain !in disabledKeys
                 }
                 val siteCounts = enabledListings.groupingBy { it.sourcePlatform }.eachCount()
-                val visibleListings = if (selectedSiteFilter == null) {
-                    enabledListings
-                } else {
-                    enabledListings.filter { it.sourcePlatform == selectedSiteFilter }
-                }
+                val realDealIds = enabledListings.filter { RealDealEngine.isRealDeal(it) }.map { it.id }.toSet()
+                val priceDropIds = enabledListings.filter { ListingHistoryEngine.totalDrop(it) != null }.map { it.id }.toSet()
+                val visibleListings = enabledListings
+                    .filter { selectedSiteFilter == null || it.sourcePlatform == selectedSiteFilter }
+                    .filter { !onlyRealDealsFilter || it.id in realDealIds }
+                    .filter { !onlyPriceDropsFilter || it.id in priceDropIds }
 
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -794,6 +800,20 @@ fun MarketplaceSearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 AutoFlipFilterChip(
+                                    text = "Vraies affaires (${realDealIds.size})",
+                                    selected = onlyRealDealsFilter,
+                                    onClick = { onlyRealDealsFilter = !onlyRealDealsFilter },
+                                    testTag = "filter_real_deals"
+                                )
+                                if (priceDropIds.isNotEmpty() || onlyPriceDropsFilter) {
+                                    AutoFlipFilterChip(
+                                        text = "Prix en baisse (${priceDropIds.size})",
+                                        selected = onlyPriceDropsFilter,
+                                        onClick = { onlyPriceDropsFilter = !onlyPriceDropsFilter },
+                                        testTag = "filter_price_drops"
+                                    )
+                                }
+                                AutoFlipFilterChip(
                                     text = "Tous (${enabledListings.size})",
                                     selected = selectedSiteFilter == null,
                                     onClick = { selectedSiteFilter = null }
@@ -816,8 +836,18 @@ fun MarketplaceSearchScreen(
                     item {
                         EmptyTerminalState(
                             icon = Icons.Filled.Search,
-                            title = if (allListings.isEmpty()) "Aucune annonce trouvée" else if (enabledListings.isEmpty()) "Toutes les sources sont désactivées" else "Aucune annonce pour ce filtre",
-                            subtitle = if (allListings.isEmpty()) "Essaie un mot-clé plus large ou change de marché." else if (enabledListings.isEmpty()) "Réactive une source dans « Sources actives » ou relance la recherche." else "Sélectionne « Tous » les sites ou relance la recherche.",
+                            title = when {
+                                allListings.isEmpty() -> "Aucune annonce trouvée"
+                                enabledListings.isEmpty() -> "Toutes les sources sont désactivées"
+                                onlyRealDealsFilter -> "Pas de vraie bonne affaire dans ce scan"
+                                else -> "Aucune annonce pour ce filtre"
+                            },
+                            subtitle = when {
+                                allListings.isEmpty() -> "Essaie un mot-clé plus large ou change de marché."
+                                enabledListings.isEmpty() -> "Réactive une source dans « Sources actives » ou relance la recherche."
+                                onlyRealDealsFilter -> "Aucune annonce n'est 10 % sous le prix courant, import compris. Active les alertes pour être prévenu."
+                                else -> "Sélectionne « Tous » les sites ou relance la recherche."
+                            },
                             actionLabel = "Relancer la recherche",
                             onAction = runSearch
                         )

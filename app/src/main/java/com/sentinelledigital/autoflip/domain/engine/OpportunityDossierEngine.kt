@@ -20,7 +20,11 @@ data class OpportunityDossier(
 
 /** Prepares a sourced, caveated deal dossier using existing profitability/scam engines. */
 object OpportunityDossierEngine {
-    fun build(listing: LiveWebListing, targetMarginPercent: Double = 15.0): OpportunityDossier {
+    fun build(
+        listing: LiveWebListing,
+        targetMarginPercent: Double = 15.0,
+        nowMs: Long = System.currentTimeMillis()
+    ): OpportunityDossier {
         val peers = listing.marketComparables.filter { it.price > 0 }
         val prices = peers.map { it.price }.sorted()
         val hasMarket = prices.size >= 3 && listing.marketMedianPrice != null
@@ -77,7 +81,7 @@ object OpportunityDossierEngine {
             report != null && listing.comparableCount >= 3 -> "Prix cible calculé à partir de ${listing.comparableCount} annonces similaires, avec des frais estimés, sans TVA renseignée et 5 % de négociation de ton acheteur. Ce sont des prix affichés, pas des ventes conclues."
             else -> "Pas assez d'annonces similaires : les prix cible et plafond ne sont pas calculables."
         }
-        val message = negotiationMessage(language, targetBuy)
+        val message = negotiationMessage(language, targetBuy, leversFor(listing, nowMs))
         return OpportunityDossier(
             listing, report,
             when { peers.size >= 8 -> "Prix du marché : bien connu (annonces similaires trouvées)"; peers.size >= 3 -> "Prix du marché : estimé sur ${peers.size} annonces similaires"; else -> "Estimation peu fiable : pas assez d'annonces similaires" },
@@ -137,17 +141,74 @@ object OpportunityDossierEngine {
         }
     }
 
-    private fun negotiationMessage(language: String, targetBuy: Double?): String {
+    /** Facts the buyer can politely use to justify a lower offer. */
+    data class NegotiationLevers(
+        val longOnline: Boolean = false,
+        val priceAlreadyDropped: Boolean = false,
+        /** Buyer's country code when the car must be transported there, else null. */
+        val buyerCountry: String? = null
+    )
+
+    fun leversFor(listing: LiveWebListing, nowMs: Long): NegotiationLevers = NegotiationLevers(
+        longOnline = (ListingHistoryEngine.daysOnline(listing, nowMs) ?: 0) >= 21,
+        priceAlreadyDropped = ListingHistoryEngine.totalDrop(listing) != null,
+        buyerCountry = listing.marketTargetCountry.uppercase()
+            .takeIf { it.isNotBlank() && !listing.originCountry.equals(it, ignoreCase = true) }
+    )
+
+    private val countryNames = mapOf(
+        "FR" to mapOf("BE" to "de Belgique", "DE" to "d'Allemagne", "FR" to "de France", "NL" to "des Pays-Bas", "LU" to "du Luxembourg", "ES" to "d'Espagne"),
+        "DE" to mapOf("BE" to "Belgien", "DE" to "Deutschland", "FR" to "Frankreich", "NL" to "den Niederlanden", "LU" to "Luxemburg", "ES" to "Spanien"),
+        "NL" to mapOf("BE" to "België", "DE" to "Duitsland", "FR" to "Frankrijk", "NL" to "Nederland", "LU" to "Luxemburg", "ES" to "Spanje"),
+        "ES" to mapOf("BE" to "Bélgica", "DE" to "Alemania", "FR" to "Francia", "NL" to "los Países Bajos", "LU" to "Luxemburgo", "ES" to "España")
+    )
+
+    private fun leverSentences(language: String, levers: NegotiationLevers): String {
+        val lang = if (language in setOf("DE", "NL", "ES")) language else "FR"
+        val country = levers.buyerCountry?.let { countryNames[lang]?.get(it) }
+        val parts = buildList {
+            when (lang) {
+                "DE" -> {
+                    if (levers.longOnline) add("Ich sehe, dass die Anzeige schon eine Weile online ist.")
+                    if (levers.priceAlreadyDropped) add("Ich habe gesehen, dass der Preis bereits gesenkt wurde.")
+                    if (country != null) add("Ich komme aus $country, Transport und Zulassung gehen auf meine Kosten.")
+                }
+                "NL" -> {
+                    if (levers.longOnline) add("Ik zie dat de advertentie al een tijdje online staat.")
+                    if (levers.priceAlreadyDropped) add("Ik zag dat de prijs al verlaagd is.")
+                    if (country != null) add("Ik kom uit $country, transport en inschrijving zijn voor mijn rekening.")
+                }
+                "ES" -> {
+                    if (levers.longOnline) add("Veo que el anuncio lleva un tiempo publicado.")
+                    if (levers.priceAlreadyDropped) add("He visto que el precio ya ha bajado.")
+                    if (country != null) add("Vengo de $country, el transporte y la matriculación corren de mi cuenta.")
+                }
+                else -> {
+                    if (levers.longOnline) add("Je vois que l'annonce est en ligne depuis un moment.")
+                    if (levers.priceAlreadyDropped) add("J'ai vu que le prix a déjà baissé.")
+                    if (country != null) add("Je viens $country, le transport et l'immatriculation sont à ma charge.")
+                }
+            }
+        }
+        return if (parts.isEmpty()) "" else " " + parts.joinToString(" ")
+    }
+
+    private fun negotiationMessage(language: String, targetBuy: Double?, levers: NegotiationLevers = NegotiationLevers()): String {
         val price = targetBuy?.let { ProfitabilityEngine.formatEuroInt(it) }
+        val extra = leverSentences(language, levers)
         return when (language) {
-            "DE" -> if (price != null) "Guten Tag, ich interessiere mich für Ihr Fahrzeug. Ist es noch verfügbar? Können Sie bitte die Wartungsnachweise und Fahrzeugunterlagen bestätigen? Mein unverbindlicher Zielpreis liegt bei $price €. Vielen Dank."
-                else "Guten Tag, ich interessiere mich für Ihr Fahrzeug. Ist es noch verfügbar? Können Sie bitte die Wartungsnachweise und Fahrzeugunterlagen bestätigen? Nach Besichtigung und Prüfung der Unterlagen kann ich ein unverbindliches Angebot machen. Vielen Dank."
-            "NL" -> if (price != null) "Goedendag, ik ben geïnteresseerd in uw voertuig. Is het nog beschikbaar? Kunt u de onderhoudshistorie en voertuigdocumenten bevestigen? Mijn vrijblijvende richtprijs is $price €. Bedankt."
-                else "Goedendag, ik ben geïnteresseerd in uw voertuig. Is het nog beschikbaar? Kunt u de onderhoudshistorie en voertuigdocumenten bevestigen? Na bezichtiging en controle van de documenten kan ik een vrijblijvend bod doen. Bedankt."
-            "ES" -> if (price != null) "Hola, me interesa su vehículo. ¿Sigue disponible? ¿Podría confirmar el historial de mantenimiento y la documentación? Mi precio orientativo, sin compromiso, es $price €. Gracias."
-                else "Hola, me interesa su vehículo. ¿Sigue disponible? ¿Podría confirmar el historial de mantenimiento y la documentación? Después de revisar el vehículo y los documentos, podré hacer una oferta orientativa. Gracias."
-            else -> if (price != null) "Bonjour, votre véhicule m'intéresse. Est-il toujours disponible ? Pourriez-vous confirmer l'historique d'entretien et les documents disponibles ? Mon prix indicatif, sans engagement, est de $price €. Merci."
-                else "Bonjour, votre véhicule m'intéresse. Est-il toujours disponible ? Pourriez-vous confirmer l'historique d'entretien et les documents disponibles ? Après examen du véhicule et des documents, je pourrai faire une offre indicative. Merci."
+            "DE" -> "Guten Tag, ich interessiere mich für Ihr Fahrzeug. Ist es noch verfügbar? Können Sie bitte die Wartungsnachweise und Fahrzeugunterlagen bestätigen?$extra " +
+                if (price != null) "Mein unverbindlicher Zielpreis liegt bei $price €. Vielen Dank."
+                else "Nach Besichtigung und Prüfung der Unterlagen kann ich ein unverbindliches Angebot machen. Vielen Dank."
+            "NL" -> "Goedendag, ik ben geïnteresseerd in uw voertuig. Is het nog beschikbaar? Kunt u de onderhoudshistorie en voertuigdocumenten bevestigen?$extra " +
+                if (price != null) "Mijn vrijblijvende richtprijs is $price €. Bedankt."
+                else "Na bezichtiging en controle van de documenten kan ik een vrijblijvend bod doen. Bedankt."
+            "ES" -> "Hola, me interesa su vehículo. ¿Sigue disponible? ¿Podría confirmar el historial de mantenimiento y la documentación?$extra " +
+                if (price != null) "Mi precio orientativo, sin compromiso, es $price €. Gracias."
+                else "Después de revisar el vehículo y los documentos, podré hacer una oferta orientativa. Gracias."
+            else -> "Bonjour, votre véhicule m'intéresse. Est-il toujours disponible ? Pourriez-vous confirmer l'historique d'entretien et les documents disponibles ?$extra " +
+                if (price != null) "Mon prix indicatif, sans engagement, est de $price €. Merci."
+                else "Après examen du véhicule et des documents, je pourrai faire une offre indicative. Merci."
         }
     }
 

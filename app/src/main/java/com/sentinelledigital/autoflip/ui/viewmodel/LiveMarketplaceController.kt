@@ -6,6 +6,7 @@ import com.sentinelledigital.autoflip.data.marketplace.CachedLiveView
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.domain.engine.BackendListingMerger
+import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
@@ -63,6 +64,10 @@ internal class LiveMarketplaceController(
     private val historyStore: ListingHistoryStore? = null,
     /** When true, the in-app popup only fires for "vraies bonnes affaires". */
     private val onlyRealDealsProvider: () -> Boolean = { true },
+    /** Belgian region of the reseller, for the registration tax shown on cards. */
+    private val regionProvider: () -> BelgianRegion = { BelgianRegion.WALLONIE_BRUXELLES },
+    /** Adverts whose price just dropped (compared with the previous scan). */
+    private val onPriceDrops: (List<LiveWebListing>) -> Unit = {},
     private val targetMarketProvider: () -> String,
     private val onSyncWatchPrefs: (
         query: String,
@@ -487,7 +492,8 @@ internal class LiveMarketplaceController(
                                 listings = CommercialOpportunityEngine.annotateAll(
                                     partial.listings,
                                     targetMarket = targetMarket,
-                                    referencePeers = cachedReferencePeers(partial.listings, targetMarket)
+                                    referencePeers = cachedReferencePeers(partial.listings, targetMarket),
+                                    region = regionProvider()
                                 )
                             )
                             withContext(Dispatchers.Main.immediate) {
@@ -512,9 +518,13 @@ internal class LiveMarketplaceController(
                     )
                     val cachedPeers = cachedReferencePeers(combined.listings, targetMarket)
                     val scored = CommercialOpportunityEngine.annotateAll(
-                        combined.listings, targetMarket = targetMarket, referencePeers = cachedPeers
+                        combined.listings, targetMarket = targetMarket, referencePeers = cachedPeers,
+                        region = regionProvider()
                     )
-                    val withHistory = historyStore?.let { store -> withContext(Dispatchers.IO) { store.observe(scored) } } ?: scored
+                    val observedAt = System.currentTimeMillis()
+                    val withHistory = historyStore?.let { store -> withContext(Dispatchers.IO) { store.observe(scored, observedAt) } } ?: scored
+                    val drops = withHistory.filter { it.lastPriceChangeAtMs == observedAt && it.previousAskingPrice > it.askingPrice && it.askingPrice > 0 }
+                    if (drops.isNotEmpty()) onPriceDrops(drops)
                     val marketScored = combined.copy(listings = withHistory)
                     publishLiveSearch(marketScored, query, countryFilter, maxBudget, includeCommercial, category)
                     if (generation == liveSearchGeneration) {
@@ -528,7 +538,7 @@ internal class LiveMarketplaceController(
                             verifiedWebSources = listOf("Backend AutoFlip"),
                             searchQueriesExecuted = emptyList()
                         )
-                        val scored = CommercialOpportunityEngine.annotateAll(fallback.listings, targetMarket = targetMarket)
+                        val scored = CommercialOpportunityEngine.annotateAll(fallback.listings, targetMarket = targetMarket, region = regionProvider())
                         val marketScored = fallback.copy(
                             listings = historyStore?.let { store -> withContext(Dispatchers.IO) { store.observe(scored) } } ?: scored
                         )
@@ -621,25 +631,41 @@ internal class LiveMarketplaceController(
             }
             if (!fetchedAny || generation != liveSearchGeneration) return@launch
             val raw = lastRawSearchResult ?: return@launch
-            val pool = cachedReferencePeers(raw.listings, market)
-            val rescored = CommercialOpportunityEngine.annotateAll(raw.listings, targetMarket = market, referencePeers = pool)
-            if (generation != liveSearchGeneration) return@launch
-            val updated = raw.copy(listings = rescored)
-            lastRawSearchResult = updated
-            val previous = (_liveListingsState.value as? AiTaskState.Success)?.data
-            val flagsById = previous?.listings?.associateBy { it.id }.orEmpty()
-            val filtered = applySourcingFilters(updated)
-            // Keep expired items and badges exactly as they were displayed.
-            val shownIds = filtered.listings.map { it.id }.toSet()
-            val expired = previous?.listings.orEmpty().filter { it.isPossiblyExpired && it.id !in shownIds }
-            _liveListingsState.value = AiTaskState.Success(filtered.copy(listings = filtered.listings.map { item ->
-                flagsById[item.id]?.let { item.copy(isFreshDrop = it.isFreshDrop, isPossiblyExpired = it.isPossiblyExpired) } ?: item
-            } + expired))
-            persistCacheResult(updated)
+            val rescored = rescoreCurrent(market) ?: return@launch
             val gained = rescored.count { it.comparableCount >= RealDealEngine.MIN_COMPARABLES } -
                 raw.listings.count { it.comparableCount >= RealDealEngine.MIN_COMPARABLES }
             if (gained > 0) onMessage("Prix de revente $market ajouté pour $gained annonce(s) étrangère(s).")
         }
+    }
+
+    /**
+     * Re-scores the last results (new reference peers, new region or resale market) and
+     * republishes them without touching the "Nouveau" badges. Returns the new raw listings.
+     */
+    private fun rescoreCurrent(market: String = targetMarketProvider().uppercase(Locale.ROOT)): List<LiveWebListing>? {
+        val raw = lastRawSearchResult ?: return null
+        val pool = cachedReferencePeers(raw.listings, market)
+        val rescored = CommercialOpportunityEngine.annotateAll(
+            raw.listings, targetMarket = market, referencePeers = pool, region = regionProvider()
+        )
+        val updated = raw.copy(listings = rescored)
+        lastRawSearchResult = updated
+        val previous = (_liveListingsState.value as? AiTaskState.Success)?.data
+        val flagsById = previous?.listings?.associateBy { it.id }.orEmpty()
+        val filtered = applySourcingFilters(updated)
+        // Keep expired items and badges exactly as they were displayed.
+        val shownIds = filtered.listings.map { it.id }.toSet()
+        val expired = previous?.listings.orEmpty().filter { it.isPossiblyExpired && it.id !in shownIds }
+        _liveListingsState.value = AiTaskState.Success(filtered.copy(listings = filtered.listings.map { item ->
+            flagsById[item.id]?.let { item.copy(isFreshDrop = it.isFreshDrop, isPossiblyExpired = it.isPossiblyExpired) } ?: item
+        } + expired))
+        persistCacheResult(updated)
+        return rescored
+    }
+
+    /** Call when the resale market or the Belgian region changes: cards are re-scored offline. */
+    fun onScoringSettingsChanged(market: String = targetMarketProvider()) {
+        rescoreCurrent(market.uppercase(Locale.ROOT))
     }
 
     private suspend fun loadBackendListings(query: String): List<LiveWebListing> {

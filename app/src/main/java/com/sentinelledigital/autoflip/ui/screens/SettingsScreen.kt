@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +108,8 @@ fun SettingsScreen(
     usageToday: UsageCounters = UsageCounters(),
     savedSearchCount: Int = 0,
     onOpenSources: () -> Unit = {},
+    belgianRegion: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES,
+    onBelgianRegionChange: (BelgianRegion) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -283,6 +286,28 @@ fun SettingsScreen(
                             onClick = { defaultMarket = code },
                             testTag = "profile_market_$code"
                         )
+                    }
+                }
+
+                if (defaultMarket == "BE") {
+                    Text("Ta région en Belgique", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Text(
+                        "Pour la taxe d'immatriculation affichée sur les cartes (info, payée par celui qui immatricule).",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(BelgianRegion.BRUXELLES, BelgianRegion.WALLONIE, BelgianRegion.FLANDRE).forEach { region ->
+                            AutoFlipFilterChip(
+                                text = region.label,
+                                selected = belgianRegion == region,
+                                onClick = { onBelgianRegionChange(region) },
+                                testTag = "profile_region_${region.name}"
+                            )
+                        }
                     }
                 }
 

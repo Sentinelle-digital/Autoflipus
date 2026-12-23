@@ -86,7 +86,8 @@ object CommercialOpportunityEngine {
         listings: List<LiveWebListing>,
         nowMs: Long = System.currentTimeMillis(),
         targetMarket: String = "BE",
-        referencePeers: List<LiveWebListing> = emptyList()
+        referencePeers: List<LiveWebListing> = emptyList(),
+        region: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES
     ): List<LiveWebListing> {
         val uniquePool = ListingDedupEngine.deduplicate(listings + referencePeers).listings
         // Bucket by (brand, model) once: comparing every listing with the whole pool was O(n^2)
@@ -107,7 +108,7 @@ object CommercialOpportunityEngine {
                 }
             }
             val median = if (peers.size >= 3) median(peers.map { it.askingPrice }) else null
-            assess(listing, median, peers.size, nowMs, comparableListings = peers, targetMarket = targetMarket)
+            assess(listing, median, peers.size, nowMs, comparableListings = peers, targetMarket = targetMarket, region = region)
         }
     }
 
@@ -118,7 +119,8 @@ object CommercialOpportunityEngine {
         nowMs: Long = System.currentTimeMillis(),
         weights: Weights = defaultWeights,
         comparableListings: List<LiveWebListing> = emptyList(),
-        targetMarket: String = "BE"
+        targetMarket: String = "BE",
+        region: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES
     ): LiveWebListing {
         require(weights.total > 0)
         val comparableMarket = marketMedian?.takeIf { it > 0 && comparableCount >= 3 }
@@ -130,7 +132,7 @@ object CommercialOpportunityEngine {
             ImportCostEstimator.estimate(
                 originCountry = listing.originCountry, targetCountry = targetMarket,
                 askingPrice = listing.askingPrice, year = listing.year,
-                mileageKm = listing.mileageKm, powerHp = listing.powerHp
+                mileageKm = listing.mileageKm, powerHp = listing.powerHp, region = region
             ).total
         } else 0.0
         // The market score uses the landed price (asking price + import), not the sticker price.
@@ -201,6 +203,7 @@ object CommercialOpportunityEngine {
             marketMedianPrice = comparableMarket, comparableCount = if (comparableMarket != null) comparableCount else 0,
             belowMarketPercent = gap,
             importCostEstimate = importCost,
+            marketTargetRegion = if (targetMarket.equals("BE", ignoreCase = true)) region.name else "",
             marketTargetCountry = targetMarket.uppercase(Locale.ROOT),
             marketComparables = if (comparableMarket != null) comparableListings.take(12).map {
                 LiveMarketComparable(it.title, it.askingPrice, it.year, it.mileageKm, it.fuel,

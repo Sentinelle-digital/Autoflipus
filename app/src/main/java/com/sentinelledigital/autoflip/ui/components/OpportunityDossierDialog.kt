@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
+import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
 import com.sentinelledigital.autoflip.domain.engine.OpportunityDossier
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingMarkets
@@ -46,6 +48,8 @@ internal fun OpportunityDossierDialog(
 ) {
     var draftMessage by remember(dossier.listing.id) { mutableStateOf(dossier.editableMessage) }
     val listing = dossier.listing
+    val context = LocalContext.current
+    val nowMs = remember(listing.id) { System.currentTimeMillis() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Fiche complète", color = TextPrimary) },
@@ -71,8 +75,43 @@ internal fun OpportunityDossierDialog(
                 if (listing.marketComparables.isNotEmpty()) {
                     Text("Annonces similaires trouvées (prix affichés)", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                     listing.marketComparables.forEachIndexed { index, comparable ->
-                        Text("${index + 1}. ${comparable.title} — ${ProfitabilityEngine.formatEuroInt(comparable.price)} € • ${comparable.year.takeIf { it > 0 } ?: "année ?"} • ${comparable.mileageKm.takeIf { it > 0 }?.let { "${ProfitabilityEngine.formatEuroInt(it.toDouble())} km" } ?: "km ?"} • ${comparable.source}", color = TextSecondary)
+                        val canOpen = comparable.url.startsWith("http")
+                        Text(
+                            "${index + 1}. ${comparable.title} — ${ProfitabilityEngine.formatEuroInt(comparable.price)} € • ${comparable.year.takeIf { it > 0 } ?: "année ?"} • ${comparable.mileageKm.takeIf { it > 0 }?.let { "${ProfitabilityEngine.formatEuroInt(it.toDouble())} km" } ?: "km ?"} • ${comparable.source}" + if (canOpen) " ↗" else "",
+                            color = if (canOpen) MarketCyan else TextSecondary,
+                            modifier = Modifier
+                                .clickable(enabled = canOpen) {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(comparable.url))) }
+                                }
+                                .testTag("dossier_comparable_$index")
+                        )
                     }
+                    if (listing.marketComparables.any { it.url.startsWith("http") }) {
+                        Text("Touche une annonce pour vérifier qu'elle est vraiment comparable (état, options, finition).", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                val days = ListingHistoryEngine.daysOnline(listing, nowMs)
+                val drop = ListingHistoryEngine.totalDrop(listing)
+                if ((days != null && days > 0) || drop != null) {
+                    Text("Historique de l'annonce", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    if (days != null && days > 0) {
+                        Text(
+                            if (ListingHistoryEngine.isPublishedDateKnown(listing, nowMs)) "En ligne depuis $days jour(s)" else "Repérée par l'app il y a $days jour(s)",
+                            color = TextSecondary
+                        )
+                    }
+                    if (drop != null) {
+                        Text("Prix baissé de ${ProfitabilityEngine.formatEuroInt(drop)} € (${ProfitabilityEngine.formatEuroInt(listing.initialAskingPrice)} € → ${ProfitabilityEngine.formatEuroInt(listing.askingPrice)} €)", color = BullishGreen)
+                    }
+                    ListingHistoryEngine.negotiationHint(listing, nowMs)?.let { Text(it, color = MarketCyan) }
+                }
+                if (listing.importCostEstimate > 0) {
+                    Text(
+                        "Frais d'import ${listing.originCountry} → ${listing.marketTargetCountry} estimés à ~${ProfitabilityEngine.formatEuroInt(listing.importCostEstimate)} €" +
+                            if (dossier.profitability != null) ", déjà comptés dans les bénéfices ci-dessous (détail au dos de la carte)."
+                            else ", ils seront déduits du bénéfice dès qu'il y aura assez d'annonces similaires (détail au dos de la carte).",
+                        color = CautionAmber
+                    )
                 }
                 dossier.profitability?.let { report ->
                     Text("Bénéfice estimé selon le prix de revente (pays ${listing.marketTargetCountry})", color = TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -105,7 +144,6 @@ internal fun OpportunityDossierDialog(
                 if (dossier.strengths.isNotEmpty()) Text("Points favorables : ${dossier.strengths.joinToString(" • ")}", color = BullishGreen)
                 if (dossier.risks.isNotEmpty()) Text("Points de vigilance : ${dossier.risks.joinToString(" • ")}", color = CautionAmber)
                 Text("Source : ${listing.sourcePlatform} • ${ListingFreshness.freshnessLabel(listing)}", color = TextSecondary)
-                val context = LocalContext.current
                 TextButton(onClick = {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) }
                 }, enabled = listing.listingUrl.startsWith("http")) {

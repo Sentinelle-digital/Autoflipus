@@ -17,6 +17,7 @@ import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
 import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
 import com.sentinelledigital.autoflip.data.repository.LocalAutoFlipDataSource
 import com.sentinelledigital.autoflip.domain.engine.AntiScamRadarEngine
+import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.domain.engine.LiveListingStockBuilder
@@ -41,6 +42,7 @@ object LiveWatchPrefs {
     private const val KEY_AUTO_SAVE = "auto_save_stock"
     private const val KEY_ONLY_REAL_DEALS = "only_real_deals"
     private const val KEY_TARGET_MARKET = "target_market"
+    private const val KEY_BE_REGION = "be_region"
 
     fun saveConfig(
         context: Context,
@@ -113,6 +115,14 @@ object LiveWatchPrefs {
 
     fun saveTargetMarket(context: Context, market: String) {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().putString(KEY_TARGET_MARKET, market).apply()
+    }
+
+    fun readRegion(context: Context): BelgianRegion = BelgianRegion.fromName(
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getString(KEY_BE_REGION, null)
+    )
+
+    fun saveRegion(context: Context, region: BelgianRegion) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().putString(KEY_BE_REGION, region.name).apply()
     }
 
     fun readSeenUrls(context: Context): Set<String> =
@@ -210,7 +220,9 @@ class LiveOffersWorker(
         val seen = LiveWatchPrefs.readSeenUrls(applicationContext).toMutableSet()
         // Score against the resale market so "vraie bonne affaire" can be checked offline.
         val listings = CommercialOpportunityEngine.annotateAll(
-            searchResult.listings, targetMarket = LiveWatchPrefs.readTargetMarket(applicationContext)
+            searchResult.listings,
+            targetMarket = LiveWatchPrefs.readTargetMarket(applicationContext),
+            region = LiveWatchPrefs.readRegion(applicationContext)
         )
 
         if (seen.isEmpty()) {

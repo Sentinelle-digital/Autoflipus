@@ -148,7 +148,11 @@ object AdvancedProfitabilityEngine {
         }
 
         val isCrossBorder = !vehicle.originCountry.equals(assumptions.targetMarketCountry, ignoreCase = true)
-        if (isCrossBorder) {
+        // A vehicle added from a foreign advert already carries the import estimate in its
+        // transport / inspection / registration lines: do not flag the import as missing.
+        val importEnteredOnVehicle = vehicle.transportCost > 0.0 &&
+            vehicle.missingFields.any { it.startsWith(LiveListingStockBuilder.IMPORT_ESTIMATE_NOTE) }
+        if (isCrossBorder && !importEnteredOnVehicle) {
             if (assumptions.importCost > 0.0) {
                 lines += CostLine("import", "Frais d'importation / TVA import", assumptions.importCost, CostStatus.ESTIMATED, "Transport, contrôle et immatriculation estimés")
             } else {

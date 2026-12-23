@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.domain.marketplace
 
+import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.domain.engine.OpportunityRadarEngine
 import com.sentinelledigital.autoflip.domain.engine.OpportunityDossierEngine
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
@@ -684,7 +685,8 @@ object SourcingCatalogEngine {
             SourcingSort.PRIX_SOUS_MARCHE -> filtered.sortedWith(
                 compareBy<LiveWebListing> { if (it.scamRiskLevel == "HIGH") 1 else 0 }
                     .thenBy { if (it.comparableCount >= 3 && it.belowMarketPercent != null) 0 else 1 }
-                    .thenByDescending { it.belowMarketPercent ?: Double.NEGATIVE_INFINITY }
+                    // Gap after import costs: a foreign car is only cheaper once delivered.
+                    .thenByDescending { RealDealEngine.landedGapPercent(it) ?: it.belowMarketPercent ?: Double.NEGATIVE_INFINITY }
                     .thenByDescending { it.commercialScore }
             )
             SourcingSort.ROI_ESTIME -> filtered.sortedWith(

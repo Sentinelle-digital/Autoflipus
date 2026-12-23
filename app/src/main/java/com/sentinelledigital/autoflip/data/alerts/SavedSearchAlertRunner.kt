@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.data.alerts
 
+import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
+import com.sentinelledigital.autoflip.worker.LiveWatchPrefs
 import android.content.Context
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceFetcher
 import com.sentinelledigital.autoflip.domain.engine.AlertEvent
@@ -126,9 +128,16 @@ object SavedSearchAlertRunner {
 
         return result.fold(
             onSuccess = { searchResult ->
+                // Same scoring as the Sourcing screen: comparables, import costs, region.
+                val scored = CommercialOpportunityEngine.annotateAll(
+                    searchResult.listings,
+                    nowMs = nowMs,
+                    targetMarket = LiveWatchPrefs.readTargetMarket(context),
+                    region = LiveWatchPrefs.readRegion(context)
+                )
                 val evaluation = SavedSearchAlertEngine.evaluate(
                     search = rules,
-                    listings = searchResult.listings,
+                    listings = scored,
                     previousState = previousState,
                     nowMs = nowMs
                 )

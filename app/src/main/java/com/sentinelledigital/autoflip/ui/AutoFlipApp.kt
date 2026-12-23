@@ -96,6 +96,7 @@ import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.marketplace.FirestoreListingReader
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
+import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.FirestoreMonetizationRepository
 import com.sentinelledigital.autoflip.data.monetization.LocalMonetizationRepository
@@ -289,16 +290,32 @@ private fun TerminalShell(
                         } else {
                             "Prix à voir"
                         }
-                        val title = if (freshListings.size == 1) {
-                            "Nouvelle offre ${top.sourcePlatform}"
-                        } else {
-                            "${freshListings.size} nouvelles offres trouvées"
+                        val allRealDeals = freshListings.all { RealDealEngine.isRealDeal(it) }
+                        val gapSuffix = RealDealEngine.landedGapPercent(top)
+                            ?.takeIf { allRealDeals }?.let { " • ${it.toInt()} % sous le marché" }.orEmpty()
+                        val title = when {
+                            allRealDeals && freshListings.size == 1 -> "Vraie bonne affaire ${top.sourcePlatform}"
+                            allRealDeals -> "${freshListings.size} vraies bonnes affaires"
+                            freshListings.size == 1 -> "Nouvelle offre ${top.sourcePlatform}"
+                            else -> "${freshListings.size} nouvelles offres trouvées"
                         }
                         val phoneSuffix = if (top.sellerPhone.isNotBlank()) " • Tél: ${top.sellerPhone}" else ""
                         OfferNotificationManager.showNewOfferPopup(
                             context = app,
                             title = title,
-                            message = "${top.title} ($priceLabel) • ${top.originCountry}$phoneSuffix",
+                            message = "${top.title} ($priceLabel) • ${top.originCountry}$gapSuffix$phoneSuffix",
+                            listingUrl = top.listingUrl
+                        )
+                    },
+                    initialRegion = LiveWatchPrefs.readRegion(app),
+                    onSyncRegion = { region -> LiveWatchPrefs.saveRegion(app, region) },
+                    onFollowedPriceDrops = { drops ->
+                        val top = drops.first()
+                        val drop = (top.previousAskingPrice - top.askingPrice).coerceAtLeast(0.0)
+                        OfferNotificationManager.showNewOfferPopup(
+                            context = app,
+                            title = if (drops.size == 1) "Baisse de prix sur une annonce suivie" else "${drops.size} annonces suivies moins chères",
+                            message = "${top.title} : ${ProfitabilityEngine.formatEuroInt(top.previousAskingPrice)} € → ${ProfitabilityEngine.formatEuroInt(top.askingPrice)} € (−${ProfitabilityEngine.formatEuroInt(drop)} €)",
                             listingUrl = top.listingUrl
                         )
                     },
@@ -372,6 +389,7 @@ private fun TerminalShell(
     val isLiveWatchEnabled by viewModel.isLiveWatchEnabled.collectAsStateWithLifecycle()
     val isAutoWatchSaveEnabled by viewModel.isAutoWatchSaveEnabled.collectAsStateWithLifecycle()
     val isOnlyRealDealsAlerts by viewModel.isOnlyRealDealsAlerts.collectAsStateWithLifecycle()
+    val belgianRegion by viewModel.belgianRegion.collectAsStateWithLifecycle()
     val lastLiveSyncLabel by viewModel.lastLiveSyncLabel.collectAsStateWithLifecycle()
     val newDealsCount by viewModel.newDealsCount.collectAsStateWithLifecycle()
 
@@ -938,6 +956,8 @@ private fun TerminalShell(
                                 googleConnectError = googleConnectError,
                                 notifications = notifications,
                                 onSaveSettings = viewModel::updateSettings,
+                                belgianRegion = belgianRegion,
+                                onBelgianRegionChange = viewModel::setBelgianRegion,
                                 onMarkNotificationRead = viewModel::markNotificationRead,
                                 onBuildBackupJson = {
                                     viewModel.buildBackupJson(

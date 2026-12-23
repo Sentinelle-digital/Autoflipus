@@ -3,8 +3,31 @@ package com.sentinelledigital.autoflip.domain.engine
 import java.util.Calendar
 import kotlin.math.roundToInt
 
-/** One cost of bringing a car into the resale country. A null amount means "cannot be estimated". */
-data class ImportCostItem(val label: String, val amount: Double?, val note: String = "")
+/**
+ * One cost of bringing a car into the resale country. A null amount means "cannot be
+ * estimated". [counted] = false marks taxes paid by whoever registers the car (usually the
+ * final buyer, as for any local used car): shown for information, never deducted.
+ */
+data class ImportCostItem(
+    val label: String,
+    val amount: Double?,
+    val note: String = "",
+    val counted: Boolean = true,
+    /** Official calculator for amounts the app cannot compute (CO₂-based taxes). */
+    val officialUrl: String = ""
+)
+
+/** Where in Belgium the reseller registers cars; only the registration tax differs. */
+enum class BelgianRegion(val label: String) {
+    WALLONIE_BRUXELLES("Non précisée"),
+    WALLONIE("Wallonie"),
+    BRUXELLES("Bruxelles"),
+    FLANDRE("Flandre");
+
+    companion object {
+        fun fromName(raw: String?): BelgianRegion = entries.firstOrNull { it.name == raw } ?: WALLONIE_BRUXELLES
+    }
+}
 
 data class ImportCostEstimate(
     val originCountry: String,
@@ -14,11 +37,14 @@ data class ImportCostEstimate(
 ) {
     val isCrossBorder: Boolean get() = !originCountry.equals(targetCountry, ignoreCase = true)
 
-    /** Sum of the items that could be estimated. */
-    val total: Double get() = items.sumOf { it.amount ?: 0.0 }
+    /** Sum of the counted items that could be estimated. */
+    val total: Double get() = items.filter { it.counted }.sumOf { it.amount ?: 0.0 }
 
-    /** Labels of the costs that exist but could not be estimated (e.g. BPM, carte grise). */
-    val unknowns: List<String> get() = items.filter { it.amount == null }.map { it.label }
+    /** Counted costs that exist but could not be estimated (e.g. BPM). */
+    val unknowns: List<String> get() = items.filter { it.counted && it.amount == null }.map { it.label }
+
+    /** Taxes paid at registration, shown for information only. */
+    val informational: List<ImportCostItem> get() = items.filter { !it.counted }
 
     val summary: String
         get() = if (!isCrossBorder) "Achat dans ton pays : pas de frais d'import" else buildString {
@@ -46,6 +72,35 @@ object ImportCostEstimator {
     fun transportCost(origin: String, target: String): Double {
         val km = distanceKm[setOf(origin.uppercase(), target.uppercase())] ?: 800
         return (maxOf(250.0, km * 0.8) / 10.0).roundToInt() * 10.0
+    }
+
+    const val NL_BPM_URL = "https://www.belastingdienst.nl/wps/wcm/connect/nl/bpm/content/personenauto-bpm-tarief-berekenen"
+    const val FLANDERS_BIV_URL = "https://belastingen.fenb.be/ui/public/simulaties/vkb"
+    const val FR_REGISTRATION_URL = "https://www.service-public.gouv.fr/particuliers/vosdroits/F34300"
+
+    /**
+     * Registration tax in Belgium. It is due at every registration, for local used cars too,
+     * by whoever registers the car: never counted as an import cost.
+     */
+    private fun belgianRegistrationTax(region: BelgianRegion, powerKw: Int, age: Int): ImportCostItem {
+        val payer = "payée par celui qui immatricule (ton acheteur si tu revends sans l'immatriculer à ton nom)"
+        return when {
+            region == BelgianRegion.FLANDRE -> ImportCostItem(
+                "BIV (Flandre)", null, "Calculée selon le CO₂, la norme Euro et l'âge, $payer",
+                counted = false, officialUrl = FLANDERS_BIV_URL
+            )
+            powerKw > 0 && age >= 0 -> ImportCostItem(
+                "Taxe de mise en circulation", belgianTmc(powerKw, age),
+                "Barème Wallonie/Bruxelles, $payer" + if (region == BelgianRegion.WALLONIE) ". Wallonie : éco-malus possible selon le CO₂" else "",
+                counted = false
+            )
+            age >= 0 -> ImportCostItem(
+                "Taxe de mise en circulation", null,
+                "Puissance inconnue : entre 62 € et ${ProfitabilityEngine.formatEuroInt(belgianTmc(Int.MAX_VALUE, age))} € pour ce millésime, $payer",
+                counted = false
+            )
+            else -> ImportCostItem("Taxe de mise en circulation", null, "Dépend de la puissance (kW) et de l'âge, $payer", counted = false)
+        }
     }
 
     private val vatRates = mapOf("BE" to 21.0, "FR" to 20.0, "NL" to 21.0, "DE" to 19.0, "LU" to 17.0, "ES" to 21.0)
@@ -79,7 +134,9 @@ object ImportCostEstimator {
         year: Int = 0,
         mileageKm: Int = 0,
         powerHp: Int = 0,
-        currentYear: Int = Calendar.getInstance().get(Calendar.YEAR)
+        currentYear: Int = Calendar.getInstance().get(Calendar.YEAR),
+        /** Belgian region of the reseller (registration tax rules differ). */
+        region: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES
     ): ImportCostEstimate {
         val origin = originCountry.uppercase().ifBlank { targetCountry.uppercase() }
         val target = targetCountry.uppercase().ifBlank { "BE" }
@@ -92,27 +149,29 @@ object ImportCostEstimator {
         )
         when (target) {
             "BE" -> {
-                items += ImportCostItem("Contrôle technique import", 130.0, "Visite d'immatriculation + Car-Pass")
-                items += ImportCostItem("Plaque et immatriculation DIV", 35.0)
-                items += if (powerKw > 0 && age >= 0) {
-                    ImportCostItem("Taxe de mise en circulation", belgianTmc(powerKw, age), "Barème Wallonie/Bruxelles ; la Flandre calcule selon le CO₂")
-                } else if (age >= 0) {
-                    val max = belgianTmc(Int.MAX_VALUE, age)
-                    ImportCostItem(
-                        "Taxe de mise en circulation", null,
-                        "Puissance inconnue : entre 62 € et ${ProfitabilityEngine.formatEuroInt(max)} € pour ce millésime"
-                    )
-                } else {
-                    ImportCostItem("Taxe de mise en circulation", null, "Dépend de la puissance (kW) et de l'âge")
-                }
+                items += ImportCostItem("Contrôle technique d'importation", 130.0, "Formulaire 705 de la douane (gratuit) puis visite d'immatriculation et Car-Pass")
+                items += belgianRegistrationTax(region, powerKw, age)
+                items += ImportCostItem("Plaque DIV", 30.0, "Payée par celui qui immatricule", counted = false)
             }
             "FR" -> {
                 items += ImportCostItem("Contrôle technique", if (age in 0..3) 0.0 else 80.0, "Obligatoire si plus de 4 ans")
-                items += ImportCostItem("Carte grise", null, "CV fiscaux × tarif régional (~50 €/CV) + malus CO₂ éventuel")
+                items += ImportCostItem(
+                    "Malus écologique (import)", null,
+                    "Dû à la 1re immatriculation en France d'un véhicule importé, selon le CO₂, réduit de 10 % par année d'âge",
+                    officialUrl = FR_REGISTRATION_URL
+                )
+                items += ImportCostItem(
+                    "Carte grise", null, "CV fiscaux × tarif de la région, payée par celui qui immatricule",
+                    counted = false, officialUrl = FR_REGISTRATION_URL
+                )
             }
             "NL" -> {
                 items += ImportCostItem("Contrôle RDW + plaques", 110.0)
-                items += ImportCostItem("BPM", null, "Taxe selon le CO₂ et l'âge, souvent le plus gros poste")
+                items += ImportCostItem(
+                    "BPM", if (age >= 18) 0.0 else null,
+                    if (age >= 18) "Plus de BPM après 17 ans et 10 mois" else "Selon le CO₂ et l'âge, souvent le plus gros poste : calcule-la avant d'acheter",
+                    officialUrl = NL_BPM_URL
+                )
             }
             "DE" -> items += ImportCostItem("Zulassung + plaques", 110.0, "Vollabnahme TÜV en plus sans COC")
             "LU" -> items += ImportCostItem("Contrôle SNCT + immatriculation", 150.0)

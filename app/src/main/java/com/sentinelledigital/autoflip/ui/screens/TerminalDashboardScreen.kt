@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
+import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -434,14 +436,27 @@ fun TerminalDashboardScreen(
                     }
                 }
                 val allLive = liveListingsState.data.listings
+                val realDeals = allLive.filter { RealDealEngine.isRealDeal(it) }.map { it.id }.toSet()
+                // Real deals (checked against comparables, import and margin) come first.
                 val bestLive = allLive.asSequence()
-                    .filter { it.askingPrice > 0 && it.commercialScore >= 70 && it.scamRiskLevel != "HIGH" }
-                    .sortedWith(compareByDescending<LiveWebListing> { it.commercialScore }.thenByDescending { it.confidenceScore })
-                    .take(2).toList()
+                    .filter { it.askingPrice > 0 && it.scamRiskLevel != "HIGH" && (it.id in realDeals || it.commercialScore >= 70) }
+                    .sortedWith(
+                        compareByDescending<LiveWebListing> { it.id in realDeals }
+                            .thenByDescending { RealDealEngine.landedGapPercent(it) ?: -100.0 }
+                            .thenByDescending { it.commercialScore }
+                    )
+                    .take(3).toList()
                 val bestIds = bestLive.map { it.id }.toSet()
                 val watchLive = allLive.asSequence()
-                    .filter { it.id !in bestIds && it.scamRiskLevel != "HIGH" && (it.isFreshDrop || it.commercialScore in 45..69) }
-                    .sortedWith(compareByDescending<LiveWebListing> { it.isFreshDrop }.thenByDescending { it.commercialScore })
+                    .filter {
+                        it.id !in bestIds && it.scamRiskLevel != "HIGH" &&
+                            (it.isFreshDrop || it.commercialScore in 45..69 || ListingHistoryEngine.totalDrop(it) != null)
+                    }
+                    .sortedWith(
+                        compareByDescending<LiveWebListing> { ListingHistoryEngine.totalDrop(it) ?: 0.0 }
+                            .thenByDescending { it.isFreshDrop }
+                            .thenByDescending { it.commercialScore }
+                    )
                     .take(2).toList()
                 if (bestLive.isEmpty() && watchLive.isEmpty()) {
                     item {
@@ -465,7 +480,12 @@ fun TerminalDashboardScreen(
                     }
                 }
                 if (bestLive.isNotEmpty()) {
-                    item { SectionHeader("Les meilleurs plans du jour", "Vraies annonces du dernier scan, triées pour toi") }
+                    item {
+                        SectionHeader(
+                            "Les meilleurs plans du jour",
+                            if (realDeals.isNotEmpty()) "${realDeals.size} vraie(s) bonne(s) affaire(s) : 10 % sous le prix courant, import compris" else "Vraies annonces du dernier scan, triées pour toi"
+                        )
+                    }
                     items(bestLive, key = { "dash_best_${it.id}" }) { listing ->
                         LiveWebListingCard(
                             listing = listing,
@@ -477,7 +497,7 @@ fun TerminalDashboardScreen(
                     }
                 }
                 if (watchLive.isNotEmpty()) {
-                    item { SectionHeader("À garder à l'œil", "Nouveautés ou bons plans à confirmer") }
+                    item { SectionHeader("À garder à l'œil", "Prix en baisse, nouveautés ou bons plans à confirmer") }
                     items(watchLive, key = { "dash_watch_${it.id}" }) { listing ->
                         LiveWebListingCard(
                             listing = listing,

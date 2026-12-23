@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceImageEnricher
+import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.domain.engine.ImportCostEstimator
 import com.sentinelledigital.autoflip.domain.engine.ListingFreshness
 import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
@@ -1048,18 +1049,20 @@ private fun HistorySection(listing: LiveWebListing) {
 
 @Composable
 private fun ImportCostBlock(listing: LiveWebListing) {
+    val context = LocalContext.current
     val target = listing.marketTargetCountry.ifBlank { "BE" }
     if (listing.originCountry.equals(target, ignoreCase = true) || listing.askingPrice <= 0) return
     val estimate = remember(listing) {
         ImportCostEstimator.estimate(
             originCountry = listing.originCountry, targetCountry = target, askingPrice = listing.askingPrice,
-            year = listing.year, mileageKm = listing.mileageKm, powerHp = listing.powerHp
+            year = listing.year, mileageKm = listing.mileageKm, powerHp = listing.powerHp,
+            region = BelgianRegion.fromName(listing.marketTargetRegion)
         )
     }
     var expanded by remember(listing.id) { mutableStateOf(false) }
     Text(
         "Frais d'import estimés ${estimate.originCountry} → ${estimate.targetCountry} : ~${euro(estimate.total)}" +
-            (if (estimate.unknowns.isNotEmpty()) " + ${estimate.unknowns.joinToString(", ")}" else "") +
+            (if (estimate.unknowns.isNotEmpty()) " + ${estimate.unknowns.joinToString(", ")} à chiffrer" else "") +
             (if (expanded) "  ▲" else "  ▼"),
         style = MaterialTheme.typography.labelLarge,
         color = Warning,
@@ -1068,16 +1071,36 @@ private fun ImportCostBlock(listing: LiveWebListing) {
             .padding(vertical = 2.dp)
             .testTag("import_cost_${listing.id}")
     )
-    if (expanded) {
-        estimate.items.forEach { item ->
+    if (!expanded) return
+    estimate.items.filter { it.counted }.forEach { item ->
+        Text(
+            "• ${item.label} : ${item.amount?.let(::euro) ?: "à chiffrer"}" + if (item.note.isNotBlank()) " (${item.note})" else "",
+            style = MaterialTheme.typography.labelSmall,
+            color = TextSecondary
+        )
+    }
+    Text(estimate.vatNote, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+    Text("Ces frais sont déjà déduits du bénéfice. Ce sont des ordres de grandeur : demande un devis transport.", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+    if (estimate.informational.isNotEmpty()) {
+        Text("Pas compté dans ton bénéfice :", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+        estimate.informational.forEach { item ->
             Text(
-                "• ${item.label} : ${item.amount?.let(::euro) ?: "à chiffrer"}" + if (item.note.isNotBlank()) " (${item.note})" else "",
+                "• ${item.label}${item.amount?.let { " ~${euro(it)}" }.orEmpty()} : ${item.note}",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = TextTertiary
             )
         }
-        Text(estimate.vatNote, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-        Text("Ces frais sont déjà déduits du bénéfice. Ordres de grandeur : demande un devis transport.", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+    }
+    estimate.items.filter { it.officialUrl.isNotBlank() }.distinctBy { it.officialUrl }.forEach { item ->
+        Text(
+            "Calculer « ${item.label} » sur le site officiel ↗",
+            style = MaterialTheme.typography.labelLarge,
+            color = Primary,
+            modifier = Modifier
+                .clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.officialUrl))) } }
+                .padding(vertical = 4.dp)
+                .testTag("official_calc_${listing.id}")
+        )
     }
 }
 
