@@ -1,0 +1,8921 @@
+[
+ {
+  "brand": "Toyota",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Aygo",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Aygo I",
+      "code": "AB10",
+      "from": 2005,
+      "to": 2014,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Aygo II",
+      "code": "AB40",
+      "from": 2014,
+      "to": 2022,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Aygo X",
+    "aliases": [
+     "AygoX",
+     "Aygo Cross"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Aygo X",
+      "code": "AB70",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "iQ",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "iQ",
+      "code": "AJ10",
+      "from": 2009,
+      "to": 2015,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Starlet",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Starlet IV",
+      "code": "P80",
+      "from": 1989,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Starlet V",
+      "code": "P90",
+      "from": 1996,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Yaris",
+    "aliases": [
+     "Yaris Hybrid"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Yaris I",
+      "code": "XP10",
+      "from": 1999,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Yaris II",
+      "code": "XP90",
+      "from": 2005,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Yaris III",
+      "code": "XP130",
+      "from": 2011,
+      "to": 2020,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Yaris IV",
+      "code": "XP210",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Yaris Verso",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Yaris Verso",
+      "code": "XP20",
+      "from": 1999,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Yaris Cross",
+    "aliases": [
+     "YarisCross"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Yaris Cross",
+      "code": "XP210",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GR Yaris",
+    "aliases": [
+     "GRYaris",
+     "Yaris GR"
+    ],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "GR Yaris",
+      "code": "GXPA16",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Corolla",
+    "aliases": [
+     "Corolla Touring Sports",
+     "Corolla TS",
+     "Corolla Break"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Corolla VI",
+      "code": "E90",
+      "from": 1987,
+      "to": 1992,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Corolla VII",
+      "code": "E100",
+      "from": 1992,
+      "to": 1997,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Corolla VIII",
+      "code": "E110",
+      "from": 1997,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Corolla IX",
+      "code": "E120",
+      "from": 2002,
+      "to": 2007,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Corolla X (berline)",
+      "code": "E150",
+      "from": 2007,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Corolla XI (berline)",
+      "code": "E170",
+      "from": 2013,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Corolla XII",
+      "code": "E210",
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Corolla Verso",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Corolla Verso I",
+      "code": "E120",
+      "from": 2001,
+      "to": 2004,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Corolla Verso II",
+      "code": "AR10",
+      "from": 2004,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Corolla Cross",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Corolla Cross",
+      "code": "XG10",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Auris",
+    "aliases": [
+     "Auris Touring Sports"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Auris I",
+      "code": "E150",
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Auris II",
+      "code": "E180",
+      "from": 2012,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Verso",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Verso",
+      "code": "AR20",
+      "from": 2009,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Verso-S",
+    "aliases": [
+     "Verso S"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Verso-S",
+      "code": "XP120",
+      "from": 2011,
+      "to": 2016,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Urban Cruiser",
+    "aliases": [
+     "UrbanCruiser"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Urban Cruiser I",
+      "code": "XP110",
+      "from": 2009,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Urban Cruiser (électrique)",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Carina",
+    "aliases": [
+     "Carina E",
+     "Carina II"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Carina II",
+      "code": "T170",
+      "from": 1988,
+      "to": 1992,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Carina E",
+      "code": "T190",
+      "from": 1992,
+      "to": 1997,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Avensis",
+    "aliases": [
+     "Avensis Break",
+     "Avensis Wagon"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Avensis I",
+      "code": "T22",
+      "from": 1997,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Avensis II",
+      "code": "T25",
+      "from": 2003,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Avensis III",
+      "code": "T27",
+      "from": 2009,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Picnic",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Picnic",
+      "code": "XM10",
+      "from": 1996,
+      "to": 2001,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Avensis Verso",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Avensis Verso",
+      "code": "AM20",
+      "from": 2001,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Previa",
+    "aliases": [
+     "Estima"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Previa I",
+      "code": "XR10",
+      "from": 1990,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Previa II",
+      "code": "XR30",
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Camry",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Camry III",
+      "code": "XV10",
+      "from": 1992,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Camry IV",
+      "code": "XV20",
+      "from": 1997,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Camry V",
+      "code": "XV30",
+      "from": 2001,
+      "to": 2004,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Camry VIII",
+      "code": "XV70",
+      "from": 2019,
+      "to": 2024,
+      "fuels": [
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Camry IX",
+      "code": "XV80",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Prius",
+    "aliases": [
+     "Prius Plug-in"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Prius I",
+      "code": "XW10",
+      "from": 2000,
+      "to": 2003,
+      "fuels": [
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Prius II",
+      "code": "XW20",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Prius III",
+      "code": "XW30",
+      "from": 2009,
+      "to": 2015,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     },
+     {
+      "name": "Prius IV",
+      "code": "XW50",
+      "from": 2016,
+      "to": 2022,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     },
+     {
+      "name": "Prius V",
+      "code": "XW60",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Prius+",
+    "aliases": [
+     "Prius Plus",
+     "Prius+ Wagon"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Prius+",
+      "code": "ZVW40",
+      "from": 2012,
+      "to": 2021,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Mirai",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Mirai I",
+      "code": "JPD10",
+      "from": 2015,
+      "to": 2020,
+      "fuels": [
+       "Hydrogène"
+      ]
+     },
+     {
+      "name": "Mirai II",
+      "code": "JPD20",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Hydrogène"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "C-HR",
+    "aliases": [
+     "CHR",
+     "C HR"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "C-HR I",
+      "code": "AX10",
+      "from": 2016,
+      "to": 2023,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "C-HR II",
+      "code": "AX20",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "C-HR+",
+    "aliases": [
+     "C-HR Plus",
+     "CHR+"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "C-HR+",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "bZ4X",
+    "aliases": [
+     "BZ4X",
+     "bZ4X Touring"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "bZ4X",
+      "code": "XEAM10",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "RAV4",
+    "aliases": [
+     "RAV 4",
+     "RAV-4"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "RAV4 I",
+      "code": "XA10",
+      "from": 1994,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "RAV4 II",
+      "code": "XA20",
+      "from": 2000,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "RAV4 III",
+      "code": "XA30",
+      "from": 2006,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "RAV4 IV",
+      "code": "XA40",
+      "from": 2013,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "RAV4 V",
+      "code": "XA50",
+      "from": 2019,
+      "to": 2025,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     },
+     {
+      "name": "RAV4 VI",
+      "code": "XA60",
+      "from": 2026,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Highlander",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Highlander IV",
+      "code": "XU70",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Land Cruiser",
+    "aliases": [
+     "Land Cruiser Prado",
+     "Prado",
+     "LandCruiser",
+     "KDJ",
+     "LC"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Land Cruiser 70",
+      "code": "J70",
+      "from": 1990,
+      "to": 1996,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Land Cruiser 90",
+      "code": "J90",
+      "from": 1996,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Land Cruiser 120",
+      "code": "J120",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Land Cruiser 150",
+      "code": "J150",
+      "from": 2009,
+      "to": 2024,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Land Cruiser 250",
+      "code": "J250",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Land Cruiser V8",
+    "aliases": [
+     "Land Cruiser 100",
+     "Land Cruiser 200",
+     "Land Cruiser 80",
+     "HDJ"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Land Cruiser 80",
+      "code": "J80",
+      "from": 1990,
+      "to": 1997,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Land Cruiser 100",
+      "code": "J100",
+      "from": 1998,
+      "to": 2007,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Land Cruiser 200",
+      "code": "J200",
+      "from": 2008,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "4Runner",
+    "aliases": [
+     "4-Runner"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "4Runner II",
+      "code": "N120",
+      "from": 1990,
+      "to": 1996,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Hilux",
+    "aliases": [
+     "Hi-Lux",
+     "Hilux Double Cab"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "Hilux V",
+      "code": "N80",
+      "from": 1989,
+      "to": 1997,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Hilux VI",
+      "code": "N140",
+      "from": 1997,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Hilux VII",
+      "code": "AN10",
+      "from": 2005,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Hilux VIII",
+      "code": "AN120",
+      "from": 2016,
+      "to": 2025,
+      "fuels": [
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Hilux IX",
+      "code": null,
+      "from": 2026,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Celica",
+    "aliases": [],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Celica V",
+      "code": "T180",
+      "from": 1989,
+      "to": 1993,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Celica VI",
+      "code": "T200",
+      "from": 1993,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Celica VII",
+      "code": "T230",
+      "from": 1999,
+      "to": 2006,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MR2",
+    "aliases": [
+     "MR-2",
+     "MR2 Roadster",
+     "MR2 Spyder"
+    ],
+    "category": "auto",
+    "body": "cabriolet",
+    "generations": [
+     {
+      "name": "MR2 II",
+      "code": "W20",
+      "from": 1989,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "MR2 III",
+      "code": "W30",
+      "from": 2000,
+      "to": 2007,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Supra",
+    "aliases": [
+     "GR Supra",
+     "GRSupra"
+    ],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "Supra III",
+      "code": "A70",
+      "from": 1986,
+      "to": 1993,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Supra IV",
+      "code": "A80",
+      "from": 1993,
+      "to": 2002,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "GR Supra",
+      "code": "A90",
+      "from": 2019,
+      "to": 2026,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GT86",
+    "aliases": [
+     "GT 86",
+     "GT-86"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "GT86",
+      "code": "ZN6",
+      "from": 2012,
+      "to": 2021,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GR86",
+    "aliases": [
+     "GR 86",
+     "GR-86"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "GR86",
+      "code": "ZN8",
+      "from": 2022,
+      "to": 2024,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Paseo",
+    "aliases": [],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Paseo I",
+      "code": "L40",
+      "from": 1991,
+      "to": 1995,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Paseo II",
+      "code": "L50",
+      "from": 1996,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Proace",
+    "aliases": [
+     "ProAce",
+     "Pro Ace"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Proace I",
+      "code": null,
+      "from": 2013,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Proace II",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Proace Verso",
+    "aliases": [
+     "ProAce Verso"
+    ],
+    "category": "utilitaire",
+    "body": "minibus",
+    "generations": [
+     {
+      "name": "Proace Verso",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Proace City",
+    "aliases": [
+     "ProAce City",
+     "Proace City Verso"
+    ],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "Proace City",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Proace Max",
+    "aliases": [
+     "ProAce Max"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Proace Max",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "HiAce",
+    "aliases": [
+     "Hiace",
+     "Hi-Ace"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "HiAce IV",
+      "code": "H100",
+      "from": 1989,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "HiAce V",
+      "code": "H200",
+      "from": 2006,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Dyna",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "Dyna",
+      "code": "U300",
+      "from": 1995,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Lexus",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "CT",
+    "aliases": [
+     "CT 200h",
+     "CT200h"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "CT 200h",
+      "code": "A10",
+      "from": 2011,
+      "to": 2022,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "LBX",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "LBX",
+      "code": "MAYH10",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "UX",
+    "aliases": [
+     "UX 250h",
+     "UX 300e",
+     "UX 300h"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "UX",
+      "code": "ZA10",
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "NX",
+    "aliases": [
+     "NX 300h",
+     "NX 350h",
+     "NX 450h+"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "NX I",
+      "code": "AZ10",
+      "from": 2014,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "NX II",
+      "code": "AZ20",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "RX",
+    "aliases": [
+     "RX 300",
+     "RX 400h",
+     "RX 450h",
+     "RX 450h+",
+     "RX 500h"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "RX I",
+      "code": "XU10",
+      "from": 2000,
+      "to": 2003,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "RX II",
+      "code": "XU30",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "RX III",
+      "code": "AL10",
+      "from": 2009,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "RX IV",
+      "code": "AL20",
+      "from": 2016,
+      "to": 2022,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "RX V",
+      "code": "ALA10",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "RZ",
+    "aliases": [
+     "RZ 450e",
+     "RZ 300e"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "RZ",
+      "code": "XEBM15",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "IS",
+    "aliases": [
+     "IS 200",
+     "IS 250",
+     "IS 300h",
+     "IS 220d",
+     "IS F"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "IS I",
+      "code": "XE10",
+      "from": 1999,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "IS II",
+      "code": "XE20",
+      "from": 2005,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "IS III",
+      "code": "XE30",
+      "from": 2013,
+      "to": 2024,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ES",
+    "aliases": [
+     "ES 300h"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "ES VII",
+      "code": "XV70",
+      "from": 2018,
+      "to": 2025,
+      "fuels": [
+       "Hybride"
+      ]
+     },
+     {
+      "name": "ES VIII",
+      "code": "XV80",
+      "from": 2026,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GS",
+    "aliases": [
+     "GS 300",
+     "GS 450h",
+     "GS 300h"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "GS I",
+      "code": "S140",
+      "from": 1993,
+      "to": 1997,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "GS II",
+      "code": "S160",
+      "from": 1998,
+      "to": 2004,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "GS III",
+      "code": "S190",
+      "from": 2005,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "GS IV",
+      "code": "L10",
+      "from": 2012,
+      "to": 2020,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "LS",
+    "aliases": [
+     "LS 400",
+     "LS 430",
+     "LS 460",
+     "LS 600h",
+     "LS 500h"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "LS I",
+      "code": "XF10",
+      "from": 1990,
+      "to": 1994,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "LS II",
+      "code": "XF20",
+      "from": 1995,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "LS III",
+      "code": "XF30",
+      "from": 2001,
+      "to": 2006,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "LS IV",
+      "code": "XF40",
+      "from": 2007,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "LS V",
+      "code": "XF50",
+      "from": 2018,
+      "to": 2024,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "SC",
+    "aliases": [
+     "SC 430",
+     "SC430"
+    ],
+    "category": "auto",
+    "body": "cabriolet",
+    "generations": [
+     {
+      "name": "SC 430",
+      "code": "Z40",
+      "from": 2001,
+      "to": 2010,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "RC",
+    "aliases": [
+     "RC 300h",
+     "RC F"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "RC",
+      "code": "XC10",
+      "from": 2015,
+      "to": 2024,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "LC",
+    "aliases": [
+     "LC 500",
+     "LC 500h"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "LC",
+      "code": "Z100",
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "LM",
+    "aliases": [
+     "LM 350h"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "LM II",
+      "code": "AW10",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Honda",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Logo",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Logo",
+      "code": "GA3",
+      "from": 1996,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Jazz",
+    "aliases": [
+     "Jazz Crosstar",
+     "Fit"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Jazz I",
+      "code": "GD",
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Jazz II",
+      "code": "GE",
+      "from": 2008,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Jazz III",
+      "code": "GK",
+      "from": 2015,
+      "to": 2020,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Jazz IV",
+      "code": "GR",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "e",
+    "aliases": [
+     "Honda e"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "e",
+      "code": "ZC7",
+      "from": 2020,
+      "to": 2024,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Civic",
+    "aliases": [
+     "Civic Type R",
+     "Type R",
+     "Civic Tourer",
+     "Civic Aerodeck"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Civic V",
+      "code": "EG",
+      "from": 1991,
+      "to": 1995,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Civic VI",
+      "code": "EK",
+      "from": 1995,
+      "to": 2001,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Civic VII",
+      "code": "EP",
+      "from": 2001,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Civic VIII",
+      "code": "FK/FN",
+      "from": 2006,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Civic IX",
+      "code": "FK",
+      "from": 2012,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Civic X",
+      "code": "FK/FC",
+      "from": 2017,
+      "to": 2022,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Civic XI",
+      "code": "FL",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Concerto",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Concerto",
+      "code": "MA",
+      "from": 1989,
+      "to": 1994,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CR-X",
+    "aliases": [
+     "CRX",
+     "CR-X del Sol",
+     "Del Sol"
+    ],
+    "category": "auto",
+    "body": "cabriolet",
+    "generations": [
+     {
+      "name": "CR-X II",
+      "code": "ED/EF",
+      "from": 1987,
+      "to": 1992,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "CR-X del Sol",
+      "code": "EG",
+      "from": 1992,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Integra",
+    "aliases": [
+     "Integra Type R"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Integra Type R",
+      "code": "DC2",
+      "from": 1996,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Prelude",
+    "aliases": [],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Prelude IV",
+      "code": "BB1",
+      "from": 1992,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Prelude V",
+      "code": "BB6",
+      "from": 1997,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Prelude VI",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Accord",
+    "aliases": [
+     "Accord Tourer",
+     "Accord Aerodeck"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Accord IV",
+      "code": "CB",
+      "from": 1990,
+      "to": 1993,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Accord V",
+      "code": "CC/CD",
+      "from": 1993,
+      "to": 1998,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Accord VI",
+      "code": "CG/CH",
+      "from": 1998,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Accord VII",
+      "code": "CL",
+      "from": 2003,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Accord VIII",
+      "code": "CU",
+      "from": 2008,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Legend",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Legend II",
+      "code": "KA7",
+      "from": 1991,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Legend III",
+      "code": "KA9",
+      "from": 1996,
+      "to": 2004,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Legend IV",
+      "code": "KB1",
+      "from": 2006,
+      "to": 2010,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Shuttle",
+    "aliases": [
+     "Odyssey"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Shuttle",
+      "code": "RA",
+      "from": 1995,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Stream",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Stream",
+      "code": "RN",
+      "from": 2001,
+      "to": 2006,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "FR-V",
+    "aliases": [
+     "FRV",
+     "Edix"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "FR-V",
+      "code": "BE",
+      "from": 2004,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Insight",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Insight I",
+      "code": "ZE1",
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Insight II",
+      "code": "ZE2",
+      "from": 2009,
+      "to": 2014,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CR-Z",
+    "aliases": [
+     "CRZ"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "CR-Z",
+      "code": "ZF1",
+      "from": 2010,
+      "to": 2016,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "S2000",
+    "aliases": [
+     "S 2000"
+    ],
+    "category": "auto",
+    "body": "cabriolet",
+    "generations": [
+     {
+      "name": "S2000",
+      "code": "AP1/AP2",
+      "from": 1999,
+      "to": 2009,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "NSX",
+    "aliases": [],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "NSX I",
+      "code": "NA1/NA2",
+      "from": 1990,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "NSX II",
+      "code": "NC1",
+      "from": 2016,
+      "to": 2022,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "HR-V",
+    "aliases": [
+     "HRV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "HR-V I",
+      "code": "GH",
+      "from": 1999,
+      "to": 2006,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "HR-V II",
+      "code": "RU",
+      "from": 2015,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "HR-V III",
+      "code": "RV",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CR-V",
+    "aliases": [
+     "CRV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CR-V I",
+      "code": "RD1",
+      "from": 1997,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "CR-V II",
+      "code": "RD4",
+      "from": 2002,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "CR-V III",
+      "code": "RE",
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "CR-V IV",
+      "code": "RM",
+      "from": 2012,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "CR-V V",
+      "code": "RW",
+      "from": 2018,
+      "to": 2022,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "CR-V VI",
+      "code": "RS",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ZR-V",
+    "aliases": [
+     "ZRV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "ZR-V",
+      "code": "RZ",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "e:Ny1",
+    "aliases": [
+     "eNy1",
+     "e:NY1",
+     "e Ny1"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "e:Ny1",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Nissan",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Micra",
+    "aliases": [
+     "Micra C+C"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Micra K10",
+      "code": "K10",
+      "from": 1983,
+      "to": 1992,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Micra K11",
+      "code": "K11",
+      "from": 1992,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Micra K12",
+      "code": "K12",
+      "from": 2003,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Micra K13",
+      "code": "K13",
+      "from": 2010,
+      "to": 2017,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Micra K14",
+      "code": "K14",
+      "from": 2017,
+      "to": 2023,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Micra (électrique)",
+      "code": "K15",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pixo",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Pixo",
+      "code": "UA0",
+      "from": 2009,
+      "to": 2013,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Note",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Note I",
+      "code": "E11",
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Note II",
+      "code": "E12",
+      "from": 2013,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cube",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Cube",
+      "code": "Z12",
+      "from": 2009,
+      "to": 2012,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sunny",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Sunny",
+      "code": "N14",
+      "from": 1990,
+      "to": 1995,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Almera",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Almera I",
+      "code": "N15",
+      "from": 1995,
+      "to": 2000,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Almera II",
+      "code": "N16",
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Almera Tino",
+    "aliases": [
+     "Tino"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Almera Tino",
+      "code": "V10",
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tiida",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Tiida",
+      "code": "C11",
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pulsar",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Pulsar",
+      "code": "C13",
+      "from": 2014,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Leaf",
+    "aliases": [
+     "LEAF"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Leaf I",
+      "code": "ZE0",
+      "from": 2011,
+      "to": 2017,
+      "fuels": [
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Leaf II",
+      "code": "ZE1",
+      "from": 2018,
+      "to": 2024,
+      "fuels": [
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Leaf III",
+      "code": "ZE2",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Primera",
+    "aliases": [
+     "Primera Break"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Primera I",
+      "code": "P10",
+      "from": 1990,
+      "to": 1996,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Primera II",
+      "code": "P11",
+      "from": 1996,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Primera III",
+      "code": "P12",
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Maxima",
+    "aliases": [
+     "Maxima QX"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Maxima QX I",
+      "code": "A32",
+      "from": 1995,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Maxima QX II",
+      "code": "A33",
+      "from": 2000,
+      "to": 2004,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Serena",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Serena",
+      "code": "C23",
+      "from": 1992,
+      "to": 2001,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evalia",
+    "aliases": [
+     "NV200 Evalia"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Evalia",
+      "code": "M20",
+      "from": 2011,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Juke",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Juke I",
+      "code": "F15",
+      "from": 2010,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Juke II",
+      "code": "F16",
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Qashqai",
+    "aliases": [
+     "Qashqai+2",
+     "Qashqai +2",
+     "Qasqai"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Qashqai I",
+      "code": "J10",
+      "from": 2007,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Qashqai II",
+      "code": "J11",
+      "from": 2014,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Qashqai III",
+      "code": "J12",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "X-Trail",
+    "aliases": [
+     "XTrail",
+     "X Trail"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "X-Trail I",
+      "code": "T30",
+      "from": 2001,
+      "to": 2007,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "X-Trail II",
+      "code": "T31",
+      "from": 2007,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "X-Trail III",
+      "code": "T32",
+      "from": 2014,
+      "to": 2022,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "X-Trail IV",
+      "code": "T33",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ariya",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Ariya",
+      "code": "FE0",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Murano",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Murano I",
+      "code": "Z50",
+      "from": 2004,
+      "to": 2008,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Murano II",
+      "code": "Z51",
+      "from": 2008,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Terrano",
+    "aliases": [
+     "Terrano II"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Terrano I",
+      "code": "WD21",
+      "from": 1987,
+      "to": 1995,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Terrano II",
+      "code": "R20",
+      "from": 1993,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pathfinder",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Pathfinder II",
+      "code": "R50",
+      "from": 1997,
+      "to": 2004,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Pathfinder III",
+      "code": "R51",
+      "from": 2005,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Patrol",
+    "aliases": [
+     "Patrol GR"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Patrol GR Y60",
+      "code": "Y60",
+      "from": 1988,
+      "to": 1997,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Patrol GR Y61",
+      "code": "Y61",
+      "from": 1997,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pick-up",
+    "aliases": [
+     "King Cab",
+     "Pickup"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "Pick-up",
+      "code": "D21",
+      "from": 1986,
+      "to": 1997,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Navara",
+    "aliases": [
+     "NP300"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "Navara I",
+      "code": "D22",
+      "from": 1997,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Navara II",
+      "code": "D40",
+      "from": 2005,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Navara III",
+      "code": "D23",
+      "from": 2015,
+      "to": 2022,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "200SX",
+    "aliases": [
+     "200 SX",
+     "Silvia"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "200SX S13",
+      "code": "S13",
+      "from": 1989,
+      "to": 1994,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "200SX S14",
+      "code": "S14",
+      "from": 1994,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "300ZX",
+    "aliases": [
+     "300 ZX"
+    ],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "300ZX",
+      "code": "Z32",
+      "from": 1990,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "350Z",
+    "aliases": [
+     "350 Z"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "350Z",
+      "code": "Z33",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "370Z",
+    "aliases": [
+     "370 Z"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "370Z",
+      "code": "Z34",
+      "from": 2009,
+      "to": 2020,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GT-R",
+    "aliases": [
+     "GTR",
+     "GT R"
+    ],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "GT-R",
+      "code": "R35",
+      "from": 2009,
+      "to": 2022,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vanette",
+    "aliases": [
+     "Vanette Cargo"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Vanette",
+      "code": "C22",
+      "from": 1986,
+      "to": 1995,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Vanette Cargo",
+      "code": null,
+      "from": 1995,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kubistar",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "Kubistar",
+      "code": "X76",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "NV200",
+    "aliases": [
+     "e-NV200",
+     "eNV200",
+     "NV 200"
+    ],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "NV200",
+      "code": "M20",
+      "from": 2009,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "NV250",
+    "aliases": [
+     "NV 250"
+    ],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "NV250",
+      "code": null,
+      "from": 2019,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Townstar",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "Townstar",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Primastar",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Primastar I",
+      "code": "X83",
+      "from": 2002,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Primastar II",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "NV300",
+    "aliases": [
+     "NV 300"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "NV300",
+      "code": null,
+      "from": 2016,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Interstar",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Interstar I",
+      "code": "X70",
+      "from": 2002,
+      "to": 2010,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Interstar II",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "NV400",
+    "aliases": [
+     "NV 400"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "NV400",
+      "code": "X62",
+      "from": 2010,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trade",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Trade",
+      "code": null,
+      "from": 1987,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cabstar",
+    "aliases": [
+     "NT400",
+     "NT 400"
+    ],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "Cabstar",
+      "code": "F23/F24",
+      "from": 1992,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "NT400",
+      "code": "F24",
+      "from": 2014,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Infiniti",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Q30",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Q30",
+      "code": "H15",
+      "from": 2015,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "QX30",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "QX30",
+      "code": "H15",
+      "from": 2016,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "G",
+    "aliases": [
+     "G37",
+     "G37 Coupé",
+     "G37 Cabriolet"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "G37",
+      "code": "V36",
+      "from": 2008,
+      "to": 2013,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Q50",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Q50",
+      "code": "V37",
+      "from": 2013,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Q60",
+    "aliases": [],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Q60 I",
+      "code": "CV36",
+      "from": 2013,
+      "to": 2016,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Q60 II",
+      "code": "CV37",
+      "from": 2016,
+      "to": 2019,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "M",
+    "aliases": [
+     "M30d",
+     "M35h",
+     "M37"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "M",
+      "code": "Y51",
+      "from": 2010,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Q70",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Q70",
+      "code": "Y51",
+      "from": 2013,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EX",
+    "aliases": [
+     "EX37",
+     "EX30d"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "EX",
+      "code": "J50",
+      "from": 2008,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "QX50",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "QX50 I",
+      "code": "J50",
+      "from": 2013,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "QX50 II",
+      "code": "J55",
+      "from": 2018,
+      "to": 2019,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "FX",
+    "aliases": [
+     "FX37",
+     "FX30d",
+     "FX50"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "FX II",
+      "code": "S51",
+      "from": 2008,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "QX70",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "QX70",
+      "code": "S51",
+      "from": 2013,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Mazda",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "121",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "121 II",
+      "code": "DB",
+      "from": 1991,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "121 III",
+      "code": "JASM",
+      "from": 1996,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Demio",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Demio",
+      "code": "DW",
+      "from": 1998,
+      "to": 2003,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "2",
+    "aliases": [
+     "Mazda2",
+     "Mazda 2"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "2 I",
+      "code": "DY",
+      "from": 2003,
+      "to": 2007,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "2 II",
+      "code": "DE",
+      "from": 2007,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "2 III",
+      "code": "DJ",
+      "from": 2015,
+      "to": 2024,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "2 Hybrid",
+    "aliases": [
+     "Mazda2 Hybrid",
+     "Mazda 2 Hybrid"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "2 Hybrid",
+      "code": "XP210",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "323",
+    "aliases": [
+     "323F",
+     "323 F",
+     "323P"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "323 BG",
+      "code": "BG",
+      "from": 1989,
+      "to": 1994,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "323 BA",
+      "code": "BA",
+      "from": 1994,
+      "to": 1998,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "323 BJ",
+      "code": "BJ",
+      "from": 1998,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "3",
+    "aliases": [
+     "Mazda3",
+     "Mazda 3"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "3 I",
+      "code": "BK",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "3 II",
+      "code": "BL",
+      "from": 2009,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "3 III",
+      "code": "BM",
+      "from": 2013,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "3 IV",
+      "code": "BP",
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "626",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "626 III",
+      "code": "GD",
+      "from": 1987,
+      "to": 1992,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "626 IV",
+      "code": "GE",
+      "from": 1992,
+      "to": 1997,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "626 V",
+      "code": "GF/GW",
+      "from": 1997,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "6",
+    "aliases": [
+     "Mazda6",
+     "Mazda 6"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "6 I",
+      "code": "GG/GY",
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "6 II",
+      "code": "GH",
+      "from": 2008,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "6 III",
+      "code": "GJ/GL",
+      "from": 2012,
+      "to": 2024,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "6e",
+    "aliases": [
+     "Mazda 6e",
+     "Mazda6e"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "6e",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Xedos 6",
+    "aliases": [
+     "Xedos6"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Xedos 6",
+      "code": "CA",
+      "from": 1992,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Xedos 9",
+    "aliases": [
+     "Xedos9",
+     "Millenia"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Xedos 9",
+      "code": "TA",
+      "from": 1993,
+      "to": 2002,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Premacy",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Premacy",
+      "code": "CP",
+      "from": 1999,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "5",
+    "aliases": [
+     "Mazda5",
+     "Mazda 5"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "5 I",
+      "code": "CR",
+      "from": 2005,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "5 II",
+      "code": "CW",
+      "from": 2010,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MPV",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "MPV II",
+      "code": "LW",
+      "from": 1999,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MX-3",
+    "aliases": [
+     "MX3"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "MX-3",
+      "code": "EC",
+      "from": 1991,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MX-6",
+    "aliases": [
+     "MX6"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "MX-6",
+      "code": "GE",
+      "from": 1992,
+      "to": 1997,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "RX-7",
+    "aliases": [
+     "RX7"
+    ],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "RX-7",
+      "code": "FD",
+      "from": 1992,
+      "to": 2002,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "RX-8",
+    "aliases": [
+     "RX8"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "RX-8",
+      "code": "SE3P",
+      "from": 2003,
+      "to": 2012,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MX-5",
+    "aliases": [
+     "MX5",
+     "Miata",
+     "MX-5 RF"
+    ],
+    "category": "auto",
+    "body": "cabriolet",
+    "generations": [
+     {
+      "name": "MX-5 NA",
+      "code": "NA",
+      "from": 1989,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "MX-5 NB",
+      "code": "NB",
+      "from": 1998,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "MX-5 NC",
+      "code": "NC",
+      "from": 2005,
+      "to": 2015,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "MX-5 ND",
+      "code": "ND",
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tribute",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Tribute",
+      "code": "EP",
+      "from": 2001,
+      "to": 2006,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CX-7",
+    "aliases": [
+     "CX7"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CX-7",
+      "code": "ER",
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CX-3",
+    "aliases": [
+     "CX3"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CX-3",
+      "code": "DK",
+      "from": 2015,
+      "to": 2022,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CX-30",
+    "aliases": [
+     "CX30"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CX-30",
+      "code": "DM",
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CX-5",
+    "aliases": [
+     "CX5"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CX-5 I",
+      "code": "KE",
+      "from": 2012,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "CX-5 II",
+      "code": "KF",
+      "from": 2017,
+      "to": 2025,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "CX-5 III",
+      "code": "KG",
+      "from": 2026,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CX-60",
+    "aliases": [
+     "CX60"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CX-60",
+      "code": "KH",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CX-80",
+    "aliases": [
+     "CX80"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CX-80",
+      "code": "KL",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CX-6e",
+    "aliases": [
+     "CX6e"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "CX-6e",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MX-30",
+    "aliases": [
+     "MX30",
+     "MX-30 R-EV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "MX-30",
+      "code": "DR",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Électrique",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "B-Serie",
+    "aliases": [
+     "B2500",
+     "B2600",
+     "B-Series"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "B-Serie",
+      "code": "UF/UN",
+      "from": 1990,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "BT-50",
+    "aliases": [
+     "BT50"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "BT-50 I",
+      "code": "UN",
+      "from": 2006,
+      "to": 2011,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "BT-50 II",
+      "code": "UP",
+      "from": 2011,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "E-Serie",
+    "aliases": [
+     "E2000",
+     "E2200",
+     "E-Series"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "E-Serie",
+      "code": "SR",
+      "from": 1984,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Mitsubishi",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Space Star",
+    "aliases": [
+     "Mirage",
+     "SpaceStar"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Space Star I",
+      "code": "DG0",
+      "from": 1998,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Space Star II",
+      "code": "A00",
+      "from": 2013,
+      "to": 2024,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "i-MiEV",
+    "aliases": [
+     "iMiEV",
+     "i-Miev"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "i-MiEV",
+      "code": "HA",
+      "from": 2010,
+      "to": 2020,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Colt",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Colt IV",
+      "code": "CA",
+      "from": 1992,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Colt V",
+      "code": "CJ",
+      "from": 1996,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Colt VI",
+      "code": "Z30",
+      "from": 2004,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Colt VII",
+      "code": "BJA",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Lancer",
+    "aliases": [
+     "Lancer Sportback",
+     "Lancer Break"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Lancer VI",
+      "code": "CB/CD",
+      "from": 1992,
+      "to": 1996,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Lancer VII",
+      "code": "CK",
+      "from": 1996,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Lancer VIII",
+      "code": "CS",
+      "from": 2003,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Lancer IX",
+      "code": "CY",
+      "from": 2008,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Lancer Evolution",
+    "aliases": [
+     "Lancer Evo",
+     "Evo"
+    ],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "Lancer Evolution V-VI",
+      "code": "CP9A",
+      "from": 1998,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Lancer Evolution VII-IX",
+      "code": "CT9A",
+      "from": 2001,
+      "to": 2007,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Lancer Evolution X",
+      "code": "CZ4A",
+      "from": 2008,
+      "to": 2015,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Carisma",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Carisma",
+      "code": "DA",
+      "from": 1995,
+      "to": 2004,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Galant",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Galant VII",
+      "code": "E50",
+      "from": 1992,
+      "to": 1996,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Galant VIII",
+      "code": "EA",
+      "from": 1996,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sigma",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Sigma",
+      "code": "F16",
+      "from": 1990,
+      "to": 1996,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Eclipse",
+    "aliases": [],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Eclipse II",
+      "code": "D30",
+      "from": 1995,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "3000GT",
+    "aliases": [
+     "3000 GT",
+     "GTO"
+    ],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "3000GT",
+      "code": "Z16",
+      "from": 1992,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Space Runner",
+    "aliases": [
+     "SpaceRunner"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Space Runner I",
+      "code": "N10",
+      "from": 1991,
+      "to": 1999,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Space Runner II",
+      "code": "N50",
+      "from": 1999,
+      "to": 2002,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Space Wagon",
+    "aliases": [
+     "SpaceWagon"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Space Wagon II",
+      "code": "N30",
+      "from": 1991,
+      "to": 1998,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Space Wagon III",
+      "code": "N80",
+      "from": 1998,
+      "to": 2004,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Grandis",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Grandis",
+      "code": "NA",
+      "from": 2004,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ASX",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "ASX I",
+      "code": "GA",
+      "from": 2010,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "ASX II",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Eclipse Cross",
+    "aliases": [
+     "EclipseCross"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Eclipse Cross I",
+      "code": "GK",
+      "from": 2018,
+      "to": 2024,
+      "fuels": [
+       "Essence",
+       "Hybride rechargeable"
+      ]
+     },
+     {
+      "name": "Eclipse Cross II",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Outlander",
+    "aliases": [
+     "Outlander PHEV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Outlander I",
+      "code": "CU",
+      "from": 2003,
+      "to": 2006,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Outlander II",
+      "code": "CW",
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Outlander III",
+      "code": "GF",
+      "from": 2012,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride rechargeable"
+      ]
+     },
+     {
+      "name": "Outlander IV",
+      "code": "GN",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pajero",
+    "aliases": [
+     "Montero",
+     "Shogun"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Pajero II",
+      "code": "V20",
+      "from": 1991,
+      "to": 2000,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Pajero III",
+      "code": "V60",
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Pajero IV",
+      "code": "V80",
+      "from": 2007,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pajero Pinin",
+    "aliases": [
+     "Pinin"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Pajero Pinin",
+      "code": "H60",
+      "from": 1999,
+      "to": 2007,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pajero Sport",
+    "aliases": [
+     "Shogun Sport",
+     "Montero Sport"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Pajero Sport I",
+      "code": "K90",
+      "from": 1998,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Pajero Sport II",
+      "code": "KH",
+      "from": 2008,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "L200",
+    "aliases": [
+     "L 200",
+     "Triton"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "L200 III",
+      "code": "K60/K70",
+      "from": 1996,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "L200 IV",
+      "code": "KB4T",
+      "from": 2006,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "L200 V",
+      "code": "KL",
+      "from": 2015,
+      "to": 2024,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "L200 VI",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "L300",
+    "aliases": [
+     "L 300",
+     "Delica"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "L300",
+      "code": "P0",
+      "from": 1986,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Subaru",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Vivio",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Vivio",
+      "code": "KK",
+      "from": 1992,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Justy",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Justy I",
+      "code": "KAD",
+      "from": 1984,
+      "to": 1995,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Justy II",
+      "code": "JMA",
+      "from": 1995,
+      "to": 2003,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Justy III",
+      "code": "G3X",
+      "from": 2003,
+      "to": 2007,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Justy IV",
+      "code": "M300",
+      "from": 2007,
+      "to": 2011,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trezia",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Trezia",
+      "code": "NCP120",
+      "from": 2011,
+      "to": 2016,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Libero",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Libero",
+      "code": "E10/E12",
+      "from": 1990,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Impreza",
+    "aliases": [
+     "Impreza WRX",
+     "Impreza STI",
+     "WRX STI",
+     "WRX"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Impreza I",
+      "code": "GC/GF",
+      "from": 1993,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Impreza II",
+      "code": "GD/GG",
+      "from": 2000,
+      "to": 2007,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Impreza III",
+      "code": "GE/GH",
+      "from": 2007,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Impreza IV",
+      "code": "GJ/GP",
+      "from": 2012,
+      "to": 2016,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Impreza V",
+      "code": "GT",
+      "from": 2017,
+      "to": 2022,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "WRX STI",
+      "code": "VA",
+      "from": 2014,
+      "to": 2018,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Legacy",
+    "aliases": [],
+    "category": "auto",
+    "body": "break",
+    "generations": [
+     {
+      "name": "Legacy I",
+      "code": "BC/BJ",
+      "from": 1989,
+      "to": 1994,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Legacy II",
+      "code": "BD/BG",
+      "from": 1994,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Legacy III",
+      "code": "BE/BH",
+      "from": 1998,
+      "to": 2003,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Legacy IV",
+      "code": "BL/BP",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Legacy V",
+      "code": "BM/BR",
+      "from": 2009,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Outback",
+    "aliases": [
+     "Legacy Outback"
+    ],
+    "category": "auto",
+    "body": "break",
+    "generations": [
+     {
+      "name": "Outback I",
+      "code": "BG",
+      "from": 1996,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Outback II",
+      "code": "BH",
+      "from": 1998,
+      "to": 2003,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Outback III",
+      "code": "BP",
+      "from": 2003,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Outback IV",
+      "code": "BR",
+      "from": 2009,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Outback V",
+      "code": "BS",
+      "from": 2015,
+      "to": 2020,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Outback VI",
+      "code": "BT",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Levorg",
+    "aliases": [],
+    "category": "auto",
+    "body": "break",
+    "generations": [
+     {
+      "name": "Levorg I",
+      "code": "VM",
+      "from": 2015,
+      "to": 2019,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Levorg II",
+      "code": "VN",
+      "from": 2021,
+      "to": 2023,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Forester",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Forester I",
+      "code": "SF",
+      "from": 1997,
+      "to": 2002,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Forester II",
+      "code": "SG",
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Forester III",
+      "code": "SH",
+      "from": 2008,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "GPL"
+      ]
+     },
+     {
+      "name": "Forester IV",
+      "code": "SJ",
+      "from": 2013,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "GPL"
+      ]
+     },
+     {
+      "name": "Forester V",
+      "code": "SK",
+      "from": 2018,
+      "to": 2025,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Forester VI",
+      "code": "SL",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XV",
+    "aliases": [
+     "Subaru XV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "XV I",
+      "code": "GP",
+      "from": 2012,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "XV II",
+      "code": "GT",
+      "from": 2017,
+      "to": 2023,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Crosstrek",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Crosstrek",
+      "code": "GU",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tribeca",
+    "aliases": [
+     "B9 Tribeca"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Tribeca",
+      "code": "WX",
+      "from": 2006,
+      "to": 2010,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Solterra",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Solterra",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Uncharted",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Uncharted",
+      "code": null,
+      "from": 2026,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trailseeker",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Trailseeker",
+      "code": null,
+      "from": 2026,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "SVX",
+    "aliases": [
+     "Alcyone SVX"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "SVX",
+      "code": "CX",
+      "from": 1991,
+      "to": 1997,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "BRZ",
+    "aliases": [],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "BRZ I",
+      "code": "ZC6",
+      "from": 2012,
+      "to": 2020,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "BRZ II",
+      "code": "ZD8",
+      "from": 2022,
+      "to": 2024,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Suzuki",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Alto",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Alto IV",
+      "code": "HA11",
+      "from": 1994,
+      "to": 2002,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Alto V",
+      "code": "HA23",
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Alto VI",
+      "code": "HA25",
+      "from": 2009,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "GPL"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Celerio",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Celerio",
+      "code": "LF",
+      "from": 2014,
+      "to": 2020,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Wagon R+",
+    "aliases": [
+     "Wagon R",
+     "WagonR+",
+     "Wagon-R"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Wagon R+ I",
+      "code": "EM",
+      "from": 1997,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Wagon R+ II",
+      "code": "MM",
+      "from": 2000,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Splash",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Splash",
+      "code": "EX",
+      "from": 2008,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ignis",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Ignis I",
+      "code": "FH",
+      "from": 2000,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Ignis II",
+      "code": "MF",
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Swift",
+    "aliases": [
+     "Swift Sport"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Swift II",
+      "code": "AA/SF",
+      "from": 1989,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Swift III",
+      "code": "MZ/EZ",
+      "from": 2005,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Swift IV",
+      "code": "FZ/NZ",
+      "from": 2010,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Swift V",
+      "code": "AZ",
+      "from": 2017,
+      "to": 2024,
+      "fuels": [
+       "Essence",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Swift VI",
+      "code": "AZH",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Baleno",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Baleno I",
+      "code": "EG/EM",
+      "from": 1995,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Baleno II",
+      "code": "EW",
+      "from": 2016,
+      "to": 2019,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Liana",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Liana",
+      "code": "ER",
+      "from": 2001,
+      "to": 2007,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "SX4",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "SX4",
+      "code": "EY/GY",
+      "from": 2006,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "S-Cross",
+    "aliases": [
+     "SX4 S-Cross",
+     "SCross",
+     "S Cross"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "SX4 S-Cross",
+      "code": "JY",
+      "from": 2013,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "S-Cross II",
+      "code": "YB",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kizashi",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Kizashi",
+      "code": "RE/RF",
+      "from": 2010,
+      "to": 2014,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Swace",
+    "aliases": [],
+    "category": "auto",
+    "body": "break",
+    "generations": [
+     {
+      "name": "Swace",
+      "code": "E210",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Across",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Across",
+      "code": "XA50",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vitara",
+    "aliases": [
+     "Sidekick"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Vitara I",
+      "code": "ET/TA",
+      "from": 1988,
+      "to": 1998,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Vitara II",
+      "code": "LY",
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Grand Vitara",
+    "aliases": [
+     "GrandVitara",
+     "Grand Vitara XL-7"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Grand Vitara I",
+      "code": "FT/GT",
+      "from": 1998,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Grand Vitara II",
+      "code": "JT",
+      "from": 2005,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "e Vitara",
+    "aliases": [
+     "eVitara",
+     "e-Vitara"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "e Vitara",
+      "code": "YY8",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "X-90",
+    "aliases": [
+     "X90"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "X-90",
+      "code": "LB",
+      "from": 1995,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Samurai",
+    "aliases": [
+     "SJ",
+     "SJ413",
+     "Santana"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Samurai",
+      "code": "SJ",
+      "from": 1985,
+      "to": 2004,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Jimny",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Jimny III",
+      "code": "FJ",
+      "from": 1998,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Jimny IV",
+      "code": "GJ",
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Carry",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "Carry",
+      "code": "DA",
+      "from": 1985,
+      "to": 2006,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Daihatsu",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Cuore",
+    "aliases": [
+     "Mira"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Cuore L201",
+      "code": "L201",
+      "from": 1990,
+      "to": 1995,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Cuore L501",
+      "code": "L501",
+      "from": 1995,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Cuore L701",
+      "code": "L701",
+      "from": 1998,
+      "to": 2003,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Cuore L251",
+      "code": "L251",
+      "from": 2003,
+      "to": 2007,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Cuore L276",
+      "code": "L276",
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Move",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Move",
+      "code": "L601",
+      "from": 1995,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trevis",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Trevis",
+      "code": "L651",
+      "from": 2006,
+      "to": 2011,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sirion",
+    "aliases": [
+     "Storia"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Sirion I",
+      "code": "M100",
+      "from": 1998,
+      "to": 2004,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Sirion II",
+      "code": "M300",
+      "from": 2005,
+      "to": 2013,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Charade",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Charade III",
+      "code": "G100",
+      "from": 1987,
+      "to": 1993,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Charade IV",
+      "code": "G200",
+      "from": 1993,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Charade (2011)",
+      "code": "XP90",
+      "from": 2011,
+      "to": 2013,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "YRV",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "YRV",
+      "code": "M200",
+      "from": 2001,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Gran Move",
+    "aliases": [
+     "Pyzar"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Gran Move",
+      "code": "G300",
+      "from": 1996,
+      "to": 2002,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Materia",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Materia",
+      "code": "M400",
+      "from": 2006,
+      "to": 2012,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Applause",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Applause",
+      "code": "A101",
+      "from": 1989,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Copen",
+    "aliases": [],
+    "category": "auto",
+    "body": "cabriolet",
+    "generations": [
+     {
+      "name": "Copen",
+      "code": "L880",
+      "from": 2003,
+      "to": 2012,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Terios",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Terios I",
+      "code": "J100",
+      "from": 1997,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Terios II",
+      "code": "J200",
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Feroza",
+    "aliases": [
+     "Sportrak"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Feroza",
+      "code": "F300",
+      "from": 1989,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Rocky",
+    "aliases": [
+     "Fourtrak"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Rocky",
+      "code": "F70",
+      "from": 1984,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Hijet",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "Hijet",
+      "code": "S80",
+      "from": 1990,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Isuzu",
+  "aliases": [],
+  "country": "JP",
+  "models": [
+   {
+    "name": "D-Max",
+    "aliases": [
+     "DMax",
+     "D Max",
+     "Rodeo"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "D-Max I",
+      "code": "TFR/TFS",
+      "from": 2002,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "D-Max II",
+      "code": "RT",
+      "from": 2012,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "D-Max III",
+      "code": "RG",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pick-up",
+    "aliases": [
+     "Campo",
+     "TF"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "Pick-up TF",
+      "code": "TF",
+      "from": 1988,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trooper",
+    "aliases": [
+     "Bighorn"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Trooper II",
+      "code": "UBS",
+      "from": 1991,
+      "to": 2004,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Hyundai",
+  "aliases": [],
+  "country": "KR",
+  "models": [
+   {
+    "name": "Atos",
+    "aliases": [
+     "Atos Prime"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Atos",
+      "code": "MX",
+      "from": 1997,
+      "to": 2008,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "i10",
+    "aliases": [
+     "i 10"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "i10 I",
+      "code": "PA",
+      "from": 2008,
+      "to": 2013,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "i10 II",
+      "code": "IA",
+      "from": 2013,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "GPL"
+      ]
+     },
+     {
+      "name": "i10 III",
+      "code": "AC3",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Inster",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Inster",
+      "code": "AX1",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Getz",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Getz",
+      "code": "TB",
+      "from": 2002,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pony",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Pony",
+      "code": "X2",
+      "from": 1990,
+      "to": 1994,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Accent",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Accent I",
+      "code": "X3",
+      "from": 1994,
+      "to": 1999,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Accent II",
+      "code": "LC",
+      "from": 1999,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Accent III",
+      "code": "MC",
+      "from": 2006,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "i20",
+    "aliases": [
+     "i 20",
+     "i20 N"
+    ],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "i20 I",
+      "code": "PB",
+      "from": 2008,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "i20 II",
+      "code": "GB",
+      "from": 2014,
+      "to": 2020,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "i20 III",
+      "code": "BC3",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Bayon",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Bayon",
+      "code": "BC3",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Lantra",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Lantra I",
+      "code": "J1",
+      "from": 1990,
+      "to": 1995,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Lantra II",
+      "code": "J2",
+      "from": 1995,
+      "to": 2000,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Elantra",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Elantra III",
+      "code": "XD",
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Elantra IV",
+      "code": "HD",
+      "from": 2006,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "i30",
+    "aliases": [
+     "i 30",
+     "i30 N",
+     "i30 Fastback",
+     "i30 SW"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "i30 I",
+      "code": "FD",
+      "from": 2007,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "i30 II",
+      "code": "GD",
+      "from": 2012,
+      "to": 2016,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "i30 III",
+      "code": "PD",
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Veloster",
+    "aliases": [],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Veloster I",
+      "code": "FS",
+      "from": 2011,
+      "to": 2018,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Veloster N",
+      "code": "JS",
+      "from": 2019,
+      "to": 2020,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Scoupe",
+    "aliases": [
+     "S Coupe"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Scoupe",
+      "code": "X2",
+      "from": 1990,
+      "to": 1995,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Coupé",
+    "aliases": [
+     "Coupe",
+     "Tiburon"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Coupé I",
+      "code": "RD",
+      "from": 1996,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Coupé II",
+      "code": "GK",
+      "from": 2002,
+      "to": 2009,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Genesis Coupé",
+    "aliases": [
+     "Genesis Coupe"
+    ],
+    "category": "auto",
+    "body": "coupe",
+    "generations": [
+     {
+      "name": "Genesis Coupé",
+      "code": "BK",
+      "from": 2009,
+      "to": 2013,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "i40",
+    "aliases": [
+     "i 40"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "i40",
+      "code": "VF",
+      "from": 2011,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sonata",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Sonata II",
+      "code": "Y2",
+      "from": 1988,
+      "to": 1993,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Sonata III",
+      "code": "Y3",
+      "from": 1993,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Sonata IV",
+      "code": "EF",
+      "from": 1998,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Sonata V",
+      "code": "NF",
+      "from": 2005,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Grandeur",
+    "aliases": [
+     "XG",
+     "XG30"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "XG",
+      "code": "XG",
+      "from": 1999,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Grandeur IV",
+      "code": "TG",
+      "from": 2005,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ioniq",
+    "aliases": [
+     "IONIQ"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Ioniq",
+      "code": "AE",
+      "from": 2016,
+      "to": 2022,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ioniq 5",
+    "aliases": [
+     "IONIQ 5",
+     "Ioniq5",
+     "Ioniq 5 N"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Ioniq 5",
+      "code": "NE",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ioniq 6",
+    "aliases": [
+     "IONIQ 6",
+     "Ioniq6",
+     "Ioniq 6 N"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Ioniq 6",
+      "code": "CE",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ioniq 9",
+    "aliases": [
+     "IONIQ 9",
+     "Ioniq9"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Ioniq 9",
+      "code": "ME",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Matrix",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Matrix",
+      "code": "FC",
+      "from": 2001,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trajet",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Trajet",
+      "code": "FO",
+      "from": 1999,
+      "to": 2008,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ix20",
+    "aliases": [
+     "ix 20"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "ix20",
+      "code": "JC",
+      "from": 2010,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kona",
+    "aliases": [
+     "Kona Electric",
+     "Kona EV",
+     "Kona N"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Kona I",
+      "code": "OS",
+      "from": 2017,
+      "to": 2023,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Kona II",
+      "code": "SX2",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ix35",
+    "aliases": [
+     "ix 35"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "ix35",
+      "code": "LM",
+      "from": 2010,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "GPL"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tucson",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Tucson I",
+      "code": "JM",
+      "from": 2004,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Tucson III",
+      "code": "TL",
+      "from": 2015,
+      "to": 2020,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Tucson IV",
+      "code": "NX4",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Santa Fe",
+    "aliases": [
+     "SantaFe",
+     "Santa-Fe"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Santa Fe I",
+      "code": "SM",
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Santa Fe II",
+      "code": "CM",
+      "from": 2006,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Santa Fe III",
+      "code": "DM",
+      "from": 2012,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Santa Fe IV",
+      "code": "TM",
+      "from": 2018,
+      "to": 2023,
+      "fuels": [
+       "Diesel",
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     },
+     {
+      "name": "Santa Fe V",
+      "code": "MX5",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Terracan",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Terracan",
+      "code": "HP",
+      "from": 2001,
+      "to": 2007,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Galloper",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Galloper",
+      "code": "JK",
+      "from": 1991,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Nexo",
+    "aliases": [
+     "NEXO"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Nexo I",
+      "code": "FE",
+      "from": 2018,
+      "to": 2024,
+      "fuels": [
+       "Hydrogène"
+      ]
+     },
+     {
+      "name": "Nexo II",
+      "code": "NH2",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Hydrogène"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "H100",
+    "aliases": [
+     "H 100"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "H100",
+      "code": "P",
+      "from": 1993,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "H-1",
+    "aliases": [
+     "H1",
+     "H-1 Starex",
+     "H-1 Travel",
+     "H-1 Van",
+     "Starex",
+     "i800",
+     "iLoad"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "H-1 I",
+      "code": "A1",
+      "from": 1997,
+      "to": 2007,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "H-1 II",
+      "code": "TQ",
+      "from": 2008,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Staria",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "minibus",
+    "generations": [
+     {
+      "name": "Staria",
+      "code": "US4",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Essence",
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "H350",
+    "aliases": [
+     "H 350"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "H350",
+      "code": null,
+      "from": 2015,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Kia",
+  "aliases": [],
+  "country": "KR",
+  "models": [
+   {
+    "name": "Picanto",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Picanto I",
+      "code": "SA",
+      "from": 2004,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Picanto II",
+      "code": "TA",
+      "from": 2011,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "GPL"
+      ]
+     },
+     {
+      "name": "Picanto III",
+      "code": "JA",
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pride",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Pride",
+      "code": "DA",
+      "from": 1990,
+      "to": 2000,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Rio",
+    "aliases": [],
+    "category": "auto",
+    "body": "citadine",
+    "generations": [
+     {
+      "name": "Rio I",
+      "code": "DC",
+      "from": 2000,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Rio II",
+      "code": "JB",
+      "from": 2005,
+      "to": 2011,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Rio III",
+      "code": "UB",
+      "from": 2011,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Rio IV",
+      "code": "YB",
+      "from": 2017,
+      "to": 2023,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Venga",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Venga",
+      "code": "YN",
+      "from": 2010,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sephia",
+    "aliases": [
+     "Mentor"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Sephia",
+      "code": "FA",
+      "from": 1993,
+      "to": 1998,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Shuma",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Shuma",
+      "code": "FB",
+      "from": 1997,
+      "to": 2004,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cerato",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Cerato",
+      "code": "LD",
+      "from": 2004,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ceed",
+    "aliases": [
+     "cee'd",
+     "Cee'd",
+     "Ceed SW",
+     "Ceed Sportswagon",
+     "cee'd SW"
+    ],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "Ceed I",
+      "code": "ED",
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "GPL"
+      ]
+     },
+     {
+      "name": "Ceed II",
+      "code": "JD",
+      "from": 2012,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "GPL"
+      ]
+     },
+     {
+      "name": "Ceed III",
+      "code": "CD",
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ProCeed",
+    "aliases": [
+     "pro_cee'd",
+     "Pro Ceed",
+     "Proceed",
+     "pro cee'd"
+    ],
+    "category": "auto",
+    "body": "break",
+    "generations": [
+     {
+      "name": "pro_cee'd I",
+      "code": "ED",
+      "from": 2008,
+      "to": 2012,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "pro_cee'd II",
+      "code": "JD",
+      "from": 2013,
+      "to": 2018,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "ProCeed III",
+      "code": "CD",
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XCeed",
+    "aliases": [
+     "X Ceed",
+     "Xceed"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "XCeed",
+      "code": "CD",
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Clarus",
+    "aliases": [
+     "Credos"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Clarus",
+      "code": "GC",
+      "from": 1996,
+      "to": 2001,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Magentis",
+    "aliases": [],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Magentis I",
+      "code": "GD",
+      "from": 2001,
+      "to": 2005,
+      "fuels": [
+       "Essence"
+      ]
+     },
+     {
+      "name": "Magentis II",
+      "code": "MG",
+      "from": 2006,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Optima",
+    "aliases": [
+     "Optima SW"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Optima III",
+      "code": "TF",
+      "from": 2012,
+      "to": 2015,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride"
+      ]
+     },
+     {
+      "name": "Optima IV",
+      "code": "JF",
+      "from": 2015,
+      "to": 2020,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Opirus",
+    "aliases": [
+     "Amanti"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "Opirus",
+      "code": "GH",
+      "from": 2003,
+      "to": 2010,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Stinger",
+    "aliases": [],
+    "category": "auto",
+    "body": "sportive",
+    "generations": [
+     {
+      "name": "Stinger",
+      "code": "CK",
+      "from": 2017,
+      "to": 2023,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Carens",
+    "aliases": [
+     "Rondo"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Carens I",
+      "code": "FC",
+      "from": 1999,
+      "to": 2002,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Carens II",
+      "code": "RS",
+      "from": 2002,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Carens III",
+      "code": "UN",
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Carens IV",
+      "code": "RP",
+      "from": 2013,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Carnival",
+    "aliases": [
+     "Sedona"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Carnival I",
+      "code": "UP",
+      "from": 1999,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Carnival II",
+      "code": "VQ",
+      "from": 2006,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Joice",
+    "aliases": [],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Joice",
+      "code": "GL",
+      "from": 1999,
+      "to": 2003,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Soul",
+    "aliases": [
+     "e-Soul",
+     "Soul EV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Soul I",
+      "code": "AM",
+      "from": 2009,
+      "to": 2013,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Soul II",
+      "code": "PS",
+      "from": 2014,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Soul III",
+      "code": "SK3",
+      "from": 2019,
+      "to": 2022,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Stonic",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Stonic",
+      "code": "YB",
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Niro",
+    "aliases": [
+     "e-Niro",
+     "Niro EV",
+     "Niro PHEV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Niro I",
+      "code": "DE",
+      "from": 2016,
+      "to": 2022,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Niro II",
+      "code": "SG2",
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Hybride",
+       "Hybride rechargeable",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sportage",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Sportage I",
+      "code": "NB",
+      "from": 1993,
+      "to": 2004,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Sportage II",
+      "code": "KM",
+      "from": 2004,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Sportage III",
+      "code": "SL",
+      "from": 2010,
+      "to": 2016,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Sportage IV",
+      "code": "QL",
+      "from": 2016,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Sportage V",
+      "code": "NQ5",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sorento",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Sorento I",
+      "code": "BL",
+      "from": 2002,
+      "to": 2009,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Sorento II",
+      "code": "XM",
+      "from": 2009,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Sorento III",
+      "code": "UM",
+      "from": 2015,
+      "to": 2020,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Sorento IV",
+      "code": "MQ4",
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Hybride",
+       "Hybride rechargeable"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Retona",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Retona",
+      "code": "CE",
+      "from": 1998,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EV2",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "EV2",
+      "code": null,
+      "from": 2026,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EV3",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "EV3",
+      "code": "SV1",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EV4",
+    "aliases": [],
+    "category": "auto",
+    "body": "compacte",
+    "generations": [
+     {
+      "name": "EV4",
+      "code": "CV1",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EV5",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "EV5",
+      "code": "OV1",
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EV6",
+    "aliases": [
+     "EV6 GT"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "EV6",
+      "code": "CV",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EV9",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "EV9",
+      "code": "MV",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "PV5",
+    "aliases": [
+     "PV5 Cargo",
+     "PV5 Passenger"
+    ],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "PV5",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pregio",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Pregio",
+      "code": "TB",
+      "from": 1997,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "K2500",
+    "aliases": [
+     "K2700",
+     "K 2500",
+     "K2900"
+    ],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "K2500/K2700",
+      "code": "SD",
+      "from": 1997,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Genesis",
+  "aliases": [],
+  "country": "KR",
+  "models": [
+   {
+    "name": "G70",
+    "aliases": [
+     "G70 Shooting Brake"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "G70",
+      "code": "IK",
+      "from": 2021,
+      "to": 2024,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "G80",
+    "aliases": [
+     "Electrified G80"
+    ],
+    "category": "auto",
+    "body": "berline",
+    "generations": [
+     {
+      "name": "G80 III",
+      "code": "RG3",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GV60",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "GV60",
+      "code": "JW1",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GV70",
+    "aliases": [
+     "Electrified GV70"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "GV70",
+      "code": "JK1",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GV80",
+    "aliases": [
+     "GV80 Coupé"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "GV80",
+      "code": "JX1",
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "SsangYong",
+  "aliases": [
+   "KGM",
+   "KG Mobility",
+   "Ssang Yong",
+   "Ssangyong"
+  ],
+  "country": "KR",
+  "models": [
+   {
+    "name": "Musso",
+    "aliases": [
+     "Musso Grand",
+     "Musso Sports"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Musso I",
+      "code": "FJ",
+      "from": 1993,
+      "to": 2005,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Musso (pick-up)",
+      "code": "Q200",
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Korando",
+    "aliases": [
+     "Korando e-Motion",
+     "Korando Sports"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Korando II",
+      "code": "KJ",
+      "from": 1996,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Korando III",
+      "code": "C200",
+      "from": 2010,
+      "to": 2019,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Korando IV",
+      "code": "C300",
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Rexton",
+    "aliases": [
+     "Rexton W",
+     "Rexton II",
+     "Rexton Sports"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Rexton I",
+      "code": "Y200",
+      "from": 2001,
+      "to": 2006,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Rexton II",
+      "code": "Y250",
+      "from": 2006,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Rexton W",
+      "code": "Y290",
+      "from": 2012,
+      "to": 2017,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Rexton G4",
+      "code": "Y400",
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kyron",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Kyron",
+      "code": "D100",
+      "from": 2005,
+      "to": 2014,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Actyon",
+    "aliases": [],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Actyon I",
+      "code": "C100",
+      "from": 2006,
+      "to": 2011,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Actyon II",
+      "code": "J120",
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Essence"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Actyon Sports",
+    "aliases": [
+     "Actyon Sport"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "Actyon Sports",
+      "code": "Q100",
+      "from": 2007,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tivoli",
+    "aliases": [
+     "Tivoli Grand"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Tivoli",
+      "code": "X100",
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "GPL"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XLV",
+    "aliases": [
+     "Tivoli XLV"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "XLV",
+      "code": "X100",
+      "from": 2016,
+      "to": 2022,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Torres",
+    "aliases": [
+     "Torres EVX"
+    ],
+    "category": "auto",
+    "body": "suv",
+    "generations": [
+     {
+      "name": "Torres",
+      "code": "J100",
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Rodius",
+    "aliases": [
+     "Turismo",
+     "Rodius Turismo",
+     "Stavic"
+    ],
+    "category": "auto",
+    "body": "monospace",
+    "generations": [
+     {
+      "name": "Rodius I",
+      "code": "A100",
+      "from": 2004,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Rodius II",
+      "code": "A150",
+      "from": 2013,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Istana",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "minibus",
+    "generations": [
+     {
+      "name": "Istana",
+      "code": "MB100",
+      "from": 1995,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

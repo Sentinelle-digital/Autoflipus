@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.domain.engine
 
+import com.sentinelledigital.autoflip.domain.catalog.VehicleCatalog
 import java.text.Normalizer
 import java.util.Locale
 
@@ -12,7 +13,8 @@ object VehicleModelCatalog {
 
     data class Brand(val name: String, val models: List<String>, val aliases: List<String> = emptyList())
 
-    val brands: List<Brand> = listOf(
+    /** Hand-tuned core list (aliases and model spellings checked against real ads). */
+    private val baseBrands: List<Brand> = listOf(
         Brand("Audi", listOf(
             "A1", "A1 Sportback", "A3", "A3 Sportback", "A3 Berline", "A4", "A4 Avant", "A5", "A5 Sportback",
             "A6", "A6 Avant", "A7", "A8", "Q2", "Q3", "Q3 Sportback", "Q4 e-tron", "Q5", "Q5 Sportback",
@@ -83,10 +85,68 @@ object VehicleModelCatalog {
         Brand("Iveco", listOf("Daily"))
     )
 
-    /** All model names of every brand, used to recognise a model typed without its brand. */
-    private val modelIndex: List<Pair<Brand, String>> by lazy {
-        brands.flatMap { brand -> brand.models.map { brand to it } }
+    @Volatile private var mergedRevision = -1
+    @Volatile private var mergedBrands: List<Brand> = baseBrands
+    @Volatile private var mergedIndex: List<Pair<Brand, String>> = baseBrands.flatMap { b -> b.models.map { b to it } }
+
+    /**
+     * Core list merged with the full catalogue (assets/vehicle_catalog.json) once it is loaded:
+     * every brand and every model can then be suggested and recognised.
+     */
+    val brands: List<Brand>
+        get() {
+            refreshFromCatalog()
+            return mergedBrands
+        }
+
+    /** Models recognised without their brand: the core list plus catalogue names with a digit ("MT-07", "308"). */
+    private val modelIndex: List<Pair<Brand, String>>
+        get() {
+            refreshFromCatalog()
+            return mergedIndex
+        }
+
+    private fun refreshFromCatalog() {
+        val revision = VehicleCatalog.revision
+        if (revision == mergedRevision) return
+        synchronized(this) {
+            if (revision == mergedRevision) return
+            val catalog = VehicleCatalog.brands
+            val merged = baseBrands.toMutableList()
+            val extraIndex = mutableListOf<Pair<Brand, String>>()
+            catalog.forEach { entry ->
+                val names = (listOf(entry.brand) + entry.aliases).map(::compact)
+                val existing = merged.indexOfFirst { b -> (listOf(b.name) + b.aliases).any { compact(it) in names } }
+                val catalogModels = entry.models.map { it.name }
+                if (existing >= 0) {
+                    val base = merged[existing]
+                    val known = base.models.map(::compact).toSet()
+                    val added = catalogModels.filter { compact(it) !in known }.distinctBy(::compact)
+                    merged[existing] = base.copy(models = base.models + added)
+                    added.filter(::hasDigitAndLetters).forEach { extraIndex += merged[existing] to it }
+                } else {
+                    val aliases = entry.aliases.filter { compact(it).length >= 2 && compact(it) !in GENERIC_WORDS }
+                    val brand = Brand(entry.brand, catalogModels.distinctBy(::compact), aliases)
+                    merged += brand
+                    brand.models.filter(::hasDigitAndLetters).forEach { extraIndex += brand to it }
+                }
+            }
+            // Re-point base index entries to the merged brand objects.
+            val byName = merged.associateBy { it.name }
+            mergedBrands = merged
+            mergedIndex = baseBrands.flatMap { b -> b.models.map { (byName[b.name] ?: b) to it } } +
+                extraIndex.map { (b, m) -> (byName[b.name] ?: b) to m }
+            mergedRevision = revision
+        }
     }
+
+    private fun hasDigitAndLetters(model: String): Boolean {
+        val c = compact(model)
+        return c.length >= 3 && c.any(Char::isDigit) && c.any(Char::isLetter)
+    }
+
+    /** Brand names that are also everyday words: never read as a brand inside a sentence. */
+    private val GENERIC_WORDS = setOf("beta", "silence", "clever", "indian", "hobby", "mash", "concorde", "laika", "pilote", "challenger")
 
     /** Lower-case, accent-free form with spaces, dots and hyphens removed. */
     fun compact(raw: String): String =
@@ -105,7 +165,9 @@ object VehicleModelCatalog {
     fun findBrand(text: String): Brand? {
         val textWords = words(text)
         return brands.firstOrNull { brand ->
-            (listOf(brand.name) + brand.aliases).any { containsPhrase(textWords, it) }
+            (listOf(brand.name) + brand.aliases).any {
+                containsPhrase(textWords, it) && !(compact(it) in GENERIC_WORDS && textWords.size > 2)
+            }
         }
     }
 
@@ -235,6 +297,8 @@ object VehicleModelCatalog {
             .filter { (_, model) -> compact(model).startsWith(typedCompact) }
             .sortedBy { (_, model) -> compact(model).length }
             .map { (b, model) -> "${b.name} $model" }
-        return (brandMatches + modelMatches).distinct().take(limit)
+        // Full catalogue: any model or seller spelling ("Tmax", "T-Max" → Yamaha TMAX).
+        val catalogMatches = VehicleCatalog.searchModels(typed, limit = limit).map { (b, m) -> "${b.brand} ${m.name}" }
+        return (brandMatches + modelMatches + catalogMatches).distinct().take(limit)
     }
 }

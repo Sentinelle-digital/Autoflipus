@@ -122,6 +122,8 @@ internal class LiveMarketplaceController(
 
     private val _liveMinYear = MutableStateFlow("")
     val liveMinYear: StateFlow<String> = _liveMinYear.asStateFlow()
+    private val _liveMaxYear = MutableStateFlow("")
+    val liveMaxYear: StateFlow<String> = _liveMaxYear.asStateFlow()
 
     private val _liveMaxMileage = MutableStateFlow("")
     val liveMaxMileage: StateFlow<String> = _liveMaxMileage.asStateFlow()
@@ -234,6 +236,11 @@ internal class LiveMarketplaceController(
         reapplyLiveFilters()
     }
 
+    fun updateLiveMaxYear(year: String) {
+        _liveMaxYear.value = year.filter(Char::isDigit).take(4)
+        reapplyLiveFilters()
+    }
+
     fun updateLiveMaxMileage(km: String) {
         _liveMaxMileage.value = km.filter(Char::isDigit)
         reapplyLiveFilters()
@@ -268,6 +275,7 @@ internal class LiveMarketplaceController(
         minPrice = _liveMinBudget.value,
         maxPrice = _liveMaxBudget.value,
         minYear = _liveMinYear.value,
+        maxYear = _liveMaxYear.value,
         maxMileageKm = _liveMaxMileage.value,
         fuel = _liveFuel.value,
         gearbox = _liveGearbox.value,

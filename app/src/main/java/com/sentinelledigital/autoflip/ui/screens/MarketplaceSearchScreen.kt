@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.List
+import com.sentinelledigital.autoflip.ui.components.VehiclePickerDialog
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -164,6 +166,7 @@ fun MarketplaceSearchScreen(
     gearbox: String = "Toutes",
     sellerFilter: String = "Tous",
     minYear: String = "",
+    maxYear: String = "",
     maxMileage: String = "",
     onMinBudgetChange: (String) -> Unit = {},
     onCategoryChange: (VehicleCategory) -> Unit = {},
@@ -175,6 +178,7 @@ fun MarketplaceSearchScreen(
     onGearboxChange: (String) -> Unit = {},
     onSellerFilterChange: (String) -> Unit = {},
     onMinYearChange: (String) -> Unit = {},
+    onMaxYearChange: (String) -> Unit = {},
     onMaxMileageChange: (String) -> Unit = {},
     onOpenCatalog: () -> Unit = {},
     isAutoWatchSaveEnabled: Boolean = false,
@@ -206,6 +210,31 @@ fun MarketplaceSearchScreen(
     }
 
     val searchSuggestions = remember(query) { VehicleModelCatalog.suggestions(query, limit = 12) }
+    var showVehiclePicker by remember { mutableStateOf(false) }
+    if (showVehiclePicker) {
+        VehiclePickerDialog(
+            onDismiss = { showVehiclePicker = false },
+            initialCategory = when (category) {
+                VehicleCategory.MOTO -> "moto"
+                VehicleCategory.UTILITAIRE -> "utilitaire"
+                VehicleCategory.CAMION -> "camion"
+                VehicleCategory.CAMPING_CAR -> "camping-car"
+                else -> ""
+            },
+            onPick = { pick ->
+                showVehiclePicker = false
+                focusManager.clearFocus()
+                selectedSiteFilter = null
+                // Exact product: brand + model in the box, the generation's years and the fuel as filters.
+                onQueryChange(pick.query)
+                pickedCategory(pick.category)?.let { if (it != category) onCategoryChange(it) }
+                onMinYearChange(pick.minYear?.toString().orEmpty())
+                onMaxYearChange(pick.maxYear?.toString().orEmpty())
+                onFuelChange(pickedFuel(pick.fuel))
+                onRunSearch(pick.query, countryFilter, maxBudget, includeCommercial)
+            }
+        )
+    }
 
     val quickFilters = remember(
         query, countryFilter, minBudget, maxBudget, minYear, maxMileage, fuel, gearbox,
@@ -299,6 +328,30 @@ fun MarketplaceSearchScreen(
                     onClick = runSearch,
                     testTag = "search_run_button"
                 )
+            }
+        }
+
+        // Full scrollable list of brands → models → generations (too many to type from memory).
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AutoFlipFilterChip(
+                    text = "Marques & modèles (liste complète)",
+                    selected = false,
+                    leadingIcon = Icons.AutoMirrored.Filled.List,
+                    onClick = { showVehiclePicker = true },
+                    modifier = Modifier.testTag("open_vehicle_picker")
+                )
+                if (minYear.isNotBlank() || maxYear.isNotBlank()) {
+                    AutoFlipFilterChip(
+                        text = "${minYear.ifBlank { "…" }}–${maxYear.ifBlank { "auj." }} ✕",
+                        selected = true,
+                        onClick = { onMinYearChange(""); onMaxYearChange("") }
+                    )
+                }
             }
         }
 
@@ -1005,4 +1058,23 @@ private fun SwitchRow(
             modifier = if (testTag != null) Modifier.testTag(testTag) else Modifier
         )
     }
+}
+
+
+/** Picker category → search family ("" or "auto" keeps the current one). */
+private fun pickedCategory(key: String): VehicleCategory? = when (key) {
+    "moto", "quad" -> VehicleCategory.MOTO
+    "utilitaire" -> VehicleCategory.UTILITAIRE
+    "camion" -> VehicleCategory.CAMION
+    "camping-car" -> VehicleCategory.CAMPING_CAR
+    "auto", "voiture-sans-permis" -> VehicleCategory.TOUTES
+    else -> null
+}
+
+/** Catalogue fuel → fuel filter of the search screen. */
+private fun pickedFuel(fuel: String?): String = when (fuel) {
+    null -> "Tous"
+    "Hybride rechargeable" -> "Hybride"
+    "Essence", "Diesel", "Hybride", "Électrique", "GPL" -> fuel
+    else -> "Tous"
 }

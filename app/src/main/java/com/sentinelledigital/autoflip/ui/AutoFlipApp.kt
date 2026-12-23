@@ -396,6 +396,7 @@ private fun TerminalShell(
     val liveGearbox by viewModel.liveGearbox.collectAsStateWithLifecycle()
     val liveSellerFilter by viewModel.liveSellerFilter.collectAsStateWithLifecycle()
     val liveMinYear by viewModel.liveMinYear.collectAsStateWithLifecycle()
+    val liveMaxYear by viewModel.liveMaxYear.collectAsStateWithLifecycle()
     val liveMaxMileage by viewModel.liveMaxMileage.collectAsStateWithLifecycle()
     val liveListingsState by viewModel.liveListingsState.collectAsStateWithLifecycle()
     val liveScanProgress by viewModel.liveScanProgress.collectAsStateWithLifecycle()
@@ -835,6 +836,7 @@ private fun TerminalShell(
                                 gearbox = liveGearbox,
                                 sellerFilter = liveSellerFilter,
                                 minYear = liveMinYear,
+                                maxYear = liveMaxYear,
                                 maxMileage = liveMaxMileage,
                                 onMinBudgetChange = viewModel::updateLiveMinBudget,
                                 onCategoryChange = viewModel::updateLiveCategory,
@@ -846,6 +848,7 @@ private fun TerminalShell(
                                 onGearboxChange = viewModel::updateLiveGearbox,
                                 onSellerFilterChange = viewModel::updateLiveSellerFilter,
                                 onMinYearChange = viewModel::updateLiveMinYear,
+                                onMaxYearChange = viewModel::updateLiveMaxYear,
                                 onMaxMileageChange = viewModel::updateLiveMaxMileage,
                                 onOpenCatalog = { navigateSingleTop(AutoFlipRoute.Catalog) },
                                 isAutoWatchSaveEnabled = isAutoWatchSaveEnabled,

@@ -73,3 +73,25 @@ class TmaxSpellingSearchTest {
         assertEquals(250_000, ListingSpecHighlighter.mileageOf(ad("Peugeot", km = 0, summary = "bj 2012 km 250000")))
     }
 }
+
+class MarktplaatsAttributesTest {
+    @org.junit.Test
+    fun yearAndMileageComeFromAttributes() {
+        val json = """
+            {"props":{"pageProps":{"searchRequestAndResponse":{"listings":[{
+              "title":"Yamaha TMAX 560 Tech MAX ABS",
+              "vipUrl":"/v/motoren/scooters-yamaha/m1/yamaha-tmax",
+              "priceInfo":{"priceCents":1380000},
+              "categorySpecificDescription":"Yamaha t-max tech max 2025 garantie 801Km gereden",
+              "attributes":[{"key":"constructionYear","value":"2025"},{"key":"mileage","value":"801","unit":"km"}]
+            }]}}}}
+        """.trimIndent()
+        val listing = com.sentinelledigital.autoflip.data.marketplace.LiveMarketplacePortalParsers.extractListingsFromNextData(
+            json, "https://www.marktplaats.nl/l/motoren/q/tmax/", "Marktplaats.nl", "marktplaats.nl", "NL"
+        ).single()
+        org.junit.Assert.assertEquals(801, listing.mileageKm)
+        org.junit.Assert.assertEquals(2025, listing.year)
+        org.junit.Assert.assertEquals(13800.0, listing.askingPrice, 0.1)
+        org.junit.Assert.assertTrue(listing.summary.contains("801"))
+    }
+}

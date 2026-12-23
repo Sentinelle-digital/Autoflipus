@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.worker
 
+import com.sentinelledigital.autoflip.data.catalog.VehicleCatalogLoader
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -191,6 +192,7 @@ class LiveOffersWorker(
 
     override suspend fun doWork(): Result {
         var shouldRetry = false
+        VehicleCatalogLoader.ensureLoaded(applicationContext)
 
         if (LiveWatchPrefs.isEnabled(applicationContext)) {
             val legacyRetry = runCatching { runLegacyWatch() }.getOrDefault(true)

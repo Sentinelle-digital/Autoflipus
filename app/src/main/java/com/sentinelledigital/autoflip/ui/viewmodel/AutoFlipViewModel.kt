@@ -356,6 +356,7 @@ class AutoFlipViewModel(
     val liveGearbox: StateFlow<String> get() = liveMarketplace.liveGearbox
     val liveSellerFilter: StateFlow<String> get() = liveMarketplace.liveSellerFilter
     val liveMinYear: StateFlow<String> get() = liveMarketplace.liveMinYear
+    val liveMaxYear: StateFlow<String> get() = liveMarketplace.liveMaxYear
     val liveMaxMileage: StateFlow<String> get() = liveMarketplace.liveMaxMileage
     val liveListingsState: StateFlow<AiTaskState<LiveWebSearchResult>> get() = liveMarketplace.liveListingsState
     val liveScanProgress: StateFlow<LiveScanProgress?> get() = liveMarketplace.liveScanProgress
@@ -431,6 +432,7 @@ class AutoFlipViewModel(
     fun updateLiveGearbox(gearbox: String) = liveMarketplace.updateLiveGearbox(gearbox)
     fun updateLiveSellerFilter(seller: String) = liveMarketplace.updateLiveSellerFilter(seller)
     fun updateLiveMinYear(year: String) = liveMarketplace.updateLiveMinYear(year)
+    fun updateLiveMaxYear(year: String) = liveMarketplace.updateLiveMaxYear(year)
     fun updateLiveMaxMileage(km: String) = liveMarketplace.updateLiveMaxMileage(km)
 
     fun toggleDiscreetClientMode() {

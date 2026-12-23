@@ -1,0 +1,8399 @@
+[
+ {
+  "brand": "Iveco",
+  "aliases": [],
+  "country": "IT",
+  "models": [
+   {
+    "name": "Daily",
+    "aliases": [
+     "Turbo Daily",
+     "Daily Van",
+     "Daily Hi-Matic",
+     "Daily 4x4",
+     "Daily Natural Power"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Daily I",
+      "code": null,
+      "from": 1978,
+      "to": 1990,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Daily II (Turbo Daily)",
+      "code": null,
+      "from": 1990,
+      "to": 1999,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Daily III",
+      "code": null,
+      "from": 1999,
+      "to": 2006,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Daily IV",
+      "code": null,
+      "from": 2006,
+      "to": 2011,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Daily V",
+      "code": null,
+      "from": 2011,
+      "to": 2014,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Daily VI",
+      "code": null,
+      "from": 2014,
+      "to": 2019,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Daily MY2019",
+      "code": null,
+      "from": 2019,
+      "to": 2024,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Daily MY2024",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eDaily",
+    "aliases": [
+     "e-Daily",
+     "Daily Electric"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "eDaily",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Massif",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "Massif",
+      "code": null,
+      "from": 2007,
+      "to": 2011,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "TurboStar",
+    "aliases": [
+     "Turbo Star"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "TurboStar",
+      "code": null,
+      "from": 1984,
+      "to": 1993,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "TurboTech",
+    "aliases": [
+     "Turbo Tech"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "TurboTech",
+      "code": null,
+      "from": 1990,
+      "to": 1993,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EuroTech",
+    "aliases": [
+     "Euro Tech"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "EuroTech",
+      "code": null,
+      "from": 1992,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EuroStar",
+    "aliases": [
+     "Euro Star"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "EuroStar",
+      "code": null,
+      "from": 1993,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "EuroTrakker",
+    "aliases": [
+     "Euro Trakker"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "EuroTrakker",
+      "code": null,
+      "from": 1993,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Eurocargo",
+    "aliases": [
+     "Euro Cargo",
+     "EuroCargo",
+     "ML",
+     "Tector"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Eurocargo I",
+      "code": null,
+      "from": 1991,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Eurocargo II (Tector)",
+      "code": null,
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Eurocargo III",
+      "code": null,
+      "from": 2008,
+      "to": 2015,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Eurocargo IV",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Stralis",
+    "aliases": [
+     "Stralis Hi-Way",
+     "Hi-Way",
+     "Stralis NP",
+     "Stralis Hi-Road",
+     "Stralis Hi-Street"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "Stralis AT/AS",
+      "code": null,
+      "from": 2002,
+      "to": 2007,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Stralis II",
+      "code": null,
+      "from": 2007,
+      "to": 2012,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Stralis Hi-Way",
+      "code": null,
+      "from": 2012,
+      "to": 2019,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Stralis NP",
+      "code": null,
+      "from": 2015,
+      "to": 2019,
+      "fuels": [
+       "GNC"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "S-Way",
+    "aliases": [
+     "SWay",
+     "S Way",
+     "S-Way NP"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "S-Way",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trakker",
+    "aliases": [
+     "Trakker Hi-Land",
+     "Trakker Hi-Track"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Trakker I",
+      "code": null,
+      "from": 2004,
+      "to": 2007,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Trakker II",
+      "code": null,
+      "from": 2007,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Trakker Hi-Land",
+      "code": null,
+      "from": 2013,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "X-Way",
+    "aliases": [
+     "XWay",
+     "X Way"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "X-Way",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "T-Way",
+    "aliases": [
+     "TWay",
+     "T Way"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "T-Way",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "S-eWay",
+    "aliases": [
+     "S eWay",
+     "Nikola Tre"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "S-eWay",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "MAN",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "TGE",
+    "aliases": [
+     "TG-E",
+     "eTGE"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "TGE",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "eTGE",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "F90",
+    "aliases": [],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "F90",
+      "code": null,
+      "from": 1986,
+      "to": 1994,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "M90",
+    "aliases": [],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "M90",
+      "code": null,
+      "from": 1988,
+      "to": 1995,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "L2000",
+    "aliases": [
+     "L 2000"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "L2000",
+      "code": null,
+      "from": 1993,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "M2000",
+    "aliases": [
+     "M 2000",
+     "M2000L",
+     "M2000M"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "M2000",
+      "code": null,
+      "from": 1995,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "F2000",
+    "aliases": [
+     "F 2000",
+     "F2000 Evolution"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "F2000",
+      "code": null,
+      "from": 1994,
+      "to": 2001,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "TGA",
+    "aliases": [
+     "TG-A",
+     "TG A"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "TGA",
+      "code": null,
+      "from": 2000,
+      "to": 2008,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "TGL",
+    "aliases": [
+     "TG-L",
+     "TG L"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "TGL I",
+      "code": null,
+      "from": 2005,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "TGL II",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "TGM",
+    "aliases": [
+     "TG-M",
+     "TG M",
+     "eTGM"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "TGM I",
+      "code": null,
+      "from": 2005,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "TGM II",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "TGS",
+    "aliases": [
+     "TG-S",
+     "TG S"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "TGS I",
+      "code": null,
+      "from": 2007,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "TGS II",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "TGX",
+    "aliases": [
+     "TG-X",
+     "TG X"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "TGX I",
+      "code": null,
+      "from": 2007,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "TGX II",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eTGS / eTGX",
+    "aliases": [
+     "eTGX",
+     "eTGS",
+     "e-TGX",
+     "e-TGS"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "eTGS / eTGX",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "DAF",
+  "aliases": [],
+  "country": "NL",
+  "models": [
+   {
+    "name": "95",
+    "aliases": [
+     "DAF 95",
+     "95 ATi",
+     "95 Space Cab"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "95",
+      "code": null,
+      "from": 1987,
+      "to": 1997,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "45/55",
+    "aliases": [
+     "45",
+     "55",
+     "DAF 45",
+     "DAF 55"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "45/55",
+      "code": null,
+      "from": 1991,
+      "to": 2001,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "65/75/85",
+    "aliases": [
+     "65",
+     "75",
+     "85",
+     "DAF 75",
+     "DAF 85",
+     "85CF",
+     "75CF"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "65/75/85",
+      "code": null,
+      "from": 1992,
+      "to": 2001,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "95XF",
+    "aliases": [
+     "95 XF",
+     "XF95 (1997)"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "95XF",
+      "code": null,
+      "from": 1997,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "LF",
+    "aliases": [
+     "LF45",
+     "LF55",
+     "LF 45",
+     "LF 55",
+     "LF 180",
+     "LF 220",
+     "LF 250",
+     "LF 290"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "LF (LF45/LF55)",
+      "code": null,
+      "from": 2001,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "LF Euro 6",
+      "code": null,
+      "from": 2013,
+      "to": 2023,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CF",
+    "aliases": [
+     "CF65",
+     "CF75",
+     "CF85",
+     "CF 85",
+     "CF 75",
+     "CF Electric",
+     "CF 400",
+     "CF 440",
+     "CF 480"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "CF65/CF75/CF85",
+      "code": null,
+      "from": 2001,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "CF Euro 6",
+      "code": null,
+      "from": 2013,
+      "to": 2017,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "New CF",
+      "code": null,
+      "from": 2017,
+      "to": 2022,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "CF New Generation",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XF",
+    "aliases": [
+     "XF95",
+     "XF105",
+     "XF 105",
+     "XF 95",
+     "XF 460",
+     "XF 480",
+     "XF 510",
+     "XF 530",
+     "XF Electric"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "XF95",
+      "code": null,
+      "from": 2002,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "XF105",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "XF Euro 6",
+      "code": null,
+      "from": 2013,
+      "to": 2017,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "New XF",
+      "code": null,
+      "from": 2017,
+      "to": 2021,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "XF New Generation",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XG",
+    "aliases": [
+     "XG 480",
+     "XG 530"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "XG",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XG+",
+    "aliases": [
+     "XG Plus",
+     "XGplus",
+     "XG +"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "XG+",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XD",
+    "aliases": [
+     "XD Electric",
+     "XDC"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "XD",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XB",
+    "aliases": [
+     "XB Electric"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "XB",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XFC",
+    "aliases": [],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "XFC",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Scania",
+  "aliases": [],
+  "country": "SE",
+  "models": [
+   {
+    "name": "3-series",
+    "aliases": [
+     "Série 3",
+     "93",
+     "113",
+     "143",
+     "R113",
+     "R143",
+     "P93",
+     "P113"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "3-series",
+      "code": null,
+      "from": 1987,
+      "to": 1996,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "4-series",
+    "aliases": [
+     "Série 4",
+     "94",
+     "114",
+     "124",
+     "144",
+     "164",
+     "R124",
+     "R144",
+     "R164",
+     "P94",
+     "P114",
+     "P124"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "4-series",
+      "code": null,
+      "from": 1995,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "T-series",
+    "aliases": [
+     "Série T",
+     "T124",
+     "T144",
+     "T164",
+     "Torpedo"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "T-series (4-series)",
+      "code": null,
+      "from": 1995,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "P",
+    "aliases": [
+     "P-series",
+     "Série P",
+     "P230",
+     "P280",
+     "P320",
+     "P360",
+     "P410",
+     "P450"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "P (PGR)",
+      "code": null,
+      "from": 2004,
+      "to": 2016,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "P (NTG)",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "G",
+    "aliases": [
+     "G-series",
+     "Série G",
+     "G410",
+     "G440",
+     "G450",
+     "G480"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "G (PGR)",
+      "code": null,
+      "from": 2007,
+      "to": 2016,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "G (NTG)",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "R",
+    "aliases": [
+     "R-series",
+     "Série R",
+     "R410",
+     "R420",
+     "R440",
+     "R450",
+     "R480",
+     "R500",
+     "R520",
+     "R560",
+     "R580",
+     "R620",
+     "R730",
+     "R770"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "R (PGR)",
+      "code": null,
+      "from": 2004,
+      "to": 2009,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "R (PGR facelift)",
+      "code": null,
+      "from": 2009,
+      "to": 2016,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "R (NTG)",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "S",
+    "aliases": [
+     "S-series",
+     "Série S",
+     "S450",
+     "S500",
+     "S540",
+     "S560",
+     "S590",
+     "S660",
+     "S730",
+     "S770"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "S (NTG)",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "L",
+    "aliases": [
+     "L-series",
+     "Série L",
+     "L280",
+     "L320",
+     "L360"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "L (NTG)",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Hybride",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "XT",
+    "aliases": [
+     "Scania XT"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "XT",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Volvo Trucks",
+  "aliases": [],
+  "country": "SE",
+  "models": [
+   {
+    "name": "FL",
+    "aliases": [
+     "FL6",
+     "FL7",
+     "FL10",
+     "FL Electric",
+     "FL 240",
+     "FL 250",
+     "FL 280"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "FL6 / FL7 / FL10",
+      "code": null,
+      "from": 1985,
+      "to": 2000,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FL (2000)",
+      "code": null,
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FL (2006)",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FL (2013)",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "FE",
+    "aliases": [
+     "FE Electric",
+     "FE 280",
+     "FE 320"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "FE (2006)",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "FE (2013)",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "FM",
+    "aliases": [
+     "FM7",
+     "FM9",
+     "FM10",
+     "FM12",
+     "FM13",
+     "FM11",
+     "FM Electric",
+     "FM 410",
+     "FM 420",
+     "FM 460",
+     "FM 500"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "FM7 / FM10 / FM12",
+      "code": null,
+      "from": 1998,
+      "to": 2001,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FM (2001)",
+      "code": null,
+      "from": 2001,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FM (2005)",
+      "code": null,
+      "from": 2005,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FM (2013)",
+      "code": null,
+      "from": 2013,
+      "to": 2020,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "FM (2020)",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "FMX",
+    "aliases": [
+     "FMX Electric",
+     "FMX 420",
+     "FMX 460",
+     "FMX 500"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "FMX (2010)",
+      "code": null,
+      "from": 2010,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FMX (2013)",
+      "code": null,
+      "from": 2013,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FMX (2020)",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "FH",
+    "aliases": [
+     "FH12",
+     "FH13",
+     "FH 12",
+     "FH 13",
+     "FH Globetrotter",
+     "FH Electric",
+     "FH Aero",
+     "FH 420",
+     "FH 460",
+     "FH 500",
+     "FH 540"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "FH12 (Phase 1)",
+      "code": null,
+      "from": 1993,
+      "to": 1998,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH12 (Phase 2)",
+      "code": null,
+      "from": 1998,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH (version 2)",
+      "code": null,
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH (version 3)",
+      "code": null,
+      "from": 2008,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH (FH4)",
+      "code": null,
+      "from": 2012,
+      "to": 2020,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "FH (FH5)",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "FH Aero",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "FH16",
+    "aliases": [
+     "FH 16",
+     "FH16 750",
+     "FH16 780",
+     "FH16 700"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "FH16 (Phase 1)",
+      "code": null,
+      "from": 1993,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH16 (version 2)",
+      "code": null,
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH16 (version 3)",
+      "code": null,
+      "from": 2008,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH16 (FH4)",
+      "code": null,
+      "from": 2012,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "FH16 (FH5)",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "NH12",
+    "aliases": [
+     "NH 12"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "NH12",
+      "code": null,
+      "from": 1998,
+      "to": 2008,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "F10 / F12 / F16",
+    "aliases": [
+     "F10",
+     "F12",
+     "F16"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "F10 / F12 / F16",
+      "code": null,
+      "from": 1977,
+      "to": 1994,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Renault Trucks",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Master Red Edition",
+    "aliases": [
+     "Master Red",
+     "Master E-Tech",
+     "Master RT"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Master Red Edition",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trafic Red Edition",
+    "aliases": [
+     "Trafic Red",
+     "Trafic E-Tech",
+     "Trafic RT"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Trafic Red Edition",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Mascott",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Mascott I",
+      "code": null,
+      "from": 1999,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Mascott II",
+      "code": null,
+      "from": 2004,
+      "to": 2010,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "D",
+    "aliases": [
+     "D Cab 2.1",
+     "D 7.5t",
+     "D E-Tech",
+     "D-Range",
+     "Gamme D"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "D",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "D Wide",
+    "aliases": [
+     "D-Wide",
+     "D Wide E-Tech",
+     "D Wide Z.E."
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "D Wide",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "C",
+    "aliases": [
+     "C-Range",
+     "Gamme C",
+     "C E-Tech"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "C",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "K",
+    "aliases": [
+     "K-Range",
+     "Gamme K"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "K",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "T",
+    "aliases": [
+     "T High",
+     "T-Range",
+     "Gamme T",
+     "T E-Tech",
+     "T 480",
+     "T 520"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "T",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Midlum",
+    "aliases": [],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Midlum I",
+      "code": null,
+      "from": 2000,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Midlum II",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Premium",
+    "aliases": [
+     "Premium Route",
+     "Premium Lander",
+     "Premium Distribution",
+     "Premium 420",
+     "Premium 450"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "Premium",
+      "code": null,
+      "from": 1996,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Premium Route",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Premium Distribution",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Premium Lander",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "AE / Magnum",
+    "aliases": [
+     "Magnum",
+     "AE 500",
+     "AE 520",
+     "Magnum 480",
+     "Magnum 500"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "AE",
+      "code": null,
+      "from": 1990,
+      "to": 1996,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Magnum (1997)",
+      "code": null,
+      "from": 1997,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Magnum (2005)",
+      "code": null,
+      "from": 2005,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kerax",
+    "aliases": [],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Kerax I",
+      "code": null,
+      "from": 1997,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Kerax II",
+      "code": null,
+      "from": 2006,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Manager / Major / Maxter",
+    "aliases": [
+     "Manager",
+     "Major",
+     "Maxter",
+     "Midliner",
+     "Messenger"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Manager / Major / Maxter",
+      "code": null,
+      "from": 1980,
+      "to": 1997,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Mercedes-Benz Trucks",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "SK",
+    "aliases": [
+     "Schwere Klasse"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "SK",
+      "code": null,
+      "from": 1988,
+      "to": 1998,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "LK / MK",
+    "aliases": [
+     "LK",
+     "MK",
+     "Leichte Klasse"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "LK / MK",
+      "code": null,
+      "from": 1984,
+      "to": 1998,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vario",
+    "aliases": [
+     "Vario 815",
+     "Vario 816"
+    ],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "Vario",
+      "code": null,
+      "from": 1996,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Atego",
+    "aliases": [
+     "Atego 818",
+     "Atego 1218",
+     "Atego 1224",
+     "Atego 1530"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Atego I",
+      "code": null,
+      "from": 1998,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Atego II",
+      "code": null,
+      "from": 2004,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Atego III",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Axor",
+    "aliases": [
+     "Axor 1840",
+     "Axor 1843"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "Axor I",
+      "code": null,
+      "from": 2001,
+      "to": 2004,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Axor II",
+      "code": null,
+      "from": 2004,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Actros",
+    "aliases": [
+     "Actros L",
+     "Actros F",
+     "Actros 1844",
+     "Actros 1845",
+     "Actros 1846",
+     "Actros 1848",
+     "Actros 1851",
+     "Actros 1863"
+    ],
+    "category": "camion",
+    "body": "tracteur",
+    "generations": [
+     {
+      "name": "Actros MP1",
+      "code": null,
+      "from": 1996,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Actros MP2",
+      "code": null,
+      "from": 2002,
+      "to": 2008,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Actros MP3",
+      "code": null,
+      "from": 2008,
+      "to": 2011,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Actros MP4",
+      "code": null,
+      "from": 2011,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Actros MP5",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Actros L",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Arocs",
+    "aliases": [
+     "Arocs 3245",
+     "Arocs 4145"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Arocs",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Antos",
+    "aliases": [],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Antos",
+      "code": null,
+      "from": 2012,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eActros",
+    "aliases": [
+     "e-Actros",
+     "eActros 300",
+     "eActros 400",
+     "eActros 600",
+     "eActros LongHaul"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "eActros",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     },
+     {
+      "name": "eActros 600",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Econic",
+    "aliases": [
+     "eEconic",
+     "e-Econic"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Econic I",
+      "code": null,
+      "from": 1998,
+      "to": 2013,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "Econic II",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "GNC"
+      ]
+     },
+     {
+      "name": "eEconic",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Unimog",
+    "aliases": [
+     "U300",
+     "U400",
+     "U500",
+     "U423",
+     "U427",
+     "U430",
+     "U530",
+     "U4023",
+     "U5023"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Unimog 405/437 (U300-U500)",
+      "code": null,
+      "from": 2000,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Unimog U4000/U5000",
+      "code": null,
+      "from": 2000,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Unimog 405 (Euro 6 U216-U530)",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Unimog 437.4 (U4023/U5023)",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Zetros",
+    "aliases": [],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Zetros",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Isuzu Trucks",
+  "aliases": [
+   "Isuzu Camion"
+  ],
+  "country": "JP",
+  "models": [
+   {
+    "name": "N-Series",
+    "aliases": [
+     "NLR",
+     "NNR",
+     "NPR",
+     "NQR",
+     "NMR",
+     "NPS",
+     "N35",
+     "N60",
+     "N75",
+     "Isuzu N"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "N-Series (5th gen)",
+      "code": null,
+      "from": 1993,
+      "to": 2007,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "N-Series (6th gen)",
+      "code": null,
+      "from": 2007,
+      "to": 2024,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "N-Series (7th gen)",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel",
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "F-Series",
+    "aliases": [
+     "Forward",
+     "FRR",
+     "FSR",
+     "FVR"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "F-Series (Forward)",
+      "code": null,
+      "from": 2000,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Fuso",
+  "aliases": [
+   "Mitsubishi Fuso",
+   "FUSO"
+  ],
+  "country": "JP",
+  "models": [
+   {
+    "name": "Canter",
+    "aliases": [
+     "Mitsubishi Canter",
+     "Canter 3C13",
+     "Canter 3C15",
+     "Canter 7C15",
+     "Canter Eco Hybrid"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "Canter (6th gen)",
+      "code": null,
+      "from": 1993,
+      "to": 2002,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Canter (7th gen)",
+      "code": null,
+      "from": 2002,
+      "to": 2010,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Canter (8th gen)",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Canter Eco Hybrid",
+      "code": null,
+      "from": 2012,
+      "to": 2016,
+      "fuels": [
+       "Hybride"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eCanter",
+    "aliases": [
+     "e-Canter",
+     "Canter Electric"
+    ],
+    "category": "camion",
+    "body": "porteur",
+    "generations": [
+     {
+      "name": "eCanter",
+      "code": null,
+      "from": 2017,
+      "to": 2023,
+      "fuels": [
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Next Generation eCanter",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Maxus",
+  "aliases": [
+   "LDV",
+   "SAIC Maxus"
+  ],
+  "country": "CN",
+  "models": [
+   {
+    "name": "V80",
+    "aliases": [
+     "LDV V80"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "V80",
+      "code": null,
+      "from": 2011,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Deliver 9",
+    "aliases": [
+     "Deliver9"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Deliver 9",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Deliver 7",
+    "aliases": [
+     "Deliver7"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "Deliver 7",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eDeliver 3",
+    "aliases": [
+     "e Deliver 3",
+     "eDeliver3",
+     "EV30"
+    ],
+    "category": "utilitaire",
+    "body": "fourgonnette",
+    "generations": [
+     {
+      "name": "eDeliver 3",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eDeliver 5",
+    "aliases": [
+     "eDeliver5"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "eDeliver 5",
+      "code": null,
+      "from": 2025,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eDeliver 7",
+    "aliases": [
+     "e Deliver 7",
+     "eDeliver7"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "eDeliver 7",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "eDeliver 9",
+    "aliases": [
+     "e Deliver 9",
+     "eDeliver9",
+     "EV90"
+    ],
+    "category": "utilitaire",
+    "body": "fourgon",
+    "generations": [
+     {
+      "name": "eDeliver 9",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "T60",
+    "aliases": [
+     "T 60"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "T60",
+      "code": null,
+      "from": 2017,
+      "to": 2023,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "T90",
+    "aliases": [
+     "T90 EV",
+     "T90EV",
+     "eT90",
+     "eTerron 9"
+    ],
+    "category": "auto",
+    "body": "pick-up",
+    "generations": [
+     {
+      "name": "T90 EV",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Piaggio",
+  "aliases": [],
+  "country": "IT",
+  "models": [
+   {
+    "name": "Porter",
+    "aliases": [
+     "Porter Maxxi",
+     "Porter NP6",
+     "Porter Electric",
+     "Porter Glass",
+     "Porter Van"
+    ],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "Porter",
+      "code": null,
+      "from": 1992,
+      "to": 2010,
+      "fuels": [
+       "Essence",
+       "Diesel",
+       "GPL",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Porter (2010) / Maxxi",
+      "code": null,
+      "from": 2010,
+      "to": 2021,
+      "fuels": [
+       "Essence",
+       "GPL",
+       "GNC",
+       "Électrique"
+      ]
+     },
+     {
+      "name": "Porter NP6",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Essence",
+       "GPL",
+       "GNC"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ape",
+    "aliases": [
+     "Ape 50",
+     "Ape TM",
+     "Ape Classic",
+     "Ape Car",
+     "Apecar"
+    ],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "Ape 50 / Ape TM",
+      "code": null,
+      "from": 1990,
+      "to": 2023,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     },
+     {
+      "name": "Ape Calessino",
+      "code": null,
+      "from": 2007,
+      "to": 2017,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Goupil",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "G3",
+    "aliases": [
+     "G3-1"
+    ],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "G3",
+      "code": null,
+      "from": 2006,
+      "to": 2015,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "G5",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "G5",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "G4",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "G4",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "G6",
+    "aliases": [],
+    "category": "utilitaire",
+    "body": "plateau",
+    "generations": [
+     {
+      "name": "G6",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Électrique"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Hymer",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "B-Klasse",
+    "aliases": [
+     "B-Class",
+     "Classe B",
+     "B-Klasse SL",
+     "B-Klasse StarLine",
+     "B 544",
+     "B 678"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "B-Klasse",
+      "code": null,
+      "from": 1990,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "B-Klasse ModernComfort",
+    "aliases": [
+     "B-Klasse MC",
+     "BMC-I",
+     "BMC-T",
+     "B-MC"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "B-Klasse ModernComfort",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "B-Klasse MasterLine",
+    "aliases": [
+     "B-Klasse ML",
+     "BML-I",
+     "BML-T"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "B-Klasse MasterLine",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "B-Klasse DynamicLine",
+    "aliases": [
+     "B-Klasse DL",
+     "B-DL"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "B-Klasse DynamicLine",
+      "code": null,
+      "from": 2016,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "S-Klasse",
+    "aliases": [
+     "S-Class",
+     "S 820",
+     "S 830"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "S-Klasse",
+      "code": null,
+      "from": 1990,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "StarLine",
+    "aliases": [
+     "Star Line"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "StarLine",
+      "code": null,
+      "from": 1997,
+      "to": 2011,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tramp",
+    "aliases": [
+     "Tramp CL",
+     "Tramp GL",
+     "Tramp SL",
+     "T 588"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Tramp",
+      "code": null,
+      "from": 1990,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tramp S",
+    "aliases": [
+     "Tramp S 685",
+     "Tramp S 695"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Tramp S",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Exsis",
+    "aliases": [
+     "Exsis-t",
+     "Exsis-i",
+     "Exsis T",
+     "Exsis I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Exsis",
+      "code": null,
+      "from": 2002,
+      "to": 2023,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Camp",
+    "aliases": [
+     "Hymercamp",
+     "Camp Swing"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Camp",
+      "code": null,
+      "from": 1990,
+      "to": 2006,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "ML-T / ML-I",
+    "aliases": [
+     "ML-T",
+     "ML-I",
+     "ML T",
+     "ML I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "ML-T / ML-I",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Grand Canyon S",
+    "aliases": [
+     "Grand Canyon S CrossOver"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Grand Canyon S",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Free",
+    "aliases": [
+     "Hymer Free",
+     "Free 540",
+     "Free 600",
+     "Free S"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Free",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Venture S",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Venture S",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Van",
+    "aliases": [
+     "Hymer Van",
+     "Van 314",
+     "Van 374"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Van",
+      "code": null,
+      "from": 2009,
+      "to": 2017,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Hymer Car",
+  "aliases": [
+   "Hymercar",
+   "HymerCar"
+  ],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Grand Canyon",
+    "aliases": [
+     "Hymercar Grand Canyon"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Grand Canyon",
+      "code": null,
+      "from": 2004,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sydney",
+    "aliases": [
+     "Hymercar Sydney"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Sydney",
+      "code": null,
+      "from": 2010,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Yosemite",
+    "aliases": [
+     "Hymercar Yosemite"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Yosemite",
+      "code": null,
+      "from": 2012,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ayers Rock",
+    "aliases": [
+     "Hymercar Ayers Rock"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Ayers Rock",
+      "code": null,
+      "from": 2011,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sierra Nevada",
+    "aliases": [
+     "Hymercar Sierra Nevada"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Sierra Nevada",
+      "code": null,
+      "from": 2015,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Serengeti",
+    "aliases": [
+     "Hymercar Serengeti"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Serengeti",
+      "code": null,
+      "from": 2009,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Bürstner",
+  "aliases": [
+   "Burstner",
+   "Buerstner"
+  ],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Argos",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Argos",
+      "code": null,
+      "from": 1993,
+      "to": 2011,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Delfin",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Delfin",
+      "code": null,
+      "from": 1995,
+      "to": 2008,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Marano",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Marano",
+      "code": null,
+      "from": 2002,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Solano",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Solano",
+      "code": null,
+      "from": 2002,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Nexxo",
+    "aliases": [
+     "Nexxo t",
+     "Nexxo time"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Nexxo",
+      "code": null,
+      "from": 2007,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ixeo",
+    "aliases": [
+     "Ixeo time",
+     "Ixeo it"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Ixeo",
+      "code": null,
+      "from": 2010,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Aviano",
+    "aliases": [
+     "Aviano i"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Aviano",
+      "code": null,
+      "from": 2006,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Viseo",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Viseo",
+      "code": null,
+      "from": 2010,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Brevio",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Brevio",
+      "code": null,
+      "from": 2010,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Elegance",
+    "aliases": [
+     "Elegance i"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Elegance",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Lyseo",
+    "aliases": [
+     "Lyseo TD",
+     "Lyseo TC",
+     "Lyseo Harmony Line",
+     "Lyseo Gallery"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Lyseo",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Travel Van",
+    "aliases": [
+     "Travel Van T",
+     "TravelVan"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Travel Van",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Campeo",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Campeo",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Copa",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Copa",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Lineo",
+    "aliases": [
+     "Lineo T",
+     "Lineo C"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Lineo",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Habiton",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Habiton",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Adria",
+  "aliases": [],
+  "country": "SI",
+  "models": [
+   {
+    "name": "Coral",
+    "aliases": [
+     "Coral XL",
+     "Coral Supreme",
+     "Coral Axess",
+     "Coral Plus"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Coral",
+      "code": null,
+      "from": 1999,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Matrix",
+    "aliases": [
+     "Matrix Axess",
+     "Matrix Supreme",
+     "Matrix Plus"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Matrix",
+      "code": null,
+      "from": 2011,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sonic",
+    "aliases": [
+     "Sonic Supreme",
+     "Sonic Axess",
+     "Sonic Plus"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Sonic",
+      "code": null,
+      "from": 2009,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Compact",
+    "aliases": [
+     "Compact Axess",
+     "Compact Supreme",
+     "Compact Plus"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Compact",
+      "code": null,
+      "from": 2011,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Twin",
+    "aliases": [
+     "Twin Supreme",
+     "Twin Axess",
+     "Twin Plus",
+     "Twin Sports"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Twin",
+      "code": null,
+      "from": 2006,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Active",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Active",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vision",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Vision",
+      "code": null,
+      "from": 2005,
+      "to": 2011,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sun Living",
+    "aliases": [
+     "Sunliving",
+     "Sun Living S",
+     "Sun Living A",
+     "Sun Living M"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Sun Living",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Knaus",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Sun Ti",
+    "aliases": [
+     "Sun TI"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Sun Ti",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sun I",
+    "aliases": [
+     "Sun i"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Sun I",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sky Ti",
+    "aliases": [
+     "Sky TI",
+     "Sky Wave"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Sky Ti",
+      "code": null,
+      "from": 2003,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sky I",
+    "aliases": [
+     "Sky i"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Sky I",
+      "code": null,
+      "from": 2003,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Van Ti",
+    "aliases": [
+     "Van TI",
+     "Van TI Plus",
+     "Van Ti Vansation"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Van Ti",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Van I",
+    "aliases": [
+     "Van i"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Van I",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "L!ve Ti",
+    "aliases": [
+     "Live Ti",
+     "L!ve Wave",
+     "Live Wave",
+     "Live Traveller",
+     "L!ve I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "L!ve Ti",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "BoxStar",
+    "aliases": [
+     "Box Star"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "BoxStar",
+      "code": null,
+      "from": 2003,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "BoxLife",
+    "aliases": [
+     "Box Life"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "BoxLife",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "BoxDrive",
+    "aliases": [
+     "Box Drive"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "BoxDrive",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tourer Van",
+    "aliases": [
+     "TourerVan"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Tourer Van",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Traveller",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Traveller",
+      "code": null,
+      "from": 1995,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Weinsberg",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "CaraBus",
+    "aliases": [
+     "Cara Bus"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "CaraBus",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CaraTour",
+    "aliases": [
+     "Cara Tour"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "CaraTour",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CaraCompact",
+    "aliases": [
+     "Cara Compact",
+     "CaraCompact Suite"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "CaraCompact",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CaraSuite",
+    "aliases": [
+     "Cara Suite"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "CaraSuite",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CaraHome",
+    "aliases": [
+     "Cara Home"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "CaraHome",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CaraCore",
+    "aliases": [
+     "Cara Core"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "CaraCore",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CaraLoft",
+    "aliases": [
+     "Cara Loft"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "CaraLoft",
+      "code": null,
+      "from": 2024,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pepper",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Pepper",
+      "code": null,
+      "from": 2018,
+      "to": 2022,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Dethleffs",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Globetrotter",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Globetrotter",
+      "code": null,
+      "from": 1990,
+      "to": 2013,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Globetrotter XL I",
+    "aliases": [
+     "Globetrotter XLI",
+     "Globetrotter XXL"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Globetrotter XL I",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Globebus",
+    "aliases": [
+     "Globebus I",
+     "Globebus T"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Globebus",
+      "code": null,
+      "from": 2007,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Advantage",
+    "aliases": [
+     "Advantage T",
+     "Advantage I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Advantage",
+      "code": null,
+      "from": 2000,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Esprit",
+    "aliases": [
+     "Esprit T",
+     "Esprit I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Esprit",
+      "code": null,
+      "from": 2001,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trend",
+    "aliases": [
+     "Trend T",
+     "Trend I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Trend",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Just",
+    "aliases": [
+     "Just Go",
+     "Just T",
+     "Just 90"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Just",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pulse",
+    "aliases": [
+     "Pulse T",
+     "Pulse I",
+     "Pulse Classic"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Pulse",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Magic Edition",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Magic Edition",
+      "code": null,
+      "from": 2010,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Globevan",
+    "aliases": [
+     "Globe Van"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Globevan",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Globetrail",
+    "aliases": [
+     "Globe Trail"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Globetrail",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alpa",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Alpa",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Carado",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "T-Serie",
+    "aliases": [
+     "Carado T",
+     "T 334",
+     "T 448",
+     "T 449",
+     "T 459"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "T-Serie",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A-Serie",
+    "aliases": [
+     "Carado A",
+     "A 361",
+     "A 464"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "A-Serie",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "I-Serie",
+    "aliases": [
+     "Carado I",
+     "I 447",
+     "I 449"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "I-Serie",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "V-Serie",
+    "aliases": [
+     "Carado V",
+     "CV",
+     "Camper Van",
+     "Vlow",
+     "V 600",
+     "CV 600"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "V-Serie",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Sunlight",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "T",
+    "aliases": [
+     "Sunlight T",
+     "T 68",
+     "T 69"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "T",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A",
+    "aliases": [
+     "Sunlight A",
+     "A 70",
+     "A 72"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "A",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "I",
+    "aliases": [
+     "Sunlight I",
+     "I 68",
+     "I 69"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "I",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cliff",
+    "aliases": [
+     "Cliff 600",
+     "Cliff 640",
+     "Cliff Adventure"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Cliff",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "V",
+    "aliases": [
+     "Sunlight Van",
+     "V 60"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "V",
+      "code": null,
+      "from": 2010,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Pilote",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Pacific",
+    "aliases": [
+     "P 650",
+     "P 696",
+     "P 720",
+     "Série P"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Pacific",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Galaxy",
+    "aliases": [
+     "G 690",
+     "G 700",
+     "Série G"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Galaxy",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evidence",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Evidence",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Explorateur",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Explorateur",
+      "code": null,
+      "from": 2010,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Aventura",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Aventura",
+      "code": null,
+      "from": 1995,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Foxy Van",
+    "aliases": [
+     "FoxyVan",
+     "Foxy"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Foxy Van",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Les Vans V",
+    "aliases": [
+     "V 600",
+     "V 630",
+     "Pilote Van"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Les Vans V",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Rapido",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Série 6",
+    "aliases": [
+     "6",
+     "666F",
+     "696F",
+     "640F",
+     "Série 6F"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Série 6",
+      "code": null,
+      "from": 1995,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série 7",
+    "aliases": [
+     "7",
+     "7090F"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Série 7",
+      "code": null,
+      "from": 1995,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série 8",
+    "aliases": [
+     "8",
+     "8066df",
+     "8096df"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Série 8",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série 9",
+    "aliases": [
+     "9",
+     "9048df",
+     "990M"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Série 9",
+      "code": null,
+      "from": 1995,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série 80",
+    "aliases": [
+     "80",
+     "80df",
+     "8096dF"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Série 80",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série 90",
+    "aliases": [
+     "90",
+     "90df"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Série 90",
+      "code": null,
+      "from": 2012,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série 10",
+    "aliases": [
+     "10",
+     "1090"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Série 10",
+      "code": null,
+      "from": 2008,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série M",
+    "aliases": [
+     "M66",
+     "M96",
+     "Série M66"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Série M",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Série C",
+    "aliases": [
+     "C55",
+     "C56"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Série C",
+      "code": null,
+      "from": 2010,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Distinction",
+    "aliases": [
+     "Distinction i",
+     "Distinction f",
+     "i96"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Distinction",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Van V",
+    "aliases": [
+     "Rapido Van",
+     "V55",
+     "V62",
+     "V68"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Van V",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Chausson",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Allegro",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Allegro",
+      "code": null,
+      "from": 1995,
+      "to": 2008,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Flash",
+    "aliases": [
+     "Flash 02",
+     "Flash 08",
+     "Flash 610",
+     "Flash 718"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Flash",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Welcome",
+    "aliases": [
+     "Welcome 28",
+     "Welcome 718",
+     "Welcome 610"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Welcome",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Titanium",
+    "aliases": [
+     "Titanium Premium",
+     "Titanium Ultimate"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Titanium",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Exaltis",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Exaltis",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "First Line",
+    "aliases": [
+     "FirstLine"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "First Line",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Etape Line",
+    "aliases": [
+     "EtapeLine"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Etape Line",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Best Of",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Best Of",
+      "code": null,
+      "from": 2010,
+      "to": 2018,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Twist",
+    "aliases": [
+     "Twist V594",
+     "Twist V697"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Twist",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "V-Line",
+    "aliases": [
+     "VLine"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "V-Line",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "X-Line",
+    "aliases": [
+     "XLine"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "X-Line",
+      "code": null,
+      "from": 2020,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Challenger",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Genesis",
+    "aliases": [
+     "Genesis 32",
+     "Genesis 47"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Genesis",
+      "code": null,
+      "from": 1998,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Mageo",
+    "aliases": [
+     "Mageo 194"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Mageo",
+      "code": null,
+      "from": 2007,
+      "to": 2017,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sirius",
+    "aliases": [
+     "Sirius 3065"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Sirius",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Graphite",
+    "aliases": [
+     "Graphite Edition",
+     "Graphite Premium",
+     "Graphite Ultimate"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Graphite",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vany",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Vany",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Start",
+    "aliases": [
+     "Start Edition"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Start",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Combo",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Combo",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "X-Series",
+    "aliases": [
+     "X150",
+     "X250",
+     "X194",
+     "X-Serie"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "X-Series",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Benimar",
+  "aliases": [],
+  "country": "ES",
+  "models": [
+   {
+    "name": "Perseo",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Perseo",
+      "code": null,
+      "from": 2002,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Mileo",
+    "aliases": [
+     "Mileo 201",
+     "Mileo 282"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Mileo",
+      "code": null,
+      "from": 2007,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tessoro",
+    "aliases": [
+     "Tessoro 482",
+     "Tessoro 487"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Tessoro",
+      "code": null,
+      "from": 2009,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sport",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Sport",
+      "code": null,
+      "from": 2010,
+      "to": 2019,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cocoon",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Cocoon",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Amphitryon",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Amphitryon",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Primero",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Primero",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Benivan",
+    "aliases": [
+     "Beni Van"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Benivan",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Aegean",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Aegean",
+      "code": null,
+      "from": 2008,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Rimor",
+  "aliases": [],
+  "country": "IT",
+  "models": [
+   {
+    "name": "Superbrig",
+    "aliases": [
+     "Super Brig"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Superbrig",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Katamarano",
+    "aliases": [
+     "Katamarano Sound"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Katamarano",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Europeo",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Europeo",
+      "code": null,
+      "from": 1995,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Seal",
+    "aliases": [
+     "Seal 5",
+     "Seal 9"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Seal",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sailer",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Sailer",
+      "code": null,
+      "from": 1990,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evo",
+    "aliases": [
+     "Evo 5",
+     "Evo 69",
+     "Evo Sound"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Evo",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kayak",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Kayak",
+      "code": null,
+      "from": 2010,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Horus",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Horus",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Koala",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Koala",
+      "code": null,
+      "from": 2000,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Roller Team",
+  "aliases": [
+   "RollerTeam",
+   "Rollerteam"
+  ],
+  "country": "IT",
+  "models": [
+   {
+    "name": "Auto-Roller",
+    "aliases": [
+     "Autoroller",
+     "Auto Roller"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Auto-Roller",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Granduca",
+    "aliases": [
+     "Gran Duca"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Granduca",
+      "code": null,
+      "from": 2005,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pegaso",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Pegaso",
+      "code": null,
+      "from": 2005,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kronos",
+    "aliases": [
+     "Kronos 284",
+     "Kronos 265"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Kronos",
+      "code": null,
+      "from": 2007,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Zefiro",
+    "aliases": [
+     "Zefiro 265",
+     "Zefiro 690"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Zefiro",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Livingstone",
+    "aliases": [
+     "Livingstone 2",
+     "Livingstone 5"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Livingstone",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Toledo",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Toledo",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Corsa",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Corsa",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Mobilvetta",
+  "aliases": [],
+  "country": "IT",
+  "models": [
+   {
+    "name": "Driver",
+    "aliases": [
+     "Top Driver"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Driver",
+      "code": null,
+      "from": 1990,
+      "to": 2010,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Euroyacht",
+    "aliases": [
+     "Euro Yacht"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Euroyacht",
+      "code": null,
+      "from": 1995,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Icaro",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Icaro",
+      "code": null,
+      "from": 2002,
+      "to": 2010,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "K-Yacht",
+    "aliases": [
+     "Kyacht",
+     "K Yacht",
+     "K-Yacht Tekno Design"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "K-Yacht",
+      "code": null,
+      "from": 2009,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kea",
+    "aliases": [
+     "Kea P",
+     "Kea I",
+     "Kea M"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Kea",
+      "code": null,
+      "from": 2011,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tekno Line",
+    "aliases": [
+     "Teknoline"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Tekno Line",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Krosser",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Krosser",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Admiral",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Admiral",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Laika",
+  "aliases": [],
+  "country": "IT",
+  "models": [
+   {
+    "name": "Ecovip",
+    "aliases": [
+     "Ecovip L",
+     "Ecovip H"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Ecovip",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kreos",
+    "aliases": [
+     "Kreos 5009",
+     "Kreos 7009"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Kreos",
+      "code": null,
+      "from": 2004,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Rexosline",
+    "aliases": [
+     "Rexos"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Rexosline",
+      "code": null,
+      "from": 2003,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "X-Line",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "X-Line",
+      "code": null,
+      "from": 2010,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kosmo",
+    "aliases": [
+     "Kosmo F",
+     "Kosmo L"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Kosmo",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kosmo Campervan",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Kosmo Campervan",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Hobby",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Siesta",
+    "aliases": [
+     "Siesta Deluxe",
+     "Siesta Deluxe Edition"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Siesta",
+      "code": null,
+      "from": 2010,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Toskana",
+    "aliases": [
+     "Toskana Exclusive"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Toskana",
+      "code": null,
+      "from": 2004,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Van",
+    "aliases": [
+     "Hobby Van",
+     "Van Exclusive"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Van",
+      "code": null,
+      "from": 2004,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Premium Van",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Premium Van",
+      "code": null,
+      "from": 2008,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Optima",
+    "aliases": [
+     "Optima Deluxe",
+     "Optima Ontour",
+     "Optima Premium"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Optima",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vantana",
+    "aliases": [
+     "Vantana Ontour"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Vantana",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Maxia",
+    "aliases": [
+     "Maxia Van"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Maxia",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Westfalia",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Joker",
+    "aliases": [
+     "Club Joker",
+     "VW Joker"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Joker",
+      "code": null,
+      "from": 1979,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "California (Westfalia)",
+    "aliases": [
+     "California",
+     "California Coach",
+     "California Exclusive"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "California (Westfalia)",
+      "code": null,
+      "from": 1988,
+      "to": 2003,
+      "fuels": [
+       "Essence",
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Nugget",
+    "aliases": [
+     "Ford Nugget",
+     "Nugget Plus",
+     "Transit Nugget"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Nugget",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "James Cook",
+    "aliases": [
+     "Sprinter James Cook"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "James Cook",
+      "code": null,
+      "from": 1990,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Marco Polo (Westfalia)",
+    "aliases": [
+     "Marco Polo",
+     "Vito Marco Polo"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Marco Polo (Westfalia)",
+      "code": null,
+      "from": 1998,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sven Hedin",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Sven Hedin",
+      "code": null,
+      "from": 2006,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Columbus",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Columbus",
+      "code": null,
+      "from": 2012,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kepler",
+    "aliases": [
+     "Kepler One",
+     "Kepler Five",
+     "Kepler Six"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Kepler",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Amundsen",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Amundsen",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Club Joker City",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Club Joker City",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Meteor",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Meteor",
+      "code": null,
+      "from": 2023,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Pössl",
+  "aliases": [
+   "Possl",
+   "Poessl"
+  ],
+  "country": "DE",
+  "models": [
+   {
+    "name": "2Win",
+    "aliases": [
+     "2 Win",
+     "2Win Plus",
+     "2Win R",
+     "2Win S"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "2Win",
+      "code": null,
+      "from": 2002,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Duett",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Duett",
+      "code": null,
+      "from": 2004,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "D-Line",
+    "aliases": [
+     "D Line"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "D-Line",
+      "code": null,
+      "from": 2012,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Trenta",
+    "aliases": [
+     "Trenta Plus"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Trenta",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Roadcamp",
+    "aliases": [
+     "Roadcamp R"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Roadcamp",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Campster",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Campster",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Roadcar",
+    "aliases": [
+     "Roadcar R",
+     "Roadcar 600",
+     "Roadcar 640"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Roadcar",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Summit",
+    "aliases": [
+     "Summit Prime",
+     "Summit 600",
+     "Summit 640"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Summit",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vanster",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Vanster",
+      "code": null,
+      "from": 2022,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Clever",
+  "aliases": [
+   "Clever Vans"
+  ],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Tour",
+    "aliases": [
+     "Clever Tour"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Tour",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Celebration",
+    "aliases": [
+     "Clever Celebration"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Celebration",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Drive",
+    "aliases": [
+     "Clever Drive"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Drive",
+      "code": null,
+      "from": 2012,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Move",
+    "aliases": [
+     "Clever Move"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Move",
+      "code": null,
+      "from": 2012,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Runner",
+    "aliases": [
+     "Clever Runner"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Runner",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vario",
+    "aliases": [
+     "Clever Vario",
+     "Vario Kids"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Vario",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Travel",
+    "aliases": [
+     "Clever Travel"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Travel",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Font Vendôme",
+  "aliases": [
+   "Font Vendome",
+   "FontVendome"
+  ],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Leader Van",
+    "aliases": [
+     "LeaderVan",
+     "Leader Camp"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Leader Van",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Horizon Van",
+    "aliases": [
+     "Horizon"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Horizon Van",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Master Van",
+    "aliases": [
+     "MasterVan"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Master Van",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Forty Van",
+    "aliases": [
+     "FortyVan"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Forty Van",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Duo Vacances",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Duo Vacances",
+      "code": null,
+      "from": 1995,
+      "to": 2014,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Auxois",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Auxois",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Itineo",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "SB",
+    "aliases": [
+     "SB 700",
+     "SB 720"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "SB",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MC",
+    "aliases": [
+     "MC 600",
+     "MC 740"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "MC",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CS",
+    "aliases": [
+     "CS 660",
+     "CS 700"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "CS",
+      "code": null,
+      "from": 2012,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "SL",
+    "aliases": [
+     "SL 700"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "SL",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Van",
+    "aliases": [
+     "Itineo Van"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Van",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Notin",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Intégral",
+    "aliases": [
+     "Notin Intégral",
+     "Integral"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Intégral",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Profilé",
+    "aliases": [
+     "Notin Profilé",
+     "Profile"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Profilé",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Capucine",
+    "aliases": [
+     "Notin Capucine"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Capucine",
+      "code": null,
+      "from": 1990,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Autostar",
+  "aliases": [],
+  "country": "FR",
+  "models": [
+   {
+    "name": "Aryal",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Aryal",
+      "code": null,
+      "from": 2005,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Passion",
+    "aliases": [
+     "P 690",
+     "P 730"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Passion",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Privilège",
+    "aliases": [
+     "Privilege",
+     "P 720 LC"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Privilège",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Prestige",
+    "aliases": [
+     "I 690",
+     "I 720",
+     "I 730"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Prestige",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Performance",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Performance",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Athenor",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Athenor",
+      "code": null,
+      "from": 1995,
+      "to": 2010,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Van",
+    "aliases": [
+     "Autostar Van",
+     "V 600",
+     "V 630"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Van",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Frankia",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "T-Serie",
+    "aliases": [
+     "Frankia T",
+     "T 7400",
+     "T 680"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "T-Serie",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "I-Serie",
+    "aliases": [
+     "Frankia I",
+     "I 7400",
+     "I 8400"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "I-Serie",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A-Serie",
+    "aliases": [
+     "Frankia A"
+    ],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "A-Serie",
+      "code": null,
+      "from": 1990,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Platin",
+    "aliases": [
+     "Platin I"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Platin",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Titan",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Titan",
+      "code": null,
+      "from": 2011,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Neo",
+    "aliases": [
+     "Neo T",
+     "Neo I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Neo",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Yucon",
+    "aliases": [
+     "Yucon 6.0",
+     "Yucon 6.5"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Yucon",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Luxuxs",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Luxuxs",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Niesmann+Bischoff",
+  "aliases": [
+   "Niesmann Bischoff",
+   "Niesmann & Bischoff",
+   "N+B"
+  ],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Clou",
+    "aliases": [
+     "Clou Liner",
+     "Clou Trend"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Clou",
+      "code": null,
+      "from": 1990,
+      "to": 2005,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Flair",
+    "aliases": [
+     "Flair 7000",
+     "Flair 8000"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Flair",
+      "code": null,
+      "from": 1990,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Arto",
+    "aliases": [
+     "Arto T",
+     "Arto I"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Arto",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Smove",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Smove",
+      "code": null,
+      "from": 2016,
+      "to": 2020,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "iSmove",
+    "aliases": [
+     "i Smove"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "iSmove",
+      "code": null,
+      "from": 2021,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Carthago",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Chic I",
+    "aliases": [
+     "Chic"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Chic I",
+      "code": null,
+      "from": 1990,
+      "to": 2003,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Chic C-Line",
+    "aliases": [
+     "C-Line",
+     "Chic C Line"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Chic C-Line",
+      "code": null,
+      "from": 2003,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Chic E-Line",
+    "aliases": [
+     "E-Line",
+     "Chic E Line"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Chic E-Line",
+      "code": null,
+      "from": 2006,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Chic S-Plus",
+    "aliases": [
+     "S-Plus",
+     "Chic S Plus"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Chic S-Plus",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "C-Tourer",
+    "aliases": [
+     "C Tourer",
+     "C-Tourer T",
+     "C-Tourer I"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "C-Tourer",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "C-Compactline",
+    "aliases": [
+     "C Compactline"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "C-Compactline",
+      "code": null,
+      "from": 2014,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Liner-for-two",
+    "aliases": [
+     "Liner for two"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Liner-for-two",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Highliner",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Highliner",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Malibu",
+    "aliases": [
+     "Malibu Van",
+     "Malibu T",
+     "Malibu I"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Malibu",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Concorde",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Charisma",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Charisma",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Credo",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Credo",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Carver",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Carver",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cruiser",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Cruiser",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Liner",
+    "aliases": [
+     "Liner Plus"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Liner",
+      "code": null,
+      "from": 2000,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Compact",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Compact",
+      "code": null,
+      "from": 2008,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Centurion",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Centurion",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "Morelo",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Home",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Home",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Loft",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Loft",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Palace",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Palace",
+      "code": null,
+      "from": 2010,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Empire",
+    "aliases": [
+     "Empire Liner",
+     "Grand Empire"
+    ],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Empire",
+      "code": null,
+      "from": 2013,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "LMC",
+  "aliases": [],
+  "country": "DE",
+  "models": [
+   {
+    "name": "Liberty",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Liberty",
+      "code": null,
+      "from": 2005,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Explorer",
+    "aliases": [
+     "Explorer Comfort"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Explorer",
+      "code": null,
+      "from": 2005,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Breezer",
+    "aliases": [
+     "Breezer T",
+     "Breezer I"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Breezer",
+      "code": null,
+      "from": 2009,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cruiser",
+    "aliases": [
+     "Cruiser T",
+     "Cruiser Comfort"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Cruiser",
+      "code": null,
+      "from": 2015,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tourer",
+    "aliases": [
+     "Tourer Lift"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Tourer",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Innovan",
+    "aliases": [
+     "Inno Van"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Innovan",
+      "code": null,
+      "from": 2019,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "brand": "McLouis",
+  "aliases": [
+   "Mc Louis",
+   "Mclouis"
+  ],
+  "country": "IT",
+  "models": [
+   {
+    "name": "Lagan",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Lagan",
+      "code": null,
+      "from": 2000,
+      "to": 2012,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Glamys",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Glamys",
+      "code": null,
+      "from": 2000,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tandy",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "capucine",
+    "generations": [
+     {
+      "name": "Tandy",
+      "code": null,
+      "from": 2005,
+      "to": 2015,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Carat",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Carat",
+      "code": null,
+      "from": 2010,
+      "to": 2017,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sovereign",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "integral",
+    "generations": [
+     {
+      "name": "Sovereign",
+      "code": null,
+      "from": 2010,
+      "to": 2016,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Nevis",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Nevis",
+      "code": null,
+      "from": 2016,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Fusion",
+    "aliases": [],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "Fusion",
+      "code": null,
+      "from": 2017,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MC4",
+    "aliases": [
+     "MC 4",
+     "MC4 Plus"
+    ],
+    "category": "camping-car",
+    "body": "profile",
+    "generations": [
+     {
+      "name": "MC4",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Menfys",
+    "aliases": [
+     "Menfys Van"
+    ],
+    "category": "camping-car",
+    "body": "van",
+    "generations": [
+     {
+      "name": "Menfys",
+      "code": null,
+      "from": 2018,
+      "to": null,
+      "fuels": [
+       "Diesel"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

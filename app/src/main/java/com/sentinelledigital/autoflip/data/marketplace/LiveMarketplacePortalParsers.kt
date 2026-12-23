@@ -37,12 +37,20 @@ internal object LiveMarketplacePortalParsers {
                     val priceRaw = item.obj("price")?.str("priceFormatted")
                         ?: priceInfoObj?.intVal("priceCents")?.let { (it / 100).toString() }
                         ?: item.str("price")
-                    val combinedText = "$title $priceRaw ${vehicleObj?.toString().orEmpty()}"
+                    val combinedText = "$title $priceRaw ${vehicleObj?.toString().orEmpty()} " +
+                        item.str("categorySpecificDescription").ifBlank { item.str("description") }
                     val heuristic = ListingParserEngine.parseFromTextHeuristic(combinedText, sourceName)
                     val v = heuristic.vehicle
                     val parsedPrice = priceRaw.replace(Regex("[^0-9]"), "").toDoubleOrNull() ?: v.askingPrice
-                    val structuredYear = LiveMarketplaceFetcher.extractNextDataYear(item, vehicleObj)
-                    val structuredMileage = vehicleObj?.str("mileageInKm")?.replace(Regex("[^0-9]"), "")?.toIntOrNull() ?: 0
+                    // Marktplaats / 2dehands put year and km in "attributes": [{"key": "mileage", "value": "801"}].
+                    val attrYear = LiveMarketplaceEmbeddedAdParsers.attributeValue(item, "constructionYear", "year", "bouwjaar")
+                        ?.let(LiveMarketplaceFetcher::parseYearValue) ?: 0
+                    val attrMileage = LiveMarketplaceEmbeddedAdParsers.attributeValue(item, "mileage", "kilometerstand")
+                        ?.replace(Regex("[^0-9]"), "")?.toIntOrNull()?.takeIf { it in 1..2_000_000 } ?: 0
+                    val structuredYear = LiveMarketplaceFetcher.extractNextDataYear(item, vehicleObj).takeIf { it > 0 } ?: attrYear
+                    val structuredMileage = vehicleObj?.str("mileageInKm")?.replace(Regex("[^0-9]"), "")?.toIntOrNull()
+                        ?.takeIf { it > 0 } ?: attrMileage
+                    val itemDescription = item.str("categorySpecificDescription").ifBlank { item.str("description") }
                     val structuredFuel = LiveMarketplaceFetcher.normalizeNextDataFuel(vehicleObj?.str("fuel").orEmpty())
                     val structuredGearbox = LiveMarketplaceFetcher.normalizeNextDataGearbox(vehicleObj?.str("transmission").orEmpty())
                     val locCity = item.obj("location")?.str("city").orEmpty()
@@ -66,7 +74,8 @@ internal object LiveMarketplacePortalParsers {
                         powerHp = if (heuristic.hasPower) v.powerHp else 0, askingPrice = parsedPrice, originCountry = country,
                         location = locCity, sellerType = v.sellerType, sourcePlatform = sourceName, sourceDomain = domain,
                         listingUrl = fullListingUrl, imageUrl = nextImage, sellerPhone = nextPhone, sellerName = nextSellerName,
-                        summary = "Annonce trouvée sur $sourceName, sans description récupérée : ouvre-la pour tout lire.",
+                        summary = com.sentinelledigital.autoflip.domain.engine.ListingTextCleaner.clean(itemDescription, maxChars = 300).take(220)
+                            .ifBlank { "Annonce trouvée sur $sourceName, sans description récupérée : ouvre-la pour tout lire." },
                         isCommercialOrUtility = LiveMarketplaceFetcher.isCommercialText(title)
                     ), method = "NEXT_DATA"))
                 }

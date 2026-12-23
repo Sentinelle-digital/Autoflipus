@@ -143,6 +143,10 @@ internal object LiveMarketplaceEmbeddedAdParsers {
         for (key in directKeys) {
             LiveMarketplaceFetcher.parseYearValue(jsonStringOf(obj[key]))?.let { return it }
         }
+        // Marktplaats / 2dehands: "attributes": [{"key": "constructionYear", "value": "2025"}]
+        attributeValue(obj, "constructionYear", "year", "bouwjaar")?.let { raw ->
+            LiveMarketplaceFetcher.parseYearValue(raw)?.let { return it }
+        }
         obj.obj("registration")?.let { reg -> LiveMarketplaceFetcher.parseYearValue(reg.str("year"))?.let { return it } }
         obj.obj("vehicle")?.let { veh -> LiveMarketplaceFetcher.parseYearValue(veh.str("year"))?.let { return it } }
         return 0
@@ -159,7 +163,26 @@ internal object LiveMarketplaceEmbeddedAdParsers {
             }
             if (value != null && value in 1..2_000_000) return value
         }
+        // Marktplaats / 2dehands: "attributes": [{"key": "mileage", "value": "801", "unit": "km"}]
+        attributeValue(obj, "mileage", "kilometerstand", "km")?.let { raw ->
+            intFromText(raw)?.takeIf { it in 1..2_000_000 }?.let { return it }
+        }
         return 0
+    }
+
+    /** Value of a {"key": …, "value": …} entry in "attributes" / "extendedAttributes". */
+    internal fun attributeValue(obj: JsonObject, vararg keys: String): String? {
+        for (listKey in listOf("attributes", "extendedAttributes")) {
+            val list = obj[listKey] as? kotlinx.serialization.json.JsonArray ?: continue
+            for (entry in list) {
+                val item = entry as? JsonObject ?: continue
+                val key = jsonStringOf(item["key"])
+                if (keys.any { it.equals(key, ignoreCase = true) }) {
+                    jsonStringOf(item["value"]).takeIf { it.isNotBlank() }?.let { return it }
+                }
+            }
+        }
+        return null
     }
 
     internal fun detailUrlMap(html: String, baseUrl: String): Map<String, String> {
@@ -235,7 +258,7 @@ internal object LiveMarketplaceEmbeddedAdParsers {
         val price = extractAdPrice(obj) ?: return null
         val title = extractAdTitle(obj)
         if (title.length < 4) return null
-        val description = listOf("description", "body", "summary", "snippet")
+        val description = listOf("description", "body", "summary", "snippet", "categorySpecificDescription")
             .firstNotNullOfOrNull { key -> jsonStringOf(obj[key]).takeIf { it.isNotBlank() } }.orEmpty()
         val heuristic = ListingParserEngine.parseFromTextHeuristic("$title $description", sourceName)
         val v = heuristic.vehicle

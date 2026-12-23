@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.sentinelledigital.autoflip.data.catalog.VehicleCatalogLoader
 import com.sentinelledigital.autoflip.data.firebase.configureAppCheck
 import com.sentinelledigital.autoflip.domain.engine.SharedListingIntake
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
@@ -22,6 +23,9 @@ class MainActivity : ComponentActivity() {
 
         // Channel used by backend FCM alerts and saved-search notifications
         OfferNotificationManager.ensureAlertsChannel(this)
+
+        // Full brand / model catalogue for the picker and the search (read off the main thread)
+        VehicleCatalogLoader.preload(this)
 
         // Shared ad text from WhatsApp / Facebook / other apps
         handleShareIntent(intent)
