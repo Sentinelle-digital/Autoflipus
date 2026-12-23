@@ -72,6 +72,7 @@ def build_listing_document(listing: dict[str, Any]) -> dict[str, Any]:
     image_url = clean_text(listing.get("image_url")) or (images[0] if images else "")
     equipment = [clean_text(item) for item in (listing.get("equipment") or []) if clean_text(item)]
     price = listing.get("price")
+    extra = listing.get("extra") if isinstance(listing.get("extra"), dict) else {}
     return {
         "id": f"{source}:{source_id}" if source else source_id,
         "source": source,
@@ -107,6 +108,8 @@ def build_listing_document(listing: dict[str, Any]) -> dict[str, Any]:
         "firstSeen": _iso_string(listing.get("first_seen_at")),
         "lastSeen": _iso_string(listing.get("last_seen_at")),
         "isActive": bool(listing.get("is_active", True)),
+        "sourceKind": clean_text(extra.get("network")) or "PLATEFORME",
+        "groupUrl": clean_text(extra.get("group_url")),
     }
 
 

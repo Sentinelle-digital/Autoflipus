@@ -54,7 +54,18 @@ object FirestoreListingReader {
         val country = text(fields["country"]).ifBlank { text(fields["originCountry"]) }.uppercase(Locale.ROOT)
         val sellerTypeRaw = text(fields["sellerType"]).uppercase(Locale.ROOT)
         val sellerType = if (sellerTypeRaw in setOf("PRIVATE", "DEALER")) sellerTypeRaw else "UNKNOWN"
-        val sourcePlatform = source.ifBlank { "Serveur Flipus" }
+        val sourceKind = text(fields["sourceKind"]).uppercase(Locale.ROOT).ifBlank {
+            when (source.lowercase(Locale.ROOT)) {
+                "facebook_marketplace" -> "FACEBOOK_MARKETPLACE"
+                "facebook_groups" -> "FACEBOOK_GROUPE"
+                else -> "PLATEFORME"
+            }
+        }
+        val sourcePlatform = when (source.lowercase(Locale.ROOT)) {
+            "facebook_marketplace" -> "Facebook Marketplace"
+            "facebook_groups" -> "Groupe Facebook"
+            else -> source.ifBlank { "Serveur Flipus" }
+        }
         val bodyType = text(fields["bodyType"])
         val commercial = VehicleTaxonomy.isCommercialOrUtility("$title $bodyType $description $sourcePlatform")
 
@@ -85,7 +96,7 @@ object FirestoreListingReader {
             confidenceScore = 85,
             extractionMethod = "BACKEND_FIRESTORE",
             publishedAtMs = parseTimestampMs(fields["firstSeen"]),
-            sourceKind = "PLATEFORME"
+            sourceKind = sourceKind
         )
     }
 

@@ -23,7 +23,7 @@ def test_api_health_auth_listings_history_and_scrape(tmp_path, fixture_html):
         assert health_payload["proxy_configured"] is False
         assert health_payload["auth_mode"] == "api_key"
         assert health_payload["scheduler_enabled"] is False
-        assert health_payload["sources_total"] == 8
+        assert health_payload["sources_total"] == 10
         assert client.get("/health/ready").status_code == 200
 
         assert client.get("/v1/sources").status_code == 401
@@ -38,6 +38,8 @@ def test_api_health_auth_listings_history_and_scrape(tmp_path, fixture_html):
             "2ememain",
             "autoscout24",
             "autotrack",
+            "facebook_groups",
+            "facebook_marketplace",
             "marktplaats",
             "mobilede",
             "viabovag",
@@ -190,7 +192,7 @@ def test_api_open_mode_when_no_api_key_is_configured(tmp_path):
     with TestClient(app) as client:
         response = client.get("/v1/sources")
         assert response.status_code == 200
-        assert len(response.json()["sources"]) == 8
+        assert len(response.json()["sources"]) == 10
         assert client.get("/health").json()["auth_mode"] == "development"
 
 

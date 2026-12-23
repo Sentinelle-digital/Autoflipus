@@ -125,7 +125,7 @@ def build_runtime(
         firestore_sync = FirestoreSyncService(settings, repository)
     service = ScrapeService(
         settings=settings,
-        adapters=build_adapters(),
+        adapters=build_adapters(settings),
         repository=repository,
         fetcher=fetcher_obj,
         soft_mode=soft_mode,

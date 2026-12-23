@@ -80,6 +80,13 @@ class Settings(BaseSettings):
     firestore_sync_enabled: bool = False
     firestore_collection: str = "autoflip_listings"
 
+    # Facebook Marketplace / public groups through Apify (token kept on the server only).
+    apify_token: SecretStr = SecretStr("")
+    apify_marketplace_urls: str = ""
+    apify_group_urls: str = ""
+    apify_results_limit: int = Field(default=30, ge=1, le=200)
+    apify_timeout_seconds: float = Field(default=240.0, gt=0, le=600)
+
     # Server-side plan enforcement: server alerts require Pro/Business (or an active trial).
     plan_enforcement_enabled: bool = False
     entitlement_cache_seconds: int = Field(default=60, ge=0, le=3600)

@@ -305,6 +305,8 @@ def test_registry_aliases_resolve_common_source_names():
         "2ememain",
         "autoscout24",
         "autotrack",
+        "facebook_groups",
+        "facebook_marketplace",
         "marktplaats",
         "mobilede",
         "viabovag",

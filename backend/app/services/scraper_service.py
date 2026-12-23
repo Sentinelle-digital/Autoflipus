@@ -120,13 +120,17 @@ class ScrapeService:
             for page in range(1, pages_limit + 1):
                 self._soft_mode.check(adapter.name)
                 url = adapter.build_search_url(code, page)
-                html = await self._fetcher.fetch(
-                    url,
-                    source=adapter.name,
-                    country=code,
-                    min_interval_seconds=adapter.min_interval_seconds,
-                    interval_multiplier=self._soft_mode.interval_multiplier(adapter.name),
-                )
+                if getattr(adapter, "uses_remote_fetch", False):
+                    # Data provider (Apify): the actor does the fetching, we get a JSON dataset.
+                    html = await adapter.fetch_remote(url, code)
+                else:
+                    html = await self._fetcher.fetch(
+                        url,
+                        source=adapter.name,
+                        country=code,
+                        min_interval_seconds=adapter.min_interval_seconds,
+                        interval_multiplier=self._soft_mode.interval_multiplier(adapter.name),
+                    )
                 pages_fetched += 1
                 parsed = adapter.parse_search_page(html, url, code)
                 self._soft_mode.record_success(adapter.name)

@@ -62,11 +62,25 @@ class ScrapeScheduler:
         if configured:
             return configured
         adapters = getattr(self._service, "adapters", None)
-        return list(adapters) if isinstance(adapters, dict) else []
+        if not isinstance(adapters, dict):
+            return []
+        # Paid remote sources (Apify) without a token stay out of the default rotation.
+        return [
+            name
+            for name, adapter in adapters.items()
+            if not (getattr(adapter, "uses_remote_fetch", False) and getattr(adapter, "availability", "active") != "active")
+        ]
+
+    def _adapter(self, source: str):
+        adapters = getattr(self._service, "adapters", None)
+        return adapters.get(source.strip().lower()) if isinstance(adapters, dict) else None
 
     def interval_seconds(self, source: str) -> float:
         minutes = self._source_intervals.get(source.strip().lower(), int(self._settings.scheduler_interval_minutes))
-        return float(max(60, minutes * 60))
+        seconds = float(max(60, minutes * 60))
+        # Paid sources (Apify) never run more often than their own minimum interval.
+        floor = float(getattr(self._adapter(source), "min_interval_seconds", 0) or 0)
+        return max(seconds, floor)
 
     def due_sources(self, now: float | None = None) -> list[str]:
         current = self._clock() if now is None else now

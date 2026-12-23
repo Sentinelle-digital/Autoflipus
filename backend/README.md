@@ -503,3 +503,11 @@ Exemples existants : `viabovag.py` (cartes HTML + pagination par chemin), `autot
 - SQLite convient à une v1 mono-instance ; pour plusieurs instances, migrer `Repository` vers PostgreSQL.
 - Les alertes serveur (webhook/FCM) et le miroir Firestore sont branchés côté backend et côté Android (service FCM, synchronisation des recherches/du jeton vers `/v1/alerts`, lecture de `autoflip_listings`). Les appels FCM/Firestore restent testés avec des transports simulés ou l'émulateur Firestore, pas contre un vrai projet Firebase (identifiants absents dans l'environnement) : la livraison push réelle et la lecture du miroir en production restent à vérifier.
 - Les parseurs peuvent casser si un site change son HTML ; les fixtures et tests servent de garde-fous, et une page sans résultat reste sans erreur.
+
+## Facebook (Apify)
+
+`facebook_marketplace` and `facebook_groups` use Apify actors (`apify~facebook-marketplace-scraper`,
+`apify~facebook-groups-scraper`) instead of fetching Facebook directly. They stay `not_configured`
+until `AUTOFLIP_APIFY_TOKEN` is set in the backend environment (never in the app). Groups also need
+`AUTOFLIP_APIFY_GROUP_URLS` (public groups only). The scheduler skips them when unconfigured and runs
+them at most every 30 minutes, since every result is billed by Apify.

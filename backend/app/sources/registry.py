@@ -4,6 +4,7 @@ from .autoscout24 import AutoScout24Adapter
 from .autotrack import AutoTrackAdapter
 from .base import SourceAdapter
 from .classifieds import ClassifiedsAdapter
+from .facebook_apify import FacebookGroupsApifyAdapter, FacebookMarketplaceApifyAdapter
 from .mobilede import MobileDeAdapter
 from .viabovag import ViaBovagAdapter
 from .vroom import VroomAdapter
@@ -24,10 +25,16 @@ ALIASES = {
     "via-bovag": "viabovag",
     "via bovag": "viabovag",
     "autotrack.nl": "autotrack",
+    "facebook": "facebook_marketplace",
+    "marketplace": "facebook_marketplace",
+    "fb_groups": "facebook_groups",
 }
 
 
-def build_adapters() -> dict[str, SourceAdapter]:
+def build_adapters(settings=None) -> dict[str, SourceAdapter]:
+    token = settings.apify_token.get_secret_value() if settings is not None else ""
+    limit = settings.apify_results_limit if settings is not None else 30
+    timeout = settings.apify_timeout_seconds if settings is not None else 240.0
     adapters: list[SourceAdapter] = [
         AutoScout24Adapter(),
         ClassifiedsAdapter(
@@ -52,6 +59,10 @@ def build_adapters() -> dict[str, SourceAdapter]:
         VroomAdapter(),
         ViaBovagAdapter(),
         AutoTrackAdapter(),
+        FacebookMarketplaceApifyAdapter(
+            token, limit, timeout, urls=settings.apify_marketplace_urls if settings is not None else ""
+        ),
+        FacebookGroupsApifyAdapter(token, limit, timeout, urls=settings.apify_group_urls if settings is not None else ""),
     ]
     return {adapter.name: adapter for adapter in adapters}
 
