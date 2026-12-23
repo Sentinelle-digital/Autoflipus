@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -397,7 +399,7 @@ fun MarketAndLezScreen(
                                         OutlinedButton(
                                             onClick = {
                                                 runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(res.officialSourceUrl)))
+                                                    SafeLinks.open(context, res.officialSourceUrl)
                                                 }
                                             },
                                             border = BorderStroke(1.dp, TerminalBorder),
@@ -431,7 +433,7 @@ fun MarketAndLezScreen(
                             OutlinedButton(
                                 onClick = {
                                     runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(importInfo.officialSourceUrl)))
+                                        SafeLinks.open(context, importInfo.officialSourceUrl)
                                     }
                                 },
                                 border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.5f)),

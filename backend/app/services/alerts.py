@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from ..core.net_guard import assert_public_url
+
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -169,9 +171,11 @@ class AlertNotifier:
         self._settings = settings
         self._client = client or httpx.AsyncClient(
             timeout=settings.alert_webhook_timeout_seconds,
-            follow_redirects=True,
+            follow_redirects=False,
         )
         self._owns_client = client is None
+        # Injected clients are test doubles (MockTransport): no DNS check for them.
+        self._check_public_urls = client is None
         self._token_provider = token_provider
         self._fcm_endpoint = fcm_endpoint
 
@@ -190,6 +194,11 @@ class AlertNotifier:
             "User-Agent": "AutoFlipAlerts/1.0",
             "Content-Type": "application/json",
         }
+        if self._check_public_urls:
+            try:
+                await assert_public_url(url)
+            except ValueError as exc:
+                raise AlertDeliveryError("webhook url refused (internal or non-https address)") from exc
         try:
             response = await self._client.post(url, json=payload, headers=headers)
         except httpx.HTTPError as exc:

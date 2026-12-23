@@ -76,8 +76,13 @@ private const val READ_POSTS_JS = """
 private class ReaderBridge(private val onBlocks: (List<String>) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
 
+    /** Updated on every navigation: only Facebook / Telegram pages may send posts. */
+    @Volatile
+    var pageAllowed: Boolean = false
+
     @JavascriptInterface
     fun onBlocks(json: String) {
+        if (!pageAllowed || json.length > 400_000) return
         val blocks = runCatching {
             val array = JSONArray(json)
             (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }
@@ -184,6 +189,8 @@ fun GroupReaderDialog(
                 factory = { ctx ->
                     WebView(ctx).apply {
                         settings.javaScriptEnabled = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
                         settings.domStorageEnabled = true
                         settings.loadWithOverviewMode = true
                         settings.useWideViewPort = true
@@ -202,7 +209,26 @@ fun GroupReaderDialog(
                                     }
                                     // fb:// "open in the app" links: stay on the web page.
                                     GroupReaderEngine.WebTarget.Ignore -> true
+                                    is GroupReaderEngine.WebTarget.External -> {
+                                        runCatching {
+                                            view.context.startActivity(
+                                                android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse(target.url)
+                                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                        }
+                                        true
+                                    }
                                 }
+
+                            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                                bridge.pageAllowed = url != null && GroupReaderEngine.isReaderUrl(url)
+                            }
+
+                            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                                bridge.pageAllowed = url != null && GroupReaderEngine.isReaderUrl(url)
+                            }
 
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                                 // Safety net: an app link that still slipped through shows Chrome's error page.
@@ -215,7 +241,8 @@ fun GroupReaderDialog(
                             }
 
                             override fun onPageFinished(view: WebView, url: String?) {
-                                view.evaluateJavascript(READ_POSTS_JS, null)
+                                bridge.pageAllowed = url != null && GroupReaderEngine.isReaderUrl(url)
+                                if (bridge.pageAllowed) view.evaluateJavascript(READ_POSTS_JS, null)
                             }
                         }
                         webChromeClient = object : WebChromeClient() {
@@ -223,7 +250,8 @@ fun GroupReaderDialog(
                                 progress = newProgress
                             }
                         }
-                        loadUrl(url)
+                        // Only reader sites are opened here (a shared link is checked by host, not by substring).
+                        if (GroupReaderEngine.isReaderUrl(url)) loadUrl(url)
                         webView = this
                     }
                 }

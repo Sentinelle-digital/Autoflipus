@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  AutoFlip Pro stores dealer CRM data (VIN, seller phones, prices, notes, margins)
-  in a local JSON file. This data must never be copied to cloud backups.
-  The application also declares android:allowBackup="false".
--->
+<!-- Android 11 and older: nothing is backed up (android:allowBackup="false" as well). -->
 <full-backup-content>
-    <exclude domain="file" path="autoflip_local_state.json" />
-    <exclude domain="sharedpref" path="autoflip_live_watch.xml" />
-    <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.*" />
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
 </full-backup-content>

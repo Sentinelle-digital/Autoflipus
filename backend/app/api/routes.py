@@ -286,8 +286,24 @@ def listing_history(source: str, listing_id: str, request: Request) -> dict[str,
     }
 
 
+def _require_admin(request: Request, x_admin_token: str | None) -> None:
+    """Routes opérateur : le jeton admin n'est jamais dans l'APK (la clé API, elle, est publique)."""
+    settings = request.app.state.runtime.settings
+    if settings.is_dev_mode:
+        return
+    expected = settings.admin_token.get_secret_value().strip()
+    supplied = (x_admin_token or "").strip()
+    if not expected or not supplied or not secrets.compare_digest(supplied.encode(), expected.encode()):
+        raise HTTPException(status_code=403, detail="admin_token_required")
+
+
 @router.post("/scrape")
-async def run_scrape(payload: ScrapeRequest, request: Request) -> dict[str, Any]:
+async def run_scrape(
+    payload: ScrapeRequest,
+    request: Request,
+    x_admin_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    _require_admin(request, x_admin_token)
     service = request.app.state.runtime.service
     try:
         summaries = await service.scrape_many(

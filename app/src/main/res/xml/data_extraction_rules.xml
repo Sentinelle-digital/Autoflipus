@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Local CRM data and App Check debug secrets are excluded from cloud backup and device transfer. -->
+<!--
+  Nothing leaves the phone through Android backup or device-to-device transfer: CRM data
+  (VIN, seller phones, prices, margins), captured group posts, FCM token, App Check secrets.
+  The account data is in Firestore and comes back after signing in on the new phone.
+-->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="file" path="autoflip_local_state.json" />
-        <exclude domain="sharedpref" path="autoflip_live_watch.xml" />
-        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.*" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="autoflip_local_state.json" />
-        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.*" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

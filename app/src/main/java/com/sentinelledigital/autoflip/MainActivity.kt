@@ -59,8 +59,14 @@ class MainActivity : ComponentActivity() {
             .filter { it.isNotBlank() }
             .joinToString("\n")
             .trim()
+            // Untrusted input from any app: a real advert is a few kB at most.
+            .take(MAX_SHARED_CHARS)
         if (combined.isNotBlank()) {
             SharedListingIntake.push(combined)
         }
+    }
+
+    private companion object {
+        const val MAX_SHARED_CHARS = 20_000
     }
 }

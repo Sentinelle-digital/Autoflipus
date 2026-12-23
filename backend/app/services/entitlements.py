@@ -15,7 +15,7 @@ from ..core.normalize import clean_text
 logger = logging.getLogger(__name__)
 
 ENTITLEMENT_ENDPOINT = (
-    "https://firestore.googleapis.com/v1/projects/{project_id}/databases/(default)/documents/"
+    "https://firestore.googleapis.com/v1/projects/{project_id}/databases/{database_id}/documents/"
     "users/{user_id}/entitlements/current"
 )
 
@@ -126,7 +126,11 @@ class EntitlementService:
         project_id = clean_text(getattr(provider, "project_id", "")) or self._settings.firebase_project_id
         if not project_id:
             raise RuntimeError("Firebase project_id is not configured")
-        url = self._endpoint.format(project_id=project_id, user_id=quote(user_id, safe=""))
+        url = self._endpoint.format(
+            project_id=project_id,
+            database_id=quote(self._settings.firestore_database_id, safe="()"),
+            user_id=quote(user_id, safe=""),
+        )
         response = await self._client.get(
             url,
             headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},

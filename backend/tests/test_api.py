@@ -11,7 +11,7 @@ def test_api_health_auth_listings_history_and_scrape(tmp_path, fixture_html):
     settings = make_settings(tmp_path / "api.db", api_key="secret-key", max_pages_per_run=2)
     fetcher = QueueFetcher([base_html, cheaper_html])
     app = create_app(settings, fetcher=fetcher)
-    headers = {"X-API-Key": "secret-key"}
+    headers = {"X-API-Key": "secret-key", "X-Admin-Token": "test-admin"}
 
     with TestClient(app) as client:
         health = client.get("/health")
@@ -283,7 +283,7 @@ def test_api_search_latest_filters_and_pagination(tmp_path):
     for row in rows:
         repository.upsert_listing(Listing(**row))
     app = create_app(settings, fetcher=QueueFetcher([]), repository=repository)
-    headers = {"X-API-Key": "test-secret"}
+    headers = {"X-API-Key": "test-secret", "X-Admin-Token": "test-admin"}
 
     with TestClient(app) as client:
         first_page = client.get(

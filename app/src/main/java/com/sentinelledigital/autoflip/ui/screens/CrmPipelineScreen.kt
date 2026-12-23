@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -706,7 +708,7 @@ private fun SellerContactRow(vehicle: Vehicle) {
         }
         if (hasUrl) {
             ContactButton("Annonce", Icons.AutoMirrored.Filled.OpenInNew, SignalOrange, "crm_open_listing_button") {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(vehicle.listingUrl)))
+                SafeLinks.open(context, vehicle.listingUrl)
             }
         }
     }

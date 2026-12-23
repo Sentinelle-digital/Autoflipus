@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -94,7 +96,7 @@ fun CommunityGroupsSection(
     var readerFeedback by remember { mutableStateOf<String?>(null) }
 
     fun openUrl(url: String) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        runCatching { SafeLinks.open(context, url) }
     }
 
     fun save() {

@@ -16,7 +16,7 @@ from app.models import AlertRuleCreate
 from app.services.alerts import alert_rule_row
 from tests.helpers import QueueFetcher, make_settings
 
-HEADERS = {"X-API-Key": "test-secret"}
+HEADERS = {"X-API-Key": "test-secret", "X-Admin-Token": "test-admin"}
 PRO_OWNER = "pro-owner"
 PRO_OTHER = "pro-other"
 FREE_USER = "free-user"

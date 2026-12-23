@@ -235,7 +235,7 @@ def test_scrape_mirrors_seen_listings_to_firestore(tmp_path, fixture_html):
         fetcher=QueueFetcher([fixture_html("classifieds.html")]),
         firestore_sync=firestore,
     )
-    headers = {"X-API-Key": "secret-key"}
+    headers = {"X-API-Key": "secret-key", "X-Admin-Token": "test-admin"}
     with TestClient(app) as test_client:
         response = test_client.post(
             "/v1/scrape",

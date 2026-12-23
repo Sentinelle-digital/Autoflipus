@@ -2,6 +2,7 @@ package com.sentinelledigital.autoflip.ui.auth
 
 import android.app.Activity
 import android.content.Context
+import com.sentinelledigital.autoflip.data.security.UserDataWiper
 import android.content.ContextWrapper
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
@@ -226,6 +227,8 @@ fun signOutUser(
                 runCatching { ServerAlertSync.deleteAllRemote(appContext) }.onFailure {
                     Log.w("Auth", "Remote alert cleanup failed: ${it.javaClass.simpleName}")
                 }
+                // Local account data must not survive for the next person signing in on this phone.
+                runCatching { UserDataWiper.wipe(appContext) }
                 try {
                     credentialManager.clearCredentialState(ClearCredentialStateRequest())
                 } catch (e: Exception) {

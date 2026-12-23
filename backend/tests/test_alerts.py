@@ -47,7 +47,7 @@ class FakeTokenProvider:
 def test_alert_api_crud_validation_and_token_masking(tmp_path):
     settings = make_settings(tmp_path / "alerts-api.db", api_key="secret-key")
     app = create_app(settings, fetcher=QueueFetcher([]))
-    headers = {"X-API-Key": "secret-key"}
+    headers = {"X-API-Key": "secret-key", "X-Admin-Token": "test-admin"}
 
     with TestClient(app) as client:
         assert client.get("/v1/alerts").status_code == 401
@@ -133,7 +133,7 @@ def test_scrape_triggers_webhook_fcm_and_stored_events_once(tmp_path, fixture_ht
     fetcher = QueueFetcher([fixture_html("classifieds.html"), fixture_html("classifieds.html")])
     notifier = RecordingNotifier()
     app = create_app(settings, fetcher=fetcher, alert_notifier=notifier)
-    headers = {"X-API-Key": "secret-key"}
+    headers = {"X-API-Key": "secret-key", "X-Admin-Token": "test-admin"}
 
     with TestClient(app) as client:
         webhook_alert = client.post(
@@ -246,7 +246,7 @@ def test_webhook_fcm_http_payloads_and_partial_failure(tmp_path, fixture_html):
             fetcher=QueueFetcher([fixture_html("classifieds.html")]),
             alert_notifier=notifier,
         )
-        headers = {"X-API-Key": "secret-key"}
+        headers = {"X-API-Key": "secret-key", "X-Admin-Token": "test-admin"}
         with TestClient(app) as test_client:
             alert = test_client.post(
                 "/v1/alerts",
@@ -306,7 +306,7 @@ def test_fcm_without_credentials_records_failure_without_breaking_scrape(tmp_pat
             lambda request: httpx.Response(200)
         ))),
     )
-    headers = {"X-API-Key": "secret-key"}
+    headers = {"X-API-Key": "secret-key", "X-Admin-Token": "test-admin"}
     with TestClient(app) as client:
         alert = client.post(
             "/v1/alerts",
@@ -387,7 +387,7 @@ def test_updated_since_listing_filter_and_invalid_datetime(tmp_path):
         )
     cutoff = (now - timedelta(minutes=30)).isoformat(timespec="seconds")
     app = create_app(settings, fetcher=QueueFetcher([]), repository=repository)
-    headers = {"X-API-Key": "test-secret"}
+    headers = {"X-API-Key": "test-secret", "X-Admin-Token": "test-admin"}
     with TestClient(app) as client:
         recent = client.get("/v1/listings", params={"updated_since": cutoff}, headers=headers)
         assert recent.status_code == 200

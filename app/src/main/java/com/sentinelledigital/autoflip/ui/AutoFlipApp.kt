@@ -636,13 +636,13 @@ private fun TerminalShell(
                             ) {
                                 Icon(
                                     imageVector = if (isDiscreetClientMode) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = if (isDiscreetClientMode) "Désactiver Vue Client" else "Activer Vue Client discrète",
+                                    contentDescription = if (isDiscreetClientMode) "Afficher mes marges" else "Cacher mes marges (écran montré à un client)",
                                     modifier = Modifier.size(14.dp),
                                     tint = if (isDiscreetClientMode) TextSecondary else SignalOrange
                                 )
                                 Spacer(Modifier.width(5.dp))
                                 Text(
-                                    text = if (isDiscreetClientMode) "Vue Client" else "Pro",
+                                    text = if (isDiscreetClientMode) "Marges cachées" else "Marges",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (isDiscreetClientMode) TextSecondary else SignalOrange
                                 )

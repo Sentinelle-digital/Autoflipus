@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import com.sentinelledigital.autoflip.data.security.LocalCrypto
 import java.util.Date
 import java.util.UUID
 
@@ -599,7 +600,8 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
                 })
             }
             val tmp = File(storageFile.parentFile, "$LOCAL_DB_FILE.tmp")
-            tmp.writeText(root.toString())
+            // AES-256-GCM, Keystore key: VIN, seller phones, prices and margins never sit in clear on disk.
+            tmp.writeText(LocalCrypto.encrypt(root.toString()))
             if (!tmp.renameTo(storageFile)) {
                 tmp.copyTo(storageFile, overwrite = true)
                 tmp.delete()
@@ -612,7 +614,20 @@ class LocalAutoFlipDataSource(context: Context) : AutoFlipDataSource {
     private fun loadFromDisk() {
         if (!storageFile.exists()) return
         runCatching {
-            val root = JSONObject(storageFile.readText())
+            val stored = storageFile.readText()
+            val root = JSONObject(LocalCrypto.decrypt(stored))
+            if (!LocalCrypto.isEncrypted(stored)) {
+                // Old clear-text file from an earlier version: rewrite it encrypted right away.
+                val sealed = LocalCrypto.encrypt(stored)
+                if (LocalCrypto.isEncrypted(sealed)) {
+                    val tmp = File(storageFile.parentFile, "$LOCAL_DB_FILE.tmp")
+                    tmp.writeText(sealed)
+                    if (!tmp.renameTo(storageFile)) {
+                        tmp.copyTo(storageFile, overwrite = true)
+                        tmp.delete()
+                    }
+                }
+            }
             root.optJSONObject("profile")?.let { p ->
                 _profile.value = _profile.value.copy(
                     displayName = p.optString("displayName", _profile.value.displayName),

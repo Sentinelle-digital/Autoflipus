@@ -26,9 +26,10 @@ jobs:
       run:
         working-directory: backend
     env:
-      AUTOFLIP_APIFY_TOKEN: ${{ secrets.AUTOFLIP_APIFY_TOKEN }}
-      AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
+      # Secrets are given only to the steps that need them (never to pip install).
       AUTOFLIP_FIRESTORE_SYNC_ENABLED: "true"
+      # Same named database as the Android app (app/src/main/res/values/firebase_applet_config.xml).
+      AUTOFLIP_FIRESTORE_DATABASE_ID: ${{ vars.AUTOFLIP_FIRESTORE_DATABASE_ID || 'ai-studio-android-autoflip-a5ecdf48-19ea-400d-9c73-72fb9e064c30' }}
       AUTOFLIP_DATABASE_PATH: ${{ github.workspace }}/backend/data/autoflip_scraper.db
       AUTOFLIP_APIFY_GROUP_URLS: ${{ vars.AUTOFLIP_APIFY_GROUP_URLS }}
       AUTOFLIP_APIFY_RESULTS_LIMIT: ${{ vars.AUTOFLIP_APIFY_RESULTS_LIMIT || '15' }}
@@ -38,6 +39,9 @@ jobs:
       - name: Check secrets
         id: check
         working-directory: .
+        env:
+          AUTOFLIP_APIFY_TOKEN: ${{ secrets.AUTOFLIP_APIFY_TOKEN }}
+          AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
         run: |
           if [ -z "$AUTOFLIP_APIFY_TOKEN" ] || [ -z "$AUTOFLIP_FIREBASE_CREDENTIALS_JSON" ]; then
             echo "::warning::Add the AUTOFLIP_APIFY_TOKEN and AUTOFLIP_FIREBASE_CREDENTIALS_JSON secrets to enable the Facebook sync."
@@ -72,6 +76,9 @@ jobs:
 
       - name: Scrape Facebook through Apify and mirror to Firestore
         if: steps.check.outputs.ready == 'true'
+        env:
+          AUTOFLIP_APIFY_TOKEN: ${{ secrets.AUTOFLIP_APIFY_TOKEN }}
+          AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
         run: |
           # One country at a time: the free Apify plan only allows a few runs in parallel.
           python -m app.cli scrape --sources facebook_marketplace --countries "$COUNTRIES" \
@@ -83,6 +90,8 @@ jobs:
 
       - name: Quality agent (hide listings that are not vehicles for sale)
         if: steps.check.outputs.ready == 'true'
+        env:
+          AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
         run: |
           # Re-checks the stored listings and hides funerals, wanted ads, parts, rentals... in Firestore.
           python -m app.cli audit

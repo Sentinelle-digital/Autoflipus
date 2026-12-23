@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
@@ -1050,7 +1052,7 @@ fun MarketplaceSearchScreen(
                                             onClick = {
                                                 val url = adapter.buildSearchUrl(quickFilters)
                                                 runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                    SafeLinks.open(context, url)
                                                 }
                                             },
                                             border = BorderStroke(1.dp, Border),

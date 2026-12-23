@@ -174,8 +174,12 @@ def _validate_alert_webhook(value: str) -> str:
         _ = parts.port
     except ValueError as exc:
         raise ValueError("webhook_url is not a valid URL") from exc
-    if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
-        raise ValueError("webhook_url must use http:// or https:// and include a host")
+    if parts.scheme.lower() != "https" or not parts.hostname:
+        raise ValueError("webhook_url must use https:// and include a host")
+    from .core.net_guard import is_public_host_literal
+
+    if not is_public_host_literal(parts.hostname):
+        raise ValueError("webhook_url must point to a public internet host")
     return cleaned
 
 

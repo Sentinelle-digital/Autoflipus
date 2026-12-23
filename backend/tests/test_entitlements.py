@@ -154,7 +154,7 @@ def test_alert_creation_requires_pro_when_plan_enforcement_is_enabled(tmp_path):
         }
     )
     app = create_app(settings, fetcher=QueueFetcher([]), entitlements=fake, token_verifier=verifier)
-    headers = {"X-API-Key": "test-secret"}
+    headers = {"X-API-Key": "test-secret", "X-Admin-Token": "test-admin"}
     pro_headers = {**headers, "Authorization": "Bearer token-pro"}
     free_headers = {**headers, "Authorization": "Bearer token-free"}
     other_headers = {**headers, "Authorization": "Bearer token-other"}
@@ -235,7 +235,7 @@ def test_alert_creation_requires_pro_when_plan_enforcement_is_enabled(tmp_path):
 def test_legacy_mode_forbids_alert_owner_reassignment(tmp_path):
     settings = make_settings(tmp_path / "entitlements-legacy.db")
     app = create_app(settings, fetcher=QueueFetcher([]))
-    headers = {"X-API-Key": "test-secret"}
+    headers = {"X-API-Key": "test-secret", "X-Admin-Token": "test-admin"}
     with TestClient(app) as client:
         created = client.post(
             "/v1/alerts",

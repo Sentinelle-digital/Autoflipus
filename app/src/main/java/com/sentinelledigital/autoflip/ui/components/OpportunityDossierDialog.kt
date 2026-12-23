@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.components
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -81,7 +83,7 @@ internal fun OpportunityDossierDialog(
                             color = if (canOpen) MarketCyan else TextSecondary,
                             modifier = Modifier
                                 .clickable(enabled = canOpen) {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(comparable.url))) }
+                                    runCatching { SafeLinks.open(context, comparable.url) }
                                 }
                                 .testTag("dossier_comparable_$index")
                         )
@@ -149,7 +151,7 @@ internal fun OpportunityDossierDialog(
                 if (dossier.risks.isNotEmpty()) Text("Points de vigilance : ${dossier.risks.joinToString(" • ")}", color = CautionAmber)
                 Text("Source : ${listing.sourcePlatform} • ${ListingFreshness.freshnessLabel(listing)}", color = TextSecondary)
                 TextButton(onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) }
+                    runCatching { SafeLinks.open(context, listing.listingUrl) }
                 }, enabled = listing.listingUrl.startsWith("http")) {
                     Text("Ouvrir l'annonce", color = MarketCyan)
                 }

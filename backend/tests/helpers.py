@@ -27,6 +27,9 @@ def make_settings(db_path: Any, **overrides: Any) -> Settings:
         "soft_slow_multiplier": 2.0,
         "soft_slow_duration_seconds": 30,
         "cors_origins": "",
+        "plan_enforcement_enabled": False,
+        "admin_token": "test-admin",
+        "api_rate_limit_per_minute": 0,
     }
     defaults.update(overrides)
     return Settings(**defaults)

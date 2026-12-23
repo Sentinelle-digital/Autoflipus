@@ -475,9 +475,9 @@ class AutoFlipViewModel(
         val next = !_isDiscreetClientMode.value
         _isDiscreetClientMode.value = next
         _feedbackMessage.value = if (next) {
-            "Vue client activée : tes marges et tes prix d'achat sont cachés."
+            "Marges cachées : tu peux montrer ton écran à un vendeur ou un acheteur, tes prix d'achat et marges sont masqués."
         } else {
-            "Mode Pro activé : affichage des marges et seuils de négociation."
+            "Marges visibles : prix d'achat, marges et seuils de négociation affichés."
         }
     }
 

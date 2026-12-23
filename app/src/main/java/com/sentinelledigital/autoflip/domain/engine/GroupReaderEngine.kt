@@ -44,8 +44,25 @@ object GroupReaderEngine {
         return Regex("https?://\\S+").containsMatchIn(text) && withoutUrls.length < 90 && !GroupWatchEngine.isLikelyVehicleAd(withoutUrls)
     }
 
-    fun isFacebookUrl(url: String): Boolean =
-        Regex("https?://(?:[a-z]+\\.)?(?:facebook\\.com|fb\\.com|fb\\.me|fb\\.watch)/", RegexOption.IGNORE_CASE).containsMatchIn(url)
+    private val FACEBOOK_HOSTS = listOf("facebook.com", "fb.com", "fb.me", "fb.watch")
+    private val READER_HOSTS = FACEBOOK_HOSTS + listOf("messenger.com", "telegram.org", "t.me")
+
+    /** Host of an http(s) URL, parsed (never a substring match: "evil.tld/#facebook.com" is not Facebook). */
+    fun hostOf(url: String): String? = runCatching {
+        val uri = java.net.URI(url.trim())
+        if (uri.scheme?.lowercase() !in setOf("http", "https")) null
+        else uri.host?.lowercase()?.trimEnd('.')
+    }.getOrNull()
+
+    private fun hostIn(url: String, allowed: List<String>): Boolean {
+        val host = hostOf(url) ?: return false
+        return allowed.any { host == it || host.endsWith(".$it") }
+    }
+
+    fun isFacebookUrl(url: String): Boolean = hostIn(url, FACEBOOK_HOSTS)
+
+    /** Sites the in-app reader may display (and whose pages may talk to the reader bridge). */
+    fun isReaderUrl(url: String): Boolean = hostIn(url, READER_HOSTS)
 
     fun firstUrl(text: String): String? = Regex("https?://\\S+").find(text)?.value?.trimEnd('.', ',', ')')
 
@@ -58,15 +75,16 @@ object GroupReaderEngine {
     fun webTarget(url: String): WebTarget {
         val trimmed = url.trim()
         val lower = trimmed.lowercase()
-        if (lower.startsWith("http://") || lower.startsWith("https://")) return WebTarget.Load
-        if (lower.startsWith("about:") || lower.startsWith("data:") || lower.startsWith("blob:") || lower.startsWith("javascript:")) {
-            return WebTarget.Load
+        if (lower.startsWith("http://") || lower.startsWith("https://")) {
+            // Any other site leaves the reader and opens in the user's browser.
+            return if (isReaderUrl(trimmed)) WebTarget.Load else WebTarget.External(trimmed)
         }
+        if (lower.startsWith("about:") || lower.startsWith("blob:")) return WebTarget.Load
         if (lower.startsWith("intent:")) {
             val fallback = Regex("S\\.browser_fallback_url=([^;]+)").find(trimmed)?.groupValues?.get(1)
                 ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
             if (fallback != null && (fallback.startsWith("https://") || fallback.startsWith("http://"))) {
-                return WebTarget.Open(fallback)
+                return if (isReaderUrl(fallback)) WebTarget.Open(fallback) else WebTarget.External(fallback)
             }
             return WebTarget.Ignore
         }
@@ -90,5 +108,7 @@ object GroupReaderEngine {
         data object Load : WebTarget
         data class Open(val url: String) : WebTarget
         data object Ignore : WebTarget
+        /** Not a reader site: open in the external browser, never inside the reader. */
+        data class External(val url: String) : WebTarget
     }
 }

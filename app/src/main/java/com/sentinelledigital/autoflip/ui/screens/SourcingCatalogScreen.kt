@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -203,7 +205,7 @@ fun SourcingCatalogScreen(
             }
             items(countryPages, key = { "${it.platformId.name}_${it.url.hashCode()}" }) { page ->
                 CatalogPageCard(page = page) { url ->
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                    runCatching { SafeLinks.open(context, url) }
                 }
             }
         }

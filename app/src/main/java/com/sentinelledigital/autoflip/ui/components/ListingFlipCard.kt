@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.components
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.Spring
@@ -433,7 +435,7 @@ private fun ListingFront(
                         description = "Ouvrir l'annonce",
                         modifier = Modifier.testTag("open_live_${listing.id}"),
                         onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) }
+                            runCatching { SafeLinks.open(context, listing.listingUrl) }
                         }
                     )
                     AutoFlipIconButton(
@@ -864,7 +866,7 @@ private fun SellerContactBar(listing: LiveWebListing, message: String, modifier:
     if (actions.isEmpty()) {
         if (!listing.listingUrl.startsWith("http")) return
         Surface(
-            onClick = { launch(Intent(Intent.ACTION_VIEW, Uri.parse(listing.listingUrl))) },
+            onClick = { SafeLinks.webUri(listing.listingUrl)?.let { launch(Intent(Intent.ACTION_VIEW, it)) } },
             color = SurfaceElevated,
             shape = RoundedCornerShape(AutoFlipRadius.button),
             modifier = modifier.fillMaxWidth().height(40.dp).testTag("contact_via_ad_${listing.id}")
@@ -1127,7 +1129,7 @@ private fun ImportCostBlock(listing: LiveWebListing) {
             style = MaterialTheme.typography.labelLarge,
             color = Primary,
             modifier = Modifier
-                .clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.officialUrl))) } }
+                .clickable { runCatching { SafeLinks.open(context, item.officialUrl) } }
                 .padding(vertical = 4.dp)
                 .testTag("official_calc_${listing.id}")
         )
@@ -1148,7 +1150,7 @@ private fun VinSection(listing: LiveWebListing) {
     fun open(url: String) {
         vin?.let { clipboard.setText(AnnotatedString(it)) }
         android.widget.Toast.makeText(context, "VIN copié : colle-le sur le site", android.widget.Toast.LENGTH_SHORT).show()
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        runCatching { SafeLinks.open(context, url) }
     }
     BackSection("Vérifier le VIN") {
         if (found != null) {

@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -651,7 +653,7 @@ fun SavedSearchesSection(
                     onOpen = {
                         if (event.listingUrl.startsWith("http")) {
                             runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(event.listingUrl)))
+                                SafeLinks.open(context, event.listingUrl)
                             }
                             if (!event.read) {
                                 SavedSearchStore.markHistoryRead(context, event.id)

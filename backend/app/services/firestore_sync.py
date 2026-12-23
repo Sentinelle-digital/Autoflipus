@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import quote
+
 import logging
 import re
 from datetime import datetime, timezone
@@ -15,7 +17,7 @@ from ..storage.repository import Repository
 logger = logging.getLogger(__name__)
 
 FIRESTORE_ENDPOINT = (
-    "https://firestore.googleapis.com/v1/projects/{project_id}/databases/(default)/documents/"
+    "https://firestore.googleapis.com/v1/projects/{project_id}/databases/{database_id}/documents/"
     "{collection}/{document_id}"
 )
 _DOCUMENT_ID_RE = re.compile(r"[^A-Za-z0-9_.-]+")
@@ -163,6 +165,7 @@ class FirestoreSyncService:
         document = build_listing_document(listing)
         url = self._endpoint.format(
             project_id=project_id,
+            database_id=quote(self._settings.firestore_database_id, safe="()"),
             collection=self._settings.firestore_collection,
             document_id=firestore_document_id(document["source"], document["sourceId"]),
         )

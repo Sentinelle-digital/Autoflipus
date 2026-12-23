@@ -35,7 +35,14 @@ class Settings(BaseSettings):
         default="production",
         validation_alias=AliasChoices("AUTOFLIP_ENVIRONMENT", "ENVIRONMENT"),
     )
-    cors_origins: str = "*"
+    # Native app only: no browser origin needs the API. Set explicit origins if a web client appears.
+    cors_origins: str = ""
+    # Secret for operator routes (/v1/scrape). Never shipped in the app; empty = route disabled.
+    admin_token: SecretStr = SecretStr("")
+    # Per-client limit on API calls (requests per minute, 0 = off).
+    api_rate_limit_per_minute: int = Field(default=120, ge=0, le=100_000)
+    # Behind Render/another proxy: take the client IP from the last X-Forwarded-For hop.
+    trust_forwarded_for: bool = False
 
     # Logging
     log_level: str = "INFO"
@@ -79,6 +86,8 @@ class Settings(BaseSettings):
     firebase_project_id: str = ""
     firestore_sync_enabled: bool = False
     firestore_collection: str = "autoflip_listings"
+    # Must match the database the Android app reads (R.string.firestore_database_id).
+    firestore_database_id: str = "(default)"
 
     # Facebook Marketplace / public groups through Apify (token kept on the server only).
     apify_token: SecretStr = SecretStr("")
@@ -91,7 +100,8 @@ class Settings(BaseSettings):
     apify_include_details: bool = True
 
     # Server-side plan enforcement: server alerts require Pro/Business (or an active trial).
-    plan_enforcement_enabled: bool = False
+    # Secure by default: alert routes need a Firebase token unless explicitly disabled.
+    plan_enforcement_enabled: bool = True
     entitlement_cache_seconds: int = Field(default=60, ge=0, le=3600)
 
     @field_validator("api_key")

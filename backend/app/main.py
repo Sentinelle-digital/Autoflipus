@@ -7,10 +7,12 @@ import uuid
 from contextlib import asynccontextmanager, suppress
 from typing import Any
 
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.routes import router as api_router
+from .core.client_rate_limit import ClientRateLimiter, client_ip_of
 from .config import Settings, get_settings
 from .core.logging import configure_logging
 from .runtime import build_runtime
@@ -78,7 +80,11 @@ def create_app(
         version=app_settings.version,
         description="Backend de scraping d'annonces automobiles publiques pour AutoFlip Pro.",
         lifespan=lifespan,
+        docs_url="/docs" if app_settings.is_dev_mode else None,
+        redoc_url="/redoc" if app_settings.is_dev_mode else None,
+        openapi_url="/openapi.json" if app_settings.is_dev_mode else None,
     )
+    limiter = ClientRateLimiter(app_settings.api_rate_limit_per_minute)
 
     if app_settings.cors_origins.strip():
         origins = [origin.strip() for origin in app_settings.cors_origins.split(",") if origin.strip()]
@@ -89,6 +95,19 @@ def create_app(
             allow_methods=["*"],
             allow_headers=["*"],
         )
+
+    @app.middleware("http")
+    async def security_headers_and_rate_limit(request, call_next):
+        if request.url.path.startswith("/v1/") and limiter.enabled:
+            client_ip = client_ip_of(request, trust_forwarded_for=app_settings.trust_forwarded_for)
+            if not limiter.allow(client_ip):
+                return JSONResponse({"detail": "rate_limited"}, status_code=429, headers={"Retry-After": "60"})
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     @app.middleware("http")
     async def request_logging(request, call_next):
@@ -130,7 +149,7 @@ def create_app(
         return {
             "name": app_settings.app_name,
             "version": app_settings.version,
-            "docs": "/docs",
+            **({"docs": "/docs"} if app_settings.is_dev_mode else {}),
             "health": "/health",
         }
 
