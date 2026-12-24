@@ -30,7 +30,7 @@ fun PaywallDialog(prompt: PaywallPrompt, onSeeOffers: () -> Unit, onDismiss: () 
                 Text(prompt.message, color = TextPrimary)
                 if (offer != null) {
                     Text(
-                        "Forfait ${offer.tier.label} — ${offer.price}",
+                        "Forfait ${offer.tier.label} — ${offer.priceLabel}",
                         style = MaterialTheme.typography.titleSmall,
                         color = SignalOrange
                     )

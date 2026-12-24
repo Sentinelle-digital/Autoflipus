@@ -98,7 +98,15 @@ object PlanCatalog {
 }
 
 /** Offre affichée dans l'espace compte. Prix indicatifs (ECONOMIE.md), paiement pas encore branché. */
-data class PlanOffer(val tier: PlanTier, val price: String, val perks: List<String>)
+data class PlanOffer(
+    val tier: PlanTier,
+    val price: String,
+    val perks: List<String>,
+    /** Annoncé mais pas encore proposé : la carte affiche « Bientôt » et ne se choisit pas. */
+    val comingSoon: Boolean = false
+) {
+    val priceLabel: String get() = if (comingSoon) "Bientôt · $price" else price
+}
 
 /** Pack de crédits IA affiché dans l'espace compte. */
 data class CreditPack(val credits: Int, val price: String)
@@ -115,7 +123,7 @@ object OfferCatalog {
             )
         ),
         PlanOffer(
-            PlanTier.PRO, "49,99 € / mois",
+            PlanTier.PRO, "19,99 € / mois",
             listOf(
                 "Recherches et résultats illimités",
                 "Analyses IA et messages de négociation illimités",
@@ -124,12 +132,13 @@ object OfferCatalog {
             )
         ),
         PlanOffer(
-            PlanTier.BUSINESS, "99,99 € / mois",
+            PlanTier.BUSINESS, "49,99 € / mois",
             listOf(
                 "Tout le forfait Pro",
                 "Facebook Marketplace et groupes publics",
                 "Jusqu'à 3 comptes, travail en équipe"
-            )
+            ),
+            comingSoon = true
         )
     )
 
@@ -143,12 +152,15 @@ data class PaywallPrompt(
     val requiredTier: PlanTier
 ) {
     companion object {
-        fun forFeature(feature: Feature): PaywallPrompt = PaywallPrompt(
-            title = "${feature.label} : forfait ${feature.minimumPlan.label}",
-            message = "« ${feature.label} » est inclus dans le forfait ${feature.minimumPlan.label} " +
-                "(${OfferCatalog.plans.first { it.tier == feature.minimumPlan }.price}).",
-            requiredTier = feature.minimumPlan
-        )
+        fun forFeature(feature: Feature): PaywallPrompt {
+            val offer = OfferCatalog.plans.first { it.tier == feature.minimumPlan }
+            val verb = if (offer.comingSoon) "arrivera bientôt avec" else "est inclus dans"
+            return PaywallPrompt(
+                title = "${feature.label} : forfait ${offer.tier.label}",
+                message = "« ${feature.label} » $verb le forfait ${offer.tier.label} (${offer.price}).",
+                requiredTier = offer.tier
+            )
+        }
 
         fun forLimit(message: String): PaywallPrompt =
             PaywallPrompt(title = "Limite du forfait Gratuit", message = message, requiredTier = PlanTier.PRO)
