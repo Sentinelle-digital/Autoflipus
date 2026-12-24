@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.engine.SharedListingAssessment
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
@@ -102,7 +103,7 @@ internal fun SharedListingAlertDialog(
                     onClick = onOpenAnalyzer,
                     modifier = Modifier.testTag("shared_listing_open_analyzer")
                 ) {
-                    Text("Analyser avec l'IA", color = SignalOrange)
+                    Text(if (BuildConfig.AI_ENABLED) "Analyser avec l'IA" else "Analyser l'annonce", color = SignalOrange)
                 }
             }
         },

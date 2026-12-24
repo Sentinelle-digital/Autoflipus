@@ -223,7 +223,7 @@ fun SettingsScreen(
         item {
             SectionHeader(
                 title = "Mon espace",
-                subtitle = "Ton forfait, tes crédits et ton compte"
+                subtitle = if (BuildConfig.AI_ENABLED) "Ton forfait, tes crédits et ton compte" else "Ton forfait et ton compte"
             )
         }
 

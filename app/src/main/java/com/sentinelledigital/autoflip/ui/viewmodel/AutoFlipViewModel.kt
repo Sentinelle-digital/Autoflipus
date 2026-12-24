@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "AutoFlipViewModel"
 private const val SCREENSHOT_HINT = "Fais une capture d'écran de l'annonce et envoie-la avec le bouton juste en dessous."
+private const val PASTE_TEXT_HINT = "Copie le texte de l'annonce et colle-le ici."
 private const val STOP_TIMEOUT_MS = 5000L
 
 sealed interface StreamState<out T> {
@@ -435,7 +436,8 @@ class AutoFlipViewModel(
         if (liveMarketplace.restoreCachedSearch()) {
             fetchLiveWebListings(isAutoPoll = true)
         } else {
-            fetchLiveWebListings(
+            // Started by the app, not by the person: it must not use one of the free daily searches.
+            liveMarketplace.fetchLiveWebListings(
                 query = "voitures occasion et utilitaires bonnes affaires",
                 countryFilter = "Tous",
                 maxBudget = "",
@@ -760,7 +762,13 @@ class AutoFlipViewModel(
         }
     }
 
+    /** What to do when an advert cannot be opened. */
+    private val otherWayHint: String get() = if (aiService.isEnabled) SCREENSHOT_HINT else PASTE_TEXT_HINT
+
     private suspend fun extractWithAi(rawText: String, sourcePlatform: String): AiTaskState<ParsedListingDraft> {
+        if (!aiService.isEnabled) {
+            return AiTaskState.Success(ListingParserEngine.parseFromTextHeuristic(rawText, sourcePlatform))
+        }
         monetizationController.checkAiQuotaMessage()?.let { return AiTaskState.Error(it) }
         return aiService.extractListingDetails(rawText, sourcePlatform).fold(
             onSuccess = { draft ->
@@ -788,7 +796,7 @@ class AutoFlipViewModel(
         launchAiExtraction {
             when (val input = AdvertInput.parse(raw)) {
                 is AdvertInput.FacebookLink -> AiTaskState.Error(
-                    "Facebook ne montre ses annonces qu'aux membres connectés. $SCREENSHOT_HINT"
+                    "Facebook ne montre ses annonces qu'aux membres connectés. $otherWayHint"
                 )
                 is AdvertInput.Text -> extractAdvert(input.text, input.url, raw)
                 is AdvertInput.Link -> when (val page = readAdvertPage(input.url)) {
@@ -797,7 +805,7 @@ class AutoFlipViewModel(
                         if (GroupWatchEngine.isLikelyVehicleAd(input.note)) {
                             extractAdvert(input.note, input.url, raw)
                         } else {
-                            AiTaskState.Error("${page.reason} $SCREENSHOT_HINT")
+                            AiTaskState.Error("${page.reason} $otherWayHint")
                         }
                 }
             }
@@ -807,7 +815,7 @@ class AutoFlipViewModel(
     private suspend fun extractAdvert(text: String, url: String, raw: String): AiTaskState<ParsedListingDraft> {
         val domain = GroupReaderEngine.hostOf(url).orEmpty()
         val platform = if (domain.isBlank()) "Annonce collée" else LiveSearchParser.prettyPlatformName(domain)
-        val state = if (AdvertInput.isFromTelegram(raw)) {
+        val state = if (aiService.isEnabled && AdvertInput.isFromTelegram(raw)) {
             AiTaskState.Success(
                 ListingParserEngine.parseFromTextHeuristic(text, platform)
                     .copy(extractionSource = "Analyse locale — Telegram interdit d'envoyer ses annonces à une IA")
@@ -820,6 +828,10 @@ class AutoFlipViewModel(
 
     /** Analyses the screenshot of an advert; [load] returns null when the image cannot be opened. */
     fun analyzeAdvertScreenshot(load: suspend () -> Bitmap?) {
+        if (!aiService.isEnabled) {
+            _aiExtractionState.value = AiTaskState.Error("Flipus ne lit pas les images. $PASTE_TEXT_HINT")
+            return
+        }
         launchAiExtraction {
             val quotaMessage = monetizationController.checkAiQuotaMessage()
             val screenshot = if (quotaMessage == null) load() else null
@@ -846,7 +858,7 @@ class AutoFlipViewModel(
         if (this !is AiTaskState.Success) return this
         val noVehicle = data.vehicle.brand.isBlank() || data.vehicle.brand == "À préciser"
         return if (noVehicle && data.vehicle.askingPrice <= 0.0) {
-            AiTaskState.Error("Je n'ai pas trouvé d'annonce de véhicule ici. $SCREENSHOT_HINT")
+            AiTaskState.Error("Je n'ai pas trouvé d'annonce de véhicule ici. $otherWayHint")
         } else {
             AiTaskState.Success(transform(data))
         }

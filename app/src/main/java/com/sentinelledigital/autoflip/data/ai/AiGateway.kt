@@ -14,6 +14,9 @@ import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
  * alternatif peuvent fournir une autre implémentation sans dépendre de Firebase AI.
  */
 interface AiGateway {
+    /** False: no call leaves the phone, and the app must not offer AI. */
+    val isEnabled: Boolean get() = true
+
     suspend fun extractListingDetails(rawText: String, sourcePlatform: String): Result<ParsedListingDraft>
 
     /** Reads the advert shown on a screenshot (sites Flipus cannot open by itself, such as Facebook). */

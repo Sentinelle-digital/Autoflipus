@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.data.security.SafeLinks
 
 import androidx.compose.foundation.clickable
@@ -322,7 +323,7 @@ fun MarketplaceSearchScreen(
                     ) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp), tint = Primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Analyse IA", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(if (BuildConfig.AI_ENABLED) "Analyse IA" else "Analyser", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
             }

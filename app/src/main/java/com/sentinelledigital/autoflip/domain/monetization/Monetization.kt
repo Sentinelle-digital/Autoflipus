@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.domain.monetization
 
+import com.sentinelledigital.autoflip.BuildConfig
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -119,18 +120,18 @@ object OfferCatalog {
     val plans: List<PlanOffer> = listOf(
         PlanOffer(
             PlanTier.FREE, "0 €",
-            listOf(
+            listOfNotNull(
                 "${PlanCatalog.FREE.maxLiveSearchesPerDay} recherches par jour, ${PlanCatalog.FREE.maxResultsPerSearch} résultats visibles",
-                "${PlanCatalog.FREE.maxAiAnalysesPerDay} analyses IA par jour",
+                "${PlanCatalog.FREE.maxAiAnalysesPerDay} analyses IA par jour".takeIf { BuildConfig.AI_ENABLED },
                 "${PlanCatalog.FREE.maxSavedSearches} recherche sauvegardée, ${PlanCatalog.FREE.maxStockVehicles} véhicules en stock",
                 "Agent qualité anti-annonces hors sujet"
             )
         ),
         PlanOffer(
             PlanTier.PRO, "19,99 € / mois",
-            listOf(
+            listOfNotNull(
                 "Recherches et résultats illimités",
-                "Analyses IA et messages de négociation illimités",
+                "Analyses IA et messages de négociation illimités".takeIf { BuildConfig.AI_ENABLED },
                 "Veille auto, alertes même app fermée, vraies bonnes affaires",
                 "Stock illimité, import groupé, export complet"
             ),

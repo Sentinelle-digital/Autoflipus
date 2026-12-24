@@ -28,6 +28,11 @@ android {
     buildConfigField("String", "AUTOFLIP_API_KEY", "\"${buildConfigString("AUTOFLIP_API_KEY")}\"")
     // Set FLIPUS_STORE=play for the Play Store build: Google forbids links to another payment there.
     buildConfigField("boolean", "WEB_PAYMENTS_ALLOWED", "${System.getenv("FLIPUS_STORE") != "play"}")
+    // AI switch. Off: Gemini is never called and no screen mentions AI or credits. FLIPUS_AI=on turns it on.
+    val aiEnabled = System.getenv("FLIPUS_AI") == "on"
+    buildConfigField("boolean", "AI_ENABLED", "$aiEnabled")
+    // Without AI nothing can read a picture: Flipus leaves the share menu of images.
+    manifestPlaceholders["sharedImageType"] = if (aiEnabled) "image/*" else "text/plain"
     // The Play Store updates the app itself and forbids offering another download.
     buildConfigField("boolean", "DIRECT_DOWNLOAD", "${System.getenv("FLIPUS_STORE") != "play"}")
   }

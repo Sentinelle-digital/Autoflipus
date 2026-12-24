@@ -33,16 +33,16 @@ class AdvertLinkAnalysisTest {
     private val aiTexts = mutableListOf<Pair<String, String>>()
     private var foundVehicle = Vehicle(brand = "BMW", model = "320d", year = 2019, askingPrice = 15900.0)
 
-    private val fakeAi = object : AutoFlipAiService() {
+    private val fakeAi = object : AutoFlipAiService(isEnabled = true) {
         override suspend fun extractListingDetails(rawText: String, sourcePlatform: String): Result<ParsedListingDraft> {
             aiTexts += rawText to sourcePlatform
             return Result.success(ParsedListingDraft(foundVehicle, emptyList(), "Analyse IA"))
         }
     }
 
-    private fun viewModel(page: AdvertPage) = AutoFlipViewModel(
+    private fun viewModel(page: AdvertPage, ai: AutoFlipAiService = fakeAi) = AutoFlipViewModel(
         repository = FakeAutoFlipDataSource(),
-        aiService = fakeAi,
+        aiService = ai,
         currentUserId = "local_open_user",
         readAdvertPage = { page }
     )
@@ -120,6 +120,24 @@ class AdvertLinkAnalysisTest {
         vm.analyzeAdvert("https://t.me/carsbelgium/12")
         assertTrue("Telegram" in (vm.aiExtractionState.value as AiTaskState.Success).data.extractionSource)
         assertTrue(aiTexts.isEmpty())
+    }
+
+    @Test
+    fun withoutAiALinkIsStillReadAndNothingMentionsIt() {
+        val vm = viewModel(AdvertPage.Read("BMW 320d 2019 98000 km 15900 €"), AutoFlipAiService(isEnabled = false))
+        vm.analyzeAdvert(link)
+        val draft = (vm.aiExtractionState.value as AiTaskState.Success).data
+        assertEquals("BMW", draft.vehicle.brand)
+        assertEquals(15900.0, draft.vehicle.askingPrice, 0.0)
+        assertEquals(link, draft.vehicle.listingUrl)
+        assertFalse("IA" in draft.extractionSource)
+
+        vm.analyzeAdvert("https://www.facebook.com/marketplace/item/1/")
+        val message = (vm.aiExtractionState.value as AiTaskState.Error).message
+        assertTrue("colle-le" in message)
+        assertFalse("capture" in message)
+        vm.analyzeAdvertScreenshot { error("the picture must not be opened") }
+        assertTrue(vm.aiExtractionState.value is AiTaskState.Error)
     }
 
     @Test
