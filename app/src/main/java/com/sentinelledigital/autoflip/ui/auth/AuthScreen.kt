@@ -350,6 +350,8 @@ fun AuthScreen(
             try {
                 if (isSignUp) {
                     Firebase.auth.createUserWithEmailAndPassword(cleanEmail, password).await()
+                    // The free Pro days need a confirmed address. A failure must not block the sign-up.
+                    runCatching { Firebase.auth.currentUser?.sendEmailVerification()?.await() }
                 } else {
                     Firebase.auth.signInWithEmailAndPassword(cleanEmail, password).await()
                 }

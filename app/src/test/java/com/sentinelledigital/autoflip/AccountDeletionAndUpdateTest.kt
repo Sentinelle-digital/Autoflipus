@@ -63,7 +63,8 @@ class AccountDeletionAndUpdateTest {
     @Test
     fun `the warning names the subscription and the credits only when there are some`() {
         val free = deletionConsequences(UserEntitlement()).joinToString()
-        assertFalse("abonnement" in free || "crédits" in free)
+        assertFalse("abonnement" in free || "crédits" in free || "essai" in free)
+        assertTrue("essai Pro" in deletionConsequences(UserEntitlement(trialEndsAtMs = 1L)).joinToString())
         // Cancelled earlier: the plan is back to free, nothing is left to stop.
         val ended = deletionConsequences(UserEntitlement(paidWithStripe = true)).joinToString()
         assertFalse("abonnement" in ended)

@@ -132,7 +132,7 @@ Mise à jour : 20 décembre 2026. Légende : `[x]` fait et vérifié par un test
 - [x] Affichage du plan, de l'usage et des offres dans les Réglages.
 - [x] Analyse économique de rentabilité rédigée dans `ECONOMIE.md` (coûts, marges, point mort, prix, crédits, packs, valeur de revente).
 - [x] Paiement Stripe en mode test (abonnement Pro, crédits IA) ; reste l'ouverture en réel (voir `MONETIZATION.md`, section 5).
-- [ ] Backend de facturation écrivant le plan et la fin d'essai.
+- [x] Backend de facturation écrivant le plan (Stripe) et la fin d'essai (`backend/app/services/trial.py`).
 - [x] Boutons d'achat branchés sur Stripe dans « Compte ».
 - [ ] Multi-comptes / équipe Business : déclaré, pas implémenté.
 - [ ] Contrôle serveur du quota IA (empêcher le contournement par réinstallation ou mode hors ligne).

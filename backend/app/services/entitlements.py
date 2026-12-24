@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -32,10 +33,23 @@ def string_field(fields: dict[str, Any], name: str) -> str:
     return clean_text(field.get("stringValue", "")) if isinstance(field, dict) else ""
 
 
-def effective_plan(fields: dict[str, Any] | None, now: float | None = None) -> str:
+def trial_end(fields: dict[str, Any] | None) -> datetime | None:
+    """End of the free trial, None when the account never had one (or the value is unreadable)."""
+    field = (fields or {}).get("trialEndsAt")
+    raw = clean_text(field.get("timestampValue", "")) if isinstance(field, dict) else ""
+    try:
+        ends_at = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return ends_at if ends_at.tzinfo is not None else ends_at.replace(tzinfo=timezone.utc)
+
+
+def effective_plan(
+    fields: dict[str, Any] | None, now: float | None = None, trials_run_until: float = 0.0
+) -> str:
     """Plan actif déduit des champs Firestore ``users/{uid}/entitlements/current``.
 
-    Un essai gratuit actif (``trialEndsAt`` dans le futur) accorde le plan Pro.
+    Un essai gratuit actif (``trialEndsAt`` ou ``trials_run_until`` dans le futur) accorde le plan Pro.
     Toute valeur absente ou inconnue retombe sur Gratuit.
     """
     if not isinstance(fields, dict) or not fields:
@@ -43,17 +57,10 @@ def effective_plan(fields: dict[str, Any] | None, now: float | None = None) -> s
     plan = string_field(fields, "plan").upper()
     if plan not in PRO_PLANS:
         plan = "FREE"
-    trial_field = fields.get("trialEndsAt")
-    raw_trial = clean_text(trial_field.get("timestampValue", "")) if isinstance(trial_field, dict) else ""
-    if plan == "FREE" and raw_trial:
-        try:
-            trial_end = datetime.fromisoformat(raw_trial.replace("Z", "+00:00"))
-            if trial_end.tzinfo is None:
-                trial_end = trial_end.replace(tzinfo=timezone.utc)
-            if trial_end.timestamp() > (time.time() if now is None else now):
-                return "PRO"
-        except ValueError:
-            pass
+    ends_at = trial_end(fields)
+    if plan == "FREE" and ends_at is not None:
+        if max(ends_at.timestamp(), trials_run_until) > (time.time() if now is None else now):
+            return "PRO"
     return plan
 
 
@@ -90,6 +97,12 @@ class EntitlementService:
     def enforcement_enabled(self) -> bool:
         return bool(self._settings.plan_enforcement_enabled)
 
+    @property
+    def trials_run_until(self) -> float:
+        """Moment before which no trial stops: infinity while Pro is not for sale."""
+        day = self._settings.trials_run_until
+        return math.inf if day is None else datetime.combine(day, datetime.min.time(), timezone.utc).timestamp()
+
     def _provider(self) -> Any:
         if self._token_provider is None:
             self._token_provider = FirebaseTokenProvider(
@@ -110,7 +123,8 @@ class EntitlementService:
             return cached[1]
         ttl = max(0, int(self._settings.entitlement_cache_seconds))
         try:
-            plan = await self._fetch_plan(uid)
+            fields = await self.read_fields(uid)
+            plan = effective_plan(fields, now, self.trials_run_until)
         except Exception as exc:
             logger.warning(
                 "entitlement_lookup_failed",
@@ -122,11 +136,13 @@ class EntitlementService:
                 self._cache[uid] = (now + min(ttl, 30), "FREE")
             return "FREE"
         if ttl > 0:
-            self._cache[uid] = (now + ttl, plan)
+            expires = now + ttl
+            ends_at = trial_end(fields)
+            if ends_at is not None and plan != "FREE":
+                last_moment = max(ends_at.timestamp(), self.trials_run_until)
+                expires = min(expires, last_moment) if last_moment > now else expires
+            self._cache[uid] = (expires, plan)
         return plan
-
-    async def _fetch_plan(self, user_id: str) -> str:
-        return effective_plan(await self.read_fields(user_id), self._clock())
 
     async def _send(self, method: str, user_id: str, suffix: str = "", **kwargs: Any) -> httpx.Response:
         """Call Firestore on the user's plan document, or on ``documents<suffix>`` when given."""
@@ -227,6 +243,39 @@ class EntitlementService:
             raise EntitlementStoreError(f"Firestore {status}")
         return True
 
+    async def grant_trial(self, user_id: str, receipt_id: str, ends_at: datetime) -> datetime:
+        """Start a trial once per ``receipt_id``. A receipt used before gives its own end date back."""
+        document = self._document_url(user_id).partition("/v1/")[2]
+        # Outside users/{uid}: it stays when the account is deleted, and only the server can read it.
+        receipt = f"/trialGrants/{receipt_id}"
+        fields = {"trialEndsAt": {"timestampValue": ends_at.isoformat().replace("+00:00", "Z")}}
+        status = await self._commit(
+            user_id,
+            [
+                {
+                    "update": {"name": document.partition("/documents/")[0] + "/documents" + receipt, "fields": fields},
+                    "currentDocument": {"exists": False},
+                },
+                {
+                    "update": {"name": document, "fields": fields},
+                    "updateMask": {"fieldPaths": ["trialEndsAt"]},
+                    "updateTransforms": [{"fieldPath": "updatedAt", "setToServerValue": "REQUEST_TIME"}],
+                },
+            ],
+        )
+        if not status:
+            self._cache.pop(user_id, None)
+            return ends_at
+        if status != "ALREADY_EXISTS":
+            raise EntitlementStoreError(f"Firestore {status}")
+        response = await self._send("GET", user_id, receipt)
+        used = response.json().get("fields") if response.status_code == 200 else None
+        first_end = trial_end(used)
+        if first_end is None:
+            raise EntitlementStoreError(f"unreadable trial receipt, HTTP {response.status_code}")
+        await self.write_fields(user_id, {"trialEndsAt": used["trialEndsAt"]})
+        return first_end
+
     async def consume_credit(self, user_id: str) -> int | None:
         """Take one AI credit and return what is left, or None when there was none."""
         for _ in range(5):
@@ -259,6 +308,11 @@ class EntitlementService:
         if not clean_text(user_id):
             return False
         return await self.plan_for(user_id) in PRO_PLANS
+
+    async def is_trial(self, user_id: str) -> bool:
+        """True when the account is Pro only thanks to the free days."""
+        fields = await self.read_fields(user_id)
+        return string_field(fields, "plan").upper() not in PRO_PLANS
 
     async def aclose(self) -> None:
         if self._owns_client:

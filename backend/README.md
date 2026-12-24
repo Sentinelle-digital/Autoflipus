@@ -196,6 +196,7 @@ Le serveur vend le forfait Pro (19,99 €/mois) et les packs de crédits IA (20 
 - Un plan Pro donné à la main (sans `billingProvider`) n'est jamais modifié. Paiement refusé au renouvellement : l'accès reste pendant que Stripe réessaie.
 - **Mode test** : la carte de test de Stripe est publique et l'APK aussi, donc seuls les comptes de `AUTOFLIP_STRIPE_TEST_UIDS` peuvent payer. Les autres voient « pas encore ouvert ».
 - **Crédits IA en pause** : l'appli ouvre sans IA, donc le serveur refuse la vente des packs tant que `AUTOFLIP_STRIPE_CREDITS_ENABLED` n'est pas `true`. Un pack déjà payé reste crédité.
+- **Essai Pro offert** : `POST /v1/account/trial` (jeton Firebase) démarre l'essai ou relit sa fin. Le reçu `trialGrants/{empreinte}` (SHA-256 de l'adresse, lisible par le serveur seul) reste après la suppression du compte : un compte recréé retrouve son ancienne date. Un compte e-mail doit d'abord confirmer son adresse (`403 email_not_verified`).
 - **Vrai argent** : une clé `sk_live_` est ignorée tant que `AUTOFLIP_STRIPE_LIVE_ENABLED` n'est pas `true`.
 
 Mise en route : dans Stripe en mode test, créer un webhook vers `https://flipus-alertes.fly.dev/stripe/webhook` avec `checkout.session.completed`, `checkout.session.async_payment_succeeded` et `customer.subscription.created`, `updated`, `deleted`, `paused`, `resumed`. Mettre les secrets GitHub `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et `STRIPE_TEST_UIDS`, puis lancer **Deploy alert server**. `/health` doit indiquer `"billing": "test"`.
@@ -521,6 +522,10 @@ Voir [`.env.example`](.env.example) pour la liste complète. Les valeurs numéri
 | `AUTOFLIP_FIRESTORE_COLLECTION` | `autoflip_listings` | Collection Firestore cible (`[A-Za-z0-9_-]{1,100}`) |
 | `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED` | `false` | Réserve les alertes serveur aux plans Pro/Business ou essai actif et exige un jeton Firebase ID (`Authorization: Bearer`) sur `POST`/`PATCH`/`DELETE /v1/alerts` (propriétaire obligatoire sur `PATCH`/`DELETE`) |
 | `AUTOFLIP_ENTITLEMENT_CACHE_SECONDS` | `60` | Durée du cache du plan côté backend (0–3600) |
+| `AUTOFLIP_TRIAL_DAYS` | `14` | Jours de Pro offerts, une fois par adresse e-mail confirmée (`0` = aucun) |
+| `AUTOFLIP_TRIALS_RUN_UNTIL` | vide | Aucun essai ne s'arrête avant cette date (`AAAA-MM-JJ`). Vide = Pro n'est pas en vente, aucun essai ne s'arrête. À l'ouverture : une date à au moins 7 jours |
+| `AUTOFLIP_ALERT_RULES_PER_USER` | `20` | Alertes actives par compte (`409 alert_limit_reached` au-delà) |
+| `AUTOFLIP_ALERT_RULES_TRIAL_CAP` | `300` | Total à partir duquel les comptes en essai ne peuvent plus en ajouter (`409 alert_server_full`) ; les abonnés ne sont jamais bloqués |
 | `PORT` | `8000` (Docker) | Port d'écoute uvicorn, supporté pour Railway/Render |
 
 ---

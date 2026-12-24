@@ -112,6 +112,25 @@ async def _require_server_alerts(runtime: Any, user_id: str) -> None:
         )
 
 
+async def _require_alert_room(runtime: Any, user_id: str, rule_id: int | None = None) -> None:
+    """Keep the small server free: a limit per account, then a common one for trial accounts."""
+    settings = runtime.settings
+    if not settings.plan_enforcement_enabled or not user_id:
+        return
+    others = [rule for rule in runtime.repository.list_enabled_alerts() if rule["id"] != rule_id]
+    if sum(1 for rule in others if rule.get("user_id") == user_id) >= settings.alert_rules_per_user:
+        raise HTTPException(status_code=409, detail="alert_limit_reached")
+    if len(others) < settings.alert_rules_trial_cap:
+        return
+    # Rules left by ended trials do not count.
+    if len([rule for rule in await runtime.alerts.active_rules() if rule["id"] != rule_id]) < (
+        settings.alert_rules_trial_cap
+    ):
+        return
+    if await runtime.entitlements.is_trial(user_id):
+        raise HTTPException(status_code=409, detail="alert_server_full")
+
+
 def _bearer_token(authorization: str | None) -> str:
     scheme, _, token = (authorization or "").strip().partition(" ")
     if scheme.lower() != "bearer":
@@ -375,6 +394,8 @@ async def create_alert(
             )
         data["user_id"] = owner_uid
     await _require_server_alerts(runtime, owner_uid)
+    if payload.enabled:
+        await _require_alert_room(runtime, owner_uid)
     _ensure_known_alert_sources(payload.sources, runtime.service.adapters)
     if runtime.rule_store is None:
         alert_id = runtime.repository.create_alert(alert_rule_row(data))
@@ -456,6 +477,8 @@ async def update_alert(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     await _require_server_alerts(runtime, validated.user_id)
+    if validated.enabled and not existing.get("enabled"):
+        await _require_alert_room(runtime, clean_text(validated.user_id), alert_id)
     _ensure_known_alert_sources(validated.sources, runtime.service.adapters)
     row = alert_rule_row(validated.model_dump())
     if runtime.rule_store is not None:

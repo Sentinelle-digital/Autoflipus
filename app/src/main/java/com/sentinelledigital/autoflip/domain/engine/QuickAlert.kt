@@ -8,6 +8,7 @@ enum class QuickAlertOutcome(val message: String, val isServerActive: Boolean = 
     ),
     PHONE_ONLY_PLAN("Alerte activée sur ton téléphone seulement. Les alertes rapides du serveur sont réservées au forfait Pro."),
     PHONE_ONLY_SIGN_IN("Alerte activée sur ton téléphone seulement. Connecte-toi avec Google dans « Mon espace » pour les alertes rapides."),
+    PHONE_ONLY_FULL("Alerte activée sur ton téléphone seulement : il n'y a plus de place pour une alerte rapide. Supprime une ancienne alerte ou réessaie plus tard."),
     PHONE_ONLY_NOT_CONFIGURED("Alerte activée sur ton téléphone seulement : cette version de l'appli n'est pas reliée au serveur."),
     PHONE_ONLY_UNREACHABLE("Alerte activée sur ton téléphone. Le serveur rapide n'a pas répondu, touche « M'alerter » pour réessayer.");
 
@@ -16,6 +17,7 @@ enum class QuickAlertOutcome(val message: String, val isServerActive: Boolean = 
         fun from(skipped: Boolean, planBlocked: Boolean, status: Int?): QuickAlertOutcome = when {
             skipped -> PHONE_ONLY_NOT_CONFIGURED
             planBlocked || status == 403 -> PHONE_ONLY_PLAN
+            status == 409 -> PHONE_ONLY_FULL
             status == 401 -> PHONE_ONLY_SIGN_IN
             status != null && status in 200..299 -> SERVER_ACTIVE
             else -> PHONE_ONLY_UNREACHABLE

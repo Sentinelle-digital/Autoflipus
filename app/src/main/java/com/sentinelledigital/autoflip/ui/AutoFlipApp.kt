@@ -628,6 +628,11 @@ private fun TerminalShell(
     LaunchedEffect(entitlementLoaded, effectiveTier) {
         if (entitlementLoaded) viewModel.enforcePlanOptions()
     }
+    // Back from the mail app: the confirmed address starts the free Pro days.
+    LifecycleResumeEffect(entitlement.trialNeedsEmail) {
+        val refresh = if (entitlement.trialNeedsEmail) scope.launch { viewModel.refreshPlan() } else null
+        onPauseOrDispose { refresh?.cancel() }
+    }
     val savedSearchCount = remember(currentDestinationRoute) { SavedSearchStore.loadSearches(context).size }
 
     // Sync server alert rules once the plan is known: Pro keeps them with the account uid,
@@ -1253,6 +1258,9 @@ private fun TerminalShell(
                 AppUpdates.snooze(context)
             }
         )
+    }
+    if (entitlementLoaded && !showIntro && !showOnboarding && !showDeleteAccount && !showUpdate && paywall == null) {
+        com.sentinelledigital.autoflip.ui.components.TrialNoticeDialog(entitlement, currentUserId)
     }
     if (showIntro) FlipusIntro(onFinished = { showIntro = false })
     if (showOnboarding && !showIntro) {

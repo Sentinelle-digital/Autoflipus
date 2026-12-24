@@ -45,6 +45,7 @@ import com.sentinelledigital.autoflip.domain.monetization.OfferCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PlanOffer
 import com.sentinelledigital.autoflip.domain.monetization.PlanTier
+import com.sentinelledigital.autoflip.domain.monetization.TrialTexts
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
 import com.sentinelledigital.autoflip.ui.components.StatusPill
@@ -84,6 +85,7 @@ fun AccountDashboard(
 ) {
     val nowMs = System.currentTimeMillis()
     val tier = entitlement.effectiveTier(nowMs)
+    val isTrial = entitlement.isTrialActive(nowMs)
     val limits = PlanCatalog.limitsFor(tier)
     val aiUsed = EntitlementsEngine.usageToday(usageToday, nowMs).aiAnalyses
     val context = LocalContext.current
@@ -142,8 +144,21 @@ fun AccountDashboard(
                 Text("Mon forfait", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 StatusPill(text = tier.label, textColor = SignalOrange, containerColor = SignalOrangeContainer)
             }
-            if (entitlement.isTrialActive(nowMs)) {
-                Text("Essai Pro gratuit en cours", style = MaterialTheme.typography.bodySmall, color = BullishGreen)
+            TrialTexts.status(entitlement, nowMs)?.let { status ->
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BullishGreen,
+                    modifier = Modifier.testTag("trial_status")
+                )
+            }
+            if (entitlement.trialNeedsEmail) {
+                Text(
+                    "Confirme ton adresse e-mail pour recevoir tes 14 jours de Pro offerts : touche le lien dans l'e-mail reçu.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SignalOrange,
+                    modifier = Modifier.testTag("trial_needs_email")
+                )
             }
             if (aiEnabled) UsageLine("Analyses IA aujourd'hui", aiUsed, limits.maxAiAnalysesPerDay)
             UsageLine("Recherches aujourd'hui", liveSearchesToday, limits.maxLiveSearchesPerDay)
@@ -184,10 +199,12 @@ fun AccountDashboard(
         OfferCatalog.plans.forEach { offer ->
             PlanCard(
                 offer = offer,
-                isCurrent = offer.tier == tier,
+                // During the trial nothing is chosen yet: Pro can still be bought.
+                isCurrent = offer.tier == tier && !isTrial,
+                isOnTrial = offer.tier == tier && isTrial,
                 enabled = !isOpeningPage,
                 // Free is reached by cancelling, not by buying it.
-                onChoose = offer.productId?.takeIf { webPaymentsAllowed && tier == PlanTier.FREE }
+                onChoose = offer.productId?.takeIf { webPaymentsAllowed && entitlement.tier == PlanTier.FREE }
                     ?.let { productId -> { openBillingPage { billing.checkout(productId) } } }
             )
         }
@@ -282,9 +299,15 @@ private fun UsageLine(label: String, used: Int, max: Int) {
 }
 
 @Composable
-private fun PlanCard(offer: PlanOffer, isCurrent: Boolean, enabled: Boolean, onChoose: (() -> Unit)?) {
+private fun PlanCard(
+    offer: PlanOffer,
+    isCurrent: Boolean,
+    isOnTrial: Boolean,
+    enabled: Boolean,
+    onChoose: (() -> Unit)?
+) {
     TerminalCardContainer(
-        borderColor = if (isCurrent) SignalOrange else TerminalBorder,
+        borderColor = if (isCurrent || isOnTrial) SignalOrange else TerminalBorder,
         modifier = Modifier.testTag("plan_card_${offer.tier.name}")
     ) {
         Row(
@@ -305,6 +328,9 @@ private fun PlanCard(offer: PlanOffer, isCurrent: Boolean, enabled: Boolean, onC
                 Icon(Icons.Filled.Check, contentDescription = null, tint = BullishGreen, modifier = Modifier.size(16.dp))
                 Text(perk, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
+        }
+        if (isOnTrial) {
+            Text("Offert pendant ton essai", style = MaterialTheme.typography.labelMedium, color = BullishGreen)
         }
         if (isCurrent) {
             Text("Ton forfait actuel", style = MaterialTheme.typography.labelMedium, color = TextMuted)

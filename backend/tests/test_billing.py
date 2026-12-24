@@ -40,6 +40,7 @@ class FakeFirestore:
     def __init__(self):
         self.users: dict[str, dict] = {}
         self.receipts: set[str] = set()
+        self.trial_grants: dict[str, dict] = {}
         self.version = 0
         self.before_commit = None
         self.down = False
@@ -49,6 +50,8 @@ class FakeFirestore:
             return httpx.Response(503, json={})
         if request.url.path.endswith("/documents:commit"):
             return self.commit(json.loads(request.content)["writes"])
+        if "/trialGrants/" in request.url.path:
+            return httpx.Response(200, json={"fields": self.trial_grants[request.url.path.removeprefix("/v1/")]})
         uid = request.url.path.split("/users/")[1].split("/")[0]
         if request.method == "GET":
             if uid not in self.users:
@@ -69,7 +72,9 @@ class FakeFirestore:
             action()
         for write in writes:
             condition = write.get("currentDocument", {})
-            if condition.get("exists") is False and write["update"]["name"] in self.receipts:
+            if condition.get("exists") is False and write["update"]["name"] in (
+                self.receipts | self.trial_grants.keys()
+            ):
                 return httpx.Response(409, json={"error": {"status": "ALREADY_EXISTS"}})
             if condition.get("updateTime") not in (None, f"v{self.version}"):
                 return httpx.Response(400, json={"error": {"status": "FAILED_PRECONDITION"}})
@@ -77,6 +82,9 @@ class FakeFirestore:
             name = write["update"]["name"]
             if "/creditPurchases/" in name:
                 self.receipts.add(name)
+                continue
+            if "/trialGrants/" in name:
+                self.trial_grants[name] = write["update"]["fields"]
                 continue
             user = self.users.setdefault(name.split("/users/")[1].split("/")[0], {})
             user.update(write["update"]["fields"])

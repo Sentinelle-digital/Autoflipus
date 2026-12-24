@@ -51,6 +51,12 @@ internal fun deletionConsequences(entitlement: UserEntitlement): List<String> = 
                 "restants ne sont pas remboursés automatiquement, écris à ${AccountApi.CONTACT_EMAIL} si besoin."
         )
     }
+    if (entitlement.trialEndsAtMs > 0L) {
+        add(
+            "Ton essai Pro ne recommence pas avec un nouveau compte : on garde seulement une empreinte illisible de " +
+                "ton adresse et la date de fin."
+        )
+    }
     if (entitlement.aiCredits > 0) add("Tes ${entitlement.aiCredits} crédits IA sont perdus.")
 }
 

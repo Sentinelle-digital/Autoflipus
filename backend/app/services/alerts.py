@@ -276,6 +276,17 @@ class AlertService:
         self._entitlements = entitlements
         self._now = now
 
+    async def active_rules(self) -> list[dict[str, Any]]:
+        """Enabled rules whose owner still has the plan for them."""
+        rules = self._repository.list_enabled_alerts()
+        if self._entitlements is None:
+            return rules
+        return [
+            rule
+            for rule in rules
+            if await self._entitlements.can_use_server_alerts(clean_text(rule.get("user_id")))
+        ]
+
     async def _rule_allowed(self, rule: dict[str, Any]) -> bool:
         """Re-check the owner's plan at dispatch time so a downgrade stops pending alerts."""
         if self._entitlements is None:
@@ -293,9 +304,10 @@ class AlertService:
         summary = listing_summary(data)
         events: list[dict[str, Any]] = []
         for rule in self._repository.list_enabled_alerts():
-            if not await self._rule_allowed(rule):
-                continue
+            # The match comes first: it is free, while reading a plan can cost a Firestore read.
             if not matches_alert(data, rule):
+                continue
+            if not await self._rule_allowed(rule):
                 continue
             events.extend(await self._dispatch(rule, summary))
         return events
