@@ -45,7 +45,9 @@ data class ServerAlertSyncResult(
     val deleted: Int = 0,
     val failed: Int = 0,
     val skipped: Boolean = false,
-    val planBlocked: Boolean = false
+    val planBlocked: Boolean = false,
+    /** Last HTTP status of the server per saved search id. */
+    val statusBySearch: Map<String, Int> = emptyMap()
 )
 
 /**
@@ -60,6 +62,7 @@ object ServerAlertSync {
     private const val PREFS_NAME = "autoflip_server_alerts"
     private const val REMOTE_ID_PREFIX = "remote_alert_"
     private const val KEY_FCM_TOKEN = "fcm_token"
+    private const val INVALID_RESPONSE = -1
     private const val SIGN_OUT_DELETE_TIMEOUT_MS = 5_000L
     private const val SIGN_OUT_TOTAL_BUDGET_MS = 8_000L
     private const val SIGN_OUT_MIN_REQUEST_MS = 250L
@@ -195,28 +198,17 @@ object ServerAlertSync {
 
             searches.forEach { search ->
                 val body = alertPayloadJson(search, token, userId).toString()
-                val existingId = mappings[search.id]
-                if (existingId != null) {
-                    val response = execute(client, config, "PATCH", "/v1/alerts/$existingId", body, idToken)
-                    if (response.code in 200..299) {
-                        result = result.copy(updated = result.updated + 1)
-                    } else if (response.code == 404) {
-                        // The rule was removed server-side: recreate it and store the new id.
-                        result = if (createRule(client, config, search.id, body, prefs, idToken)) {
-                            result.copy(created = result.created + 1)
-                        } else {
-                            result.copy(failed = result.failed + 1)
-                        }
-                    } else {
-                        result = result.copy(failed = result.failed + 1)
-                    }
-                } else {
-                    result = if (createRule(client, config, search.id, body, prefs, idToken)) {
-                        result.copy(created = result.created + 1)
-                    } else {
-                        result.copy(failed = result.failed + 1)
-                    }
+                val patchCode = mappings[search.id]?.let { remoteId ->
+                    execute(client, config, "PATCH", "/v1/alerts/$remoteId", body, idToken).code
                 }
+                // 404: the rule was removed server-side, recreate it and store the new id.
+                val creating = patchCode == null || patchCode == 404
+                val code = if (creating) createRule(client, config, search.id, body, prefs, idToken) else patchCode
+                result = when {
+                    code !in 200..299 -> result.copy(failed = result.failed + 1)
+                    creating -> result.copy(created = result.created + 1)
+                    else -> result.copy(updated = result.updated + 1)
+                }.copy(statusBySearch = result.statusBySearch + (search.id to code))
             }
             result
         }
@@ -288,6 +280,7 @@ object ServerAlertSync {
         editor.apply()
     }
 
+    /** Returns the HTTP status, or [INVALID_RESPONSE] when the server accepted but sent no rule id. */
     private fun createRule(
         client: OkHttpClient,
         config: ServerAlertConfig,
@@ -295,12 +288,12 @@ object ServerAlertSync {
         body: String,
         prefs: android.content.SharedPreferences,
         idToken: String
-    ): Boolean {
+    ): Int {
         val response = execute(client, config, "POST", "/v1/alerts", body, idToken)
-        if (response.code !in 200..299) return false
-        val remoteId = parseAlertId(response.body) ?: return false
+        if (response.code !in 200..299) return response.code
+        val remoteId = parseAlertId(response.body) ?: return INVALID_RESPONSE
         prefs.edit().putInt(REMOTE_ID_PREFIX + searchId, remoteId).apply()
-        return true
+        return response.code
     }
 
     /** Firebase ID token of the signed-in account; empty when signed out or unavailable. */

@@ -95,6 +95,7 @@ class ServerAlertSyncTest {
         )
         assertEquals(1, first.created)
         assertEquals(0, first.failed)
+        assertEquals(mapOf("srch_1" to 201), first.statusBySearch)
         val post = requests.last()
         assertEquals("POST", post.method)
         assertEquals("/v1/alerts", post.path)

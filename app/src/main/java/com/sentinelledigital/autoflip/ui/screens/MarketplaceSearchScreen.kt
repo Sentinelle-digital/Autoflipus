@@ -63,6 +63,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -211,6 +213,9 @@ fun MarketplaceSearchScreen(
     var showDirectPortals by remember { mutableStateOf(false) }
     var showCommunityDirectory by remember { mutableStateOf(false) }
     var showSavedSearches by remember { mutableStateOf(false) }
+    // Bumped when "M'alerter" saves a search, so the open list below shows it.
+    val quickAlert = rememberQuickAlertState()
+    var savedSearchesVersion by remember { mutableIntStateOf(0) }
     var showSourcesSheet by remember { mutableStateOf(false) }
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
     var onlyRealDealsFilter by rememberSaveable { mutableStateOf(false) }
@@ -346,6 +351,42 @@ fun MarketplaceSearchScreen(
             }
         }
 
+        // One tap to watch the current search: the full form stays behind "Mes alertes".
+        item {
+            QuickAlertCard(
+                state = quickAlert,
+                query = query,
+                countryFilter = countryFilter,
+                maxBudget = maxBudget,
+                includeCommercial = includeCommercial,
+                hasOtherFilters = minBudget.isNotBlank() || minYear.isNotBlank() || maxYear.isNotBlank() ||
+                    maxMileage.isNotBlank() || fuel != "Tous" || gearbox != "Toutes" || sellerFilter != "Tous" ||
+                    category != VehicleCategory.TOUTES || euroFilter != EuroFilter.TOUTES,
+                maxSavedSearches = maxSavedSearches,
+                serverAlertUserId = serverAlertUserId,
+                serverAlertsAllowed = serverAlertsAllowed,
+                alertsListOpen = showSavedSearches,
+                onToggleAlertsList = { showSavedSearches = !showSavedSearches },
+                onSaved = { savedSearchesVersion++ }
+            )
+        }
+
+        if (showSavedSearches) {
+            item {
+                key(savedSearchesVersion) {
+                    SavedSearchesSection(
+                        query = query,
+                        countryFilter = countryFilter,
+                        maxBudget = maxBudget,
+                        includeCommercial = includeCommercial,
+                        maxSavedSearches = maxSavedSearches,
+                        serverAlertUserId = serverAlertUserId,
+                        serverAlertsAllowed = serverAlertsAllowed
+                    )
+                }
+            }
+        }
+
         // Full scrollable list of brands → models → generations (too many to type from memory).
         item {
             Row(
@@ -454,11 +495,6 @@ fun MarketplaceSearchScreen(
                         onClick = { showSourcesSheet = true },
                         leadingIcon = Icons.Filled.Public,
                         testTag = "open_sources_chip"
-                    )
-                    AutoFlipFilterChip(
-                        text = "Recherches",
-                        selected = showSavedSearches,
-                        onClick = { showSavedSearches = !showSavedSearches }
                     )
                     AutoFlipFilterChip(
                         text = "Groupes",
@@ -690,20 +726,6 @@ fun MarketplaceSearchScreen(
                         Text("Masquer les options", color = TextSecondary)
                     }
                 }
-            }
-        }
-
-        if (showSavedSearches) {
-            item {
-                SavedSearchesSection(
-                    query = query,
-                    countryFilter = countryFilter,
-                    maxBudget = maxBudget,
-                    includeCommercial = includeCommercial,
-                    maxSavedSearches = maxSavedSearches,
-                    serverAlertUserId = serverAlertUserId,
-                    serverAlertsAllowed = serverAlertsAllowed
-                )
             }
         }
 
