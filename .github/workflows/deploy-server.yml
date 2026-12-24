@@ -1,0 +1,62 @@
+name: Deploy alert server
+
+# Started by hand only. Needs three repository secrets:
+#   FLY_API_TOKEN                      Fly.io token of the organisation that hosts the server
+#   AUTOFLIP_API_KEY                   key shared with the app (also used by the APK build)
+#   AUTOFLIP_FIREBASE_CREDENTIALS_JSON Firebase service-account JSON (push, plans, alert rules)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP: flipus-alertes
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Create the app and send its secrets
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
+          AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
+        run: |
+          for name in FLY_API_TOKEN AUTOFLIP_API_KEY AUTOFLIP_FIREBASE_CREDENTIALS_JSON; do
+            if [ -z "${!name}" ]; then echo "::error::Secret manquant : $name"; exit 1; fi
+          done
+          # One line, and a clear failure when the pasted JSON is not complete.
+          CREDENTIALS="$(printf '%s' "$AUTOFLIP_FIREBASE_CREDENTIALS_JSON" | jq -ce 'select(.private_key and .project_id)')" \
+            || { echo "::error::AUTOFLIP_FIREBASE_CREDENTIALS_JSON n'est pas un compte de service valide"; exit 1; }
+          flyctl status --app "$APP" > /dev/null 2>&1 || flyctl apps create "$APP"
+          printf 'AUTOFLIP_API_KEY=%s\nAUTOFLIP_FIREBASE_CREDENTIALS_JSON=%s\n' "$AUTOFLIP_API_KEY" "$CREDENTIALS" \
+            | flyctl secrets import --stage --app "$APP"
+
+      - name: Deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        # One machine only: a second one would double the requests, the alerts and the cost.
+        run: flyctl deploy --remote-only --ha=false --app "$APP"
+
+      - name: Check that the server answers and has its alert rules
+        run: |
+          for _ in $(seq 1 20); do
+            BODY="$(curl -fsS "https://$APP.fly.dev/health" || true)"
+            if printf '%s' "$BODY" | jq -e '.scheduler_enabled and .alert_rules == "ready"' > /dev/null 2>&1; then
+              echo "$BODY"; exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::Le serveur ne répond pas ou n'arrive pas à lire Firestore : $BODY"; exit 1

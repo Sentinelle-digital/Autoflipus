@@ -79,6 +79,14 @@ class Settings(BaseSettings):
     scheduler_query: str = ""
     scheduler_max_pages: int = Field(default=1, ge=1, le=5)
 
+    # Sources that support it (2ememain, Marktplaats): follow only the newest adverts, and only
+    # when an enabled alert is waiting for them. Meant for one-minute intervals.
+    scheduler_newest_first: bool = True
+
+    # Keep alert rules in Firestore: needed on hosts whose disk is wiped at every restart.
+    alert_rules_firestore_enabled: bool = False
+    alert_rules_collection: str = "server_alert_rules"
+
     # Server-side alerts (webhook and/or FCM HTTP v1) and optional Firestore REST sync.
     alert_webhook_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     firebase_credentials_file: str = ""
@@ -151,7 +159,7 @@ class Settings(BaseSettings):
             return SecretStr(value.get_secret_value().strip())
         return SecretStr(str(value or "").strip())
 
-    @field_validator("firestore_collection")
+    @field_validator("firestore_collection", "alert_rules_collection")
     @classmethod
     def _validate_firestore_collection(cls, value: str) -> str:
         cleaned = (value or "").strip()

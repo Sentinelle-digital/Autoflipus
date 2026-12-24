@@ -18,12 +18,19 @@ class SourceAdapter(ABC):
     # are disallowed by robots.txt, so the adapter stays idle even when a proxy is configured.
     availability: str = "active"
     access_note: str = ""
+    # How the newest adverts can be followed minute by minute: "" (not possible),
+    # "category" (one list for all cars) or "brand" (one list per brand).
+    newest_scan: str = ""
 
     def supports(self, country: str) -> bool:
         return (country or "").strip().upper() in self.countries
 
     @abstractmethod
     def build_search_url(self, country: str, page: int = 1) -> str:
+        raise NotImplementedError
+
+    def build_newest_url(self, brand: str, page: int) -> str:
+        """Category page used by the minute-by-minute watch; `brand` is empty for all cars."""
         raise NotImplementedError
 
     @abstractmethod

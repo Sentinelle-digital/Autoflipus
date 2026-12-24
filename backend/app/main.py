@@ -16,10 +16,26 @@ from .core.client_rate_limit import ClientRateLimiter, client_ip_of
 from .config import Settings, get_settings
 from .core.logging import configure_logging
 from .runtime import build_runtime
+from .services.rule_store import FirestoreRuleStore
 from .services.scheduler import ScrapeScheduler
 from .storage.repository import Repository
 
 logger = logging.getLogger(__name__)
+
+
+async def _restore_rules(rule_store: FirestoreRuleStore) -> None:
+    """Retry until the rules are back; the alert routes answer 503 in the meantime."""
+    delay = 5.0
+    while not rule_store.ready:
+        try:
+            await rule_store.restore()
+        except Exception as exc:
+            logger.warning(
+                "alert_rules_restore_failed",
+                extra={"event": "alert_rules_restore_failed", "error": str(exc)[:200]},
+            )
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 300.0)
 
 
 def create_app(
@@ -31,6 +47,7 @@ def create_app(
     firestore_sync=None,
     entitlements=None,
     token_verifier=None,
+    rule_store: FirestoreRuleStore | None = None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -52,12 +69,15 @@ def create_app(
             firestore_sync=firestore_sync,
             entitlements=entitlements,
             token_verifier=token_verifier,
+            rule_store=rule_store,
         )
         app.state.runtime = runtime
-        scheduler_task: asyncio.Task | None = None
+        background: list[asyncio.Task] = []
+        if runtime.rule_store is not None:
+            background.append(asyncio.create_task(_restore_rules(runtime.rule_store), name="alert-rules-restore"))
         if app_settings.scheduler_enabled:
             scheduler = ScrapeScheduler(runtime.service, app_settings)
-            scheduler_task = asyncio.create_task(scheduler.run(), name="autoflip-scraper-scheduler")
+            background.append(asyncio.create_task(scheduler.run(), name="autoflip-scraper-scheduler"))
             logger.info(
                 "scheduler_started",
                 extra={
@@ -69,10 +89,10 @@ def create_app(
         try:
             yield
         finally:
-            if scheduler_task is not None:
-                scheduler_task.cancel()
+            for task in background:
+                task.cancel()
                 with suppress(asyncio.CancelledError):
-                    await scheduler_task
+                    await task
             await runtime.aclose()
 
     app = FastAPI(
@@ -164,6 +184,7 @@ def create_app(
             "auth_mode": "development" if app_settings.is_dev_mode else "api_key",
             "scheduler_enabled": bool(app_settings.scheduler_enabled),
             "firestore_sync_enabled": bool(app_settings.firestore_sync_enabled),
+            "alert_rules": "local" if runtime.rule_store is None else ("ready" if runtime.rule_store.ready else "loading"),
             "plan_enforcement_enabled": bool(app_settings.plan_enforcement_enabled),
             "sources_total": len(runtime.service.adapters),
         }

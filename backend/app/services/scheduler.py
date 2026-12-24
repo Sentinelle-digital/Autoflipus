@@ -11,6 +11,8 @@ from .scraper_service import ScrapeService
 
 logger = logging.getLogger(__name__)
 
+TICK_SECONDS = 2.0
+
 
 def split_csv(value: str) -> list[str]:
     return [part.strip() for part in (value or "").split(",") if part.strip()]
@@ -53,6 +55,8 @@ class ScrapeScheduler:
         self._clock = clock
         self._source_intervals = parse_source_intervals(settings.scheduler_source_intervals)
         self._last_started: dict[str, float] = {}
+        self._running: dict[str, asyncio.Task[list[ScrapeRunSummary]]] = {}
+        self._primed: set[str] = set()
 
     def stop(self) -> None:
         self._stop.set()
@@ -86,6 +90,9 @@ class ScrapeScheduler:
         current = self._clock() if now is None else now
         due: list[str] = []
         for source in self.configured_sources():
+            running = self._running.get(source)
+            if running is not None and not running.done():
+                continue
             last = self._last_started.get(source)
             if last is None or current - last >= self.interval_seconds(source):
                 due.append(source)
@@ -100,38 +107,62 @@ class ScrapeScheduler:
             max_pages=max(1, self._settings.scheduler_max_pages),
         )
 
+    async def _run_source(self, source: str) -> list[ScrapeRunSummary]:
+        try:
+            if self._settings.scheduler_newest_first and getattr(self._adapter(source), "newest_scan", ""):
+                summary = await self._service.scan_newest(source)
+                return [summary] if summary is not None else []
+            # The first pass after a start only learns what is already online: without this,
+            # every restart would send one alert per advert of the page.
+            runs = await self._service.scrape_many(
+                sources=[source],
+                countries=split_csv(self._settings.scheduler_countries),
+                query=self._settings.scheduler_query,
+                max_pages=max(1, self._settings.scheduler_max_pages),
+                notify=source in self._primed,
+            )
+            if any(run.status == "ok" for run in runs):
+                self._primed.add(source)
+            return runs
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # keep the scheduler alive even if one source fails
+            logger.exception(
+                "scheduled_source_failed",
+                extra={"event": "scheduler_error", "source": source},
+            )
+            return []
+
     async def run_due(self) -> list[ScrapeRunSummary]:
-        """Run only the sources whose own interval has elapsed."""
+        """Run the sources whose own interval has elapsed, side by side, and wait for them."""
         summaries: list[ScrapeRunSummary] = []
-        for source in self.due_sources():
-            self._last_started[source] = self._clock()
-            try:
-                runs = await self._service.scrape_many(
-                    sources=[source],
-                    countries=split_csv(self._settings.scheduler_countries),
-                    query=self._settings.scheduler_query,
-                    max_pages=max(1, self._settings.scheduler_max_pages),
-                )
-            except asyncio.CancelledError:
-                raise
-            except Exception:  # keep the scheduler alive even if one source fails
-                logger.exception(
-                    "scheduled_source_failed",
-                    extra={"event": "scheduler_error", "source": source},
-                )
-                continue
+        for runs in await asyncio.gather(*self._start_due()):
             summaries.extend(runs)
         return summaries
 
+    def _start_due(self) -> list[asyncio.Task[list[ScrapeRunSummary]]]:
+        started: list[asyncio.Task[list[ScrapeRunSummary]]] = []
+        for source in self.due_sources():
+            self._last_started[source] = self._clock()
+            task = asyncio.create_task(self._run_source(source), name=f"scrape-{source}")
+            self._running[source] = task
+            started.append(task)
+        return started
+
     async def run(self) -> None:
-        while not self._stop.is_set():
-            try:
-                await self.run_due()
-            except asyncio.CancelledError:
-                raise
-            except Exception:  # keep the scheduler alive even if one cycle fails
-                logger.exception("scheduled_cycle_failed", extra={"event": "scheduler_error"})
-            try:
-                await asyncio.wait_for(self._stop.wait(), timeout=30.0)
-            except asyncio.TimeoutError:
-                continue
+        try:
+            while not self._stop.is_set():
+                try:
+                    # Not awaited: a slow source never delays the others.
+                    self._start_due()
+                except Exception:  # keep the scheduler alive even if one cycle fails
+                    logger.exception("scheduled_cycle_failed", extra={"event": "scheduler_error"})
+                try:
+                    await asyncio.wait_for(self._stop.wait(), timeout=TICK_SECONDS)
+                except asyncio.TimeoutError:
+                    continue
+        finally:
+            running = [task for task in self._running.values() if not task.done()]
+            for task in running:
+                task.cancel()
+            await asyncio.gather(*running, return_exceptions=True)

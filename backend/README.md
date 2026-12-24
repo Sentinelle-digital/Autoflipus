@@ -177,6 +177,10 @@ docker run -d --name autoflip-backend \
 
 La base est stockée dans `/data/autoflip_scraper.db` (volume `autoflip_data`). `docker-compose.yml` exige un fichier `backend/.env` (créé à l'étape ci-dessus).
 
+### Fly.io (hébergement prévu)
+
+`fly.toml` décrit une seule petite machine qui ne dort jamais. Le workflow **Deploy alert server** (`.github/workflows/deploy-server.yml`, lancé à la main) crée l'application `flipus-alertes`, envoie les secrets et vérifie `/health`. Secrets GitHub nécessaires : `FLY_API_TOKEN`, `AUTOFLIP_API_KEY`, `AUTOFLIP_FIREBASE_CREDENTIALS_JSON`. Le disque est effacé à chaque déploiement : les règles d'alerte sont gardées dans Firestore (`AUTOFLIP_ALERT_RULES_FIRESTORE_ENABLED=true`, collection `server_alert_rules`, interdite aux clients par `firestore.rules`).
+
 ### Render
 
 Un blueprint est fourni à la racine du dépôt : [`render.yaml`](../render.yaml). Dans Render : **New → Blueprint**, sélectionner le dépôt, renseigner `AUTOFLIP_API_KEY` (et `AUTOFLIP_PROXY_URL` si utilisé), puis déployer. Pour les alertes FCM/Firestore, ajouter `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` (secret) et éventuellement `AUTOFLIP_FIREBASE_PROJECT_ID` ; laisser `AUTOFLIP_FIRESTORE_SYNC_ENABLED=false` tant que la synchronisation n'est pas voulue. Le blueprint monte un disque persistant de 1 Go sur `/data` et pointe le healthcheck sur `/health`. Sans disque persistant (offre gratuite), SQLite est éphémère : à réserver aux tests.
@@ -366,14 +370,26 @@ Champs prêts pour le scoring de marge / anti-arnaque : `price`, `year`, `mileag
 
 ## 8. Scheduler
 
-Le scheduler s'active avec `AUTOFLIP_SCHEDULER_ENABLED=true` dans le processus API. Il tourne en arrière-plan, réveille toutes les 30 s et lance chaque source dont l'intervalle est écoulé :
+Le scheduler s'active avec `AUTOFLIP_SCHEDULER_ENABLED=true` dans le processus API. Il tourne en arrière-plan, se réveille toutes les 2 s et lance chaque source dont l'intervalle est écoulé, sans qu'une source lente retarde les autres :
 
 - `AUTOFLIP_SCHEDULER_INTERVAL_MINUTES` : intervalle par défaut (1–1440, défaut 15).
 - `AUTOFLIP_SCHEDULER_SOURCE_INTERVALS` : surcharges par source, format `2dehands:15,vroom:60,viabovag:30` (minutes, 1–1440). Format invalide = erreur de validation au démarrage.
-- `AUTOFLIP_SCHEDULER_SOURCES` : sources à planifier (vide = tous les adaptateurs). Utiliser de préférence les sources actives (`2dehands,2ememain,marktplaats,vroom,viabovag,autotrack`).
+- `AUTOFLIP_SCHEDULER_SOURCES` : sources à planifier (vide = tous les adaptateurs). Utiliser de préférence les sources actives (`2ememain,marktplaats,vroom,viabovag,autotrack` ; `2dehands` montre les mêmes annonces que `2ememain`).
 - `AUTOFLIP_SCHEDULER_COUNTRIES`, `AUTOFLIP_SCHEDULER_QUERY`, `AUTOFLIP_SCHEDULER_MAX_PAGES` : paramètres communs.
 - Une erreur sur une source n'arrête pas les autres ; le scheduler reste vivant après une exception.
 - `POST /v1/scrape` reste disponible pour un scrape manuel immédiat. `/v1/sources` et `/v1/stats` exposent `last_successful_scrape` par source (dernier run `ok`), `last_run_status` et l'état soft mode.
+
+Le premier passage d'une source après un démarrage enregistre ce qui est déjà en ligne sans envoyer d'alerte.
+
+### Dernières annonces de 2ememain et Marktplaats (`app/services/newest_scan.py`)
+
+L'ordre par défaut de ces sites n'est pas « plus récent d'abord » : les annonces payées remplissent les premières pages (environ 50 sur 2ememain, constaté le 24/12/2026), puis viennent les annonces gratuites, de la plus récente à la plus ancienne. Le tri par date demande une connexion et `/lrp/api/search` est interdit par `robots.txt`. Le serveur cherche donc la page où commencent les annonces gratuites (28 pages et quelques, une seule fois), puis relit seulement cette page à chaque passage (1 à 3 requêtes).
+
+- `2ememain` : une seule liste pour toutes les voitures.
+- `marktplaats` : une liste par marque, car les annonces payées remplissent les 167 pages de la liste complète. La marque est lue dans le texte de la recherche (`golf 7` → Volkswagen, `app/core/vehicle_brands.py`). Une recherche sans marque ni modèle ne reçoit donc pas d'alerte rapide de Marktplaats.
+- Aucune requête si aucune alerte active ne concerne la source.
+- Limites : une annonce payée dès sa publication n'est pas vue (elle est rangée avec les autres annonces payées) ; plus il y a de marques suivies sur Marktplaats, plus un tour est long (au moins 7 s par page) ; les annonces publiées pendant un redémarrage ne sont pas signalées.
+- `AUTOFLIP_SCHEDULER_NEWEST_FIRST=false` revient à la lecture de la page 1.
 
 ---
 
@@ -465,6 +481,9 @@ Voir [`.env.example`](.env.example) pour la liste complète. Les valeurs numéri
 | `AUTOFLIP_SCHEDULER_SOURCE_INTERVALS` | vide | Surcharges `source:minutes` séparées par des virgules |
 | `AUTOFLIP_SCHEDULER_SOURCES` | vide | Sources planifiées (vide = toutes) |
 | `AUTOFLIP_SCHEDULER_COUNTRIES` / `_QUERY` / `_MAX_PAGES` | vide / vide / `1` | Paramètres du scheduler |
+| `AUTOFLIP_SCHEDULER_NEWEST_FIRST` | `true` | 2ememain et Marktplaats : ne suivre que les dernières annonces (voir §8) |
+| `AUTOFLIP_ALERT_RULES_FIRESTORE_ENABLED` | `false` | Garde les règles d'alerte dans Firestore (hébergeur sans disque persistant) |
+| `AUTOFLIP_ALERT_RULES_COLLECTION` | `server_alert_rules` | Collection Firestore des règles |
 | `AUTOFLIP_ALERT_WEBHOOK_TIMEOUT_SECONDS` | `5` | Timeout des webhooks d'alerte (1–30) |
 | `AUTOFLIP_FIREBASE_CREDENTIALS_FILE` | vide | Chemin du service account JSON (fallback `GOOGLE_APPLICATION_CREDENTIALS`) |
 | `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` | vide | Service account JSON inline (secret, masqué dans les logs/repr) |
@@ -495,7 +514,7 @@ Exemples existants : `viabovag.py` (cartes HTML + pagination par chemin), `autot
 
 ## 12. Tests et limites connues
 
-- **230 tests pytest** couvrent les parseurs et fixtures (dont viaBOVAG, AutoTrack, AutoScout24, Mobile.de, Classifieds, Vroom ; y compris rejet des annonces sans URL de détail et URLs de recherche non fusionnables), la normalisation (dont `updated_since`), `robots.txt`, le mode soft (dont restauration SQLite), le rate limiting (dont persistance), HTTP/retry/challenge, la validation et le passage du proxy, le repository (dédup URL + hash + cas limites pays/signaux manquants, fusion, migration v1, pagination des runs, métriques, `ping`), le service, le scheduler (intervalles par source, sélection des sources dues, `run_once`, `run_due`), le logging JSON, l'API (auth production, mode dev, santé, `/listings`, filtres/tri/pagination, `/latest`, `/search`, `/runs`, `/stats`, `/sources`, CRUD alertes/événements), les alertes (matching, webhook, FCM HTTP v1, échecs partiels, dédoublonnage, absence de credentials), la synchronisation Firestore REST (encodage, miroir au scrape, désactivation des annonces disparues et miroir de `isActive: false`, échecs, backfill CLI), les alias de sources, la validation de configuration Firebase, le service d'entitlements (lecture Firestore REST, essai, cache, fail closed, encodage de l'uid), le contrôle du plan sur `POST /v1/alerts` et au moment de l'envoi, la migration `user_id` des règles existantes, la vérification des jetons Firebase ID (JWKS simulé, signature, `kid`, cache/rotation/throttle, `aud`/`iss`, `exp`/`iat`/`auth_time`, `sub`, formats de JWKS liste et dict, panne JWKS en 503) et la matrice d'autorisation `/v1/alerts` (jeton absent/invalide, Gratuit/Pro, usurpation de `userId`, alias camelCase `userId`, non-propriétaire, réattribution interdite en mode legacy et via `userId`, règle sans propriétaire non récupérable, lecture des règles et événements limitée au propriétaire, `DELETE` avec jeton et propriétaire, suppression par le propriétaire downgrade, id inconnu authentifié d'abord, `DELETE` et lectures par clé API seule en mode legacy).
+- **Les tests pytest** couvrent les parseurs et fixtures (dont viaBOVAG, AutoTrack, AutoScout24, Mobile.de, Classifieds, Vroom ; y compris rejet des annonces sans URL de détail et URLs de recherche non fusionnables), la normalisation (dont `updated_since`), `robots.txt`, le mode soft (dont restauration SQLite), le rate limiting (dont persistance), HTTP/retry/challenge, la validation et le passage du proxy, le repository (dédup URL + hash + cas limites pays/signaux manquants, fusion, migration v1, pagination des runs, métriques, `ping`), le service, le scheduler (intervalles par source, sélection des sources dues, `run_once`, `run_due`), le logging JSON, l'API (auth production, mode dev, santé, `/listings`, filtres/tri/pagination, `/latest`, `/search`, `/runs`, `/stats`, `/sources`, CRUD alertes/événements), les alertes (matching, webhook, FCM HTTP v1, échecs partiels, dédoublonnage, absence de credentials), la synchronisation Firestore REST (encodage, miroir au scrape, désactivation des annonces disparues et miroir de `isActive: false`, échecs, backfill CLI), les alias de sources, la validation de configuration Firebase, le service d'entitlements (lecture Firestore REST, essai, cache, fail closed, encodage de l'uid), le contrôle du plan sur `POST /v1/alerts` et au moment de l'envoi, la migration `user_id` des règles existantes, la vérification des jetons Firebase ID (JWKS simulé, signature, `kid`, cache/rotation/throttle, `aud`/`iss`, `exp`/`iat`/`auth_time`, `sub`, formats de JWKS liste et dict, panne JWKS en 503) et la matrice d'autorisation `/v1/alerts` (jeton absent/invalide, Gratuit/Pro, usurpation de `userId`, alias camelCase `userId`, non-propriétaire, réattribution interdite en mode legacy et via `userId`, règle sans propriétaire non récupérable, lecture des règles et événements limitée au propriétaire, `DELETE` avec jeton et propriétaire, suppression par le propriétaire downgrade, id inconnu authentifié d'abord, `DELETE` et lectures par clé API seule en mode legacy).
 - **Docker / Render / Railway** : non exécutés dans l'environnement Freebuff (moteur Docker absent) ; les YAML de `docker-compose.yml` et `render.yaml` sont validés statiquement. À vérifier sur une machine avec Docker ou sur la plateforme cible.
 - **AutoScout24 / Mobile.de** : nécessitent une autorisation écrite ou une API partenaire ; un proxy seul ne les active pas car `robots.txt` interdit les pages de recherche.
 - **AutoTrack** : une seule page par cycle (30 annonces) car `robots.txt` interdit `/aanbod/*` et les query strings ; viaBOVAG permet la pagination par chemin `/pagina-N` (plafonnée par `AUTOFLIP_MAX_PAGES_PER_RUN`).

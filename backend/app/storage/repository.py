@@ -902,6 +902,25 @@ class Repository:
             self._conn.commit()
             return int(cursor.lastrowid)
 
+    def put_alert(self, alert_id: int, data: dict[str, Any]) -> None:
+        """Create or replace a rule under a given id (rules kept outside this database)."""
+        values = self._alert_data(data)
+        now = _iso(utcnow())
+        columns = ["id", *_ALERT_COLUMNS, "created_at", "updated_at"]
+        updates = ", ".join(f"{column} = excluded.{column}" for column in columns[1:])
+        with self._lock:
+            self._conn.execute(
+                f"INSERT INTO alert_rules ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) "
+                f"ON CONFLICT(id) DO UPDATE SET {updates}",
+                (
+                    alert_id,
+                    *(values[column] for column in _ALERT_COLUMNS),
+                    data.get("created_at") or now,
+                    data.get("updated_at") or now,
+                ),
+            )
+            self._conn.commit()
+
     def get_alert(self, alert_id: int) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute("SELECT * FROM alert_rules WHERE id = ?", (alert_id,)).fetchone()

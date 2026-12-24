@@ -50,12 +50,15 @@ def build_adapters(settings=None) -> dict[str, SourceAdapter]:
             site_url="https://www.2ememain.be",
             search_path="/l/autos/",
             country="BE",
+            newest_scan="category",
         ),
         ClassifiedsAdapter(
             name="marktplaats",
             site_url="https://www.marktplaats.nl",
             search_path="/l/auto-s/",
             country="NL",
+            # Paid adverts fill all 167 pages of the full category: only brand pages reach the free ones.
+            newest_scan="brand",
         ),
         MobileDeAdapter(),
         VroomAdapter(),
