@@ -1,6 +1,8 @@
-# AutoFlip Pro — Backend de scraping
+# Serveur de Flipus
 
-Service Python/FastAPI qui collecte des annonces automobiles **publiques** pour AutoFlip Pro (BE, FR, DE, NL, LU, ES), les normalise, les déduplique et les expose à l'application Android via une API REST.
+Service Python/FastAPI qui collecte des annonces automobiles **publiques** pour Flipus, les normalise, les déduplique et envoie les alertes. Il gère aussi l'essai Pro, les paiements Stripe et la suppression de compte.
+
+**En ligne** : `https://flipus-alertes.fly.dev` (Fly.io, Francfort), déployé par le workflow **Deploy alert server**. Il suit 2ememain, Marktplaats, Vroom, viaBOVAG et AutoTrack.
 
 > **Périmètre légal** : pages publiques uniquement. Aucun compte, aucun login, aucun message privé, aucun groupe fermé, aucun contournement de CAPTCHA. `robots.txt` est appliqué strictement par défaut et chaque source dispose d'un mode « soft » qui ralentit puis met en pause une source en cas d'erreurs répétées. Un proxy autorisé ne désactive jamais `robots.txt`.
 
@@ -17,7 +19,10 @@ backend/
 │   ├── models.py               # Listing, ListingQuery (filtres + tri), ScrapeRunSummary, ParseResult
 │   ├── cli.py                  # CLI : sources / stats / scrape
 │   ├── api/
-│   │   ├── routes.py           # /v1/* : auth, listings, latest, search, runs, stats, scrape
+│   │   ├── routes.py           # /v1/* : auth, listings, latest, search, runs, stats, scrape, alertes
+│   │   ├── account.py          # /v1/account : essai Pro et suppression de compte
+│   │   ├── billing.py          # /v1/billing et webhook Stripe
+│   │   ├── legal.py            # Conditions de vente et rétractation
 │   │   └── serializers.py      # JSON Android (camelCase) + alias v1
 │   ├── core/
 │   │   ├── http.py             # Client HTTP poli : proxy, UA, retries, Retry-After, détection challenge
@@ -29,6 +34,10 @@ backend/
 │   │   ├── robots.py           # Parser robots.txt (groupes, wildcards, longest match) + cache
 │   │   ├── soft_mode.py        # Circuit breaker par source (slow -> pause -> cooldown)
 │   │   ├── normalize.py        # Prix, km, année, carburant, boîte, puissance, version, URL canonique, hash
+│   │   ├── client_rate_limit.py # Limite d'appels par client
+│   │   ├── net_guard.py        # Adresses internes refusées pour les webhooks
+│   │   ├── quality.py          # Filtre des annonces hors sujet
+│   │   ├── vehicle_brands.py   # Marque et modèle lus dans une recherche
 │   │   └── errors.py           # RobotsDisallowed, SourcePaused, FetchBlocked, FetchFailed
 │   ├── sources/
 │   │   ├── base.py             # Contrat SourceAdapter (+ availability / access_note)
@@ -38,14 +47,23 @@ backend/
 │   │   ├── vroom.py            # Vroom.be (cartes HTML)
 │   │   ├── viabovag.py         # viaBOVAG.nl (cartes HTML + pagination /pagina-N)
 │   │   ├── autotrack.py        # AutoTrack.nl (JSON-LD ItemList, page 1 uniquement)
+│   │   ├── facebook_apify.py   # Facebook par Apify (non activé)
 │   │   └── registry.py         # Registre + alias (mobile.de, 2dehands.be, AS24, viabovag.nl…)
 │   ├── services/
 │   │   ├── scraper_service.py  # Orchestration : fetch -> parse -> filtre -> dédup -> DB + logs + alertes/sync
 │   │   ├── alerts.py           # Règles d'alertes, matching, webhooks et FCM HTTP v1
 │   │   ├── firestore_sync.py   # Miroir Firestore REST optionnel des annonces
+│   │   ├── newest_scan.py      # Dernières annonces de 2ememain et Marktplaats
+│   │   ├── rule_store.py       # Règles d'alerte gardées dans Firestore
+│   │   ├── entitlements.py     # Lecture du forfait
+│   │   ├── trial.py            # Essai Pro
+│   │   ├── billing.py, sales.py # Paiements Stripe, ouverture de la vente
+│   │   ├── mailer.py           # E-mails
+│   │   ├── account_deletion.py # Suppression de compte
+│   │   ├── quality_audit.py    # Recontrôle des annonces enregistrées
 │   │   └── scheduler.py        # Scheduler périodique par source (intervalles configurables)
 │   └── storage/repository.py   # SQLite : listings, prix, runs, alertes, soft mode, rate limits, migrations
-├── tests/                      # 230 tests pytest
+├── tests/                      # 350 tests pytest
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt / requirements-dev.txt
@@ -69,6 +87,7 @@ Flux : `POST /v1/scrape` (manuel), scheduler ou CLI → `ScrapeService` → `Sou
 | `autotrack` | NL | JSON-LD `ItemList` | ✅ active (page 1) | page réelle téléchargée, 30 annonces ; `robots.txt` interdit `/aanbod/*` et les query strings → une seule page par cycle |
 | `autoscout24` | BE/FR/DE/NL | `__NEXT_DATA__` | ⛔ `robots_restricted` | parseur validé, mais `robots.txt` interdit `/fr/lst?`, `/nl/lst?`, etc. → `robots_disallowed` |
 | `mobilede` | DE | JSON-LD / données génériques | ⛔ `robots_restricted` | parseur testé, mais `robots.txt` interdit `search.html` → `robots_disallowed` |
+| `facebook_marketplace`, `facebook_groups` | 6 pays | Apify (payant) | `not_configured` | codés, sans jeton Apify : inactifs |
 
 **Sources non intégrées** : Gocar.be (Cloudflare 403 même sur la page d'accueil), Leboncoin (robots.txt interdit explicitement les robots), Autovlan (timeout), Gaspedaal (résultats de recherche avec query string interdits par robots.txt), Wallapop / Milanuncios / Coches.net (protections anti-bot). Il faut une API partenaire ou un flux autorisé avant de les ajouter.
 
@@ -101,7 +120,7 @@ Lancer l'API :
 ```bash
 export API_KEY="<valeur de AUTOFLIP_API_KEY>"
 uvicorn app.main:app --reload --port 8000
-# Docs interactives : http://127.0.0.1:8000/docs
+# Docs interactives (mode développement seulement) : http://127.0.0.1:8000/docs
 # Santé (sans clé) :  http://127.0.0.1:8000/health
 ```
 
@@ -122,8 +141,6 @@ Tests :
 
 ```bash
 pytest
-# ou dans l'environnement de développement Freebuff :
-# cd backend && /tmp/autoflip-venv/bin/pytest -q
 ```
 
 ---
@@ -150,7 +167,7 @@ Vérifier depuis l'hôte :
 
 ```bash
 curl http://127.0.0.1:8000/health
-# {"status":"ok","version":"0.3.0","database":"ok","proxy_configured":false,"auth_mode":"api_key","scheduler_enabled":false,"firestore_sync_enabled":false,"sources_total":8}
+# {"status":"ok","version":"0.3.0","database":"ok","proxy_configured":false,"auth_mode":"api_key","scheduler_enabled":false,"firestore_sync_enabled":false,"alert_rules":"local","plan_enforcement_enabled":true,"billing":"off",...,"sources_total":10}
 
 export API_KEY="<valeur de AUTOFLIP_API_KEY>"
 curl -H "X-API-Key: $API_KEY" http://127.0.0.1:8000/v1/sources
@@ -177,7 +194,7 @@ docker run -d --name autoflip-backend \
 
 La base est stockée dans `/data/autoflip_scraper.db` (volume `autoflip_data`). `docker-compose.yml` exige un fichier `backend/.env` (créé à l'étape ci-dessus).
 
-### Fly.io (hébergement prévu)
+### Fly.io (hébergement utilisé)
 
 `fly.toml` décrit une seule petite machine qui ne dort jamais. Le workflow **Deploy alert server** (`.github/workflows/deploy-server.yml`, lancé à la main) crée l'application `flipus-alertes`, envoie les secrets et vérifie `/health`. Secrets GitHub nécessaires : `FLY_API_TOKEN`, `AUTOFLIP_API_KEY`, `AUTOFLIP_FIREBASE_CREDENTIALS_JSON`. Le disque est effacé à chaque déploiement : les règles d'alerte sont gardées dans Firestore (`AUTOFLIP_ALERT_RULES_FIRESTORE_ENABLED=true`, collection `server_alert_rules`, interdite aux clients par `firestore.rules`).
 
@@ -236,8 +253,6 @@ Un blueprint est fourni à la racine du dépôt : [`render.yaml`](../render.yaml
 
 Cloner le dépôt, créer `backend/.env`, puis lancer `docker compose up -d --build` derrière un reverse proxy HTTPS (Caddy, Traefik ou Nginx). Sauvegarder le volume `autoflip_data` (ou le fichier SQLite) régulièrement.
 
-> Remarque : dans l'environnement de développement Freebuff, le moteur Docker n'est pas installé ; la syntaxe YAML de `docker-compose.yml` et de `render.yaml` a été validée, mais `docker build` et `docker compose up` restent à exécuter sur votre machine ou votre CI.
-
 ---
 
 ## 5. Sécurité de l'API
@@ -282,13 +297,14 @@ val request = Request.Builder()
 | GET | `/v1/listings/search` | Recherche plein texte : `q` **obligatoire**, mêmes filtres/tri/pagination que `/v1/listings` |
 | GET | `/v1/listings/{source}/{listing_id}` | Détail d'une annonce |
 | GET | `/v1/listings/{source}/{listing_id}/history` | Historique des prix |
-| POST | `/v1/scrape` | Lance un cycle manuel : `{"sources":["2dehands"],"countries":["BE"],"query":"","max_pages":1}` |
+| POST | `/v1/scrape` | Lance un cycle manuel, avec l'en-tête `X-Admin-Token` : `{"sources":["2dehands"],"countries":["BE"],"query":"","max_pages":1}` |
 | GET | `/v1/scrape/runs` | Historique des cycles : `source`, `status`, `limit` (1–100), `offset`; réponse paginée (`runs`, `total`, `limit`, `offset`, `has_next`) |
 | POST | `/v1/alerts` | Crée une règle d'alerte (recherche sauvegardée + webhook et/ou token FCM) |
 | GET | `/v1/alerts` | Liste les règles (`enabled`, `limit`, `offset`) ; le token FCM brut n'est jamais renvoyé ; avec contrôle actif, jeton Firebase exigé et règles du propriétaire uniquement |
 | GET / PATCH / DELETE | `/v1/alerts/{id}` | Détail, mise à jour partielle ou suppression d'une règle (et de ses événements) ; `GET`/`PATCH`/`DELETE` exigent le propriétaire (et un jeton Firebase avec contrôle actif) |
 | GET | `/v1/alerts/{id}/events` | Événements et statuts de livraison d'une règle (propriétaire uniquement avec contrôle actif) |
 | GET | `/v1/alert-events` | Événements (`alert_id`, `status`, pagination) ; avec contrôle actif, seulement ceux des règles du propriétaire authentifié |
+| POST | `/v1/account/trial` | Démarre l'essai Pro ou relit sa fin |
 | DELETE | `/v1/account` | Supprime le compte du jeton Firebase : abonnement, alertes, données, connexion (voir « Suppression de compte ») |
 | GET | `/v1/stats` | Compteurs annonces / runs / alertes, `last_successful_scrapes` par source + santé des sources |
 
@@ -329,7 +345,7 @@ curl -H "X-API-Key: $API_KEY" \
   "http://127.0.0.1:8000/v1/listings/2dehands/m2478674161/history"
 
 # Scrape manuel
-curl -X POST -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+curl -X POST -H "X-API-Key: $API_KEY" -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"sources":["2dehands","viabovag"],"countries":["BE","NL"],"max_pages":1}' \
   "http://127.0.0.1:8000/v1/scrape"
 
@@ -448,6 +464,8 @@ Chaque règle peut livrer sur un ou plusieurs canaux :
 - `fcm_token` : notification push Firebase Cloud Messaging **HTTP v1** (`https://fcm.googleapis.com/v1/projects/<project>/messages:send`) avec notification (`title`, `body`) et `data` (`eventId`, `alertId`, `source`, `sourceId`, `url`). Le token brut est stocké en base mais **jamais renvoyé par l'API** (`fcm_token_configured` boolean) ni journalisé.
 - Sans cible configurée, l'événement est conservé en base avec le canal `stored`.
 
+Si plusieurs règles du même téléphone trouvent la même annonce, une seule notification est envoyée ; les autres règles gardent l'événement avec le canal `stored`.
+
 Un événement est créé par `(règle, canal, annonce)` avec un statut `stored`, `sent` ou `failed` ; une erreur de livraison est enregistrée (`error`, `delivered_at` reste `null`) sans faire échouer le scrape. `POST /v1/alerts` et `PATCH /v1/alerts/{id}` valident les filtres ; `DELETE` supprime aussi les événements de la règle. Chaque règle accepte un champ `userId` ou `user_id` (uid Firebase, optionnel, non renvoyé par l'API) qui identifie son propriétaire ; l'alias camelCase `userId` envoyé par Android est équivalent, envoyer les deux clés dans le même corps est refusé en 422.
 
 **Propriétaire et authentification :**
@@ -460,7 +478,7 @@ Un événement est créé par `(règle, canal, annonce)` avec un statut `stored`
 - Le projet Firebase utilisé pour `aud`/`iss` et le JWKS est `AUTOFLIP_FIREBASE_PROJECT_ID`, sinon `project_id` du service account (`AUTOFLIP_FIREBASE_CREDENTIALS_JSON`, `AUTOFLIP_FIREBASE_CREDENTIALS_FILE` ou `GOOGLE_APPLICATION_CREDENTIALS`). Sans projet résolu, les écritures avec contrôle actif sont refusées (401).
 - La vérification des jetons utilise `rsa` (déjà dans `requirements.txt`) et les clés JWKS de Google ; les tests utilisent un serveur JWKS simulé et des jetons signés localement. Si les clés JWKS de Google sont indisponibles (erreur réseau ou HTTP), la réponse est `503 firebase_auth_unavailable` avec `Retry-After: 5` (et non `401 invalid_firebase_token`).
 
-**Contrôle du plan (optionnel) :** avec `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=true`, le document `users/{uid}/entitlements/current` de l'uid vérifié (lu via Firestore REST avec le service account) doit indiquer un plan `PRO` ou `BUSINESS`, ou un essai actif (`trialEndsAt` futur). Sinon la réponse est `403` avec `plan_upgrade_required` sur `POST`/`PATCH` (pas sur `DELETE`). Au moment d'envoyer une alerte, le service relit le plan (cache `AUTOFLIP_ENTITLEMENT_CACHE_SECONDS`, 60 s par défaut ; en cas d'erreur, cache négatif de 30 s maximum) et ignore la règle si l'utilisateur est redescendu en Gratuit : une règle existante ne continue donc pas à notifier après un downgrade. Sans plan ou si Firestore est injoignable, la fonction reste verrouillée (fail closed). Par défaut `false`, le comportement reste celui d'avant (aucun jeton ni `userId` requis). Pour FCM, fournir un service account via `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` ou `AUTOFLIP_FIREBASE_CREDENTIALS_FILE` / `GOOGLE_APPLICATION_CREDENTIALS` (`google-auth` est dans `requirements.txt`) ; sans identifiants, l'événement est marqué `failed` avec un message explicite.
+**Contrôle du plan :** avec `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=true`, le document `users/{uid}/entitlements/current` de l'uid vérifié (lu via Firestore REST avec le service account) doit indiquer un plan `PRO` ou `BUSINESS`, ou un essai actif (`trialEndsAt` futur). Sinon la réponse est `403` avec `plan_upgrade_required` sur `POST`/`PATCH` (pas sur `DELETE`). Au moment d'envoyer une alerte, le service relit le plan (cache `AUTOFLIP_ENTITLEMENT_CACHE_SECONDS`, 60 s par défaut ; en cas d'erreur, cache négatif de 30 s maximum) et ignore la règle si l'utilisateur est redescendu en Gratuit : une règle existante ne continue donc pas à notifier après un downgrade. Sans plan ou si Firestore est injoignable, la fonction reste verrouillée (fail closed). Il est actif par défaut (`true`), mais `.env.example` le met à `false` pour le développement : remets `true` en production. Pour FCM, fournir un service account via `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` ou `AUTOFLIP_FIREBASE_CREDENTIALS_FILE` / `GOOGLE_APPLICATION_CREDENTIALS` (`google-auth` est dans `requirements.txt`) ; sans identifiants, l'événement est marqué `failed` avec un message explicite.
 
 ### Synchronisation Firestore (optionnelle)
 
@@ -504,7 +522,10 @@ Voir [`.env.example`](.env.example) pour la liste complète. Les valeurs numéri
 | `AUTOFLIP_API_KEY` | vide | Clé `X-API-Key` obligatoire en production ; vide = toutes les routes `/v1/*` en 401 |
 | `AUTOFLIP_DEV_MODE` | `false` | `true` = mode développement explicite (sans clé) ; jamais en production |
 | `ENVIRONMENT` / `AUTOFLIP_ENVIRONMENT` | `production` | `development` (ou `dev`) active le mode développement |
-| `AUTOFLIP_CORS_ORIGINS` | `*` | Origines CORS autorisées (liste séparée par des virgules) |
+| `AUTOFLIP_CORS_ORIGINS` | vide | Origines CORS autorisées (liste séparée par des virgules) ; vide = aucune |
+| `AUTOFLIP_ADMIN_TOKEN` | vide | Exigé par `POST /v1/scrape` (en-tête `X-Admin-Token`) ; vide = route fermée |
+| `AUTOFLIP_API_RATE_LIMIT_PER_MINUTE` | `120` | Appels par minute et par client (`0` = sans limite) |
+| `AUTOFLIP_TRUST_FORWARDED_FOR` | `false` | Lit l'adresse du client dans `X-Forwarded-For` (derrière Fly.io ou Render) |
 | `AUTOFLIP_LOG_LEVEL` | `INFO` | `DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL` |
 | `AUTOFLIP_LOG_JSON` | `false` | Logs JSON structurés |
 | `AUTOFLIP_DATABASE_PATH` | `data/autoflip_scraper.db` | Base SQLite (Docker : `/data/autoflip_scraper.db`) |
@@ -532,13 +553,16 @@ Voir [`.env.example`](.env.example) pour la liste complète. Les valeurs numéri
 | `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` | vide | Service account JSON inline (secret, masqué dans les logs/repr) |
 | `AUTOFLIP_FIREBASE_PROJECT_ID` | vide | Projet Firebase (FCM, Firestore, `aud`/`iss` et JWKS des jetons ID) ; sinon lu dans le service account |
 | `AUTOFLIP_FIRESTORE_SYNC_ENABLED` | `false` | Active le miroir Firestore REST après scrape |
+| `AUTOFLIP_FIRESTORE_DATABASE_ID` | `(default)` | Base Firestore, la même que celle de l'application |
 | `AUTOFLIP_FIRESTORE_COLLECTION` | `autoflip_listings` | Collection Firestore cible (`[A-Za-z0-9_-]{1,100}`) |
-| `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED` | `false` | Réserve les alertes serveur aux plans Pro/Business ou essai actif et exige un jeton Firebase ID (`Authorization: Bearer`) sur `POST`/`PATCH`/`DELETE /v1/alerts` (propriétaire obligatoire sur `PATCH`/`DELETE`) |
+| `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED` | `true` | Réserve les alertes serveur aux plans Pro/Business ou essai actif et exige un jeton Firebase ID (`Authorization: Bearer`) sur `POST`/`PATCH`/`DELETE /v1/alerts` (propriétaire obligatoire sur `PATCH`/`DELETE`) |
 | `AUTOFLIP_ENTITLEMENT_CACHE_SECONDS` | `60` | Durée du cache du plan côté backend (0–3600) |
 | `AUTOFLIP_TRIAL_DAYS` | `14` | Jours de Pro offerts, une fois par adresse e-mail confirmée (`0` = aucun) |
 | `AUTOFLIP_TRIALS_RUN_UNTIL` | vide | Aucun essai ne s'arrête avant cette date (`AAAA-MM-JJ`). Vide = Pro n'est pas en vente, aucun essai ne s'arrête. À l'ouverture : une date à au moins 7 jours |
 | `AUTOFLIP_ALERT_RULES_PER_USER` | `20` | Alertes actives par compte (`409 alert_limit_reached` au-delà) |
 | `AUTOFLIP_ALERT_RULES_TRIAL_CAP` | `300` | Total à partir duquel les comptes en essai ne peuvent plus en ajouter (`409 alert_server_full`) ; les abonnés ne sont jamais bloqués |
+| `AUTOFLIP_STRIPE_*`, `AUTOFLIP_SALES_OPEN`, `AUTOFLIP_SELLER_DETAILS`, `AUTOFLIP_SMTP_URL`, `AUTOFLIP_MAIL_FROM`, `AUTOFLIP_PUBLIC_BASE_URL` | vide / `false` | Paiements (voir « Paiements Stripe ») |
+| `AUTOFLIP_APIFY_*` | voir `.env.example` | Facebook par Apify (voir la fin de ce document) |
 | `PORT` | `8000` (Docker) | Port d'écoute uvicorn, supporté pour Railway/Render |
 
 ---
@@ -562,12 +586,12 @@ Exemples existants : `viabovag.py` (cartes HTML + pagination par chemin), `autot
 ## 12. Tests et limites connues
 
 - **Les tests pytest** couvrent les parseurs et fixtures (dont viaBOVAG, AutoTrack, AutoScout24, Mobile.de, Classifieds, Vroom ; y compris rejet des annonces sans URL de détail et URLs de recherche non fusionnables), la normalisation (dont `updated_since`), `robots.txt`, le mode soft (dont restauration SQLite), le rate limiting (dont persistance), HTTP/retry/challenge, la validation et le passage du proxy, le repository (dédup URL + hash + cas limites pays/signaux manquants, fusion, migration v1, pagination des runs, métriques, `ping`), le service, le scheduler (intervalles par source, sélection des sources dues, `run_once`, `run_due`), le logging JSON, l'API (auth production, mode dev, santé, `/listings`, filtres/tri/pagination, `/latest`, `/search`, `/runs`, `/stats`, `/sources`, CRUD alertes/événements), les alertes (matching, webhook, FCM HTTP v1, échecs partiels, dédoublonnage, absence de credentials), la synchronisation Firestore REST (encodage, miroir au scrape, désactivation des annonces disparues et miroir de `isActive: false`, échecs, backfill CLI), les alias de sources, la validation de configuration Firebase, le service d'entitlements (lecture Firestore REST, essai, cache, fail closed, encodage de l'uid), le contrôle du plan sur `POST /v1/alerts` et au moment de l'envoi, la migration `user_id` des règles existantes, la vérification des jetons Firebase ID (JWKS simulé, signature, `kid`, cache/rotation/throttle, `aud`/`iss`, `exp`/`iat`/`auth_time`, `sub`, formats de JWKS liste et dict, panne JWKS en 503) et la matrice d'autorisation `/v1/alerts` (jeton absent/invalide, Gratuit/Pro, usurpation de `userId`, alias camelCase `userId`, non-propriétaire, réattribution interdite en mode legacy et via `userId`, règle sans propriétaire non récupérable, lecture des règles et événements limitée au propriétaire, `DELETE` avec jeton et propriétaire, suppression par le propriétaire downgrade, id inconnu authentifié d'abord, `DELETE` et lectures par clé API seule en mode legacy).
-- **Docker / Render / Railway** : non exécutés dans l'environnement Freebuff (moteur Docker absent) ; les YAML de `docker-compose.yml` et `render.yaml` sont validés statiquement. À vérifier sur une machine avec Docker ou sur la plateforme cible.
+- **Render / Railway / VPS** : solutions de rechange décrites plus haut, non utilisées. L'image Docker est construite à chaque push par la CI.
 - **AutoScout24 / Mobile.de** : nécessitent une autorisation écrite ou une API partenaire ; un proxy seul ne les active pas car `robots.txt` interdit les pages de recherche.
 - **AutoTrack** : une seule page par cycle (30 annonces) car `robots.txt` interdit `/aanbod/*` et les query strings ; viaBOVAG permet la pagination par chemin `/pagina-N` (plafonnée par `AUTOFLIP_MAX_PAGES_PER_RUN`).
 - **Gocar / Autovlan / Leboncoin / Wallapop / Gaspedaal** : non intégrés (403/Cloudflare, timeout ou robots.txt restrictif).
 - SQLite convient à une v1 mono-instance ; pour plusieurs instances, migrer `Repository` vers PostgreSQL.
-- Les alertes serveur (webhook/FCM) et le miroir Firestore sont branchés côté backend et côté Android (service FCM, synchronisation des recherches/du jeton vers `/v1/alerts`, lecture de `autoflip_listings`). Les appels FCM/Firestore restent testés avec des transports simulés ou l'émulateur Firestore, pas contre un vrai projet Firebase (identifiants absents dans l'environnement) : la livraison push réelle et la lecture du miroir en production restent à vérifier.
+- Les notifications ont été vérifiées en réel le 24/12/2026 : envoyées par le serveur en ligne, reçues sur un téléphone. Le miroir Firestore (`autoflip_listings`) n'est pas activé sur ce serveur.
 - Les parseurs peuvent casser si un site change son HTML ; les fixtures et tests servent de garde-fous, et une page sans résultat reste sans erreur.
 
 ## Facebook (Apify)
