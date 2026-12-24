@@ -27,10 +27,6 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
         text: 'Pour créer un compte, Flipus utilise votre adresse e-mail, et votre nom si vous passez par Google. Votre stock, vos notes, vos frais et vos recherches enregistrées sont liés à ce compte. Ils sont conservés avec Firebase, un service de Google, dans un centre de données en Europe.',
       },
       {
-        title: 'L’application : l’assistant IA',
-        text: 'Quand vous lancez une analyse, le texte ou la capture de l’annonce est envoyé à Google, dont l’IA prépare la réponse. Des annonces trouvées par vos recherches lui sont aussi envoyées pour écarter les fausses. N’y ajoutez pas d’informations privées.',
-      },
-      {
         title: 'L’application : recherches et alertes',
         text: 'Votre téléphone consulte directement les sites d’annonces, qui voient donc votre adresse IP. Si vous utilisez les alertes rapides, votre recherche et l’identifiant de notification de votre téléphone sont envoyés à notre serveur, hébergé par Fly.io à Francfort.',
       },
@@ -44,7 +40,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
       },
       {
         title: 'Vos droits',
-        text: 'Vous pouvez demander à voir, corriger, récupérer ou effacer vos données, ou supprimer votre compte, en écrivant à contact@flipus.be depuis l’adresse de votre compte. Nous répondons dans un délai d’un mois. Vous pouvez aussi vous adresser à l’Autorité de protection des données, en Belgique.',
+        text: 'Vous pouvez demander à voir, corriger, récupérer ou effacer vos données, ou supprimer votre compte. La suppression se fait dans les paramètres de l’application. Pour le reste, écrivez à contact@flipus.be depuis l’adresse de votre compte. Nous répondons dans un délai d’un mois. Vous pouvez aussi vous adresser à l’Autorité de protection des données, en Belgique.',
       },
     ],
   },

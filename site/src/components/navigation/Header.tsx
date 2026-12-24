@@ -7,7 +7,6 @@ export type AppRoute =
   | '/'
   | '/marches'
   | '/produit'
-  | '/ia'
   | '/tarifs'
   | '/faq'
   | '/contact'
@@ -25,7 +24,6 @@ interface HeaderProps {
 const NAV_ITEMS: { label: string; route: AppRoute }[] = [
   { label: 'Démo', route: '/produit' },
   { label: 'Pays et import', route: '/marches' },
-  { label: 'Assistant IA', route: '/ia' },
   { label: 'Tarifs', route: '/tarifs' },
   { label: 'Questions', route: '/faq' },
 ];

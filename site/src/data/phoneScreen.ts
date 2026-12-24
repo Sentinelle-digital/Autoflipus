@@ -44,7 +44,7 @@ export const SAMSUNG_S26_SCREENS: Record<PhoneScreenTab, PhoneScreenPreset> = {
       { label: 'BMW 320d Touring · BE', value: '24 800 €' },
       { label: 'Plafond Q8 conseillé', value: '56 400 €', accent: true },
     ],
-    actionLabel: 'Ouvrir l’analyse complète',
+    actionLabel: 'Ouvrir la fiche complète',
   },
   rentabilite: {
     id: 'rentabilite',

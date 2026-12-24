@@ -11,7 +11,6 @@ import { FinalCtaSection } from './components/sections/FinalCtaSection';
 import { Footer } from './components/sections/Footer';
 import { MarketsPage } from './pages/MarketsPage';
 import { ProductPage } from './pages/ProductPage';
-import { AiPage } from './pages/AiPage';
 import { PricingPage } from './pages/PricingPage';
 import { FaqPage } from './pages/FaqPage';
 import { DownloadPage } from './pages/DownloadPage';
@@ -27,7 +26,6 @@ const VALID_ROUTES: AppRoute[] = [
   '/',
   '/marches',
   '/produit',
-  '/ia',
   '/tarifs',
   '/faq',
   '/contact',
@@ -65,7 +63,6 @@ export default function App() {
       '/': 'Flipus – Connaissez votre marge avant d’acheter',
       '/marches': 'Pays et import – Flipus',
       '/produit': 'Démo – Flipus',
-      '/ia': 'Assistant IA – Flipus',
       '/tarifs': 'Tarifs – Flipus',
       '/faq': 'Questions – Flipus',
       '/contact': 'Contact – Flipus',
@@ -138,8 +135,6 @@ export default function App() {
           <MarketsPage onOpenModal={openModal} />
         ) : route === '/produit' ? (
           <ProductPage onOpenModal={openModal} />
-        ) : route === '/ia' ? (
-          <AiPage onOpenModal={openModal} />
         ) : route === '/tarifs' ? (
           <PricingPage onOpenModal={openModal} />
         ) : route === '/faq' ? (

@@ -7,7 +7,6 @@ const LINKS: { title: string; items: { label: string; route: AppRoute }[] }[] = 
     items: [
       { label: 'Démo', route: '/produit' },
       { label: 'Pays et import', route: '/marches' },
-      { label: 'Assistant IA', route: '/ia' },
       { label: 'Tarifs', route: '/tarifs' },
       { label: 'Questions', route: '/faq' },
     ],

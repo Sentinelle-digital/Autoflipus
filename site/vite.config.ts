@@ -10,7 +10,6 @@ const ANDROID_OPEN = process.env.ANDROID_OPEN === '1';
 const PAGE_TITLES: Record<string, string> = {
   marches: 'Pays et import',
   produit: 'Démo',
-  ia: 'Assistant IA',
   tarifs: 'Tarifs',
   faq: 'Questions',
   contact: 'Contact',

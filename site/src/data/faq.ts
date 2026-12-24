@@ -48,13 +48,13 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'free-plan',
     question: 'Que contient la formule Gratuit ?',
     answer:
-      '5 recherches et 2 analyses IA par jour, 5 voitures en stock, 1 recherche enregistrée, le calcul de marge et le radar anti-arnaque.',
+      '5 recherches par jour, 5 voitures en stock, 1 recherche enregistrée, le calcul de marge et le radar anti-arnaque.',
   },
   {
     id: 'pro-plan',
     question: 'Que m’apporte Pro ?',
     answer:
-      'Pour 19,99 € par mois, vous n’avez plus de limite sur les recherches, les résultats, les analyses IA et le stock. Vos recherches sont aussi surveillées automatiquement sur votre téléphone. L’abonnement n’est pas encore en vente.',
+      'Pour 19,99 € par mois, vous n’avez plus de limite sur les recherches, les résultats et le stock. Vos recherches sont aussi surveillées automatiquement sur votre téléphone. L’abonnement n’est pas encore en vente.',
   },
   {
     id: 'business',

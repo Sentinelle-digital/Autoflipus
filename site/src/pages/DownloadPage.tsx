@@ -29,7 +29,7 @@ const NOTES = [
   },
   {
     title: 'Les mises à jour',
-    text: 'Flipus ne se met pas à jour tout seul pour l’instant. Revenez ici, téléchargez la nouvelle version et installez-la par-dessus l’ancienne, sans la désinstaller.',
+    text: 'L’application vous prévient quand une nouvelle version est prête. Téléchargez-la et installez-la par-dessus l’ancienne, sans la désinstaller.',
   },
   {
     title: 'Une première version',

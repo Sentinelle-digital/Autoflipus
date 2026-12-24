@@ -64,8 +64,8 @@ export function DemoAlertsTab() {
           Vue sur WhatsApp ou Facebook ?
         </h4>
         <p className="mt-2 text-sm leading-relaxed text-[#A3AEA8]">
-          Collez le texte ou le lien pour l’analyser. Flipus ne lit jamais vos
-          conversations.
+          Collez le texte ou le lien : Flipus remplit la fiche. Il ne lit jamais
+          vos conversations.
         </p>
 
         <form onSubmit={handleSimulateImport} className="mt-4 space-y-3">

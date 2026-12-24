@@ -16,7 +16,6 @@ export const PRICING_PLANS: PricingPlan[] = [
     pitch: 'Pour faire vos premières affaires.',
     features: [
       '5 recherches par jour',
-      '2 analyses IA par jour',
       '5 voitures en stock',
       '1 recherche enregistrée',
       'Calcul de marge et radar anti-arnaque',
@@ -30,7 +29,6 @@ export const PRICING_PLANS: PricingPlan[] = [
     pitch: 'Pour acheter et revendre toute l’année.',
     features: [
       'Recherches et résultats illimités',
-      'Analyses IA illimitées',
       'Stock illimité',
       'Recherches surveillées automatiquement sur votre téléphone',
       'Tout ce qu’il y a dans Gratuit',
@@ -50,7 +48,6 @@ export const PRICING_PLANS: PricingPlan[] = [
 export const PRICING_COMPARISON: { feature: string; free: string; pro: string }[] = [
   { feature: 'Recherches par jour', free: '5', pro: 'Illimitées' },
   { feature: 'Résultats par recherche', free: '10', pro: 'Illimités' },
-  { feature: 'Analyses IA par jour', free: '2', pro: 'Illimitées' },
   { feature: 'Voitures en stock', free: '5', pro: 'Illimitées' },
   { feature: 'Surveillance des recherches', free: 'Non', pro: 'Toutes les 15 min au mieux' },
   { feature: 'Six pays européens', free: 'Oui', pro: 'Oui' },
