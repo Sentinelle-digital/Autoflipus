@@ -22,7 +22,7 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS: { label: string; route: AppRoute }[] = [
-  { label: 'Démo', route: '/produit' },
+  { label: 'Comment ça marche', route: '/produit' },
   { label: 'Pays et import', route: '/marches' },
   { label: 'Tarifs', route: '/tarifs' },
   { label: 'Questions', route: '/faq' },
@@ -104,7 +104,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
             onClick={() => onOpenModal('discover')}
             className="hidden sm:inline-flex h-12 items-center justify-center rounded-full bg-[#3FE0A3] px-6 text-base font-bold text-[#070908] hover:bg-[#62E8B5] transition-colors whitespace-nowrap shrink-0"
           >
-            {ANDROID_OPEN ? 'Télécharger' : 'Bientôt disponible'}
+            {ANDROID_OPEN ? 'Télécharger' : 'Application'}
           </button>
 
           <button
@@ -151,7 +151,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
             }}
             className="btn-main mt-5 w-full"
           >
-            {ANDROID_OPEN ? 'Télécharger' : 'Bientôt disponible'}
+            {ANDROID_OPEN ? 'Télécharger' : 'Application'}
           </button>
         </div>
       ) : null}

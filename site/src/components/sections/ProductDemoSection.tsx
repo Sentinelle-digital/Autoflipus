@@ -52,7 +52,7 @@ export function ProductDemoSection() {
         <div className="rounded-[28px] bg-[#111613] overflow-hidden">
           <div
             role="tablist"
-            aria-label="Écrans de la démo"
+            aria-label="Les fonctions de Flipus"
             className="flex overflow-x-auto gap-2 p-4 sm:px-8 sm:pt-8"
           >
             {DEMO_TABS.map((tab) => {

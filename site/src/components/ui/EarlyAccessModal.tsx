@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { X, ArrowRight } from 'lucide-react';
-import { ANDROID_OPEN } from '../../data/android';
+import { X, Download } from 'lucide-react';
 
 export type AccessModalMode = 'discover' | 'notify' | 'contact';
 
@@ -12,19 +11,19 @@ interface EarlyAccessModalProps {
 
 const MODAL_COPY: Record<AccessModalMode, { title: string; description: string }> = {
   discover: {
-    title: 'L’application arrive bientôt',
+    title: 'Flipus sur Android',
     description:
-      'Flipus sortira sur Android. Le lien de téléchargement sera affiché ici. En attendant, essayez la démo.',
+      'Une application pour trouver, calculer et suivre vos voitures.',
   },
   notify: {
-    title: ANDROID_OPEN ? 'Pro arrive bientôt' : 'Pro ouvrira avec l’application',
+    title: 'Commencez gratuitement',
     description:
-      'L’abonnement coûtera 19,99 € par mois. Il n’est pas encore en vente : rien n’est à payer aujourd’hui.',
+      'L’abonnement Pro, à 19,99 € par mois, n’est pas encore en vente. Installez Flipus et utilisez dès maintenant la formule Gratuit.',
   },
   contact: {
-    title: 'Business arrive plus tard',
+    title: 'Pour les équipes',
     description:
-      'Plusieurs comptes et un stock partagé avec votre équipe, pour 49,99 € par mois.',
+      'Business réunira plusieurs comptes et un stock partagé, pour 49,99 € par mois. La formule n’est pas encore ouverte.',
   },
 };
 
@@ -84,11 +83,11 @@ export function EarlyAccessModal({
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a
-            href="/produit"
+            href="/telecharger"
             className="btn-main"
           >
-            <span>Essayer la démo</span>
-            <ArrowRight className="h-4 w-4" />
+            <Download className="h-5 w-5" />
+            <span>Télécharger Flipus</span>
           </a>
           <button
             ref={closeRef}

@@ -9,8 +9,8 @@ export function ProductPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMo
   return (
     <>
       <PageHeaderBlock
-        title="Essayez Flipus, là, maintenant."
-        subtitle="Choisissez une voiture, jouez avec le prix, préparez votre message. Les annonces sont des exemples."
+        title="Comment ça marche."
+        subtitle="Trouvez une voiture, calculez votre marge, vérifiez l’annonce, préparez votre message. Touchez chaque étape."
         image={ASSETS.demoHatch}
       />
       <ProductDemoSection />

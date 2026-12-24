@@ -141,7 +141,7 @@ export function DemoSourcingTab({
         </div>
       </div>
 
-      {/* Résultats de démonstration */}
+      {/* Résultats d’exemple */}
       <div className="flex items-center justify-between text-sm text-[#8F9A94]">
         <span>
           {filtered.length} {filtered.length > 1 ? 'voitures' : 'voiture'}

@@ -15,6 +15,10 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
     title: 'Confidentialité',
     sections: [
       {
+        title: 'Le responsable',
+        text: 'Nordine Bouklil est responsable des données traitées par ce site et par l’application Flipus. Contact : contact@flipus.be.',
+      },
+      {
         title: 'Ce que ce site collecte',
         text: 'Ce site n’a ni compte, ni formulaire, ni cookie publicitaire, ni outil de mesure d’audience. Vous pouvez le visiter sans donner d’informations personnelles.',
       },
@@ -49,7 +53,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
     sections: [
       {
         title: 'Le site',
-        text: 'Flipus est un projet d’application en développement. Contact : contact@flipus.be. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.',
+        text: 'Flipus est une application Android gratuite. Contact : contact@flipus.be. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.',
       },
       {
         title: 'Hébergement',
@@ -74,7 +78,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
       },
       {
         title: 'Tarifs',
-        text: 'Les tarifs affichés sont ceux prévus au lancement. Aucun abonnement n’est encore en vente et aucun paiement n’est possible sur ce site.',
+        text: 'La formule Gratuit ne coûte rien. Les prix de Pro et Business sont annoncés à l’avance. Aucun abonnement n’est encore en vente et aucun paiement n’est possible sur ce site.',
       },
     ],
   },

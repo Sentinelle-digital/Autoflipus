@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { ASSETS } from '../../data/assets';
 import { SafeImage } from '../ui/SafeImage';
 import type { AppRoute } from '../navigation/Header';
@@ -29,12 +29,12 @@ export function HomeHero({ onNavigate }: { onNavigate: (route: AppRoute) => void
             vous dit ce qu’il vous restera vraiment.
           </p>
           <div className="hero-in mt-10 flex flex-wrap gap-3 [animation-delay:220ms]">
-            <button type="button" onClick={() => onNavigate('/produit')} className="btn-main">
-              <span>Essayer la démo</span>
-              <ArrowRight className="h-5 w-5" />
+            <button type="button" onClick={() => onNavigate('/telecharger')} className="btn-main">
+              <Download className="h-5 w-5" />
+              <span>Télécharger l’application</span>
             </button>
-            <button type="button" onClick={() => onNavigate('/tarifs')} className="btn-ghost">
-              Voir les tarifs
+            <button type="button" onClick={() => onNavigate('/produit')} className="btn-ghost">
+              Comment ça marche
             </button>
           </div>
         </div>

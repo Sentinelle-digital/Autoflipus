@@ -32,8 +32,8 @@ const NOTES = [
     text: 'L’application vous prévient quand une nouvelle version est prête. Téléchargez-la et installez-la par-dessus l’ancienne, sans la désinstaller.',
   },
   {
-    title: 'Une première version',
-    text: 'Flipus n’est pas encore sur le Play Store et évolue souvent. L’application est réservée aux personnes de 18 ans et plus. Téléchargez-la seulement depuis flipus.be.',
+    title: 'Hors du Play Store',
+    text: 'Flipus se télécharge sur flipus.be, pas sur le Play Store. Ne l’installez pas depuis un autre site. L’application est réservée aux personnes de 18 ans et plus.',
   },
 ];
 

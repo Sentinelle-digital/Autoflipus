@@ -17,8 +17,8 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'access',
     question: ANDROID_OPEN ? 'Comment installer Flipus ?' : 'Quand pourrai-je l’utiliser ?',
     answer: ANDROID_OPEN
-      ? 'Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas encore sur le Play Store, ni sur iPhone.'
-      : 'Bientôt, sur téléphone Android. Le lien de téléchargement sera affiché sur ce site. En attendant, vous pouvez essayer la démo en ligne.',
+      ? 'Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas sur le Play Store, ni sur iPhone.'
+      : 'Le téléchargement est fermé pour le moment.',
   },
   {
     id: 'countries',
@@ -60,6 +60,6 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'business',
     question: 'Et la formule Business ?',
     answer:
-      'Elle arrivera plus tard, à 49,99 € par mois, pour travailler à plusieurs avec un stock partagé.',
+      'Elle n’est pas encore ouverte. Elle coûtera 49,99 € par mois et servira à travailler à plusieurs avec un stock partagé.',
   },
 ];

@@ -62,7 +62,7 @@ export default function App() {
     const titles: Record<AppRoute, string> = {
       '/': 'Flipus – Connaissez votre marge avant d’acheter',
       '/marches': 'Pays et import – Flipus',
-      '/produit': 'Démo – Flipus',
+      '/produit': 'Comment ça marche – Flipus',
       '/tarifs': 'Tarifs – Flipus',
       '/faq': 'Questions – Flipus',
       '/contact': 'Contact – Flipus',

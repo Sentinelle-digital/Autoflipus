@@ -4,12 +4,12 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-// ANDROID_OPEN=1 ouvre le téléchargement de l'application au public.
-const ANDROID_OPEN = process.env.ANDROID_OPEN === '1';
+// Le téléchargement est public. ANDROID_OPEN=0 le referme.
+const ANDROID_OPEN = process.env.ANDROID_OPEN !== '0';
 
 const PAGE_TITLES: Record<string, string> = {
   marches: 'Pays et import',
-  produit: 'Démo',
+  produit: 'Comment ça marche',
   tarifs: 'Tarifs',
   faq: 'Questions',
   contact: 'Contact',

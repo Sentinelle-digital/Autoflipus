@@ -33,7 +33,7 @@ export interface DemoListing {
  */
 export const DEMO_LISTINGS: DemoListing[] = [
   {
-    id: 'demo-suv-de',
+    id: 'car-suv-de',
     title: 'Audi Q8 55 TFSI Quattro S-Line',
     brand: 'Audi',
     model: 'Q8',
@@ -78,7 +78,7 @@ export const DEMO_LISTINGS: DemoListing[] = [
     ],
   },
   {
-    id: 'demo-hatch-nl',
+    id: 'car-hatch-nl',
     title: 'Volkswagen Golf R 2.0 TSI 4Motion',
     brand: 'Volkswagen',
     model: 'Golf R',
@@ -123,7 +123,7 @@ export const DEMO_LISTINGS: DemoListing[] = [
     ],
   },
   {
-    id: 'demo-touring-lu',
+    id: 'car-touring-lu',
     title: 'Audi RS6 Avant Performance',
     brand: 'Audi',
     model: 'RS6 Avant',
