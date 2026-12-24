@@ -7,13 +7,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.sentinelledigital.autoflip.MainActivity
 import com.sentinelledigital.autoflip.R
+import com.sentinelledigital.autoflip.data.security.SafeLinks
 import com.sentinelledigital.autoflip.domain.engine.AlertEvent
 import com.sentinelledigital.autoflip.domain.engine.AlertType
 
@@ -28,6 +28,7 @@ object OfferNotificationManager {
     private const val ALERTS_CHANNEL_DESC = "Nouvelles annonces, baisses de prix, opportunités sous le marché et budget cible"
     private const val ALERTS_GROUP = "autoflip_saved_search_alerts_group"
     private const val ALERTS_SUMMARY_ID = 0x5A1E
+    private const val FCM_MESSAGE_ID = "google.message_id"
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -135,8 +136,7 @@ object OfferNotificationManager {
             .setGroup(ALERTS_GROUP)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(appPendingIntent(context, notificationId))
-        addOpenListingAction(builder, context, listingUrl, notificationId + 1)
+        setTapTargets(builder, context, listingUrl, notificationId)
         return runCatching {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
             true
@@ -163,28 +163,43 @@ object OfferNotificationManager {
             .setGroup(ALERTS_GROUP)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(appPendingIntent(context, id))
-        addOpenListingAction(builder, context, event.listingUrl, id + 1)
+        setTapTargets(builder, context, event.listingUrl, id)
         return builder.build()
     }
 
-    private fun addOpenListingAction(
+    /** A tap opens the advert at once: the first caller often gets the car. A button opens Flipus. */
+    private fun setTapTargets(
         builder: NotificationCompat.Builder,
         context: Context,
         listingUrl: String,
         requestCode: Int
     ) {
-        if (!listingUrl.startsWith("http")) return
-        val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(listingUrl)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val openApp = appPendingIntent(context, requestCode)
+        val advert = SafeLinks.webUri(listingUrl)
+        if (advert == null) {
+            builder.setContentIntent(openApp)
+            return
         }
-        val webPendingIntent = PendingIntent.getActivity(
+        val openAdvert = PendingIntent.getActivity(
             context,
-            requestCode,
-            webIntent,
+            requestCode + 1,
+            Intent(Intent.ACTION_VIEW, advert).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        builder.addAction(R.drawable.ic_notif_flipus, "Ouvrir l'annonce", webPendingIntent)
+        builder.setContentIntent(openAdvert)
+            .addAction(R.drawable.ic_notif_flipus, "Ouvrir Flipus", openApp)
+    }
+
+    /**
+     * Advert behind a server alert that Android displayed itself while the app was closed: a tap on it
+     * starts the app with the alert's data as extras. Null for any other start, and only given once.
+     */
+    fun takeTappedAdvert(intent: Intent?): String? {
+        if (intent == null || !intent.hasExtra(FCM_MESSAGE_ID)) return null
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val url = intent.getStringExtra("url")?.takeIf(SafeLinks::isWebUrl)
+        intent.removeExtra("url")
+        return url
     }
 
     private fun appPendingIntent(context: Context, requestCode: Int): PendingIntent {
@@ -230,16 +245,6 @@ object OfferNotificationManager {
         if (!hasNotificationPermission(context)) return false
         ensureChannel(context)
 
-        val openAppIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val contentPendingIntent = PendingIntent.getActivity(
-            context,
-            notificationId,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_flipus)
             .setContentTitle(title.take(90))
@@ -249,22 +254,8 @@ object OfferNotificationManager {
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
-            .setContentIntent(contentPendingIntent)
 
-        if (listingUrl.startsWith("http")) {
-            val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(listingUrl))
-            val webPendingIntent = PendingIntent.getActivity(
-                context,
-                notificationId + 1,
-                webIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            builder.addAction(
-                R.drawable.ic_notif_flipus,
-                "Ouvrir l'annonce",
-                webPendingIntent
-            )
-        }
+        setTapTargets(builder, context, listingUrl, notificationId)
 
         return runCatching {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
