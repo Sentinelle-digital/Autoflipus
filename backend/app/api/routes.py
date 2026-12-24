@@ -11,6 +11,7 @@ from ..core.firebase_auth import TokenVerificationError, TokenVerificationUnavai
 from ..core.normalize import clean_text
 from ..models import AlertRuleCreate, AlertRuleFields, AlertRuleUpdate, ListingQuery, ListingSort, ScrapeRequest
 from ..services.alerts import alert_public, alert_rule_row
+from ..services.rule_store import RuleStoreError
 from ..sources.registry import resolve_source_name
 from .serializers import serialize_listing
 
@@ -344,6 +345,17 @@ def scrape_runs(
     }
 
 
+def _require_rules_ready(runtime: Any) -> None:
+    """Before the rules are back from Firestore, "not found" would make the app create duplicates."""
+    if runtime.rule_store is not None and not runtime.rule_store.ready:
+        raise HTTPException(status_code=503, detail="alert_rules_loading", headers={"Retry-After": "10"})
+
+
+def _rule_store_failed(exc: RuleStoreError) -> HTTPException:
+    logger.warning("alert_rule_store_failed", extra={"event": "alert_rule_store_failed", "error": str(exc)[:200]})
+    return HTTPException(status_code=503, detail="alert_rule_store_unavailable")
+
+
 @router.post("/alerts", status_code=201)
 async def create_alert(
     payload: AlertRuleCreate,
@@ -351,6 +363,7 @@ async def create_alert(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     data = payload.model_dump()
     owner_uid = clean_text(payload.user_id)
     if runtime.settings.plan_enforcement_enabled:
@@ -363,7 +376,16 @@ async def create_alert(
         data["user_id"] = owner_uid
     await _require_server_alerts(runtime, owner_uid)
     _ensure_known_alert_sources(payload.sources, runtime.service.adapters)
-    alert_id = runtime.repository.create_alert(alert_rule_row(data))
+    if runtime.rule_store is None:
+        alert_id = runtime.repository.create_alert(alert_rule_row(data))
+    else:
+        alert_id = runtime.rule_store.new_id()
+        row = alert_rule_row(data)
+        try:
+            await runtime.rule_store.save({**row, "id": alert_id})
+        except RuleStoreError as exc:
+            raise _rule_store_failed(exc) from exc
+        runtime.repository.put_alert(alert_id, row)
     return alert_public(runtime.repository.get_alert(alert_id))
 
 
@@ -376,6 +398,7 @@ async def list_alerts(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     alerts, total = runtime.repository.list_alerts(
         limit=limit, offset=offset, enabled=enabled, user_id=uid
@@ -396,6 +419,7 @@ async def get_alert(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     alert = runtime.repository.get_alert(alert_id)
     if alert is None:
@@ -412,6 +436,7 @@ async def update_alert(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     existing = runtime.repository.get_alert(alert_id)
     if existing is None:
@@ -432,7 +457,13 @@ async def update_alert(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     await _require_server_alerts(runtime, validated.user_id)
     _ensure_known_alert_sources(validated.sources, runtime.service.adapters)
-    updated = runtime.repository.update_alert(alert_id, alert_rule_row(validated.model_dump()))
+    row = alert_rule_row(validated.model_dump())
+    if runtime.rule_store is not None:
+        try:
+            await runtime.rule_store.save({**row, "id": alert_id, "created_at": existing.get("created_at")})
+        except RuleStoreError as exc:
+            raise _rule_store_failed(exc) from exc
+    updated = runtime.repository.update_alert(alert_id, row)
     if updated is None:
         raise HTTPException(status_code=404, detail="alert not found")
     return alert_public(updated)
@@ -445,6 +476,7 @@ async def delete_alert(
     authorization: str | None = Header(default=None),
 ) -> Response:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     existing = runtime.repository.get_alert(alert_id)
     if existing is None:
@@ -452,6 +484,11 @@ async def delete_alert(
     _ensure_alert_owner(existing, uid)
     # Suppression volontairement hors contrôle du plan : un propriétaire redescendu en
     # Gratuit doit pouvoir supprimer sa propre règle (l'envoi ignore déjà les règles downgrade).
+    if runtime.rule_store is not None:
+        try:
+            await runtime.rule_store.delete(alert_id)
+        except RuleStoreError as exc:
+            raise _rule_store_failed(exc) from exc
     if not runtime.repository.delete_alert(alert_id):
         raise HTTPException(status_code=404, detail="alert not found")
     return Response(status_code=204)
@@ -467,6 +504,7 @@ async def alert_events(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     alert = runtime.repository.get_alert(alert_id)
     if alert is None:
@@ -491,6 +529,7 @@ async def all_alert_events(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     return _event_page(
         runtime.repository,
@@ -505,6 +544,7 @@ async def all_alert_events(
 @router.get("/stats")
 def stats(request: Request) -> dict[str, Any]:
     runtime = request.app.state.runtime
+    _require_rules_ready(runtime)
     return {
         "stats": runtime.repository.stats(),
         "sources": runtime.service.source_health(),

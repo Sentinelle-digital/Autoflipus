@@ -14,6 +14,7 @@ from .core.soft_mode import SoftModeController
 from .services.alerts import AlertService
 from .services.entitlements import EntitlementService
 from .services.firestore_sync import FirestoreSyncService
+from .services.rule_store import FirestoreRuleStore
 from .services.scraper_service import ScrapeService
 from .sources.registry import build_adapters
 from .storage.repository import Repository
@@ -32,6 +33,7 @@ class Runtime:
     entitlements: EntitlementService | None = None
     token_verifier: Any = None
     firestore_sync: FirestoreSyncService | None = None
+    rule_store: FirestoreRuleStore | None = None
 
     async def aclose(self) -> None:
         close = getattr(self.fetcher, "aclose", None)
@@ -46,6 +48,8 @@ class Runtime:
                 await result
         if self.firestore_sync is not None:
             await self.firestore_sync.aclose()
+        if self.rule_store is not None:
+            await self.rule_store.aclose()
         close_entitlements = getattr(self.entitlements, "aclose", None)
         if close_entitlements is not None:
             result = close_entitlements()
@@ -72,6 +76,7 @@ def build_runtime(
     firestore_sync: FirestoreSyncService | None = None,
     entitlements: Any = None,
     token_verifier: Any = None,
+    rule_store: FirestoreRuleStore | None = None,
 ) -> Runtime:
     settings = settings or get_settings()
     repository = repository or Repository(settings.database_path)
@@ -123,6 +128,8 @@ def build_runtime(
     )
     if firestore_sync is None and settings.firestore_sync_enabled:
         firestore_sync = FirestoreSyncService(settings, repository)
+    if rule_store is None and settings.alert_rules_firestore_enabled:
+        rule_store = FirestoreRuleStore(settings, repository)
     service = ScrapeService(
         settings=settings,
         adapters=build_adapters(settings),
@@ -144,4 +151,5 @@ def build_runtime(
         entitlements=entitlements,
         token_verifier=token_verifier,
         firestore_sync=firestore_sync,
+        rule_store=rule_store,
     )

@@ -33,6 +33,7 @@ class ClassifiedsAdapter(SourceAdapter):
         search_path: str,
         country: str,
         min_interval_seconds: float = 7.0,
+        newest_scan: str = "",
     ):
         self.name = name
         self.site_url = site_url.rstrip("/")
@@ -40,11 +41,16 @@ class ClassifiedsAdapter(SourceAdapter):
         self.countries = (country,)
         self.default_country = country
         self.min_interval_seconds = min_interval_seconds
+        self.newest_scan = newest_scan
 
     def build_search_url(self, country: str, page: int = 1) -> str:
         if page <= 1:
             return f"{self.site_url}{self.search_path}"
         return f"{self.site_url}{self.search_path}p/{page}/"
+
+    def build_newest_url(self, brand: str, page: int) -> str:
+        base = f"{self.site_url}{self.search_path}" + (f"{brand}/" if brand else "")
+        return base if page <= 1 else f"{base}p/{page}/"
 
     def parse_search_page(self, html: str, url: str, country: str) -> ParseResult:
         payload = next_data(html)

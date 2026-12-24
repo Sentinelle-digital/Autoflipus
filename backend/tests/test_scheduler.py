@@ -1,5 +1,8 @@
+import asyncio
+
 import pytest
 
+from app.models import ScrapeRunSummary, utcnow
 from app.services.scheduler import ScrapeScheduler, parse_source_intervals, split_csv
 from tests.helpers import make_settings
 
@@ -97,3 +100,53 @@ def test_scheduler_defaults_to_all_service_adapters(tmp_path):
     service = RecordingService()
     scheduler = ScrapeScheduler(service, settings)
     assert scheduler.configured_sources() == ["2dehands", "vroom", "autotrack"]
+
+
+@pytest.mark.asyncio
+async def test_slow_source_does_not_delay_or_overlap_itself(tmp_path):
+    settings = make_settings(
+        tmp_path / "scheduler-slow.db", scheduler_sources="2dehands, vroom", scheduler_interval_minutes=1
+    )
+    clock = [1000.0]
+    release = asyncio.Event()
+
+    class SlowService(RecordingService):
+        async def scrape_many(self, **kwargs):
+            self.calls.append(kwargs)
+            if kwargs["sources"] == ["2dehands"]:
+                await release.wait()
+            return []
+
+    service = SlowService()
+    scheduler = ScrapeScheduler(service, settings, clock=lambda: clock[0])
+    first = asyncio.create_task(scheduler.run_due())
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    clock[0] += 60
+    assert scheduler.due_sources() == ["vroom"]
+    release.set()
+    await first
+    assert scheduler.due_sources() == ["2dehands", "vroom"]
+
+
+@pytest.mark.asyncio
+async def test_first_pass_after_a_start_sends_no_alert(tmp_path):
+    settings = make_settings(tmp_path / "scheduler-quiet.db", scheduler_sources="vroom", scheduler_interval_minutes=1)
+    clock = [1000.0]
+
+    class Service(RecordingService):
+        statuses = iter(["blocked", "ok", "ok"])
+
+        async def scrape_many(self, **kwargs):
+            self.calls.append(kwargs)
+            now = utcnow()
+            return [
+                ScrapeRunSummary(source="vroom", country="BE", status=next(self.statuses), started_at=now, finished_at=now)
+            ]
+
+    service = Service()
+    scheduler = ScrapeScheduler(service, settings, clock=lambda: clock[0])
+    for _ in range(3):
+        await scheduler.run_due()
+        clock[0] += 60
+    assert [call["notify"] for call in service.calls] == [False, False, True]

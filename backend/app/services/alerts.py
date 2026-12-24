@@ -212,7 +212,7 @@ class AlertNotifier:
         listing = payload.get("listing") or {}
         price = listing.get("price")
         price_label = f"{float(price):.0f} €" if isinstance(price, (int, float)) else "Prix à vérifier"
-        title = f"Nouvelle annonce — {alert.get('name') or 'AutoFlip'}"[:120]
+        title = f"Nouvelle annonce — {alert.get('name') or 'Flipus'}"[:120]
         body = f"{listing.get('title') or 'Annonce'} • {price_label}"[:240]
         return {
             "message": {
