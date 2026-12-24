@@ -1,6 +1,7 @@
 package com.sentinelledigital.autoflip.data.marketplace
 
 import android.util.Log
+import com.sentinelledigital.autoflip.data.groups.CommunityGroupStore
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingDataQuality
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
@@ -35,6 +36,12 @@ import java.util.Locale
 internal object LiveMarketplaceSourcePlanner {
     /** Upper bound of listings returned by one scan (all sources combined, after dedup). */
     private const val MAX_RESULTS = 300
+
+    /** The open portals only sell cars and vans: no request for trucks, motorhomes or machinery. */
+    private val OPEN_PORTAL_CATEGORIES = VehicleCategory.entries.toSet() - setOf(
+        VehicleCategory.MOTO, VehicleCategory.CAMION, VehicleCategory.CAMPING_CAR,
+        VehicleCategory.REMORQUE, VehicleCategory.BUS, VehicleCategory.ENGIN_CHANTIER
+    )
 
     /** Pure helper: which vehicle family drives source planning for this request. */
     fun resolveQueryCategory(rawQuery: String, category: VehicleCategory): VehicleCategory =
@@ -565,8 +572,28 @@ internal object LiveMarketplaceSourcePlanner {
                 )
             })
 
-            // 8b. Public Telegram channels (web preview t.me/s/<handle>, no login needed)
-            LiveMarketplaceFetcher.telegramPublicChannels.forEach { channel ->
+            // 8a. Portals with open listing pages. The background watch (no partial callback) reads
+            // a single page per portal to spare mobile data.
+            val openCountries = buildSet {
+                if (includeBe) add("BE")
+                if (includeNl) add("NL")
+                if (includeLu) add("LU")
+                if (includeFr) add("FR")
+                if (includeDe) add("DE")
+                if (includeEs) add("ES")
+            }
+            if (isMoto || queryCategory in OPEN_PORTAL_CATEGORIES) {
+                OpenPortalSources.plan(searchKeyword, openCountries, isMoto, thorough = onPartial != null).forEach { request ->
+                    add(LiveMarketplaceFetcher.SourceTask(request.portal.id, request.portal.label, request.portal.country) {
+                        OpenPortalSources.fetchOrThrow(request, budgetInt)
+                    })
+                }
+            }
+
+            // 8b. Public Telegram channels (web preview t.me/s/<handle>, no login needed):
+            // the built-in list, then the channels the user added in "Groupes".
+            (CommunityGroupStore.telegramSources + LiveMarketplaceFetcher.telegramPublicChannels)
+                .distinctBy { it.handle.lowercase(Locale.ROOT) }.forEach { channel ->
                 val included = when (channel.country) {
                     "FR" -> includeFr
                     "ES" -> includeEs

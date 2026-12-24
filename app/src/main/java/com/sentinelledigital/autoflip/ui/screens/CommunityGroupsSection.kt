@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.TravelExplore
+import com.sentinelledigital.autoflip.data.groups.publicTelegramHandle
 import com.sentinelledigital.autoflip.data.groups.readerUrl
 import com.sentinelledigital.autoflip.ui.components.GroupReaderDialog
 import androidx.compose.material3.AssistChip
@@ -101,7 +102,8 @@ fun CommunityGroupsSection(
 
     fun save() {
         val name = formName.trim()
-        val url = formUrl.trim()
+        val telegramHandle = publicTelegramHandle(formUrl)
+        val url = telegramHandle?.let { "https://t.me/$it" } ?: formUrl.trim()
         if (name.isBlank()) {
             error = "Donnez un nom au groupe."
             return
@@ -113,7 +115,8 @@ fun CommunityGroupsSection(
         val group = CommunityGroup(
             id = CommunityGroupStore.newId(),
             name = name,
-            network = formNetwork,
+            // A t.me link is a Telegram channel whatever chip is selected.
+            network = if (telegramHandle != null) CommunityNetwork.TELEGRAM_GROUP else formNetwork,
             url = url,
             country = formCountry,
             category = formCategory,
@@ -356,7 +359,7 @@ fun CommunityGroupsSection(
                         OutlinedTextField(
                             value = formUrl,
                             onValueChange = { formUrl = it },
-                            label = { Text("Lien https:// (groupe Facebook, WhatsApp ou page)") },
+                            label = { Text("Lien https:// (groupe Facebook, canal t.me, WhatsApp…)") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -431,6 +434,14 @@ fun CommunityGroupsSection(
                                     }
                                     Text(group.name, style = MaterialTheme.typography.titleSmall, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(group.category, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                    if (group.network == CommunityNetwork.TELEGRAM_GROUP) {
+                                        val scanned = publicTelegramHandle(group.url) != null
+                                        Text(
+                                            text = if (scanned) "Lu à chaque recherche si le canal est public" else "Lien privé : utilise 🔍 pour capter ses annonces",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (scanned) MojitoGreen else TextSecondary
+                                        )
+                                    }
                                     Text(group.url, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 if (group.network.canBeRead) {
