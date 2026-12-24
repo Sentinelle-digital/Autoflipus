@@ -239,6 +239,17 @@ Mise en route : dans Stripe en mode test, créer un webhook vers `https://flipus
 - Le client Stripe et ses factures sont gardés pour la comptabilité.
 - Un compte qui a payé en réel n'est pas supprimé si le serveur n'a pas la clé Stripe réelle : son abonnement continuerait.
 
+### Analyses IA
+
+Coupées par défaut (`AUTOFLIP_AI_ENABLED=false`). Pour les ouvrir :
+
+1. Activer l'API Gemini payante sur le projet Google, obligatoire pour des utilisateurs en Europe.
+2. Donner au serveur `AUTOFLIP_GEMINI_API_KEY`, ou laisser vide pour utiliser le compte de service Firebase.
+3. Mettre `AUTOFLIP_AI_ENABLED=true` et déployer le serveur.
+4. Construire l'application avec `FLIPUS_AI=on` (étape de build de `build-apk.yml`).
+
+Chaque analyse est comptée avant l'appel et rendue si l'IA échoue. Au-delà du quota gratuit du jour, elle prend un crédit. Les analyses gratuites de tous les comptes s'arrêtent ensemble à `AUTOFLIP_AI_FREE_DAILY_BUDGET_USD`.
+
 ### Render
 
 Un blueprint est fourni à la racine du dépôt : [`render.yaml`](../render.yaml). Dans Render : **New → Blueprint**, sélectionner le dépôt, renseigner `AUTOFLIP_API_KEY` (et `AUTOFLIP_PROXY_URL` si utilisé), puis déployer. Pour les alertes FCM/Firestore, ajouter `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` (secret) et éventuellement `AUTOFLIP_FIREBASE_PROJECT_ID` ; laisser `AUTOFLIP_FIRESTORE_SYNC_ENABLED=false` tant que la synchronisation n'est pas voulue. Le blueprint monte un disque persistant de 1 Go sur `/data` et pointe le healthcheck sur `/health`. Sans disque persistant (offre gratuite), SQLite est éphémère : à réserver aux tests.
@@ -305,6 +316,8 @@ val request = Request.Builder()
 | GET | `/v1/alerts/{id}/events` | Événements et statuts de livraison d'une règle (propriétaire uniquement avec contrôle actif) |
 | GET | `/v1/alert-events` | Événements (`alert_id`, `status`, pagination) ; avec contrôle actif, seulement ceux des règles du propriétaire authentifié |
 | POST | `/v1/account/trial` | Démarre l'essai Pro ou relit sa fin |
+| PUT | `/v1/account/followed` | Remplace la liste des annonces suivies du compte (30 au plus, Pro ou essai). Une liste vide arrête le suivi |
+| POST | `/v1/ai/{listing,screenshot,negotiation,audit}` | Analyse IA, comptée sur le compte. **503** `ai_not_configured` tant que l'IA est coupée |
 | DELETE | `/v1/account` | Supprime le compte du jeton Firebase : abonnement, alertes, données, connexion (voir « Suppression de compte ») |
 | GET | `/v1/stats` | Compteurs annonces / runs / alertes, `last_successful_scrapes` par source + santé des sources |
 
@@ -450,6 +463,15 @@ L'ordre par défaut de ces sites n'est pas « plus récent d'abord » : les anno
 - Vérifier sur les vrais sites, sans notification ni écriture : `python -m app.cli check-newest`, ou le workflow **Check alert server** (`.github/workflows/check-server.yml`) qui le lance sur le serveur en ligne.
 - `AUTOFLIP_SCHEDULER_NEWEST_FIRST=false` revient à la lecture de la page 1.
 
+### Annonces suivies (`app/services/followed.py`)
+
+L'application envoie les annonces du stock pas encore achetées. Le serveur rouvre chaque page toutes les 3 heures (`AUTOFLIP_FOLLOWED_CHECK_MINUTES`), une page par site toutes les 30 secondes, et prévient le téléphone d'une baisse de prix ou d'une annonce retirée (deux lectures 404 ou 410 de suite).
+
+- Sites lus : 2ememain, 2dehands, Marktplaats, Vroom, ViaBOVAG et AutoTrack. Pour les autres, et pour une page que le serveur ne peut pas lire, la vérification quotidienne du téléphone continue et notifie.
+- La liste est gardée dans Firestore (`server_followed_adverts`, un document par compte) si `AUTOFLIP_ALERT_RULES_FIRESTORE_ENABLED=true`. Elle est effacée avec le compte.
+- Un site qui bloque est laissé tranquille 1 heure, puis de plus en plus longtemps, jusqu'à 24 heures.
+- Vérifier sur les vrais sites, sans notification : workflow **Check alert server** avec `check = prices`.
+
 ---
 
 ## 8 bis. Alertes serveur et synchronisation Firestore
@@ -563,6 +585,13 @@ Voir [`.env.example`](.env.example) pour la liste complète. Les valeurs numéri
 | `AUTOFLIP_ALERT_RULES_TRIAL_CAP` | `300` | Total à partir duquel les comptes en essai ne peuvent plus en ajouter (`409 alert_server_full`) ; les abonnés ne sont jamais bloqués |
 | `AUTOFLIP_STRIPE_*`, `AUTOFLIP_SALES_OPEN`, `AUTOFLIP_SELLER_DETAILS`, `AUTOFLIP_SMTP_URL`, `AUTOFLIP_MAIL_FROM`, `AUTOFLIP_PUBLIC_BASE_URL` | vide / `false` | Paiements (voir « Paiements Stripe ») |
 | `AUTOFLIP_APIFY_*` | voir `.env.example` | Facebook par Apify (voir la fin de ce document) |
+| `AUTOFLIP_FOLLOWED_CHECK_MINUTES` | `180` | Délai entre deux lectures d'une annonce suivie (15–10080) |
+| `AUTOFLIP_AI_ENABLED` | `false` | Ouvre les analyses IA (voir « Analyses IA ») |
+| `AUTOFLIP_GEMINI_API_KEY` | vide | Clé Gemini (secret) ; vide = compte de service Firebase |
+| `AUTOFLIP_AI_FREE_DAILY_LIMIT` / `AUTOFLIP_AI_PRO_DAILY_LIMIT` | `2` / `100` | Analyses par jour et par compte |
+| `AUTOFLIP_AI_FREE_DAILY_AUDITS` / `AUTOFLIP_AI_PRO_DAILY_AUDITS` | `20` / `200` | Contrôles qualité des résultats, par jour et par compte |
+| `AUTOFLIP_AI_FREE_DAILY_BUDGET_USD` | `1.0` | Dépense maximale par jour pour toutes les analyses gratuites |
+| `AUTOFLIP_AI_REQUESTS_PER_MINUTE` | `10` | Appels IA par minute et par compte |
 | `PORT` | `8000` (Docker) | Port d'écoute uvicorn, supporté pour Railway/Render |
 
 ---

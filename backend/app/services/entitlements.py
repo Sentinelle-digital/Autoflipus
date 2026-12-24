@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import time
@@ -19,6 +20,9 @@ ENTITLEMENT_ENDPOINT = (
     "https://firestore.googleapis.com/v1/projects/{project_id}/databases/{database_id}/documents/"
     "users/{user_id}/entitlements/current"
 )
+
+# Written by the server only: firestore.rules refuses what it does not name.
+AI_SPENDING_COLLECTION = "server_ai_spending"
 
 PRO_PLANS = {"PRO", "BUSINESS"}
 
@@ -174,8 +178,8 @@ class EntitlementService:
             user_id=quote(user_id, safe=""),
         )
 
-    async def _read_document(self, user_id: str) -> dict[str, Any]:
-        response = await self._send("GET", user_id)
+    async def _read_document(self, user_id: str, suffix: str = "") -> dict[str, Any]:
+        response = await self._send("GET", user_id, suffix)
         if response.status_code == 404:
             return {}
         if not (200 <= response.status_code < 300):
@@ -210,7 +214,7 @@ class EntitlementService:
             status = str(response.json()["error"]["status"])
         except (KeyError, TypeError, ValueError):
             status = ""
-        if status not in {"ALREADY_EXISTS", "FAILED_PRECONDITION", "ABORTED"}:
+        if status not in {"ALREADY_EXISTS", "FAILED_PRECONDITION", "ABORTED", "NOT_FOUND"}:
             raise EntitlementStoreError(f"Firestore HTTP {response.status_code} {status}".strip())
         return status
 
@@ -287,9 +291,8 @@ class EntitlementService:
 
     async def create_document(self, path: str, fields: dict[str, Any]) -> bool:
         """Create a server-only document. False when it already exists: nothing is changed then."""
-        root = self._document_url("-").partition("/v1/")[2].partition("/documents/")[0] + "/documents/"
         status = await self._commit(
-            "-", [{"update": {"name": root + path, "fields": fields}, "currentDocument": {"exists": False}}]
+            "-", [{"update": {"name": self._document_name(path), "fields": fields}, "currentDocument": {"exists": False}}]
         )
         if status and status != "ALREADY_EXISTS":
             raise EntitlementStoreError(f"Firestore {status}")
@@ -301,6 +304,24 @@ class EntitlementService:
         response = await self._send("PATCH", "-", f"/{path}", params=params, json={"fields": fields})
         if response.status_code not in (200, 404):  # 404: its account was deleted meanwhile.
             raise EntitlementStoreError(f"Firestore HTTP {response.status_code}")
+
+    async def put_document(self, path: str, fields: dict[str, Any]) -> None:
+        """Write a whole server-only document, new or not."""
+        await self._write_one({"update": {"name": self._document_name(path), "fields": fields}})
+
+    async def delete_document(self, path: str) -> None:
+        """Delete a server-only document, if there is one."""
+        await self._write_one({"delete": self._document_name(path)})
+
+    def _document_name(self, path: str) -> str:
+        return self._document_url("-").partition("/v1/")[2].partition("/documents/")[0] + "/documents/" + path
+
+    async def _write_one(self, write: dict[str, Any]) -> None:
+        # The project is only known once signed in.
+        await self._provider().get_access_token()
+        status = await self._commit("-", [write])
+        if status:
+            raise EntitlementStoreError(f"Firestore {status}")
 
     async def list_documents(self, collection: str) -> list[tuple[str, dict[str, Any]]]:
         """Every document of a server-only collection: its id and its fields."""
@@ -343,6 +364,110 @@ class EntitlementService:
             if not status:
                 return credits - 1
         raise EntitlementStoreError("credit balance keeps changing")
+
+    async def refund_credit(self, user_id: str, refund_id: str) -> None:
+        """Give one credit back. The receipt makes it safe to try again after a lost answer."""
+        document = self._document_url(user_id).partition("/v1/")[2]
+        receipt = document.removesuffix("entitlements/current") + f"creditRefunds/{refund_id}"
+        writes = [
+            {
+                "update": {"name": receipt, "fields": {}},
+                "updateTransforms": [{"fieldPath": "createdAt", "setToServerValue": "REQUEST_TIME"}],
+                "currentDocument": {"exists": False},
+            },
+            {
+                "update": {"name": document, "fields": {}},
+                "updateMask": {"fieldPaths": []},
+                "updateTransforms": [{"fieldPath": "aiCredits", "increment": {"integerValue": "1"}}],
+                # Nothing to give back to an account deleted meanwhile.
+                "currentDocument": {"exists": True},
+            },
+        ]
+        for remaining in (2, 1, 0):
+            try:
+                await self._commit(user_id, writes)
+                return
+            except EntitlementStoreError:
+                if not remaining:
+                    raise
+                await asyncio.sleep(0.5)
+
+    async def count_ai_use(self, user_id: str, day: str, limit: int, *, negotiation: bool) -> bool:
+        """Count one analysis on ``users/{uid}/usage/{day}``. False when the limit is reached.
+
+        The app shows this document and older versions write it, but the rules only let it go up.
+        """
+        path = f"/users/{quote(user_id, safe='')}/usage/{day}"
+        for _ in range(5):
+            document = await self._read_document(user_id, path)
+            fields = document.get("fields") or {}
+            used = {
+                name: int((fields.get(name) or {}).get("integerValue", 0))
+                for name in ("aiAnalyses", "negotiationDrafts")
+            }
+            if used["aiAnalyses"] >= limit:
+                return False
+            used["aiAnalyses"] += 1
+            used["negotiationDrafts"] += int(negotiation)
+            values = {name: {"integerValue": str(value)} for name, value in used.items()}
+            stamps = ["updatedAt"]
+            if not document:
+                stamps.append("createdAt")
+                values |= {
+                    "userId": {"stringValue": user_id},
+                    "dayKey": {"stringValue": day},
+                    "alertChecks": {"integerValue": "0"},
+                }
+            status = await self._commit(
+                user_id,
+                [
+                    {
+                        "update": {"name": self._name(user_id, path), "fields": values},
+                        "updateMask": {"fieldPaths": list(values)},
+                        "updateTransforms": [
+                            {"fieldPath": stamp, "setToServerValue": "REQUEST_TIME"} for stamp in stamps
+                        ],
+                        # Refused if another analysis was counted meanwhile.
+                        "currentDocument": (
+                            {"updateTime": document["updateTime"]} if document else {"exists": False}
+                        ),
+                    }
+                ],
+            )
+            if not status:
+                return True
+        raise EntitlementStoreError("usage keeps changing")
+
+    async def uncount_ai_use(self, user_id: str, day: str, *, negotiation: bool) -> None:
+        names = ["aiAnalyses", *(["negotiationDrafts"] if negotiation else [])]
+        await self._increment(user_id, f"/users/{quote(user_id, safe='')}/usage/{day}", names, -1, must_exist=True)
+
+    async def read_free_ai_spending(self, day: str) -> int:
+        """Millionths of a dollar spent that day on analyses that nobody paid for."""
+        fields = (await self._read_document("", f"/{AI_SPENDING_COLLECTION}/{day}")).get("fields") or {}
+        return int((fields.get("freeMicros") or {}).get("integerValue", 0))
+
+    async def add_free_ai_spending(self, day: str, micros: int) -> None:
+        await self._increment("", f"/{AI_SPENDING_COLLECTION}/{day}", ["freeMicros"], micros)
+
+    def _name(self, user_id: str, path: str) -> str:
+        return self._document_url(user_id).partition("/v1/")[2].partition("/documents/")[0] + "/documents" + path
+
+    async def _increment(
+        self, user_id: str, path: str, names: list[str], amount: int, *, must_exist: bool = False
+    ) -> None:
+        write: dict[str, Any] = {
+            "update": {"name": self._name(user_id, path), "fields": {}},
+            "updateMask": {"fieldPaths": []},
+            "updateTransforms": [
+                {"fieldPath": name, "increment": {"integerValue": str(amount)}} for name in names
+            ],
+        }
+        if must_exist:
+            write["currentDocument"] = {"exists": True}
+        status = await self._commit(user_id, [write])
+        if status and not must_exist:
+            raise EntitlementStoreError(f"Firestore {status}")
 
     async def can_use_server_alerts(self, user_id: str) -> bool:
         if not self.enforcement_enabled:

@@ -498,7 +498,13 @@ private fun AddComparableCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Ajouter des annonces similaires ($market)", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text(
+                "Ajouter des annonces similaires ($market)",
+                style = MaterialTheme.typography.titleSmall,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
             OutlinedButton(
                 onClick = onLaunchFileImport,
                 border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.5f)),

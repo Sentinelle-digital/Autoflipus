@@ -1,6 +1,5 @@
 package com.sentinelledigital.autoflip
 
-import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceFetcher
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
 import com.sentinelledigital.autoflip.domain.marketplace.EuroNorm
@@ -479,14 +478,5 @@ class SourcingIntelligenceExtendedTest {
         val assessed = ListingScamGuard.annotateAll(listOf(scam)).first()
         assertEquals("HIGH", assessed.scamRiskLevel)
         assertFalse(ListingScamGuard.isUnder1000Gem(assessed))
-    }
-
-    @Test
-    fun `ai configuration errors are reported as optional unavailable not as source failure`() {
-        assertTrue(AutoFlipAiService.isAiConfigurationError(IllegalStateException("FirebaseApp is not initialized in this process")))
-        assertTrue(AutoFlipAiService.isAiConfigurationError(IllegalStateException("App Check token failed: 403")))
-        assertTrue(AutoFlipAiService.isAiConfigurationError(IllegalStateException("Request had invalid authentication credentials")))
-        assertFalse(AutoFlipAiService.isAiConfigurationError(IllegalStateException("Quota IA Google Search atteint")))
-        assertFalse(AutoFlipAiService.isAiConfigurationError(IllegalStateException("Délai dépassé")))
     }
 }

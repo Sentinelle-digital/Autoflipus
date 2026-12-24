@@ -81,6 +81,10 @@ object ServerAlertSync {
         signOutInProgress = false
     }
 
+    /** Runs [block] alone, or not at all while the account signs out (null). */
+    internal suspend fun <T> whileSignedIn(block: suspend () -> T): T? =
+        syncMutex.withLock { if (signOutInProgress) null else block() }
+
     private val json = Json { ignoreUnknownKeys = true }
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
     private val countryCodes = setOf("BE", "NL", "LU", "FR", "DE", "ES")
@@ -304,7 +308,7 @@ object ServerAlertSync {
     }
 
     @Suppress("DEPRECATION")
-    private suspend fun resolveToken(context: Context): String {
+    internal suspend fun resolveToken(context: Context): String {
         val cached = prefs(context).getString(KEY_FCM_TOKEN, "").orEmpty()
         if (cached.isNotBlank()) return cached
         val token = runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull().orEmpty()
@@ -355,9 +359,9 @@ object ServerAlertSync {
         json.parseToJsonElement(body).jsonObject["id"]?.jsonPrimitive?.intOrNull
     }.getOrNull()
 
-    private data class HttpResponse(val code: Int, val body: String)
+    internal data class HttpResponse(val code: Int, val body: String)
 
-    private fun execute(
+    internal fun execute(
         client: OkHttpClient,
         config: ServerAlertConfig,
         method: String,
@@ -374,6 +378,7 @@ object ServerAlertSync {
         val request = when (method) {
             "DELETE" -> builder.delete().build()
             "POST" -> builder.post(body.orEmpty().toRequestBody(jsonMediaType)).build()
+            "PUT" -> builder.put(body.orEmpty().toRequestBody(jsonMediaType)).build()
             "PATCH" -> builder.patch(body.orEmpty().toRequestBody(jsonMediaType)).build()
             else -> builder.get().build()
         }

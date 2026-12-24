@@ -10,7 +10,6 @@ import androidx.lifecycle.viewModelScope
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.ai.AiTelemetry
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
-import com.sentinelledigital.autoflip.data.ai.LiveSearchParser
 import com.sentinelledigital.autoflip.data.marketplace.AdvertPage
 import com.sentinelledigital.autoflip.data.marketplace.AdvertPageReader
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
@@ -18,6 +17,7 @@ import com.sentinelledigital.autoflip.domain.engine.FollowedListingEvent
 import com.sentinelledigital.autoflip.data.marketplace.FollowedListingTracker
 import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceFetcher
 import com.sentinelledigital.autoflip.data.marketplace.LiveSearchCacheStore
 import com.sentinelledigital.autoflip.data.monetization.MonetizationRepository
 import com.sentinelledigital.autoflip.domain.monetization.Feature
@@ -772,7 +772,7 @@ class AutoFlipViewModel(
         monetizationController.checkAiQuotaMessage()?.let { return AiTaskState.Error(it) }
         return aiService.extractListingDetails(rawText, sourcePlatform).fold(
             onSuccess = { draft ->
-                monetizationController.recordAiAnalysis(negotiationDraft = false)
+                monetizationController.refreshAfterAiAnalysis()
                 AiTaskState.Success(draft)
             },
             onFailure = { err ->
@@ -814,7 +814,7 @@ class AutoFlipViewModel(
 
     private suspend fun extractAdvert(text: String, url: String, raw: String): AiTaskState<ParsedListingDraft> {
         val domain = GroupReaderEngine.hostOf(url).orEmpty()
-        val platform = if (domain.isBlank()) "Annonce collée" else LiveSearchParser.prettyPlatformName(domain)
+        val platform = if (domain.isBlank()) "Annonce collée" else LiveMarketplaceFetcher.prettyPlatformName(domain)
         val state = if (aiService.isEnabled && AdvertInput.isFromTelegram(raw)) {
             AiTaskState.Success(
                 ListingParserEngine.parseFromTextHeuristic(text, platform)
@@ -840,7 +840,7 @@ class AutoFlipViewModel(
                 screenshot == null -> AiTaskState.Error("Impossible d'ouvrir cette image. Essaie avec une autre capture.")
                 else -> aiService.extractListingFromScreenshot(screenshot).fold(
                     onSuccess = { draft ->
-                        monetizationController.recordAiAnalysis(negotiationDraft = false)
+                        monetizationController.refreshAfterAiAnalysis()
                         AiTaskState.Success(draft).withAdvert { it }
                     },
                     onFailure = { err ->
@@ -1209,7 +1209,7 @@ class AutoFlipViewModel(
             _negotiationDraftState.value = AiTaskState.Loading
             val res = aiService.generateNegotiationMessages(vehicle, targetPrice, notesContext)
             res.onSuccess { draft ->
-                monetizationController.recordAiAnalysis(negotiationDraft = true)
+                monetizationController.refreshAfterAiAnalysis()
                 _negotiationDraftState.value = AiTaskState.Success(draft)
             }.onFailure { err ->
                 _negotiationDraftState.value = AiTaskState.Error(

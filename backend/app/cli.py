@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from .config import Settings, get_settings
+from .core.errors import ScraperError
 from .core.logging import configure_logging
 from .runtime import build_runtime
 from .services.alerts import alert_rule_row
+from .services.followed import SITES, advert_price, site_of
 from .services.quality_audit import audit_listings
 from .services.scheduler import split_csv
 
@@ -64,6 +66,50 @@ async def check_newest(settings: Settings, *, sources: list[str], query: str, ro
             await runtime.aclose()
 
 
+async def check_prices(settings: Settings, *, sources: list[str], adverts: int) -> list[dict]:
+    """Open a few real adverts and compare the price read on the page with the one of the results page."""
+    with tempfile.TemporaryDirectory() as folder:
+        runtime = build_runtime(
+            settings.model_copy(
+                update={
+                    "database_path": str(Path(folder) / "check.db"),
+                    "firestore_sync_enabled": False,
+                    "alert_rules_firestore_enabled": False,
+                }
+            )
+        )
+        results = []
+        try:
+            for source in sources:
+                row = {"source": source, "opened": 0, "same_price": 0, "other_price": 0, "no_price": 0, "error": None}
+                adapter = runtime.service.adapters[source]
+                country = adapter.default_country
+
+                async def load(url: str, adapter=adapter, country=country) -> str:
+                    return await runtime.fetcher.fetch(
+                        url,
+                        source=adapter.name,
+                        country=country,
+                        min_interval_seconds=adapter.min_interval_seconds,
+                    )
+
+                try:
+                    page = adapter.build_search_url(country)
+                    listings = adapter.parse_search_page(await load(page), page, country).listings
+                    wanted = [item for item in listings if item.price and item.price >= 300 and site_of(item.url)]
+                    for item in wanted[:adverts]:
+                        price = advert_price(await load(item.url))
+                        row["opened"] += 1
+                        row["no_price" if price is None else "same_price" if price == item.price else "other_price"] += 1
+                except ScraperError as exc:
+                    row["error"] = f"{type(exc).__name__}: {getattr(exc, 'reason', '')}"
+                results.append(row)
+                print(json.dumps(row, ensure_ascii=False), flush=True)
+            return results
+        finally:
+            await runtime.aclose()
+
+
 async def _run(args: argparse.Namespace) -> None:
     settings = get_settings()
     if args.command == "check-newest":
@@ -71,6 +117,11 @@ async def _run(args: argparse.Namespace) -> None:
             settings, sources=split_csv(args.sources), query=args.query, rounds=args.rounds, pause=args.pause
         )
         if any(row["status"] != "ok" for row in results):
+            raise SystemExit(1)
+        return
+    if args.command == "check-prices":
+        rows = await check_prices(settings, sources=split_csv(args.sources), adverts=args.adverts)
+        if any(row["error"] or row["same_price"] == 0 for row in rows):
             raise SystemExit(1)
         return
     if args.db:
@@ -143,6 +194,13 @@ def build_parser() -> argparse.ArgumentParser:
     newest.add_argument("--query", default="volkswagen", help="Search text; Marktplaats needs a brand or a model")
     newest.add_argument("--rounds", type=int, default=3, help="Number of scans; the first one only learns the page")
     newest.add_argument("--pause", type=float, default=60, help="Seconds between two scans")
+    prices = sub.add_parser(
+        "check-prices", help="Check on the real sites that the price of an advert page is read correctly"
+    )
+    prices.add_argument(
+        "--sources", default=",".join(name for name, _ in SITES.values()), help="Comma-separated source names"
+    )
+    prices.add_argument("--adverts", type=int, default=3, help="Adverts opened per source")
     return parser
 
 

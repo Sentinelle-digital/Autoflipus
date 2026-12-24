@@ -11,7 +11,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -61,13 +60,6 @@ class BillingApi(
 
     /** Pages publiques du serveur : conditions de vente et rétractation. */
     fun publicPage(path: String): String = config.baseUrl.trim().trimEnd('/') + path
-
-    /** Retire un crédit IA et renvoie le solde ; null si le serveur n'a pas répondu ou refuse. */
-    suspend fun consumeCredit(): Int? {
-        val response = call("/v1/billing/credits/consume", buildJsonObject {}) ?: return null
-        if (response.code == 409) return 0
-        return response.body?.get("remaining")?.jsonPrimitive?.intOrNull
-    }
 
     private suspend fun openPage(path: String, body: JsonObject): BillingPage {
         if (!config.isConfigured) return BillingPage.Unavailable(NOT_OPEN)

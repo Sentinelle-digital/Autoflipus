@@ -98,6 +98,7 @@ import androidx.navigation.compose.rememberNavController
 import com.sentinelledigital.autoflip.R
 import com.sentinelledigital.autoflip.data.ai.AutoFlipAiService
 import com.sentinelledigital.autoflip.data.alerts.SavedSearchStore
+import com.sentinelledigital.autoflip.data.alerts.FollowedAdvertSync
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.marketplace.FirestoreListingReader
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
@@ -646,6 +647,23 @@ private fun TerminalShell(
                 userId = if (isCloudSynced) currentUserId else "",
                 serverAlertsAllowed = serverAlertsAllowed
             )
+        }
+    }
+
+    // The server watches the price of the followed adverts too (Pro).
+    val followedAdverts = remember(vehiclesState) {
+        (vehiclesState as? StreamState.Success)?.data?.let(FollowedAdvertSync::adverts)
+    }
+    val followedKey = followedAdverts?.map { it.listingUrl to it.askingPrice }
+    LaunchedEffect(followedKey, isFollowedTrackingEnabled, entitlementLoaded, serverAlertsAllowed, isCloudSynced) {
+        val adverts = followedAdverts
+        if (adverts == null || !entitlementLoaded || !isCloudSynced) return@LaunchedEffect
+        val app = context.applicationContext
+        val cheaper = runCatching { FollowedAdvertSync.sync(app, adverts, allowed = serverAlertsAllowed) }
+            .getOrDefault(emptySet())
+        if (cheaper.isNotEmpty()) {
+            FollowedListingTracker.markDue(app, cheaper)
+            viewModel.checkFollowedListings(force = false)
         }
     }
 

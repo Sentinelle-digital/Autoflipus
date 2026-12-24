@@ -93,7 +93,7 @@ class AiAnalysisEntryPointTest {
         val vehicle = Vehicle(brand = "BMW", model = "320d", year = 2019, askingPrice = 15000.0)
         compose.setContent {
             Column {
-                AiAnalysisResultBanner(ParsedListingDraft(vehicle, emptyList(), "Analyse IA Gemini (Firebase AI Logic)"), aiEnabled = true)
+                AiAnalysisResultBanner(ParsedListingDraft(vehicle, emptyList(), "Analyse IA"), aiEnabled = true)
                 AiAnalysisResultBanner(ParsedListingDraft(vehicle, emptyList(), "Analyse locale — l'IA n'a pas répondu : réponse trop lente"), aiEnabled = true)
             }
         }

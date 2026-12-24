@@ -12,6 +12,7 @@ from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.account import router as account_router
+from .api.ai import router as ai_router
 from .api.billing import public_router as billing_public_router
 from .api.billing import router as billing_router
 from .api.legal import router as legal_router
@@ -66,6 +67,7 @@ def create_app(
     account_deletion=None,
     trial=None,
     sales=None,
+    ai=None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -92,6 +94,7 @@ def create_app(
             account_deletion=account_deletion,
             trial=trial,
             sales=sales,
+            ai=ai,
         )
         app.state.runtime = runtime
         background: list[asyncio.Task] = []
@@ -99,7 +102,9 @@ def create_app(
             background.append(asyncio.create_task(_restore_rules(runtime.rule_store), name="alert-rules-restore"))
         if runtime.billing.live:
             background.append(asyncio.create_task(_announce_opening(runtime), name="announce-opening"))
+        background.append(asyncio.create_task(runtime.ai.check(), name="ai-check"))
         if app_settings.scheduler_enabled:
+            background.append(asyncio.create_task(runtime.followed.run(), name="followed-adverts"))
             scheduler = ScrapeScheduler(runtime.service, app_settings)
             background.append(asyncio.create_task(scheduler.run(), name="autoflip-scraper-scheduler"))
             logger.info(
@@ -188,6 +193,7 @@ def create_app(
 
     app.include_router(api_router)
     app.include_router(account_router)
+    app.include_router(ai_router)
     app.include_router(billing_router)
     app.include_router(billing_public_router)
     app.include_router(legal_router)
@@ -217,6 +223,8 @@ def create_app(
             "billing": "off" if not runtime.billing.configured else ("live" if runtime.billing.live else "test"),
             # Names only. Empty = sales can be opened with AUTOFLIP_SALES_OPEN.
             "sales_missing": runtime.billing.missing_to_open,
+            "followed_adverts": runtime.followed.count if runtime.followed.ready else "loading",
+            "ai": runtime.ai.state,
             "sources_total": len(runtime.service.adapters),
         }
         return payload, database_ok

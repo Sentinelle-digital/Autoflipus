@@ -1,15 +1,19 @@
 package com.sentinelledigital.autoflip.data.ai
 
 import android.util.Log
-import com.google.firebase.ai.type.QuotaExceededException
-import com.google.firebase.ai.type.RequestTimeoutException
 
-/** Un appel IA mesuré : opération, résultat, durée, repli éventuel et cause d'échec. */
+internal const val AI_TAG = "AutoFlipAiService"
+internal const val OP_EXTRACTION = "listing_extraction"
+internal const val OP_NEGOTIATION = "negotiation"
+internal const val OP_LIVE_SEARCH = "live_search"
+
+internal fun elapsedSince(startedAt: Long): Long = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L)
+
+/** Un appel mesuré : opération, résultat, durée et cause d'échec. */
 data class AiCallMetric(
     val operation: String,
     val success: Boolean,
     val durationMs: Long,
-    val usedFallback: Boolean,
     val errorKind: String = "",
     val resultCount: Int = 0
 )
@@ -18,7 +22,6 @@ data class AiCallMetric(
 data class AiMetricsSnapshot(
     val totalCalls: Int,
     val successCalls: Int,
-    val fallbackCalls: Int,
     val failureCalls: Int,
     val failureRatePercent: Int,
     val averageDurationMs: Long,
@@ -46,7 +49,7 @@ object AiTelemetry {
         Log.i(
             TAG,
             "ai_call operation=${metric.operation} success=${metric.success} durationMs=${metric.durationMs} " +
-                "fallback=${metric.usedFallback} resultCount=${metric.resultCount} " +
+                "resultCount=${metric.resultCount} " +
                 "errorKind=${metric.errorKind.ifBlank { "none" }}"
         )
     }
@@ -58,7 +61,6 @@ object AiTelemetry {
         return AiMetricsSnapshot(
             totalCalls = total,
             successCalls = copy.count { it.success },
-            fallbackCalls = copy.count { it.usedFallback },
             failureCalls = failures.size,
             failureRatePercent = if (total == 0) 0 else (failures.size * 100) / total,
             averageDurationMs = if (total == 0) 0L else copy.sumOf { it.durationMs } / total,
@@ -73,8 +75,7 @@ object AiTelemetry {
     /** Classe une erreur IA sans exposer le message brut (qui peut contenir des détails internes). */
     fun errorKind(t: Throwable?): String {
         if (t == null) return ""
-        if (t is RequestTimeoutException) return "timeout"
-        if (t is QuotaExceededException) return "quota"
+        if (t is AiServerException) return t.kind
         val lower = (t.localizedMessage.orEmpty() + " " + t.cause?.localizedMessage.orEmpty()).lowercase()
         return when {
             "app check" in lower || "permission" in lower || "unauthenticated" in lower ||
@@ -89,8 +90,8 @@ object AiTelemetry {
 
     /** Raison courte et lisible d'un échec IA, affichée quand l'analyse locale prend le relais. */
     fun userReason(t: Throwable?): String = when (errorKind(t)) {
-        "auth" -> "Google a refusé l'accès (App Check)"
-        "quota" -> "quota Google atteint, réessaie plus tard"
+        "auth" -> "reconnecte-toi à ton compte"
+        "quota" -> "limite d'analyses atteinte"
         "timeout" -> "réponse trop lente"
         "invalid_response" -> "réponse illisible"
         else -> "service injoignable"

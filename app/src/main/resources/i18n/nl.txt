@@ -1123,7 +1123,7 @@ Geen nieuwe advertentie opgehaald uit “{}”.
 Te contacteren
 
 En négociation
-In onderhandeling
+In gesprek
 
 Acheté
 Gekocht
@@ -1222,13 +1222,13 @@ Notes & docs
 Notities & docs
 
 Argent investi
-Geïnvesteerd geld
+Geïnvesteerd
 
 Marge prévue
-Verwachte marge
+Marge verwacht
 
 Marge réalisée
-Gerealiseerde marge
+Marge behaald
 
 {} véhicule(s) en stock, suivi(s) depuis plus de {} jours
 {} voertuig(en) in voorraad al langer dan {} dagen gevolgd
@@ -5232,3 +5232,32 @@ Uren/dossier
 
 {#} crédits
 {} credits
+
+## data/ai/AiServerApi.kt
+
+L'IA est indisponible pour le moment. Réessaie plus tard.
+AI is nu niet beschikbaar. Probeer het later opnieuw.
+
+Reconnecte-toi à ton compte pour utiliser l'IA.
+Log opnieuw in om AI te gebruiken.
+
+Réponse illisible du serveur. Réessaie.
+Onleesbaar antwoord van de server. Probeer opnieuw.
+
+L'IA met trop de temps à répondre. Réessaie.
+AI doet er te lang over. Probeer opnieuw.
+
+Cette analyse est incluse dans le forfait Pro.
+Deze analyse zit in Pro.
+
+Trop d'analyses d'un coup. Attends une minute.
+Te veel analyses tegelijk. Wacht een minuut.
+
+Tu as atteint la limite d'analyses IA du jour.
+Je hebt de daglimiet voor AI-analyses bereikt.
+
+reconnecte-toi à ton compte
+log opnieuw in
+
+limite d'analyses atteinte
+limiet voor analyses bereikt

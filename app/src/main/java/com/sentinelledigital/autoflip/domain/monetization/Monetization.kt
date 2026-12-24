@@ -325,16 +325,4 @@ object EntitlementsEngine {
         }
         return QuotaDecision(allowed = true)
     }
-
-    fun recordAiAnalysis(
-        usage: UsageCounters,
-        negotiationDraft: Boolean = false,
-        nowMs: Long = System.currentTimeMillis()
-    ): UsageCounters {
-        val today = usageToday(usage, nowMs)
-        return today.copy(
-            aiAnalyses = today.aiAnalyses + 1,
-            negotiationDrafts = today.negotiationDrafts + if (negotiationDraft) 1 else 0
-        )
-    }
 }

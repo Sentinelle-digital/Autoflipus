@@ -315,6 +315,24 @@ class AlertRuleUpdate(BaseModel):
         return None if value is None else _validate_alert_webhook(value)
 
 
+class FollowedAdvert(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    url: str = Field(min_length=1, max_length=500)
+    title: str = Field(default="", max_length=300)
+    price: float = Field(default=0, ge=0, le=10_000_000)
+
+
+class FollowedList(BaseModel):
+    """Every advert this phone follows. The list replaces the one sent before."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    fcm_token: str = Field(default="", max_length=4096)
+    language: Literal["fr", "nl"] = "fr"
+    adverts: list[FollowedAdvert] = Field(default_factory=list, max_length=30)
+
+
 class ScrapeRequest(BaseModel):
     sources: list[str] = Field(default_factory=list)
     countries: list[str] = Field(default_factory=list)

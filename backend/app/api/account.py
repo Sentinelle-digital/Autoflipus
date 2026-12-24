@@ -5,12 +5,13 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 
+from ..models import FollowedList
 from ..services.account_deletion import AccountDeletionError
 from ..services.billing import BillingError
 from ..services.entitlements import EntitlementStoreError
 from ..services.rule_store import RuleStoreError
 from ..services.trial import TrialError, TrialRefused
-from .routes import authenticated_uid, require_api_key, require_rules_ready
+from .routes import require_server_alerts, authenticated_uid, require_api_key, require_rules_ready
 
 logger = logging.getLogger(__name__)
 
@@ -48,3 +49,21 @@ async def start_trial(request: Request, authorization: str | None = Header(defau
     if trial is None:
         return {"trial_ends_at_ms": None, "open_ended": False}
     return {"trial_ends_at_ms": int(trial.ends_at.timestamp() * 1000), "open_ended": trial.open_ended}
+
+
+@router.put("/followed")
+async def follow_adverts(
+    payload: FollowedList, request: Request, authorization: str | None = Header(default=None)
+) -> dict[str, Any]:
+    """Watch the price of these adverts. An empty list stops the watch, on every plan."""
+    runtime = request.app.state.runtime
+    uid = await authenticated_uid(runtime, authorization)
+    if payload.adverts:
+        await require_server_alerts(runtime, uid)
+    if not runtime.followed.ready:
+        raise HTTPException(status_code=503, detail="followed_loading", headers={"Retry-After": "10"})
+    try:
+        return {"adverts": await runtime.followed.replace(uid, payload)}
+    except EntitlementStoreError as exc:
+        logger.warning("followed_not_saved", extra={"event": "followed_not_saved", "error": str(exc)[:200]})
+        raise HTTPException(status_code=503, detail="followed_unavailable") from exc

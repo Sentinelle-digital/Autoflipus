@@ -379,7 +379,9 @@ private fun ListingFront(
             }
             if (listing.askingPrice > 0) {
                 PriceEstimatePanel(
-                    target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
+                    // Never suggest to offer more than the seller asks.
+                    target = (dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 })
+                        ?.coerceAtMost(listing.askingPrice),
                     maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
                     resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
                     comparableCount = listing.comparableCount,
@@ -638,7 +640,9 @@ private fun ColumnScope.ListingBack(
             BackSection("Bénéfice estimé") {
                 if (listing.askingPrice > 0) {
                     PriceEstimatePanel(
-                        target = dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 },
+                        // Never suggest to offer more than the seller asks.
+                        target = (dossier.negotiationTarget ?: opportunity?.targetBuyPrice?.takeIf { it > 0.0 })
+                            ?.coerceAtMost(listing.askingPrice),
                         maxBuy = dossier.maximumBuyPrice ?: opportunity?.maxRecommendedBuyPrice?.takeIf { it > 0.0 },
                         resale = dossier.profitability?.realistic?.resalePrice ?: opportunity?.estimatedMarketPrice?.takeIf { it > 0.0 },
                     comparableCount = listing.comparableCount,

@@ -109,11 +109,9 @@ class MonetizationTest {
         assertTrue(EntitlementsEngine.checkAiAnalysis(trial, UsageCounters(aiAnalyses = 99), now).allowed)
         assertEquals(PlanTier.FREE, trial.effectiveTier(now + 2 * 86_400_000L))
 
-        val base = UsageCounters(dayKey = EntitlementsEngine.todayKey(now), aiAnalyses = 2, negotiationDrafts = 1)
-        val updated = EntitlementsEngine.recordAiAnalysis(base, negotiationDraft = true, nowMs = now)
-        assertEquals(3, updated.aiAnalyses)
-        assertEquals(2, updated.negotiationDrafts)
-        assertEquals(3, EntitlementsEngine.usageToday(updated, now).aiAnalyses)
+        val today = UsageCounters(dayKey = EntitlementsEngine.todayKey(now), aiAnalyses = 2)
+        assertEquals(2, EntitlementsEngine.usageToday(today, now).aiAnalyses)
+        assertEquals(0, EntitlementsEngine.usageToday(today, now + 86_400_000L).aiAnalyses)
     }
 
     @Test
@@ -153,18 +151,10 @@ class MonetizationTest {
     }
 
     @Test
-    fun `local repository stays free and resets usage per day`() = runTest {
-        var clock = now
-        val repo = LocalMonetizationRepository(ApplicationProvider.getApplicationContext(), nowMs = { clock })
+    fun `local repository stays free and has no AI usage`() = runTest {
+        val repo = LocalMonetizationRepository(ApplicationProvider.getApplicationContext(), nowMs = { now })
         assertEquals(PlanTier.FREE, repo.currentEntitlement().tier)
         assertEquals(UsageCounters(dayKey = "2027-01-15", aiAnalyses = 0), repo.todayUsage())
-        repo.recordAiAnalysis(negotiationDraft = false)
-        repo.recordAiAnalysis(negotiationDraft = true)
-        val usage = repo.todayUsage()
-        assertEquals(2, usage.aiAnalyses)
-        assertEquals(1, usage.negotiationDrafts)
-        clock += 86_400_000L
-        assertEquals(0, repo.todayUsage().aiAnalyses)
     }
 
     @Test
@@ -198,33 +188,24 @@ class MonetizationTest {
     }
 
     @Test
-    fun `credits pay only the analyses beyond the daily limit`() = runBlocking {
-        val today = EntitlementsEngine.todayKey()
+    fun `the count of the server is shown after an analysis`() = runBlocking {
         val repo = object : MonetizationRepository {
-            var usage = UsageCounters(dayKey = today, aiAnalyses = 1)
+            var used = 1
             var credits = 1
             override suspend fun currentEntitlement() = UserEntitlement(aiCredits = credits)
-            override suspend fun todayUsage() = usage
-            override suspend fun recordAiAnalysis(negotiationDraft: Boolean): UsageCounters {
-                usage = usage.copy(aiAnalyses = usage.aiAnalyses + 1)
-                return usage
-            }
-            override suspend fun consumeAiCredit(): Int = --credits
+            override suspend fun todayUsage() = UsageCounters(dayKey = EntitlementsEngine.todayKey(), aiAnalyses = used)
         }
         val controller = MonetizationController(repo)
-
-        // Last free analysis of the day: the credit stays.
         assertEquals(null, controller.checkAiQuotaMessage())
-        controller.recordAiAnalysis(negotiationDraft = false)
-        assertEquals(1, repo.credits)
+        repo.used = 2
+        controller.refreshAfterAiAnalysis()
+        assertEquals(2, controller.usageTodayState.value.aiAnalyses)
 
-        // Beyond the limit: one credit, and the daily counter does not move.
+        // Beyond the daily limit the credit still pays, then nothing is left.
         assertEquals(null, controller.checkAiQuotaMessage())
-        controller.recordAiAnalysis(negotiationDraft = false)
-        assertEquals(0, repo.credits)
+        repo.credits = 0
+        controller.refreshAfterAiAnalysis()
         assertEquals(0, controller.entitlementState.value.aiCredits)
-        assertEquals(2, repo.usage.aiAnalyses)
-
         assertTrue(controller.checkAiQuotaMessage().orEmpty().contains("achète des crédits"))
     }
 
@@ -241,10 +222,6 @@ class MonetizationTest {
                         UserEntitlement(tier = PlanTier.FREE)
                     override suspend fun todayUsage(): UsageCounters =
                         UsageCounters(dayKey = EntitlementsEngine.todayKey(), aiAnalyses = usedToday)
-                    override suspend fun recordAiAnalysis(negotiationDraft: Boolean): UsageCounters {
-                        usedToday += 1
-                        return todayUsage()
-                    }
                 }
                 var aiCalls = 0
                 val fakeAi = object : AutoFlipAiService(isEnabled = true) {
@@ -269,6 +246,7 @@ class MonetizationTest {
                         sourcePlatform: String
                     ): Result<ParsedListingDraft> {
                         aiCalls += 1
+                        monetization.usedToday += 1 // counted by the server
                         return Result.success(
                             ParsedListingDraft(
                                 vehicle = Vehicle(brand = "Audi", model = "A3"),
@@ -290,7 +268,7 @@ class MonetizationTest {
                 assertTrue((blocked as AiTaskState.Error).message.contains("Limite du plan Gratuit"))
                 assertEquals(0, aiCalls)
 
-                // Next day the quota resets and a successful call is counted.
+                // Next day the quota resets and the count of the server is shown.
                 monetization.usedToday = 0
                 vm.analyzeListingWithGemini("Audi A3 2020 90000 km 15000 EUR", "2dehands")
                 assertTrue(vm.aiExtractionState.value is AiTaskState.Success)
@@ -313,7 +291,6 @@ class MonetizationTest {
                     var searches = 0
                     override suspend fun currentEntitlement() = UserEntitlement()
                     override suspend fun todayUsage() = UsageCounters(dayKey = EntitlementsEngine.todayKey())
-                    override suspend fun recordAiAnalysis(negotiationDraft: Boolean) = todayUsage()
                     override suspend fun liveSearchesToday() = searches
                     override suspend fun recordLiveSearch() = ++searches
                 }

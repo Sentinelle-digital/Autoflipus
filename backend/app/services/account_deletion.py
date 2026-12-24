@@ -12,6 +12,7 @@ from ..core.normalize import clean_text
 from ..storage.repository import Repository
 from .billing import BillingService
 from .entitlements import EntitlementService
+from .followed import FollowedAdverts
 from .rule_store import FirestoreRuleStore
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ class AccountDeletionService:
         entitlements: EntitlementService,
         billing: BillingService,
         rule_store: FirestoreRuleStore | None = None,
+        followed: FollowedAdverts | None = None,
         *,
         client: httpx.AsyncClient | None = None,
         token_provider: Any = None,
@@ -49,6 +51,7 @@ class AccountDeletionService:
         self._entitlements = entitlements
         self._billing = billing
         self._rule_store = rule_store
+        self._followed = followed
         self._client = client or httpx.AsyncClient(timeout=20.0)
         self._owns_client = client is None
         self._provider = token_provider or FirebaseTokenProvider(
@@ -97,6 +100,8 @@ class AccountDeletionService:
         async with self._billing.sync_lock:
             cancelled = await self._billing.close_account(uid)
             rules = await self._delete_alert_rules(uid)
+            if self._followed is not None:
+                await self._followed.forget(uid)
             documents = await self._delete_firestore_data(project_id, uid)
         if found.get("users"):
             await self._google("POST", f"{accounts}:delete", json={"localId": uid})

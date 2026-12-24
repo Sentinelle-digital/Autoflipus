@@ -79,6 +79,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.sentinelledigital.autoflip.R
 import com.sentinelledigital.autoflip.data.account.AccountApi
 import com.sentinelledigital.autoflip.data.account.AccountDeletion
+import com.sentinelledigital.autoflip.data.alerts.FollowedAdvertSync
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.security.SafeLinks
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
@@ -230,6 +231,7 @@ fun signOutUser(
                 runCatching { ServerAlertSync.deleteAllRemote(appContext) }.onFailure {
                     Log.w("Auth", "Remote alert cleanup failed: ${it.javaClass.simpleName}")
                 }
+                runCatching { FollowedAdvertSync.stop(appContext) }
                 leaveAccount(appContext, credentialManager)
                 onSignOutComplete()
             } finally {

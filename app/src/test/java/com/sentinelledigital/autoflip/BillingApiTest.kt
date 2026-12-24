@@ -77,13 +77,6 @@ class BillingApiTest {
     }
 
     @Test
-    fun `credit balance comes from the server`() = runBlocking {
-        assertEquals(19, api(200, """{"remaining":19}""").consumeCredit())
-        assertEquals(0, api(409, """{"detail":"no_credits"}""").consumeCredit())
-        assertEquals(null, api(0, "").consumeCredit())
-    }
-
-    @Test
     fun `products sold by the app are the ones the server knows`() {
         assertEquals("pro_monthly", OfferCatalog.plans.first { it.tier == PlanTier.PRO }.productId)
         assertEquals(listOf("credits_20", "credits_60"), OfferCatalog.creditPacks.map { it.productId })
