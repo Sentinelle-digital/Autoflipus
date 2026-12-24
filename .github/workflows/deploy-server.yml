@@ -4,6 +4,10 @@ name: Deploy alert server
 #   FLY_API_TOKEN                      Fly.io token of the organisation that hosts the server
 #   AUTOFLIP_API_KEY                   key shared with the app (also used by the APK build)
 #   AUTOFLIP_FIREBASE_CREDENTIALS_JSON Firebase service-account JSON (push, plans, alert rules)
+# Payments stay closed until these are set too (see "Paiements Stripe" in backend/README.md):
+#   STRIPE_SECRET_KEY                  Stripe key, test mode (sk_test_...)
+#   STRIPE_WEBHOOK_SECRET              signing secret of the Stripe webhook (whsec_...)
+#   STRIPE_TEST_UIDS                   Firebase uids allowed to pay in test mode, comma separated
 on:
   workflow_dispatch:
 
@@ -33,6 +37,9 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
           AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_TEST_UIDS: ${{ secrets.STRIPE_TEST_UIDS }}
         run: |
           for name in FLY_API_TOKEN AUTOFLIP_API_KEY AUTOFLIP_FIREBASE_CREDENTIALS_JSON; do
             if [ -z "${!name}" ]; then echo "::error::Secret manquant : $name"; exit 1; fi
@@ -43,6 +50,15 @@ jobs:
           flyctl status --app "$APP" > /dev/null 2>&1 || flyctl apps create "$APP"
           printf 'AUTOFLIP_API_KEY=%s\nAUTOFLIP_FIREBASE_CREDENTIALS_JSON=%s\n' "$AUTOFLIP_API_KEY" "$CREDENTIALS" \
             | flyctl secrets import --stage --app "$APP"
+          for name in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_TEST_UIDS; do
+            if [ -n "${!name}" ]; then
+              printf 'AUTOFLIP_%s=%s\n' "$name" "$(printf '%s' "${!name}" | tr -d '[:space:]')"
+            fi
+          done > "$RUNNER_TEMP/stripe.env"
+          if [ -s "$RUNNER_TEMP/stripe.env" ]; then
+            flyctl secrets import --stage --app "$APP" < "$RUNNER_TEMP/stripe.env"
+          fi
+          rm -f "$RUNNER_TEMP/stripe.env"
 
       - name: Deploy
         env:

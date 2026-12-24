@@ -1127,6 +1127,7 @@ private fun TerminalShell(
                                 savedSearchCount = savedSearchCount,
                                 liveSearchesToday = liveSearchesToday,
                                 stockCount = (vehiclesState as? StreamState.Success)?.data?.size ?: 0,
+                                onRefreshPlan = viewModel::refreshPlan,
                                 canExportBackup = { viewModel.requireFeature(Feature.BACKUP_EXPORT) },
                                 onOpenSources = { navigateSingleTop(AutoFlipRoute.Search) }
                             )

@@ -181,6 +181,24 @@ La base est stockée dans `/data/autoflip_scraper.db` (volume `autoflip_data`). 
 
 `fly.toml` décrit une seule petite machine qui ne dort jamais. Le workflow **Deploy alert server** (`.github/workflows/deploy-server.yml`, lancé à la main) crée l'application `flipus-alertes`, envoie les secrets et vérifie `/health`. Secrets GitHub nécessaires : `FLY_API_TOKEN`, `AUTOFLIP_API_KEY`, `AUTOFLIP_FIREBASE_CREDENTIALS_JSON`. Le disque est effacé à chaque déploiement : les règles d'alerte sont gardées dans Firestore (`AUTOFLIP_ALERT_RULES_FIRESTORE_ENABLED=true`, collection `server_alert_rules`, interdite aux clients par `firestore.rules`).
 
+### Paiements Stripe
+
+Le serveur vend le forfait Pro (19,99 €/mois) et les packs de crédits IA (20 à 4,99 €, 60 à 11,99 €). Les prix sont dans `OFFERS` (`app/services/billing.py`), les mêmes que `OfferCatalog` dans l'application. Produits, prix et page de gestion sont créés dans Stripe par le serveur au premier usage.
+
+| Route | Rôle |
+|---|---|
+| `POST /v1/billing/checkout` | Ouvre une page de paiement (`product` : `pro_monthly`, `credits_20`, `credits_60`) |
+| `POST /v1/billing/portal` | Page Stripe pour résilier, changer de carte, télécharger ses factures |
+| `POST /v1/billing/credits/consume` | Retire un crédit après une analyse au-delà du quota gratuit |
+| `POST /stripe/webhook` | Appelée par Stripe, signature vérifiée |
+
+- **Seul Stripe décide du plan** : à chaque webhook, le serveur relit les abonnements du client puis écrit `users/{uid}/entitlements/current`. Un webhook répété ou en retard ne change rien. Un achat de crédits n'est compté qu'une fois (reçu dans `users/{uid}/creditPurchases/{session}`).
+- Un plan Pro donné à la main (sans `billingProvider`) n'est jamais modifié. Paiement refusé au renouvellement : l'accès reste pendant que Stripe réessaie.
+- **Mode test** : la carte de test de Stripe est publique et l'APK aussi, donc seuls les comptes de `AUTOFLIP_STRIPE_TEST_UIDS` peuvent payer. Les autres voient « pas encore ouvert ».
+- **Vrai argent** : une clé `sk_live_` est ignorée tant que `AUTOFLIP_STRIPE_LIVE_ENABLED` n'est pas `true`.
+
+Mise en route : dans Stripe en mode test, créer un webhook vers `https://flipus-alertes.fly.dev/stripe/webhook` avec `checkout.session.completed`, `checkout.session.async_payment_succeeded` et `customer.subscription.created`, `updated`, `deleted`, `paused`, `resumed`. Mettre les secrets GitHub `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et `STRIPE_TEST_UIDS`, puis lancer **Deploy alert server**. `/health` doit indiquer `"billing": "test"`.
+
 ### Render
 
 Un blueprint est fourni à la racine du dépôt : [`render.yaml`](../render.yaml). Dans Render : **New → Blueprint**, sélectionner le dépôt, renseigner `AUTOFLIP_API_KEY` (et `AUTOFLIP_PROXY_URL` si utilisé), puis déployer. Pour les alertes FCM/Firestore, ajouter `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` (secret) et éventuellement `AUTOFLIP_FIREBASE_PROJECT_ID` ; laisser `AUTOFLIP_FIRESTORE_SYNC_ENABLED=false` tant que la synchronisation n'est pas voulue. Le blueprint monte un disque persistant de 1 Go sur `/data` et pointe le healthcheck sur `/health`. Sans disque persistant (offre gratuite), SQLite est éphémère : à réserver aux tests.

@@ -182,7 +182,7 @@ L'application est prête pour un modèle freemium : plans Gratuit / Pro / Busine
 ### À faire
 
 - **Compte pro** : inscription par e-mail, vérification du statut professionnel, transfert local → cloud et restauration complète de la sauvegarde.
-- **Monétisation (suite)** : paiement réel (Google Play Billing ou RevenueCat), backend de facturation écrivant le plan, écran d'upgrade complet, multi-comptes Business, quota mensuel/crédits IA et contrôle serveur du quota IA (voir [MONETIZATION.md](MONETIZATION.md)).
+- **Monétisation (suite)** : ouverture du paiement Stripe en réel (mode test fait), multi-comptes Business, quota mensuel et contrôle serveur du quota IA (voir [MONETIZATION.md](MONETIZATION.md)).
 - **Backend (suite)** : validation des alertes FCM et du miroir Firestore contre un vrai projet Firebase, migration PostgreSQL, déploiement effectif (Docker/Render/Railway) et sources protégées via API/flux ou autorisation partenaire (AutoScout24, Mobile.de, Gocar, Leboncoin).
 - **Cote marché** : données de ventes réelles en complément des annonces.
 - **Production** : tests sur téléphone réel, multi-utilisateur/équipe, version iOS ou web, RGPD/CGU, fiche et publication Play Store.

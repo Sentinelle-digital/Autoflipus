@@ -25,12 +25,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.sentinelledigital.autoflip.data.monetization.BillingApi
+import com.sentinelledigital.autoflip.data.monetization.BillingPage
+import com.sentinelledigital.autoflip.data.security.SafeLinks
 import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
 import com.sentinelledigital.autoflip.domain.monetization.OfferCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
@@ -48,10 +56,16 @@ import com.sentinelledigital.autoflip.ui.theme.TerminalCard
 import com.sentinelledigital.autoflip.ui.theme.TextMuted
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val PLAN_REFRESH_ATTEMPTS = 6
+private const val PLAN_REFRESH_DELAY_MS = 3_000L
 
 /**
  * User dashboard: current plan, today's usage, AI credits, then the plans and credit packs to
- * pick from. Payment is not wired yet, so a choice opens an honest "coming soon" dialog.
+ * pick from. Payment happens on a Stripe page opened in the browser; the plan is read again when
+ * the user comes back.
  */
 @Composable
 fun AccountDashboard(
@@ -60,13 +74,60 @@ fun AccountDashboard(
     savedSearchCount: Int,
     modifier: Modifier = Modifier,
     liveSearchesToday: Int = 0,
-    stockCount: Int = 0
+    stockCount: Int = 0,
+    isSignedIn: Boolean = false,
+    onRefreshPlan: suspend () -> Unit = {},
+    billing: BillingApi = remember { BillingApi() },
+    webPaymentsAllowed: Boolean = BillingApi.webPaymentsAllowed
 ) {
     val nowMs = System.currentTimeMillis()
     val tier = entitlement.effectiveTier(nowMs)
     val limits = PlanCatalog.limitsFor(tier)
     val aiUsed = EntitlementsEngine.usageToday(usageToday, nowMs).aiAnalyses
-    var pendingChoice by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isOpeningPage by remember { mutableStateOf(false) }
+    var isWaitingForReturn by rememberSaveable { mutableStateOf(false) }
+    var billingMessage by remember { mutableStateOf<String?>(null) }
+    var testPageUrl by remember { mutableStateOf<String?>(null) }
+
+    fun openInBrowser(url: String) {
+        isWaitingForReturn = SafeLinks.open(context, url)
+        if (!isWaitingForReturn) billingMessage = "Aucun navigateur trouvé pour ouvrir la page de paiement."
+    }
+
+    fun openBillingPage(request: suspend () -> BillingPage) {
+        if (isOpeningPage) return
+        if (!isSignedIn) {
+            billingMessage = "Connecte-toi d'abord avec ton compte Google (plus bas sur cette page) : " +
+                "ton achat sera lié à ce compte."
+            return
+        }
+        isOpeningPage = true
+        scope.launch {
+            try {
+                when (val page = request()) {
+                    is BillingPage.Ready -> if (page.testMode) testPageUrl = page.url else openInBrowser(page.url)
+                    is BillingPage.Unavailable -> billingMessage = page.message
+                }
+            } finally {
+                isOpeningPage = false
+            }
+        }
+    }
+
+    // Stripe confirms the payment to the server a few seconds after the user is back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (isWaitingForReturn) {
+            isWaitingForReturn = false
+            scope.launch {
+                repeat(PLAN_REFRESH_ATTEMPTS) {
+                    onRefreshPlan()
+                    delay(PLAN_REFRESH_DELAY_MS)
+                }
+            }
+        }
+    }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // Summary: plan, usage bars, credits.
@@ -105,55 +166,89 @@ fun AccountDashboard(
             )
         }
 
+        if (webPaymentsAllowed && entitlement.paidWithStripe) {
+            OutlinedButton(
+                onClick = { openBillingPage(billing::manageSubscription) },
+                enabled = !isOpeningPage,
+                border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth().testTag("manage_subscription")
+            ) { Text("Gérer ou résilier mon abonnement, mes factures", color = SignalOrange) }
+        }
+
         Text("Changer de forfait", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         OfferCatalog.plans.forEach { offer ->
             PlanCard(
                 offer = offer,
                 isCurrent = offer.tier == tier,
-                onChoose = { pendingChoice = "le forfait ${offer.tier.label} (${offer.price})" }
+                enabled = !isOpeningPage,
+                // Free is reached by cancelling, not by buying it.
+                onChoose = offer.productId?.takeIf { webPaymentsAllowed && tier == PlanTier.FREE }
+                    ?.let { productId -> { openBillingPage { billing.checkout(productId) } } }
             )
         }
 
-        Text("Acheter des crédits", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            OfferCatalog.creditPacks.forEach { pack ->
-                Surface(
-                    color = TerminalCard,
-                    border = BorderStroke(1.dp, TerminalBorder),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+        // Paid plans have no daily limit: credits would be useless there.
+        if (webPaymentsAllowed && tier == PlanTier.FREE) {
+            Text("Acheter des crédits", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                OfferCatalog.creditPacks.forEach { pack ->
+                    Surface(
+                        color = TerminalCard,
+                        border = BorderStroke(1.dp, TerminalBorder),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Text("${pack.credits} crédits", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        Text(pack.price, style = MaterialTheme.typography.bodyMedium, color = SignalOrange)
-                        OutlinedButton(
-                            onClick = { pendingChoice = "${pack.credits} crédits IA (${pack.price})" },
-                            border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth().testTag("credit_pack_${pack.credits}")
-                        ) { Text("Acheter", color = SignalOrange) }
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("${pack.credits} crédits", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(pack.price, style = MaterialTheme.typography.bodyMedium, color = SignalOrange)
+                            OutlinedButton(
+                                onClick = { openBillingPage { billing.checkout(pack.productId) } },
+                                enabled = !isOpeningPage,
+                                border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("credit_pack_${pack.credits}")
+                            ) { Text("Acheter", color = SignalOrange) }
+                        }
                     }
                 }
             }
         }
     }
 
-    pendingChoice?.let { choice ->
+    billingMessage?.let { message ->
         AlertDialog(
-            onDismissRequest = { pendingChoice = null },
-            title = { Text("Paiement bientôt disponible") },
+            onDismissRequest = { billingMessage = null },
+            title = { Text("Paiement") },
+            text = { Text(message, modifier = Modifier.testTag("billing_message")) },
+            confirmButton = {
+                TextButton(onClick = { billingMessage = null }) { Text("OK", color = SignalOrange) }
+            },
+            containerColor = TerminalCard
+        )
+    }
+
+    testPageUrl?.let { url ->
+        AlertDialog(
+            onDismissRequest = { testPageUrl = null },
+            title = { Text("Paiement en mode test") },
             text = {
                 Text(
-                    "Tu as choisi $choice. Le paiement en ligne n'est pas encore ouvert : " +
-                        "il arrive dans une prochaine mise à jour. Rien ne t'a été facturé."
+                    "Aucun argent ne sera débité. N'utilise pas ta vraie carte : tape 4242 4242 4242 4242, " +
+                        "une date future et n'importe quel code."
                 )
             },
             confirmButton = {
-                TextButton(onClick = { pendingChoice = null }) { Text("OK", color = SignalOrange) }
+                TextButton(onClick = { testPageUrl = null; openInBrowser(url) }) {
+                    Text("Ouvrir la page", color = SignalOrange)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { testPageUrl = null }) { Text("Annuler", color = TextSecondary) }
             },
             containerColor = TerminalCard
         )
@@ -183,7 +278,7 @@ private fun UsageLine(label: String, used: Int, max: Int) {
 }
 
 @Composable
-private fun PlanCard(offer: PlanOffer, isCurrent: Boolean, onChoose: () -> Unit) {
+private fun PlanCard(offer: PlanOffer, isCurrent: Boolean, enabled: Boolean, onChoose: (() -> Unit)?) {
     TerminalCardContainer(
         borderColor = if (isCurrent) SignalOrange else TerminalBorder,
         modifier = Modifier.testTag("plan_card_${offer.tier.name}")
@@ -211,9 +306,10 @@ private fun PlanCard(offer: PlanOffer, isCurrent: Boolean, onChoose: () -> Unit)
             Text("Ton forfait actuel", style = MaterialTheme.typography.labelMedium, color = TextMuted)
         } else if (offer.comingSoon) {
             Text("Pas encore disponible", style = MaterialTheme.typography.labelMedium, color = TextMuted)
-        } else {
+        } else if (onChoose != null) {
             OutlinedButton(
                 onClick = onChoose,
+                enabled = enabled,
                 border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth().testTag("choose_plan_${offer.tier.name}")

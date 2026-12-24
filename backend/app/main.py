@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.billing import public_router as billing_public_router
+from .api.billing import router as billing_router
 from .api.routes import router as api_router
 from .core.client_rate_limit import ClientRateLimiter, client_ip_of
 from .config import Settings, get_settings
@@ -48,6 +50,7 @@ def create_app(
     entitlements=None,
     token_verifier=None,
     rule_store: FirestoreRuleStore | None = None,
+    billing=None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -70,6 +73,7 @@ def create_app(
             entitlements=entitlements,
             token_verifier=token_verifier,
             rule_store=rule_store,
+            billing=billing,
         )
         app.state.runtime = runtime
         background: list[asyncio.Task] = []
@@ -163,6 +167,8 @@ def create_app(
         return response
 
     app.include_router(api_router)
+    app.include_router(billing_router)
+    app.include_router(billing_public_router)
 
     @app.get("/")
     def root() -> dict[str, str]:
@@ -186,6 +192,7 @@ def create_app(
             "firestore_sync_enabled": bool(app_settings.firestore_sync_enabled),
             "alert_rules": "local" if runtime.rule_store is None else ("ready" if runtime.rule_store.ready else "loading"),
             "plan_enforcement_enabled": bool(app_settings.plan_enforcement_enabled),
+            "billing": "off" if not runtime.billing.configured else ("live" if runtime.billing.live else "test"),
             "sources_total": len(runtime.service.adapters),
         }
         return payload, database_ok

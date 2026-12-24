@@ -8,11 +8,11 @@ Mise à jour : 20 décembre 2026. Légende : `[x]` fait et vérifié par un test
 | 2 | Architecture & qualité | Partiel (ViewModel allégé, IA découpée en 3 cas d'usage ; audit duplication et KDoc restants) |
 | 3 | Robustesse AI | Partiel (socle solide et cas d'usage séparés, quota IA non contrôlé côté serveur) |
 | 4 | Live marketplace | Partiel (sources protégées et déploiement bloqués ; fixtures vérifiées, pas de base live) |
-| 5 | UX Compose | Partiel (pas d'audit visuel complet ; offres affichées, paiement inactif) |
+| 5 | UX Compose | Partiel (pas d'audit visuel complet ; offres affichées, paiement Stripe en test) |
 | 6 | Sécurité & données | Fait côté code ; validation réelle Firebase bloquée |
 | 7 | Tests | Fait (hors tests sur appareil réel) |
 | 8 | Documentation interne | Partiel (KDoc non exhaustif) |
-| 9 | Monétisation | Partiel : architecture, quota IA, limite recherches et alertes serveur Pro faits ; paiement, multi-comptes et prix restent à faire |
+| 9 | Monétisation | Partiel : architecture, quota IA, limite recherches et alertes serveur Pro, Stripe en mode test et crédits IA faits ; vrai paiement et multi-comptes restent à faire |
 
 ---
 
@@ -131,12 +131,12 @@ Mise à jour : 20 décembre 2026. Légende : `[x]` fait et vérifié par un test
 - [x] Règles Firestore et tests dédiés (plan non modifiable, compteur non supprimable).
 - [x] Affichage du plan, de l'usage et des offres dans les Réglages.
 - [x] Analyse économique de rentabilité rédigée dans `ECONOMIE.md` (coûts, marges, point mort, prix, crédits, packs, valeur de revente).
-- [ ] Intégration paiement réelle (Google Play Billing, RevenueCat ou Stripe) : volontairement non codée (contrainte du prompt initial) et impossible à tester sans Play Console / clés.
+- [x] Paiement Stripe en mode test (abonnement Pro, crédits IA) ; reste l'ouverture en réel (voir `MONETIZATION.md`, section 5).
 - [ ] Backend de facturation écrivant le plan et la fin d'essai.
-- [ ] Écran d'upgrade complet : le bouton d'achat est désactivé tant que le paiement n'est pas branché.
+- [x] Boutons d'achat branchés sur Stripe dans « Compte ».
 - [ ] Multi-comptes / équipe Business : déclaré, pas implémenté.
 - [ ] Contrôle serveur du quota IA (empêcher le contournement par réinstallation ou mode hors ligne).
-- [ ] Quota mensuel et crédits IA : non implémentés (modèle et prix proposés dans `ECONOMIE.md` : packs 20 crédits 2,99 €, 60 crédits 6,99 €, 100 crédits 4,99 €, plafond Pro raisonnable 100 analyses/jour).
+- [ ] Quota mensuel : non implémenté (les crédits IA le sont).
 - [ ] Prix définitifs validés : décision commerciale, aucun prix codé en dur.
 
 ---
