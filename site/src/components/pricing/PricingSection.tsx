@@ -74,7 +74,7 @@ export function PricingSection({ title, showComparison = false, onOpenModal }: P
           ))}
         </div>
         <p className="mt-12 text-base text-[#47524C]">
-          Les abonnements ouvriront avec l’application. Rien n’est à payer aujourd’hui.
+          Les abonnements ne sont pas encore en vente. Rien n’est à payer aujourd’hui.
         </p>
 
         {showComparison ? (
