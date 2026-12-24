@@ -6,6 +6,7 @@ export interface PricingPlan {
   pitch: string;
   features: string[];
   soon?: boolean;
+  offer?: string;
 }
 
 export const PRICING_PLANS: PricingPlan[] = [
@@ -27,6 +28,7 @@ export const PRICING_PLANS: PricingPlan[] = [
     price: '19,99 €',
     per: 'par mois',
     pitch: 'Pour acheter et revendre toute l’année.',
+    offer: '14 jours offerts',
     features: [
       'Recherches et résultats illimités',
       'Stock illimité',

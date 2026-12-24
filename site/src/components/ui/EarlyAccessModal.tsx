@@ -16,9 +16,9 @@ const MODAL_COPY: Record<AccessModalMode, { title: string; description: string }
       'Une application pour trouver, calculer et suivre vos voitures.',
   },
   notify: {
-    title: 'Commencez gratuitement',
+    title: '14 jours de Pro offerts',
     description:
-      'L’abonnement Pro, à 19,99 € par mois, n’est pas encore en vente. Installez Flipus et utilisez dès maintenant la formule Gratuit.',
+      'Installez Flipus et confirmez votre e-mail : Pro s’active sans carte. L’abonnement à 19,99 € par mois n’est pas encore en vente, vous pouvez le réserver dans l’application, page Compte.',
   },
   contact: {
     title: 'Pour les équipes',

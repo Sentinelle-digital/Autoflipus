@@ -1,5 +1,5 @@
 import { ArrowRight, Download } from 'lucide-react';
-import { ANDROID_CTA, ANDROID_OPEN, APK_FACTS, APK_URL } from '../../data/android';
+import { ANDROID_CTA, ANDROID_OPEN, APK_FACTS, APK_URL, TRIAL_FACT } from '../../data/android';
 import { SamsungS26Mockup3D } from '../three/SamsungS26Mockup3D';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
 
@@ -28,7 +28,8 @@ export function DownloadBanner({ onOpenModal }: { onOpenModal: (mode: AccessModa
                   Comment l’installer
                 </a>
               </div>
-              <p className="mt-5 text-base text-[#C2CBC6]">{APK_FACTS}</p>
+              <p className="mt-6 text-base font-semibold text-white">{TRIAL_FACT}</p>
+              <p className="mt-1 text-base text-[#C2CBC6]">{APK_FACTS}</p>
             </>
           ) : (
             <button type="button" onClick={() => onOpenModal('discover')} className="btn-main mt-9">

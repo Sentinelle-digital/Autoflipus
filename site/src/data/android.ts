@@ -9,4 +9,6 @@ export const ANDROID_CTA = ANDROID_OPEN ? 'Télécharger pour Android' : 'Flipus
 export const APK_URL =
   'https://github.com/Sentinelle-digital/Autoflipus/releases/download/latest-apk/Flipus.apk';
 
+export const TRIAL_FACT = '14 jours de Pro offerts à l’inscription, sans carte.';
+
 export const APK_FACTS = 'Gratuit · 24 Mo · Android 7 ou plus récent';

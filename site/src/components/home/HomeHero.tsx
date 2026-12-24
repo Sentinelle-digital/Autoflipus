@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react';
+import { TRIAL_FACT } from '../../data/android';
 import { ASSETS } from '../../data/assets';
 import { SafeImage } from '../ui/SafeImage';
 import type { AppRoute } from '../navigation/Header';
@@ -37,6 +38,9 @@ export function HomeHero({ onNavigate }: { onNavigate: (route: AppRoute) => void
               Comment ça marche
             </button>
           </div>
+          <p className="hero-in mt-5 text-base font-medium text-[#D5DCD8] [animation-delay:300ms]">
+            {TRIAL_FACT}
+          </p>
         </div>
       </div>
 

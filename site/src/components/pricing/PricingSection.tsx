@@ -43,6 +43,11 @@ export function PricingSection({ title, showComparison = false, onOpenModal }: P
                     Bientôt
                   </span>
                 ) : null}
+                {plan.offer ? (
+                  <span className="ml-3 inline-block rounded-full bg-[#0B0F0D] px-3 py-1 align-middle font-sans text-sm font-semibold tracking-normal text-white">
+                    {plan.offer}
+                  </span>
+                ) : null}
               </h3>
               <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
                 <span className="font-display text-5xl font-bold tracking-[-0.05em] sm:text-6xl">
@@ -68,14 +73,22 @@ export function PricingSection({ title, showComparison = false, onOpenModal }: P
                     : 'bg-[#0B0F0D] text-white hover:bg-[#26302B]'
                 }`}
               >
-                {plan.soon ? 'En savoir plus' : `Choisir ${plan.name}`}
+                {plan.soon ? 'En savoir plus' : plan.offer ? 'Essayer Pro gratuitement' : `Choisir ${plan.name}`}
               </button>
             </article>
           ))}
         </div>
-        <p className="mt-12 text-base text-[#47524C]">
-          La formule Gratuit est ouverte à tous. Pro et Business ne sont pas encore en vente.
-        </p>
+        <div className="mt-12 max-w-3xl space-y-3 text-base leading-relaxed text-[#47524C]">
+          <p>
+            Chaque nouveau compte reçoit 14 jours de Pro complet, une fois par personne et sans
+            carte. Tant que l’abonnement n’est pas en vente, l’essai continue après les 14 jours.
+            L’application vous prévient au moins 7 jours avant la vraie fin.
+          </p>
+          <p>
+            Vous voulez garder Pro ensuite ? Touchez « Réserver Pro » dans l’application, page
+            Compte. C’est sans carte et sans engagement.
+          </p>
+        </div>
 
         {showComparison ? (
           <div className="mt-24">

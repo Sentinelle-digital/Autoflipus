@@ -51,10 +51,22 @@ export const FAQ_ITEMS: FaqItem[] = [
       '5 recherches par jour, 5 voitures en stock, 1 recherche enregistrée, le calcul de marge et le radar anti-arnaque.',
   },
   {
+    id: 'pro-trial',
+    question: 'Comment marche l’essai de Pro ?',
+    answer:
+      'Chaque nouveau compte reçoit 14 jours de Pro complet, une fois par personne, dès que l’adresse e-mail est confirmée. Tant que l’abonnement n’est pas en vente, l’essai continue. L’application vous prévient au moins 7 jours avant la vraie fin. Ensuite, vous repassez en Gratuit et vos données restent.',
+  },
+  {
+    id: 'pro-charge',
+    question: 'Vais-je être débité après l’essai ?',
+    answer:
+      'Non. L’essai se fait sans carte. Rien n’est débité tant que vous n’avez pas vous-même donné une carte et accepté l’abonnement.',
+  },
+  {
     id: 'pro-plan',
     question: 'Que m’apporte Pro ?',
     answer:
-      'Pour 19,99 € par mois, vous n’avez plus de limite sur les recherches, les résultats et le stock. Vos recherches sont aussi surveillées automatiquement sur votre téléphone. L’abonnement n’est pas encore en vente.',
+      'Pour 19,99 € par mois, vous n’avez plus de limite sur les recherches, les résultats et le stock. Vos recherches sont aussi surveillées automatiquement sur votre téléphone. L’abonnement n’est pas encore en vente : vous pouvez le réserver dans l’application, page Compte, sans carte et sans engagement.',
   },
   {
     id: 'business',

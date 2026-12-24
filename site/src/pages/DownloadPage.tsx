@@ -18,7 +18,7 @@ const STEPS = [
   },
   {
     title: 'Créez votre compte',
-    text: 'Ouvrez Flipus et inscrivez-vous avec votre e-mail ou Google. Vous pouvez ensuite retirer l’autorisation donnée à votre navigateur.',
+    text: 'Ouvrez Flipus et inscrivez-vous avec votre e-mail ou Google. Dès que votre adresse est confirmée, vos 14 jours de Pro commencent. Vous pouvez ensuite retirer l’autorisation donnée à votre navigateur.',
   },
 ];
 

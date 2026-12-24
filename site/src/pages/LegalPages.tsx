@@ -36,7 +36,11 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
       },
       {
         title: 'Pourquoi ces données',
-        text: 'Elles servent à faire fonctionner l’application et à la protéger contre les abus. Elles ne sont ni vendues, ni utilisées pour la publicité. Elles sont gardées tant que votre compte existe.',
+        text: 'Elles servent à faire fonctionner l’application et à la protéger contre les abus. Elles ne sont ni vendues, ni utilisées pour la publicité. Elles sont gardées tant que votre compte existe, sauf l’empreinte décrite ci-dessous.',
+      },
+      {
+        title: 'L’essai et la réservation de Pro',
+        text: 'Pour offrir l’essai une seule fois par personne, notre serveur garde une empreinte de votre adresse e-mail : un code calculé à partir de l’adresse, qui ne l’affiche pas. Cette empreinte est conservée même après la suppression du compte. Si vous réservez Pro, la réservation est effacée avec votre compte. Si vous envoyez une demande de rétractation, elle est conservée pour pouvoir la traiter.',
       },
       {
         title: 'Vos messages privés',
@@ -78,7 +82,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
       },
       {
         title: 'Tarifs',
-        text: 'La formule Gratuit ne coûte rien. Les prix de Pro et Business sont annoncés à l’avance. Aucun abonnement n’est encore en vente et aucun paiement n’est possible sur ce site.',
+        text: 'La formule Gratuit ne coûte rien. Chaque nouveau compte reçoit 14 jours de Pro, une fois par personne et sans carte. Tant que l’abonnement n’est pas en vente, l’essai continue, et sa vraie fin est annoncée dans l’application au moins 7 jours avant. Les prix de Pro et Business sont annoncés à l’avance. Aucun abonnement n’est encore en vente et aucun paiement n’est possible sur ce site.',
       },
     ],
   },
