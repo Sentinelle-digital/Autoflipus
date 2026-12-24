@@ -38,6 +38,9 @@ import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 /** Mot à taper pour confirmer : un appui par erreur ne peut pas effacer un compte. */
 const val DELETE_ACCOUNT_WORD = "SUPPRIMER"
 
+internal fun confirmsDeletion(typed: String): Boolean =
+    typed.trim().equals(DELETE_ACCOUNT_WORD, ignoreCase = true)
+
 /** Ce que la personne perd, selon son compte. */
 internal fun deletionConsequences(entitlement: UserEntitlement): List<String> = buildList {
     add("Ton stock, tes notes, tes frais et tes recherches enregistrées sont effacés, sur le serveur et sur ce téléphone.")
@@ -96,7 +99,7 @@ fun DeleteAccountDialog(
             }
         },
         confirmButton = {
-            val ready = !isDeleting && typed.trim().equals(DELETE_ACCOUNT_WORD, ignoreCase = true)
+            val ready = !isDeleting && confirmsDeletion(typed)
             TextButton(
                 onClick = onConfirm,
                 enabled = ready,

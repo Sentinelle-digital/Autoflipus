@@ -7,6 +7,7 @@ import com.sentinelledigital.autoflip.data.update.AppUpdate
 import com.sentinelledigital.autoflip.data.update.AppUpdates
 import com.sentinelledigital.autoflip.domain.monetization.PlanTier
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
+import com.sentinelledigital.autoflip.ui.components.confirmsDeletion
 import com.sentinelledigital.autoflip.ui.components.deletionConsequences
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -51,6 +52,12 @@ class AccountDeletionAndUpdateTest {
         requests.clear()
         assertTrue(delete(204, url = "") is AccountDeletion.Failed)
         assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `deletion needs the whole word`() {
+        listOf("", "suppr", "SUPPRIMER mon compte").forEach { assertFalse(it, confirmsDeletion(it)) }
+        listOf("SUPPRIMER", " Supprimer ").forEach { assertTrue(it, confirmsDeletion(it)) }
     }
 
     @Test
