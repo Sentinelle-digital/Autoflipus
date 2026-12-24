@@ -112,10 +112,33 @@ class Settings(BaseSettings):
     plan_enforcement_enabled: bool = True
     entitlement_cache_seconds: int = Field(default=60, ge=0, le=3600)
 
+    # Stripe payments. Empty key = the app says that payment is not open yet.
+    stripe_secret_key: SecretStr = SecretStr("")
+    stripe_webhook_secret: SecretStr = SecretStr("")
+    # Real money: a live key is ignored until this is switched on.
+    stripe_live_enabled: bool = False
+    # Firebase uids allowed to pay in test mode (comma separated).
+    stripe_test_uids: SecretStr = SecretStr("")
+    # Public address of this server, for the pages shown after a payment.
+    public_base_url: str = ""
+
     @field_validator("api_key")
     @classmethod
     def _strip_api_key(cls, value: str) -> str:
         return (value or "").strip()
+
+    @field_validator("stripe_secret_key", "stripe_webhook_secret", "stripe_test_uids")
+    @classmethod
+    def _strip_secret(cls, value: SecretStr) -> SecretStr:
+        return SecretStr(value.get_secret_value().strip())
+
+    @field_validator("public_base_url")
+    @classmethod
+    def _validate_public_base_url(cls, value: str) -> str:
+        cleaned = (value or "").strip().rstrip("/")
+        if cleaned and not cleaned.startswith("https://"):
+            raise ValueError("must start with https://")
+        return cleaned
 
     @field_validator("database_path", "user_agent")
     @classmethod

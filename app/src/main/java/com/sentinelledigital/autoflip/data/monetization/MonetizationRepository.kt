@@ -14,15 +14,16 @@ import kotlinx.coroutines.tasks.await
 /**
  * Source du plan utilisateur et des compteurs d'usage.
  *
- * TODO(billing): brancher ici le futur point d'intégration paiement (Google Play Billing,
- * RevenueCat ou Stripe). Le paiement ne doit jamais écrire le plan depuis le client : le
- * backend de facturation met à jour `users/{userId}/entitlements/current`, que l'application
- * lit seulement. L'écran d'upgrade / paywall soft appellera ce point d'entrée plus tard.
+ * Le paiement passe par [BillingApi] et n'écrit jamais le plan depuis le client : le backend de
+ * facturation met à jour `users/{userId}/entitlements/current`, que l'application lit seulement.
  */
 interface MonetizationRepository {
     suspend fun currentEntitlement(): UserEntitlement
     suspend fun todayUsage(): UsageCounters
     suspend fun recordAiAnalysis(negotiationDraft: Boolean = false): UsageCounters
+
+    /** Retire un crédit IA côté serveur et renvoie le solde, ou null si ce n'est pas possible. */
+    suspend fun consumeAiCredit(): Int? = null
 
     /** Recherches manuelles du jour (compteur local à l'appareil et au compte). */
     suspend fun liveSearchesToday(): Int = 0
@@ -213,13 +214,16 @@ class FirestoreMonetizationRepository(
     private val db: FirebaseFirestore,
     private val userId: String,
     context: Context,
-    private val nowMs: () -> Long = System::currentTimeMillis
+    private val nowMs: () -> Long = System::currentTimeMillis,
+    private val billing: BillingApi = BillingApi()
 ) : MonetizationRepository {
     private val cache = MonetizationCache(context, userId, nowMs)
 
     override suspend fun liveSearchesToday(): Int = cache.liveSearches.read()
 
     override suspend fun recordLiveSearch(): Int = cache.liveSearches.increment()
+
+    override suspend fun consumeAiCredit(): Int? = billing.consumeCredit()
 
     override suspend fun currentEntitlement(): UserEntitlement {
         return try {
@@ -234,7 +238,8 @@ class FirestoreMonetizationRepository(
                 tier = PlanTier.fromRaw(doc.getString("plan")),
                 trialEndsAtMs = doc.getTimestamp("trialEndsAt")?.toDate()?.time ?: 0L,
                 updatedAtMs = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
-                aiCredits = (doc.getLong("aiCredits") ?: 0L).toInt().coerceAtLeast(0)
+                aiCredits = (doc.getLong("aiCredits") ?: 0L).toInt().coerceAtLeast(0),
+                paidWithStripe = doc.getString("billingProvider") == "stripe"
             )
             cache.storeEntitlement(entitlement)
             entitlement

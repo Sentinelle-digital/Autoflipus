@@ -255,6 +255,9 @@ class AutoFlipViewModel(
     /** Invitation à changer de forfait (fonction réservée ou limite atteinte), affichée par l'UI. */
     val paywallState: StateFlow<PaywallPrompt?> = _paywall.asStateFlow()
 
+    /** Relit le plan et les crédits, par exemple au retour de la page de paiement. */
+    suspend fun refreshPlan() = monetizationController.load()
+
     fun dismissPaywall() {
         _paywall.value = null
     }

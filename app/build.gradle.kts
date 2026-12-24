@@ -26,6 +26,8 @@ android {
     // Backend AutoFlip (server alerts). Empty values disable the feature.
     buildConfigField("String", "AUTOFLIP_BACKEND_URL", "\"${buildConfigString("AUTOFLIP_BACKEND_URL")}\"")
     buildConfigField("String", "AUTOFLIP_API_KEY", "\"${buildConfigString("AUTOFLIP_API_KEY")}\"")
+    // Set FLIPUS_STORE=play for the Play Store build: Google forbids links to another payment there.
+    buildConfigField("boolean", "WEB_PAYMENTS_ALLOWED", "${System.getenv("FLIPUS_STORE") != "play"}")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

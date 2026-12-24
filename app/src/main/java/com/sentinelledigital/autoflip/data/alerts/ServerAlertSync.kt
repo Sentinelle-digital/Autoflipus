@@ -297,7 +297,7 @@ object ServerAlertSync {
     }
 
     /** Firebase ID token of the signed-in account; empty when signed out or unavailable. */
-    private suspend fun resolveIdToken(): String {
+    internal suspend fun resolveIdToken(): String {
         val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return ""
         return runCatching { user.getIdToken(false).await().token.orEmpty() }.getOrDefault("")
     }

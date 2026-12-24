@@ -119,7 +119,7 @@ def _bearer_token(authorization: str | None) -> str:
     return token.strip()
 
 
-async def _authenticated_uid(runtime: Any, authorization: str | None) -> str:
+async def authenticated_uid(runtime: Any, authorization: str | None) -> str:
     """Vérifie le jeton Firebase ID et renvoie l'uid authentifié (jamais le userId du corps)."""
     token = _bearer_token(authorization)
     if not token:
@@ -159,7 +159,7 @@ async def _alert_owner_uid(runtime: Any, authorization: str | None) -> str | Non
     """En mode contrôle des plans, exige un jeton Firebase et renvoie l'uid ; sinon None."""
     if not runtime.settings.plan_enforcement_enabled:
         return None
-    return await _authenticated_uid(runtime, authorization)
+    return await authenticated_uid(runtime, authorization)
 
 
 def _ensure_alert_owner(alert: dict[str, Any], uid: str | None) -> None:
@@ -367,7 +367,7 @@ async def create_alert(
     data = payload.model_dump()
     owner_uid = clean_text(payload.user_id)
     if runtime.settings.plan_enforcement_enabled:
-        owner_uid = await _authenticated_uid(runtime, authorization)
+        owner_uid = await authenticated_uid(runtime, authorization)
         if clean_text(payload.user_id) not in {"", owner_uid}:
             raise HTTPException(
                 status_code=403,

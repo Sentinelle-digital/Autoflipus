@@ -19,8 +19,10 @@ import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
 import com.sentinelledigital.autoflip.ui.viewmodel.AiTaskState
 import com.sentinelledigital.autoflip.ui.viewmodel.AutoFlipViewModel
+import com.sentinelledigital.autoflip.ui.viewmodel.MonetizationController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -193,6 +195,37 @@ class MonetizationTest {
         assertEquals(3, userA.readUsage("2027-01-15").aiAnalyses)
         assertEquals(0, userB.readUsage("2027-01-15").aiAnalyses)
         assertEquals(0, userA.readUsage("2027-01-16").aiAnalyses)
+    }
+
+    @Test
+    fun `credits pay only the analyses beyond the daily limit`() = runBlocking {
+        val today = EntitlementsEngine.todayKey()
+        val repo = object : MonetizationRepository {
+            var usage = UsageCounters(dayKey = today, aiAnalyses = 1)
+            var credits = 1
+            override suspend fun currentEntitlement() = UserEntitlement(aiCredits = credits)
+            override suspend fun todayUsage() = usage
+            override suspend fun recordAiAnalysis(negotiationDraft: Boolean): UsageCounters {
+                usage = usage.copy(aiAnalyses = usage.aiAnalyses + 1)
+                return usage
+            }
+            override suspend fun consumeAiCredit(): Int = --credits
+        }
+        val controller = MonetizationController(repo)
+
+        // Last free analysis of the day: the credit stays.
+        assertEquals(null, controller.checkAiQuotaMessage())
+        controller.recordAiAnalysis(negotiationDraft = false)
+        assertEquals(1, repo.credits)
+
+        // Beyond the limit: one credit, and the daily counter does not move.
+        assertEquals(null, controller.checkAiQuotaMessage())
+        controller.recordAiAnalysis(negotiationDraft = false)
+        assertEquals(0, repo.credits)
+        assertEquals(0, controller.entitlementState.value.aiCredits)
+        assertEquals(2, repo.usage.aiAnalyses)
+
+        assertTrue(controller.checkAiQuotaMessage().orEmpty().contains("achète des crédits"))
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

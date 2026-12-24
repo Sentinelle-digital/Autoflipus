@@ -111,6 +111,7 @@ fun SettingsScreen(
     savedSearchCount: Int = 0,
     liveSearchesToday: Int = 0,
     stockCount: Int = 0,
+    onRefreshPlan: suspend () -> Unit = {},
     onOpenSources: () -> Unit = {},
     belgianRegion: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES,
     onBelgianRegionChange: (BelgianRegion) -> Unit = {},
@@ -226,7 +227,9 @@ fun SettingsScreen(
                 usageToday = usageToday,
                 savedSearchCount = savedSearchCount,
                 liveSearchesToday = liveSearchesToday,
-                stockCount = stockCount
+                stockCount = stockCount,
+                isSignedIn = isCloudSynced,
+                onRefreshPlan = onRefreshPlan
             )
         }
 

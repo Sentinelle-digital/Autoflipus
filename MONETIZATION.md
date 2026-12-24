@@ -1,6 +1,6 @@
 # Monétisation d'AutoFlip Pro
 
-Ce document décrit la préparation technique et le modèle économique choisi, sans intégration de paiement réelle. Le code correspondant vit dans :
+Ce document décrit le modèle économique choisi et sa mise en œuvre. Le code correspondant vit dans :
 
 - `domain/monetization/Monetization.kt` : plans, fonctionnalités, limites, décisions de quota.
 - `data/monetization/MonetizationRepository.kt` : stockage local (SharedPreferences) et Firestore.
@@ -21,8 +21,8 @@ Ce document décrit la préparation technique et le modèle économique choisi, 
 Les limites vivent dans `PlanCatalog` et les fonctions payantes dans l'enum `Feature`
 (`domain/monetization/Monetization.kt`). Le ViewModel bloque chaque fonction réservée via
 `requireFeature` et affiche `PaywallDialog`, qui renvoie vers « Compte ». Le compteur de recherches
-du jour est local à l'appareil et au compte (`DailyPrefsCounter`). Le paiement réel (Google Play
-Billing) n'est pas encore branché : le plan est lu dans `users/{uid}/entitlements/current`, qui est
+du jour est local à l'appareil et au compte (`DailyPrefsCounter`). Le paiement passe par
+Stripe (section 5) : le plan est lu dans `users/{uid}/entitlements/current`, qui est
 écrit uniquement côté serveur.
 
 ## 1. Modèle de monétisation recommandé
@@ -89,7 +89,7 @@ data/monetization/
 - Chaque succès IA incrémente le compteur du jour (reset automatique à la date UTC suivante).
 - **Recherches sauvegardées** : en Gratuit, la 4ᵉ recherche est refusée avec un message et le compteur `x/3` s'affiche (`EntitlementsEngine.checkSavedSearch`, `SavedSearchesSection`).
 - **Alertes serveur (Pro)** : côté Android, le plan Gratuit ou le mode local supprime les règles distantes et n'en crée plus (`ServerAlertSync` envoie le jeton Firebase ID `Authorization: Bearer` sur `POST`, `PATCH` et `DELETE`, y compris pour les suppressions de nettoyage). Côté backend, `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=true` exige un jeton Firebase ID valide (`Authorization: Bearer`, signature RS256 vérifiée via les clés JWKS de Google, `exp`/`iat`/`auth_time`, `aud`/`iss` = projet Firebase) : l'uid vérifié `sub` devient le propriétaire de la règle et le `userId` du corps doit correspondre (sinon 403 `user_id_mismatch`). Le plan Pro/Business ou l'essai actif est lu pour cet uid (403 `plan_upgrade_required`), et la règle est ignorée à l'envoi si l'utilisateur est redescendu en Gratuit (`EntitlementService`, cache 60 s, cache négatif 30 s en cas d'erreur, fail closed). `PATCH /v1/alerts/{id}` vérifie en plus que l'appelant est le propriétaire (403 `not_alert_owner`) ; une règle possédée ne peut jamais changer de propriétaire, même en mode legacy (403 `owner_change_forbidden`), et une règle historique sans propriétaire ne peut être ni modifiée ni supprimée via l'API sous contrôle actif (403 `not_alert_owner`) : aucune récupération par devinette d'identifiant. Les lectures `GET /v1/alerts`, `GET /v1/alerts/{id}`, `GET /v1/alerts/{id}/events` et `GET /v1/alert-events` exigent le même jeton et ne renvoient que les règles et événements du propriétaire. `DELETE /v1/alerts/{id}` exige le même jeton Firebase et le propriétaire (401 sans jeton valide, 404 si la règle n'existe pas, 403 `not_alert_owner` pour un autre compte ou une règle sans propriétaire) ; la suppression n'est pas bloquée par le plan, donc un propriétaire redescendu en Gratuit peut supprimer sa propre règle. L'alias camelCase `userId` envoyé par Android est accepté comme `user_id` (envoyer les deux clés est refusé en 422). En cas de panne des clés JWKS de Google, la réponse est 503 `firebase_auth_unavailable` (pas 401). En mode legacy (`AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=false`, dev uniquement), lectures et `DELETE` restent protégés par `X-API-Key` seule. Côté Android, la synchronisation des règles serveur est relancée au démarrage dès que le plan est chargé : un compte Pro garde ses règles, un compte Gratuit ou le mode local supprime les règles distantes avec le jeton du compte. À la déconnexion (`signOutUser`), `ServerAlertSync.deleteAllRemote` supprime les règles distantes avec le jeton Firebase **avant** `Firebase.auth.signOut()`, puis efface les correspondances locales pour qu'un autre compte sur l'appareil ne les hérite pas ; un verrou et un drapeau `beginSignOut`/`endSignOut` empêchent toute synchronisation concurrente de recréer une règle pendant ce nettoyage, et le budget total est plafonné à 8 s (5 s max par requête).
-- **Réglages** : le bloc « Plan & utilisation » affiche le plan effectif, l'essai éventuel, l'usage IA du jour, le nombre de recherches sauvegardées et les offres Pro/Business. Le bouton d'achat est présent mais désactivé (« Paiement bientôt disponible »).
+- **Réglages** : le bloc « Plan & utilisation » affiche le plan effectif, l'essai éventuel, l'usage IA du jour, le nombre de recherches sauvegardées et les offres Pro/Business. Les boutons d'achat ouvrent la page de paiement Stripe (section 5).
 - `entitlementState` et `usageTodayState` exposent le plan et l'usage du jour dans le ViewModel.
 
 ---
@@ -108,27 +108,23 @@ data/monetization/
 
 ---
 
-## 5. Points d'intégration paiement (TODO)
+## 5. Paiement
 
-Repères `TODO(billing)` dans le code :
+Stripe est branché côté serveur (routes, sécurité et mise en route : « Paiements Stripe » dans [backend/README.md](backend/README.md)) et dans « Compte » : l'application ouvre la page Stripe dans le navigateur, puis relit le plan au retour. Pour l'instant en **mode test** uniquement, réservé aux comptes de test.
 
-- `domain/monetization/Monetization.kt` : contrat de lecture du plan.
-- `data/monetization/MonetizationRepository.kt` : point d'entrée futur du paiement.
+**Crédits IA** : au-delà du quota gratuit du jour, une analyse réussie coûte un crédit, retiré par le serveur. Le compteur du jour ne bouge pas. Pas de date limite. Ils ne sont pas proposés aux forfaits payants, déjà illimités.
 
-Étapes prévues, sans coder le paiement maintenant :
+**Google Play** : l'appli installée hors du Play Store peut vendre avec Stripe. Sur le Play Store, Google interdit d'envoyer l'utilisateur vers un autre paiement, sauf à rejoindre son programme « billing choice » (Espace économique européen) : Google Play Billing proposé à côté, API de Google intégrée, transactions déclarées sous 24 h, et 10 % de frais sur les abonnements. Construire la version Play Store avec `FLIPUS_STORE=play` masque les boutons d'achat ; un client Pro s'y connecte et garde son forfait (autorisé par Google : « consumption-only »).
+Règles : [paiements](https://support.google.com/googleplay/android-developer/answer/10281818), [billing choice](https://support.google.com/googleplay/android-developer/answer/17161464).
 
-1. **Google Play Billing** (abonnements et crédits in-app sur Android) ou **RevenueCat** (couche d'abstraction multi-stores, gestion des reçus et des essais plus simple).
-2. **Backend de facturation** (webhook Play/Stripe/RevenueCat ou Cloud Function Firebase) : validation du reçu, écriture de `users/{userId}/entitlements/current` avec le plan et la fin d'essai.
-3. **Écran d'upgrade** : la section « Offres » des Réglages existe (plans et avantages depuis le catalogue) ; il reste à activer le bouton d'achat avec le SDK choisi et à rafraîchir `entitlementState`.
-4. **Paywall doux** : brancher `QuotaDecision.message` sur une feuille d'upgrade non bloquante ; le socle local reste accessible.
-5. **Backend scraping** : fait pour les alertes serveur (`AUTOFLIP_PLAN_ENFORCEMENT_ENABLED`, contrôle à la création et à l'envoi). Reste à faire pour le quota IA : aujourd'hui il est contrôlé côté client uniquement.
+**Avant d'encaisser pour de vrai** : numéro d'entreprise (BCE), compte Stripe vérifié, conditions de vente et mentions légales, bouton de rétractation en ligne (obligatoire en Belgique depuis le 14 août 2026), API Gemini payante.
 
 ---
 
 ## 6. Ce que l'architecture permet déjà
 
 - **Paywall doux** : messages de quota déjà renvoyés par le moteur, sans blocage du reste de l'application.
-- **Écran d'upgrade** : bloc « Plan & utilisation » et liste des offres dans les Réglages ; le bouton d'achat attend le SDK de paiement.
+- **Écran d'upgrade** : bloc « Plan & utilisation » et liste des offres dans les Réglages.
 - **Limites quotidiennes** : compteurs par date UTC et reset automatique ; ajouter une limite mensuelle = compléter `UsageCounters`/`PlanLimits` et un document mensuel `usage-mensuel/{yyyy-MM}` dans le même schéma.
 - **Essai gratuit** : `UserEntitlement.trialEndsAtMs` accorde automatiquement le plan Pro tant que l'essai est actif, côté Android et côté backend.
 - **Fonctions bloquables/déblocables** : analyses IA (5/jour) et recherches sauvegardées (3) sont limitées ; alertes serveur réservées à Pro côté Android et backend ; multi-comptes Business reste déclaré mais non implémenté.
@@ -137,11 +133,11 @@ Repères `TODO(billing)` dans le code :
 
 ## 7. Limites actuelles
 
-- Aucun paiement réel (Play Billing, RevenueCat, Stripe) n'est intégré, comme demandé.
+- Paiement Stripe en mode test seulement ; Google Play Billing n'est pas intégré.
 - Le quota IA appliqué côté client est un confort ; la protection forte viendra du backend de facturation et du backend scraping.
 - Le multi-comptes / équipe (Business) n'est pas implémenté.
 - Le quota IA reste contrôlé côté client : un utilisateur pourrait le contourner en réinstallant l'application ou en restant hors ligne. Un contrôle serveur demanderait de passer les appels IA par le backend.
-- Pas de quota mensuel ni de crédits IA, et pas de prix codé en dur dans l'application : les montants restent à valider avant publication.
+- Pas de quota mensuel.
 - Le contrôle serveur des alertes (`AUTOFLIP_PLAN_ENFORCEMENT_ENABLED`) est désactivé par défaut et testé avec un transport Firestore simulé et un vérificateur de jetons simulé ; la vérification JWKS réelle (clés Google, vrai jeton Firebase) reste à confirmer avec un vrai projet Firebase.
 - La vérification du jeton Firebase ID exige que `AUTOFLIP_FIREBASE_PROJECT_ID` soit défini ou lisible dans le service account ; sans projet résolu, toute écriture d'alerte avec contrôle actif est refusée (401).
 - En mode legacy (`AUTOFLIP_PLAN_ENFORCEMENT_ENABLED=false`), aucune écriture d'alerte n'exige de jeton Firebase : ce mode est réservé au développement. La production doit activer le contrôle.

@@ -9,9 +9,9 @@ import java.util.TimeZone
  * Plans commerciaux de Flipus. Les limites chiffrées vivent dans [PlanCatalog], pas dans
  * l'UI ni dans les moteurs, pour pouvoir changer la politique commerciale sans refonte.
  *
- * TODO(billing): le plan réel sera écrit par le backend de facturation (Google Play Billing,
- * RevenueCat ou Stripe) dans Firestore `users/{userId}/entitlements/current`. Le client ne
- * fait que lire ce document (règles Firestore : écriture interdite côté client).
+ * Le plan est écrit par le backend de facturation (Stripe, `backend/app/services/billing.py`) dans
+ * Firestore `users/{userId}/entitlements/current`. Le client ne fait que lire ce document (règles
+ * Firestore : écriture interdite côté client).
  */
 enum class PlanTier(val label: String) {
     FREE("Gratuit"),
@@ -97,19 +97,23 @@ object PlanCatalog {
     }
 }
 
-/** Offre affichée dans l'espace compte. Prix indicatifs (ECONOMIE.md), paiement pas encore branché. */
+/** Offre affichée dans l'espace compte. Le prix débité est celui du serveur (`OFFERS` dans billing.py). */
 data class PlanOffer(
     val tier: PlanTier,
     val price: String,
     val perks: List<String>,
     /** Annoncé mais pas encore proposé : la carte affiche « Bientôt » et ne se choisit pas. */
-    val comingSoon: Boolean = false
+    val comingSoon: Boolean = false,
+    /** Identifiant envoyé au serveur pour payer, null si l'offre ne s'achète pas. */
+    val productId: String? = null
 ) {
     val priceLabel: String get() = if (comingSoon) "Bientôt · $price" else price
 }
 
 /** Pack de crédits IA affiché dans l'espace compte. */
-data class CreditPack(val credits: Int, val price: String)
+data class CreditPack(val credits: Int, val price: String) {
+    val productId: String get() = "credits_$credits"
+}
 
 object OfferCatalog {
     val plans: List<PlanOffer> = listOf(
@@ -129,7 +133,8 @@ object OfferCatalog {
                 "Analyses IA et messages de négociation illimités",
                 "Veille auto, alertes même app fermée, vraies bonnes affaires",
                 "Stock illimité, import groupé, export complet"
-            )
+            ),
+            productId = "pro_monthly"
         ),
         PlanOffer(
             PlanTier.BUSINESS, "49,99 € / mois",
@@ -173,11 +178,10 @@ data class UserEntitlement(
     /** Fin d'essai gratuit (epoch ms) ; 0 = aucun essai. Un essai actif donne le plan Pro. */
     val trialEndsAtMs: Long = 0L,
     val updatedAtMs: Long = 0L,
-    /**
-     * Crédits IA achetés (analyses en plus du quota du jour). Écrits uniquement par le backend
-     * de facturation ; TODO(billing): décompte serveur à chaque analyse au-delà du quota.
-     */
-    val aiCredits: Int = 0
+    /** Crédits IA achetés (analyses en plus du quota du jour), ajoutés et décomptés par le serveur. */
+    val aiCredits: Int = 0,
+    /** Plan payé avec Stripe : le client peut le gérer et le résilier depuis l'application. */
+    val paidWithStripe: Boolean = false
 ) {
     fun isTrialActive(nowMs: Long): Boolean = tier == PlanTier.FREE && trialEndsAtMs > nowMs
 
@@ -214,6 +218,15 @@ object EntitlementsEngine {
         return if (usage.dayKey == key) usage else UsageCounters(dayKey = key)
     }
 
+    /** Vrai si la prochaine analyse dépasse le quota du jour et sera payée avec un crédit. */
+    fun paysWithCredit(
+        entitlement: UserEntitlement,
+        usage: UsageCounters,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean = entitlement.aiCredits > 0 &&
+        !PlanCatalog.limitsFor(entitlement.effectiveTier(nowMs))
+            .allowsAiAnalysis(usageToday(usage, nowMs).aiAnalyses)
+
     fun checkAiAnalysis(
         entitlement: UserEntitlement,
         usage: UsageCounters,
@@ -228,12 +241,15 @@ object EntitlementsEngine {
         }
         val limits = PlanCatalog.limitsFor(tier)
         val usedToday = usageToday(usage, nowMs).aiAnalyses
+        if (paysWithCredit(entitlement, usage, nowMs)) {
+            return QuotaDecision(allowed = true, remaining = entitlement.aiCredits)
+        }
         val remaining = limits.remainingAiAnalyses(usedToday)
         if (!limits.allowsAiAnalysis(usedToday)) {
             return QuotaDecision(
                 allowed = false,
                 message = "Limite du plan ${tier.label} atteinte : $usedToday analyses IA aujourd'hui. " +
-                    "Passe à Pro pour continuer ou réessaie demain.",
+                    "Passe à Pro, achète des crédits ou réessaie demain.",
                 remaining = 0
             )
         }

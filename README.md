@@ -125,7 +125,7 @@ app/src/main/java/com/sentinelledigital/autoflip/
 
 **Tests :** `app/src/test` contient les tests unitaires et Robolectric. Les règles Firestore sont testées séparément avec l'émulateur Firebase.
 
-**Conventions :** le code utilise l'anglais pour les identifiants techniques (classes, fonctions, champs) et le français pour les textes affichés, les commentaires métier et les messages d'erreur. Les règles métier chiffrées vivent dans les moteurs du domaine (`domain/engine`, `domain/marketplace`, `domain/monetization`), pas dans les écrans. Les classes publiques importantes sont documentées en KDoc ; les points d'intégration futurs sont marqués `TODO(billing)` ou `TODO(metrics)`.
+**Conventions :** le code utilise l'anglais pour les identifiants techniques (classes, fonctions, champs) et le français pour les textes affichés, les commentaires métier et les messages d'erreur. Les règles métier chiffrées vivent dans les moteurs du domaine (`domain/engine`, `domain/marketplace`, `domain/monetization`), pas dans les écrans. Les classes publiques importantes sont documentées en KDoc ; les points d'intégration futurs sont marqués `TODO(metrics)`.
 
 ---
 
@@ -159,7 +159,7 @@ La migration depuis `com.example` et `com.aistudio.autoflip.bxde7k` est faite. U
 
 ## Monétisation
 
-L'application est prête pour un modèle freemium : plans Gratuit / Pro / Business, limites configurables dans `PlanCatalog`, Gratuit limité (5 recherches/jour, 10 résultats visibles, 2 analyses IA/jour, 1 recherche sauvegardée, 5 véhicules en stock), Pro 19,99 €/mois, Business 49,99 €/mois (annoncé « Bientôt »), alertes serveur réservées à Pro (contrôle côté backend via `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED`), compteurs d'usage locaux ou Firestore, essai gratuit et lecture seule du plan côté client. Les Réglages affichent le plan, l'usage du jour et les offres (bouton de paiement désactivé). Aucun paiement réel n'est branché. Le modèle économique, les features payantes, le schéma Firestore et les points d'intégration (Google Play Billing, RevenueCat, Stripe) sont détaillés dans [MONETIZATION.md](MONETIZATION.md), les coûts, prix recommandés, crédits et valeur de revente dans [ECONOMIE.md](ECONOMIE.md) ; l'avancement axe par axe est dans [CHECKLIST.md](CHECKLIST.md).
+L'application est prête pour un modèle freemium : plans Gratuit / Pro / Business, limites configurables dans `PlanCatalog`, Gratuit limité (5 recherches/jour, 10 résultats visibles, 2 analyses IA/jour, 1 recherche sauvegardée, 5 véhicules en stock), Pro 19,99 €/mois, Business 49,99 €/mois (annoncé « Bientôt »), alertes serveur réservées à Pro (contrôle côté backend via `AUTOFLIP_PLAN_ENFORCEMENT_ENABLED`), compteurs d'usage locaux ou Firestore, essai gratuit et lecture seule du plan côté client. Les Réglages affichent le plan, l'usage du jour et les offres et ouvrent la page de paiement Stripe (mode test pour l'instant). Le modèle économique, les features payantes, le schéma Firestore et le paiement (Stripe, règles du Play Store) sont détaillés dans [MONETIZATION.md](MONETIZATION.md), les coûts, prix recommandés, crédits et valeur de revente dans [ECONOMIE.md](ECONOMIE.md) ; l'avancement axe par axe est dans [CHECKLIST.md](CHECKLIST.md).
 
 ---
 
@@ -182,7 +182,7 @@ L'application est prête pour un modèle freemium : plans Gratuit / Pro / Busine
 ### À faire
 
 - **Compte pro** : inscription par e-mail, vérification du statut professionnel, transfert local → cloud et restauration complète de la sauvegarde.
-- **Monétisation (suite)** : paiement réel (Google Play Billing ou RevenueCat), backend de facturation écrivant le plan, écran d'upgrade complet, multi-comptes Business, quota mensuel/crédits IA et contrôle serveur du quota IA (voir [MONETIZATION.md](MONETIZATION.md)).
+- **Monétisation (suite)** : ouverture du paiement Stripe en réel (mode test fait), multi-comptes Business, quota mensuel et contrôle serveur du quota IA (voir [MONETIZATION.md](MONETIZATION.md)).
 - **Backend (suite)** : validation des alertes FCM et du miroir Firestore contre un vrai projet Firebase, migration PostgreSQL, déploiement effectif (Docker/Render/Railway) et sources protégées via API/flux ou autorisation partenaire (AutoScout24, Mobile.de, Gocar, Leboncoin).
 - **Cote marché** : données de ventes réelles en complément des annonces.
 - **Production** : tests sur téléphone réel, multi-utilisateur/équipe, version iOS ou web, RGPD/CGU, fiche et publication Play Store.
