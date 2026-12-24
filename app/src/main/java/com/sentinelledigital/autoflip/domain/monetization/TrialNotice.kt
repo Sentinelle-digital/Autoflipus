@@ -13,6 +13,28 @@ object TrialTexts {
     fun daysLeft(entitlement: UserEntitlement, nowMs: Long): Int =
         ((entitlement.trialEndsAtMs - nowMs).coerceAtLeast(0L) + DAY_MS - 1).div(DAY_MS).toInt()
 
+    /** Texte de la page Compte pour un abonné, null s'il n'y a rien de particulier à dire. */
+    fun subscription(entitlement: UserEntitlement, nowMs: Long): String? = when {
+        entitlement.tier == PlanTier.FREE -> null
+        entitlement.subscriptionEndsAtMs > nowMs ->
+            "Abonnement résilié. Tu gardes Pro jusqu'au ${date(entitlement.subscriptionEndsAtMs)}, plus rien ne sera débité."
+        entitlement.firstChargeAtMs > nowMs -> firstCharge(entitlement)
+        else -> null
+    }
+
+    fun firstCharge(entitlement: UserEntitlement): String =
+        "Gratuit jusqu'au ${date(entitlement.firstChargeAtMs)}. Ce jour-là, $PRO_PRICE seront débités, puis chaque mois. " +
+            "Résilie avant sur cette page et tu ne paies rien."
+
+    /** Ce que la personne accepte avant d'ouvrir la page de paiement. */
+    fun order(amount: String, isMonthly: Boolean, firstChargeAtMs: Long?): String = when {
+        !isMonthly -> "$amount, payés une seule fois."
+        firstChargeAtMs != null ->
+            "Gratuit jusqu'au ${date(firstChargeAtMs)}. Ensuite $amount par mois, débités automatiquement à partir de cette " +
+                "date. Annule avant, sur cette page, et tu ne paies rien. Un rappel t'est envoyé avant."
+        else -> "$amount aujourd'hui, puis chaque mois, débités automatiquement. Tu résilies quand tu veux, sur cette page."
+    }
+
     /** Texte de la page Compte, null sans essai en cours. */
     fun status(entitlement: UserEntitlement, nowMs: Long): String? {
         if (!entitlement.isTrialActive(nowMs)) return null
@@ -25,8 +47,11 @@ object TrialTexts {
         }
     }
 
-    fun date(entitlement: UserEntitlement): String =
-        SimpleDateFormat("d MMMM", Locale.FRENCH).format(Date(entitlement.trialEndsAtMs))
+    fun date(entitlement: UserEntitlement): String = date(entitlement.trialEndsAtMs)
+
+    private fun date(atMs: Long): String = SimpleDateFormat("d MMMM", Locale.FRENCH).format(Date(atMs))
+
+    private val PRO_PRICE = OfferCatalog.plans.first { it.tier == PlanTier.PRO }.amount
 
     fun daysLabel(days: Int): String = if (days <= 1) "1 jour" else "$days jours"
 
@@ -40,7 +65,7 @@ data class TrialNotice(val key: String, val title: String, val message: String, 
     companion object {
         /** Le message à montrer maintenant, null s'il n'y a rien de nouveau. */
         fun next(entitlement: UserEntitlement, nowMs: Long, alreadySeen: Set<String>): TrialNotice? {
-            if (entitlement.tier != PlanTier.FREE) return null
+            if (entitlement.tier != PlanTier.FREE) return firstCharge(entitlement, nowMs)?.takeIf { it.key !in alreadySeen }
             val days = TrialTexts.daysLeft(entitlement, nowMs)
             val end = entitlement.trialEndsAtMs
             val notice = when {
@@ -66,6 +91,16 @@ data class TrialNotice(val key: String, val title: String, val message: String, 
                 )
             }
             return notice?.takeIf { it.key !in alreadySeen }
+        }
+
+        /** Rappel dans la semaine avant le premier paiement, en plus de l'e-mail de Stripe. */
+        private fun firstCharge(entitlement: UserEntitlement, nowMs: Long): TrialNotice? {
+            val wait = entitlement.firstChargeAtMs - nowMs
+            if (wait <= 0L || wait > TrialTexts.NOTICE_DAYS * 86_400_000L || entitlement.subscriptionEndsAtMs > 0L) return null
+            return TrialNotice(
+                "charge_${entitlement.firstChargeAtMs}", "Ton essai gratuit se termine bientôt",
+                TrialTexts.firstCharge(entitlement).replace("sur cette page", "sur la page Compte")
+            )
         }
     }
 }

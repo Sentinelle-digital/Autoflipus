@@ -70,6 +70,28 @@ class TrialTest {
     }
 
     @Test
+    fun `a subscriber is reminded in the week before the first charge`() {
+        val paid = UserEntitlement(tier = PlanTier.PRO, firstChargeAtMs = now + 6 * day)
+        val notice = TrialNotice.next(paid, now, emptySet())!!
+        assertTrue(notice.message, "19,99 €" in notice.message && "page Compte" in notice.message)
+        assertNull(TrialNotice.next(paid, now, setOf(notice.key)))
+        assertNull(TrialNotice.next(paid.copy(firstChargeAtMs = now + 8 * day), now, emptySet()))
+        assertNull(TrialNotice.next(paid.copy(firstChargeAtMs = now - 1), now, emptySet()))
+        // Cancelled: nothing will be charged.
+        val cancelled = paid.copy(subscriptionEndsAtMs = now + 6 * day)
+        assertNull(TrialNotice.next(cancelled, now, emptySet()))
+        assertTrue("plus rien ne sera débité" in TrialTexts.subscription(cancelled, now)!!)
+        assertNull(TrialTexts.subscription(UserEntitlement(tier = PlanTier.PRO), now))
+    }
+
+    @Test
+    fun `the order says what is charged and when`() {
+        assertTrue("Gratuit jusqu'au" in TrialTexts.order("19,99 €", true, now) && "par mois" in TrialTexts.order("19,99 €", true, now))
+        assertTrue("aujourd'hui" in TrialTexts.order("19,99 €", true, null))
+        assertTrue("une seule fois" in TrialTexts.order("4,99 €", false, null))
+    }
+
+    @Test
     fun `days left count the day already started`() {
         fun left(ms: Long) = TrialTexts.daysLeft(UserEntitlement(trialEndsAtMs = now + ms), now)
         assertEquals(listOf(14, 14, 1, 0), listOf(left(14 * day), left(14 * day - 1), left(1), left(-day)))

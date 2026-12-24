@@ -8,6 +8,8 @@ name: Deploy alert server
 #   STRIPE_SECRET_KEY                  Stripe key, test mode (sk_test_...)
 #   STRIPE_WEBHOOK_SECRET              signing secret of the Stripe webhook (whsec_...)
 #   STRIPE_TEST_UIDS                   Firebase uids allowed to pay in test mode, comma separated
+# Real sales also need these, and AUTOFLIP_SALES_OPEN in fly.toml ("Ouvrir la vente réelle" in the README):
+#   STRIPE_LIVE_SECRET_KEY, STRIPE_LIVE_WEBHOOK_SECRET, SELLER_DETAILS, SMTP_URL
 on:
   workflow_dispatch:
 
@@ -40,6 +42,10 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_TEST_UIDS: ${{ secrets.STRIPE_TEST_UIDS }}
+          STRIPE_LIVE_SECRET_KEY: ${{ secrets.STRIPE_LIVE_SECRET_KEY }}
+          STRIPE_LIVE_WEBHOOK_SECRET: ${{ secrets.STRIPE_LIVE_WEBHOOK_SECRET }}
+          SMTP_URL: ${{ secrets.SMTP_URL }}
+          SELLER_DETAILS: ${{ secrets.SELLER_DETAILS }}
         run: |
           for name in FLY_API_TOKEN AUTOFLIP_API_KEY AUTOFLIP_FIREBASE_CREDENTIALS_JSON; do
             if [ -z "${!name}" ]; then echo "::error::Secret manquant : $name"; exit 1; fi
@@ -50,11 +56,15 @@ jobs:
           flyctl status --app "$APP" > /dev/null 2>&1 || flyctl apps create "$APP"
           printf 'AUTOFLIP_API_KEY=%s\nAUTOFLIP_FIREBASE_CREDENTIALS_JSON=%s\n' "$AUTOFLIP_API_KEY" "$CREDENTIALS" \
             | flyctl secrets import --stage --app "$APP"
-          for name in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_TEST_UIDS; do
+          for name in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_TEST_UIDS \
+            STRIPE_LIVE_SECRET_KEY STRIPE_LIVE_WEBHOOK_SECRET SMTP_URL; do
             if [ -n "${!name}" ]; then
               printf 'AUTOFLIP_%s=%s\n' "$name" "$(printf '%s' "${!name}" | tr -d '[:space:]')"
             fi
           done > "$RUNNER_TEMP/stripe.env"
+          if [ -n "$SELLER_DETAILS" ]; then
+            printf 'AUTOFLIP_SELLER_DETAILS=%s\n' "$(printf '%s' "$SELLER_DETAILS" | tr '\r\n' '  ')" >> "$RUNNER_TEMP/stripe.env"
+          fi
           if [ -s "$RUNNER_TEMP/stripe.env" ]; then
             flyctl secrets import --stage --app "$APP" < "$RUNNER_TEMP/stripe.env"
           fi

@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl
 
 import httpx
@@ -17,6 +18,7 @@ from tests.helpers import QueueFetcher, make_settings
 NOW = 1_800_000_000.0
 WEBHOOK_SECRET = "whsec_unit"
 UID = "tester-1"
+FIRESTORE_ROOT = "projects/demo-project/databases/(default)/documents/"
 HEADERS = {"X-API-Key": "test-secret", "Authorization": f"Bearer {UID}"}
 
 
@@ -41,6 +43,8 @@ class FakeFirestore:
         self.users: dict[str, dict] = {}
         self.receipts: set[str] = set()
         self.trial_grants: dict[str, dict] = {}
+        # Other server-only documents, by path.
+        self.documents: dict[str, dict] = {}
         self.version = 0
         self.before_commit = None
         self.down = False
@@ -51,7 +55,10 @@ class FakeFirestore:
         if request.url.path.endswith("/documents:commit"):
             return self.commit(json.loads(request.content)["writes"])
         if "/trialGrants/" in request.url.path:
-            return httpx.Response(200, json={"fields": self.trial_grants[request.url.path.removeprefix("/v1/")]})
+            grant = self.trial_grants.get(request.url.path.removeprefix("/v1/"))
+            return httpx.Response(200, json={"fields": grant}) if grant else httpx.Response(404, json={})
+        if "/users/" not in request.url.path:
+            return self.document(request, request.url.path.partition("/documents/")[2])
         uid = request.url.path.split("/users/")[1].split("/")[0]
         if request.method == "GET":
             if uid not in self.users:
@@ -66,6 +73,19 @@ class FakeFirestore:
         self.version += 1
         return httpx.Response(200, json={})
 
+    def document(self, request: httpx.Request, path: str) -> httpx.Response:
+        if request.method == "PATCH":
+            self.documents[path].update(json.loads(request.content)["fields"])
+            return httpx.Response(200, json={})
+        if path in self.documents:
+            return httpx.Response(200, json={"name": path, "fields": self.documents[path]})
+        inside = [
+            {"name": f"root/{name}", "fields": fields}
+            for name, fields in self.documents.items()
+            if name.startswith(f"{path}/")
+        ]
+        return httpx.Response(200, json={"documents": inside}) if inside else httpx.Response(404, json={})
+
     def commit(self, writes: list[dict]) -> httpx.Response:
         if self.before_commit:
             action, self.before_commit = self.before_commit, None
@@ -73,7 +93,7 @@ class FakeFirestore:
         for write in writes:
             condition = write.get("currentDocument", {})
             if condition.get("exists") is False and write["update"]["name"] in (
-                self.receipts | self.trial_grants.keys()
+                self.receipts | self.trial_grants.keys() | {f"{FIRESTORE_ROOT}{path}" for path in self.documents}
             ):
                 return httpx.Response(409, json={"error": {"status": "ALREADY_EXISTS"}})
             if condition.get("updateTime") not in (None, f"v{self.version}"):
@@ -85,6 +105,9 @@ class FakeFirestore:
                 continue
             if "/trialGrants/" in name:
                 self.trial_grants[name] = write["update"]["fields"]
+                continue
+            if "/users/" not in name:
+                self.documents[name.removeprefix(FIRESTORE_ROOT)] = write["update"]["fields"]
                 continue
             user = self.users.setdefault(name.split("/users/")[1].split("/")[0], {})
             user.update(write["update"]["fields"])
@@ -98,6 +121,22 @@ class FakeFirestore:
     @staticmethod
     def credits(user: dict) -> int:
         return int(user.get("aiCredits", {}).get("integerValue", 0))
+
+
+class FreeDays:
+    """Stands for TrialService: the free days this account still has."""
+
+    def __init__(self):
+        self.until, self.key = None, ""
+
+    async def before_first_payment(self, uid: str):
+        return self.until, self.key
+
+    async def verified_email(self, uid: str) -> str:
+        return f"{uid}@example.org"
+
+    async def aclose(self) -> None:
+        pass
 
 
 class FakeStripe:
@@ -188,12 +227,14 @@ class Shop:
             client=httpx.AsyncClient(transport=httpx.MockTransport(self.stripe)),
             clock=lambda: NOW,
         )
+        self.free_days = FreeDays()
         self.app = create_app(
             settings,
             fetcher=QueueFetcher([]),
             entitlements=self.entitlements,
             token_verifier=FakeVerifier(),
             billing=self.billing,
+            trial=self.free_days,
         )
 
     def plan(self, uid: str = UID) -> str:
@@ -221,11 +262,17 @@ def test_checkout_payment_and_cancellation(tmp_path):
         assert client.get("/health").json()["billing"] == "test"
         opened = checkout(client)
         assert opened.status_code == 200
-        assert opened.json() == {"url": "https://checkout.stripe.com/c/1", "test_mode": True}
+        assert opened.json() == {
+            "url": "https://checkout.stripe.com/c/1",
+            "test_mode": True,
+            "first_charge_at_ms": None,
+        }
         price = shop.stripe.last("prices")
         assert (price["unit_amount"], price["currency"], price["recurring[interval]"]) == ("1999", "eur", "month")
         session = shop.stripe.last("checkout/sessions")
         assert session["mode"] == "subscription"
+        assert "subscription_data[trial_end]" not in session
+        assert "19,99 € aujourd'hui" in session["custom_text[submit][message]"]
         assert session["success_url"] == "https://pay.example/paiement/merci"
         assert session["subscription_data[metadata][firebase_uid]"] == UID
         # Opening the page gives nothing.
@@ -300,8 +347,82 @@ def test_billing_stays_off_without_a_complete_setup(tmp_path, overrides):
     assert shop.stripe.calls == []
 
 
+LIVE = {
+    "sales_open": True,
+    "stripe_test_uids": "",
+    "stripe_live_secret_key": "sk_live_unit",
+    "stripe_live_webhook_secret": WEBHOOK_SECRET,
+    "seller_details": "Example SRL; Rue Exemple 1, 1000 Bruxelles; BCE 0123.456.749",
+    "smtp_url": "smtps://user:pass@mail.example:465",
+    "mail_from": "contact@example.org",
+    "trials_run_until": "2027-02-01",
+}
+
+
+@pytest.mark.parametrize(
+    ("overrides", "missing"),
+    [
+        ({"stripe_live_secret_key": "sk_test_unit"}, "STRIPE_LIVE_SECRET_KEY"),
+        ({"stripe_live_webhook_secret": ""}, "STRIPE_LIVE_WEBHOOK_SECRET"),
+        ({"seller_details": "Example; BCE 0123.456.789"}, "SELLER_DETAILS"),
+        ({"smtp_url": ""}, "SMTP_URL"),
+        ({"trials_run_until": ""}, "AUTOFLIP_TRIALS_RUN_UNTIL"),
+    ],
+)
+def test_sales_never_open_while_something_is_missing(tmp_path, overrides, missing):
+    shop = Shop(tmp_path, **{**LIVE, "stripe_test_uids": UID, **overrides})
+    with TestClient(shop.app) as client:
+        health = client.get("/health").json()
+        assert (health["billing"], health["sales_missing"]) == ("off", [missing])
+        assert checkout(client).status_code == 503
+    assert shop.stripe.calls == []
+
+
+def test_live_keys_wait_unused_until_the_switch(tmp_path):
+    shop = Shop(tmp_path, **{**LIVE, "sales_open": False, "stripe_test_uids": UID})
+    with TestClient(shop.app) as client:
+        assert client.get("/health").json()["billing"] == "test"
+        assert checkout(client).json()["test_mode"] is True
+        assert checkout(client, "stranger").status_code == 503
+
+
+def test_the_first_charge_waits_for_the_end_of_the_free_days(tmp_path):
+    shop = Shop(tmp_path)
+    now = datetime.fromtimestamp(NOW, timezone.utc)
+    with TestClient(shop.app) as client:
+        shop.free_days.until, shop.free_days.key = now + timedelta(days=14), "mailbox"
+        shown = checkout(client).json()["first_charge_at_ms"]
+        session = shop.stripe.last("checkout/sessions")
+        assert shown == int(session["subscription_data[trial_end]"]) * 1000 == int((NOW + 14 * 86_400) * 1000)
+        assert session["payment_method_collection"] == "always"
+        assert "Gratuit jusqu'au 29 janvier 2027, puis 19,99 € par mois" in session["custom_text[submit][message]"]
+        # Opening the page does not use up the free days: only the subscription does.
+        assert shop.firestore.trial_grants == {}
+        started = subscription("trialing")
+        started["metadata"]["trial_key"] = "mailbox"
+        started["trial_end"] = shown // 1000
+        shop.stripe.subscriptions = [started]
+        for _ in range(2):
+            assert send(client, started).json() == {"updated": True}
+        assert len(shop.firestore.trial_grants) == 1 and shop.plan() == "PRO"
+        assert shop.firestore.users[UID]["firstChargeAt"]["timestampValue"].startswith("2027-01-29")
+
+        # Cancelled during the free days: the app shows when Pro stops.
+        started["cancel_at"] = started["trial_end"]
+        send(client, started)
+        assert "timestampValue" in shop.firestore.users[UID]["subscriptionEndsAt"]
+
+        # Stripe refuses less than 48 hours; free days already over are not given again.
+        shop.stripe.subscriptions = []
+        send(client, started)
+        shop.free_days.until = now + timedelta(hours=1)
+        assert checkout(client).json()["first_charge_at_ms"] == int((NOW + 49 * 3600) * 1000)
+        shop.free_days.until = now - timedelta(hours=1)
+        assert checkout(client).json()["first_charge_at_ms"] is None
+
+
 def test_live_mode_needs_the_switch_and_ignores_test_events(tmp_path):
-    shop = Shop(tmp_path, stripe_secret_key="sk_live_unit", stripe_live_enabled=True, stripe_test_uids="")
+    shop = Shop(tmp_path, **LIVE)
     shop.stripe.subscriptions = [subscription(uid="customer-9")]
     with TestClient(shop.app) as client:
         assert client.get("/health").json()["billing"] == "live"

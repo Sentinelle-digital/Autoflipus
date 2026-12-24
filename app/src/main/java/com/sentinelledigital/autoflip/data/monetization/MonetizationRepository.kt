@@ -242,7 +242,9 @@ class FirestoreMonetizationRepository(
                 trialEndsAtMs = doc.getTimestamp("trialEndsAt")?.toDate()?.time ?: 0L,
                 updatedAtMs = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
                 aiCredits = (doc.getLong("aiCredits") ?: 0L).toInt().coerceAtLeast(0),
-                paidWithStripe = doc.getString("billingProvider") == "stripe"
+                paidWithStripe = doc.getString("billingProvider") == "stripe",
+                firstChargeAtMs = doc.getTimestamp("firstChargeAt")?.toDate()?.time ?: 0L,
+                subscriptionEndsAtMs = doc.getTimestamp("subscriptionEndsAt")?.toDate()?.time ?: 0L
             )
             // The server starts the trial of a new account, and knows whether it goes on.
             val entitlement = if (stored.tier == PlanTier.FREE) {

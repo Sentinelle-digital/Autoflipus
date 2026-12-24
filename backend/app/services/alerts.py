@@ -208,6 +208,15 @@ class AlertNotifier:
 
     @staticmethod
     def fcm_message(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+        notice = payload.get("notice")
+        if notice:  # A message from Flipus itself, not an advert.
+            return {
+                "message": {
+                    "token": token,
+                    "notification": {"title": notice["title"][:120], "body": notice["body"][:240]},
+                    "android": {"priority": "high"},
+                }
+            }
         alert = payload.get("alert") or {}
         listing = payload.get("listing") or {}
         price = listing.get("price")
@@ -275,6 +284,10 @@ class AlertService:
         self._owns_notifier = notifier is None
         self._entitlements = entitlements
         self._now = now
+
+    @property
+    def notifier(self) -> Any:
+        return self._notifier
 
     async def active_rules(self) -> list[dict[str, Any]]:
         """Enabled rules whose owner still has the plan for them."""

@@ -4,14 +4,16 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import re
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
 
 from ..config import Settings
+from ..core.normalize import clean_text
 from .entitlements import PRO_PLANS, EntitlementService, effective_plan, string_field
 
 logger = logging.getLogger(__name__)
@@ -34,6 +36,13 @@ SUBSCRIPTION_EVENTS = {
     "customer.subscription.paused",
     "customer.subscription.resumed",
 }
+
+
+# Stripe refuses a trial that ends in less than 48 hours: the subscriber gets the difference.
+MINIMUM_TRIAL = timedelta(hours=49)
+MONTHS = (
+    "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
+)
 
 
 class BillingError(RuntimeError):
@@ -80,6 +89,30 @@ OFFERS = {
 }
 
 
+@dataclass(frozen=True)
+class CheckoutPage:
+    url: str
+    # Moment of the first charge, None when it is charged at once.
+    first_charge_at: datetime | None
+
+
+def seller_lines(details: str) -> list[str]:
+    return [part.strip() for part in details.split(";") if part.strip()]
+
+
+def has_enterprise_number(details: str) -> bool:
+    """True when the text holds a valid Belgian enterprise number (BCE)."""
+    for match in re.findall(r"(?<!\d)[01]\d{3}[. ]?\d{3}[. ]?\d{3}(?!\d)", details):
+        digits = re.sub(r"\D", "", match)
+        if 97 - int(digits[:8]) % 97 == int(digits[8:]):
+            return True
+    return False
+
+
+def french_date(moment: datetime) -> str:
+    return f"{moment.day} {MONTHS[moment.month - 1]} {moment.year}"
+
+
 def verify_signature(payload: bytes, header: str, secret: str, now: float) -> None:
     """Check the Stripe-Signature header: https://docs.stripe.com/webhooks#verify-manually"""
     timestamp = ""
@@ -97,6 +130,12 @@ def verify_signature(payload: bytes, header: str, secret: str, now: float) -> No
         raise InvalidSignature("signature mismatch")
     if abs(now - int(timestamp)) > SIGNATURE_TOLERANCE_SECONDS:
         raise InvalidSignature("signature too old")
+
+
+def _timestamp(value: Any) -> dict[str, Any]:
+    if not value:
+        return {"nullValue": None}
+    return {"timestampValue": datetime.fromtimestamp(int(value), timezone.utc).isoformat()}
 
 
 class BillingService:
@@ -124,31 +163,62 @@ class BillingService:
         self._price_ids: dict[str, str] = {}
         self._portal_configuration = ""
         self._test_uids = {uid.strip() for uid in settings.stripe_test_uids.get_secret_value().split(",") if uid.strip()}
-        if settings.stripe_secret_key.get_secret_value() and not self.configured:
+        if self.missing_to_open and settings.sales_open:
+            logger.error(
+                "sales_not_opened", extra={"event": "sales_not_opened", "missing": ", ".join(self.missing_to_open)}
+            )
+        elif self._key and not self.configured:
             logger.warning("billing_disabled", extra={"event": "billing_disabled"})
 
     @property
     def _key(self) -> str:
-        return self._settings.stripe_secret_key.get_secret_value()
+        settings = self._settings
+        return (settings.stripe_live_secret_key if settings.sales_open else settings.stripe_secret_key).get_secret_value()
+
+    @property
+    def _webhook_secret(self) -> str:
+        settings = self._settings
+        secret = settings.stripe_live_webhook_secret if settings.sales_open else settings.stripe_webhook_secret
+        return secret.get_secret_value()
+
+    @property
+    def missing_to_open(self) -> list[str]:
+        """Settings still needed before real customers may pay, by law or technically."""
+        settings = self._settings
+        ready = {
+            "STRIPE_LIVE_SECRET_KEY": settings.stripe_live_secret_key.get_secret_value().startswith(
+                ("sk_live_", "rk_live_")
+            ),
+            "STRIPE_LIVE_WEBHOOK_SECRET": bool(settings.stripe_live_webhook_secret.get_secret_value()),
+            "SELLER_DETAILS": has_enterprise_number(settings.seller_details.get_secret_value()),
+            "SMTP_URL": bool(settings.smtp_url.get_secret_value() and settings.mail_from),
+            "AUTOFLIP_TRIALS_RUN_UNTIL": settings.trials_run_until is not None,
+            "AUTOFLIP_PUBLIC_BASE_URL": bool(settings.public_base_url),
+        }
+        return [name for name, done in ready.items() if not done]
 
     @property
     def live(self) -> bool:
-        return self._key.startswith(("sk_live_", "rk_live_"))
+        """Real money, for everybody."""
+        return self._settings.sales_open and not self.missing_to_open
 
     @property
     def configured(self) -> bool:
-        if not self._settings.stripe_webhook_secret.get_secret_value() or not self._settings.public_base_url:
-            return False
-        if self.live:
-            return self._settings.stripe_live_enabled
-        return self._key.startswith(("sk_test_", "rk_test_"))
+        if self._settings.sales_open:
+            return self.live
+        return bool(
+            self._webhook_secret and self._settings.public_base_url and self._key.startswith(("sk_test_", "rk_test_"))
+        )
+
+    def open_for(self, uid: str) -> bool:
+        return self.configured and self._allowed(uid)
 
     def _allowed(self, uid: str) -> bool:
         """In test mode anyone could "pay" with Stripe's public test card: only listed testers may."""
         return self.live or uid in self._test_uids
 
     def _require_access(self, uid: str) -> None:
-        if not self.configured or not self._allowed(uid):
+        if not self.open_for(uid):
             raise BillingNotConfigured("billing is not open for this account")
 
     @property
@@ -236,14 +306,14 @@ class BillingService:
                 found.append(subscription)
         return found
 
-    async def _active_plan(self, uid: str, customer_id: str) -> str:
-        """Best plan among the customer's running Flipus subscriptions, FREE when there is none."""
-        plans = {
-            subscription["metadata"].get("plan")
+    async def _running(self, uid: str, customer_id: str) -> dict[str, Any] | None:
+        """The customer's running Flipus subscription with the best plan, None when there is none."""
+        running = {
+            subscription["metadata"].get("plan"): subscription
             for subscription in await self._subscriptions(uid, customer_id)
             if subscription.get("status") in ACTIVE_STATUSES
         }
-        return next((plan for plan in ("BUSINESS", "PRO") if plan in plans), "FREE")
+        return running.get("BUSINESS") or running.get("PRO")
 
     async def _close_payment_pages(self, customer_id: str) -> None:
         opened = await self._stripe(
@@ -273,8 +343,39 @@ class BillingService:
             await self._stripe("DELETE", f"/v1/subscriptions/{subscription['id']}")
         return len(running)
 
-    async def create_checkout(self, uid: str, product: str) -> str:
-        """Open a Stripe payment page for this account and return its address."""
+    def _first_charge(self, free_until: datetime | None) -> datetime | None:
+        now = datetime.fromtimestamp(int(self._clock()), timezone.utc)
+        if free_until is None or free_until <= now:
+            return None
+        return max(free_until, now + MINIMUM_TRIAL)
+
+    def _terms(self, offer: Offer, first_charge_at: datetime | None) -> str:
+        """Said right above Stripe's button: what is charged, when, and how to get out."""
+        base = self._settings.public_base_url
+        price = f"{offer.amount_cents / 100:.2f} €".replace(".", ",")
+        if offer.plan and first_charge_at:
+            order = (
+                f"Gratuit jusqu'au {french_date(first_charge_at)}, puis {price} par mois, débités automatiquement. "
+                "Annule avant cette date dans l'appli, page Compte, et tu ne paies rien."
+            )
+        elif offer.plan:
+            order = f"{price} aujourd'hui, puis chaque mois, débités automatiquement. Résiliable à tout moment dans l'appli."
+        else:
+            order = f"{price}, payés une seule fois."
+        return (
+            f"Commande avec obligation de paiement. {order} En validant, tu acceptes les "
+            f"[conditions de vente]({base}/conditions-de-vente) et tu demandes l'accès immédiat. "
+            f"Tu as 14 jours pour te rétracter [ici]({base}/retractation)."
+        )
+
+    async def create_checkout(
+        self, uid: str, product: str, free_until: datetime | None = None, trial_key: str = ""
+    ) -> CheckoutPage:
+        """Open a Stripe payment page for this account.
+
+        ``free_until``: end of the free days, the first charge comes then. ``trial_key``: mailbox
+        that uses its free days with this subscription, noted once the subscription exists.
+        """
         self._require_access(uid)
         offer = OFFERS[product]
         fields = await self._entitlements.read_fields(uid)
@@ -282,7 +383,7 @@ class BillingService:
             raise AlreadySubscribed("a paid plan is already active")
         customer_id = await self._customer_id(uid, fields)
         # Asked to Stripe too: right after a payment the webhook may not have arrived yet.
-        if await self._active_plan(uid, customer_id) != "FREE":
+        if await self._running(uid, customer_id):
             raise AlreadySubscribed("a subscription is already active")
         # A page left open in another tab could be paid as well: close it first.
         await self._close_payment_pages(customer_id)
@@ -291,6 +392,9 @@ class BillingService:
             metadata["plan"] = offer.plan
         else:
             metadata["credits"] = str(offer.credits)
+        first_charge_at = self._first_charge(free_until) if offer.plan else None
+        if first_charge_at and trial_key:
+            metadata["trial_key"] = trial_key
         copy_to = "subscription_data" if offer.plan else "payment_intent_data"
         session = await self._stripe(
             "POST",
@@ -301,13 +405,22 @@ class BillingService:
                 "line_items[0][price]": await self._price_id(offer),
                 "line_items[0][quantity]": "1",
                 "locale": "auto",
+                "custom_text[submit][message]": self._terms(offer, first_charge_at),
+                **(
+                    {
+                        "subscription_data[trial_end]": str(int(first_charge_at.timestamp())),
+                        "payment_method_collection": "always",
+                    }
+                    if first_charge_at
+                    else {}
+                ),
                 "success_url": f"{self._settings.public_base_url}/paiement/merci",
                 "cancel_url": f"{self._settings.public_base_url}/paiement/annule",
                 **{f"metadata[{key}]": value for key, value in metadata.items()},
                 **{f"{copy_to}[metadata][{key}]": value for key, value in metadata.items()},
             },
         )
-        return str(session["url"])
+        return CheckoutPage(str(session["url"]), first_charge_at)
 
     async def _portal_configuration_id(self) -> str:
         if self._portal_configuration:
@@ -351,9 +464,7 @@ class BillingService:
     def check_signature(self, payload: bytes, signature: str) -> None:
         if not self.configured:
             raise BillingNotConfigured("billing is not configured")
-        verify_signature(
-            payload, signature, self._settings.stripe_webhook_secret.get_secret_value(), self._clock()
-        )
+        verify_signature(payload, signature, self._webhook_secret, self._clock())
 
     async def handle_event(self, event: dict[str, Any]) -> bool:
         """Apply a verified webhook. True when the user's plan or credits were updated."""
@@ -386,7 +497,8 @@ class BillingService:
             return await self._sync_plan(uid, customer_id)
 
     async def _sync_plan(self, uid: str, customer_id: str) -> bool:
-        plan = await self._active_plan(uid, customer_id)
+        subscription = await self._running(uid, customer_id)
+        plan = subscription["metadata"]["plan"] if subscription else "FREE"
         fields = await self._entitlements.read_fields(uid)
         if not fields and plan == "FREE":
             return False  # Deleted account: Stripe reports the cancellation, nothing to write back.
@@ -397,6 +509,11 @@ class BillingService:
             logger.info("billing_plan_kept", extra={"event": "billing_plan_kept"})
             return False
         now = datetime.fromtimestamp(self._clock(), tz=timezone.utc)
+        is_trialing = bool(subscription) and subscription.get("status") == "trialing"
+        trial_key = clean_text(subscription["metadata"].get("trial_key")) if subscription else ""
+        if is_trialing and trial_key:
+            ends_at = datetime.fromtimestamp(int(subscription["trial_end"]), timezone.utc)
+            await self._entitlements.grant_trial(uid, trial_key, ends_at)
         await self._entitlements.write_fields(
             uid,
             {
@@ -404,6 +521,9 @@ class BillingService:
                 "billingProvider": {"stringValue": "stripe"},
                 "updatedAt": {"timestampValue": now.strftime("%Y-%m-%dT%H:%M:%SZ")},
                 self._customer_field: {"stringValue": customer_id},
+                # Shown by the app: first charge to come, and end of a cancelled subscription.
+                "firstChargeAt": _timestamp(subscription.get("trial_end") if is_trialing else None),
+                "subscriptionEndsAt": _timestamp(subscription.get("cancel_at") if subscription else None),
             },
         )
         logger.info("billing_plan_updated", extra={"event": "billing_plan_updated", "plan": plan})

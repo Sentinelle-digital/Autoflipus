@@ -126,8 +126,16 @@ class Settings(BaseSettings):
     # Stripe payments. Empty key = the app says that payment is not open yet.
     stripe_secret_key: SecretStr = SecretStr("")
     stripe_webhook_secret: SecretStr = SecretStr("")
-    # Real money: a live key is ignored until this is switched on.
-    stripe_live_enabled: bool = False
+    # Real money. These two wait here, unused, until sales open.
+    stripe_live_secret_key: SecretStr = SecretStr("")
+    stripe_live_webhook_secret: SecretStr = SecretStr("")
+    # The switch that opens sales to everybody. Payments stay off while something required is missing.
+    sales_open: bool = False
+    # Seller shown in the sales terms, parts separated by ";": name; address; BCE number; e-mail.
+    seller_details: SecretStr = SecretStr("")
+    # E-mails required by law (acknowledgement of a withdrawal): smtps://user:password@host:465
+    smtp_url: SecretStr = SecretStr("")
+    mail_from: str = ""
     # Firebase uids allowed to pay in test mode (comma separated).
     stripe_test_uids: SecretStr = SecretStr("")
     # AI credit packs: off while the app opens without AI. Packs already paid are still credited.
@@ -145,7 +153,15 @@ class Settings(BaseSettings):
     def _strip_api_key(cls, value: str) -> str:
         return (value or "").strip()
 
-    @field_validator("stripe_secret_key", "stripe_webhook_secret", "stripe_test_uids")
+    @field_validator(
+        "stripe_secret_key",
+        "stripe_webhook_secret",
+        "stripe_test_uids",
+        "stripe_live_secret_key",
+        "stripe_live_webhook_secret",
+        "seller_details",
+        "smtp_url",
+    )
     @classmethod
     def _strip_secret(cls, value: SecretStr) -> SecretStr:
         return SecretStr(value.get_secret_value().strip())

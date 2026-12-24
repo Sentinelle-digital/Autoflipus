@@ -14,11 +14,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from .api.account import router as account_router
 from .api.billing import public_router as billing_public_router
 from .api.billing import router as billing_router
+from .api.legal import router as legal_router
 from .api.routes import router as api_router
 from .core.client_rate_limit import ClientRateLimiter, client_ip_of
 from .config import Settings, get_settings
 from .core.logging import configure_logging
-from .runtime import build_runtime
+from .runtime import Runtime, build_runtime
 from .services.rule_store import FirestoreRuleStore
 from .services.scheduler import ScrapeScheduler
 from .storage.repository import Repository
@@ -41,6 +42,16 @@ async def _restore_rules(rule_store: FirestoreRuleStore) -> None:
             delay = min(delay * 2, 300.0)
 
 
+async def _announce_opening(runtime: Runtime) -> None:
+    """The phones to notify are known once the alert rules are back."""
+    while runtime.rule_store is not None and not runtime.rule_store.ready:
+        await asyncio.sleep(2)
+    try:
+        await runtime.sales.announce_opening()
+    except Exception as exc:  # The next start tries again with the people not told yet.
+        logger.warning("opening_not_announced", extra={"event": "opening_not_announced", "error": str(exc)[:200]})
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -54,6 +65,7 @@ def create_app(
     billing=None,
     account_deletion=None,
     trial=None,
+    sales=None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -79,11 +91,14 @@ def create_app(
             billing=billing,
             account_deletion=account_deletion,
             trial=trial,
+            sales=sales,
         )
         app.state.runtime = runtime
         background: list[asyncio.Task] = []
         if runtime.rule_store is not None:
             background.append(asyncio.create_task(_restore_rules(runtime.rule_store), name="alert-rules-restore"))
+        if runtime.billing.live:
+            background.append(asyncio.create_task(_announce_opening(runtime), name="announce-opening"))
         if app_settings.scheduler_enabled:
             scheduler = ScrapeScheduler(runtime.service, app_settings)
             background.append(asyncio.create_task(scheduler.run(), name="autoflip-scraper-scheduler"))
@@ -175,6 +190,7 @@ def create_app(
     app.include_router(account_router)
     app.include_router(billing_router)
     app.include_router(billing_public_router)
+    app.include_router(legal_router)
 
     @app.get("/")
     def root() -> dict[str, str]:
@@ -199,6 +215,8 @@ def create_app(
             "alert_rules": "local" if runtime.rule_store is None else ("ready" if runtime.rule_store.ready else "loading"),
             "plan_enforcement_enabled": bool(app_settings.plan_enforcement_enabled),
             "billing": "off" if not runtime.billing.configured else ("live" if runtime.billing.live else "test"),
+            # Names only. Empty = sales can be opened with AUTOFLIP_SALES_OPEN.
+            "sales_missing": runtime.billing.missing_to_open,
             "sources_total": len(runtime.service.adapters),
         }
         return payload, database_ok
