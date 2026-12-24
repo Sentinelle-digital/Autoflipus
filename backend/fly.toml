@@ -1,7 +1,7 @@
 # Alert server on Fly.io: one small machine that never sleeps (the watch runs in the background).
 # Deployed by .github/workflows/deploy-server.yml.
 app = "flipus-alertes"
-primary_region = "ams"
+primary_region = "fra"
 
 [build]
   dockerfile = "Dockerfile"
