@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { useState } from 'react';
 import { DEMO_LISTINGS, type DemoListing } from '../../data/features';
 import { DemoSourcingTab } from './demo/DemoSourcingTab';
@@ -18,13 +19,13 @@ type DemoTabKey =
   | 'alerts';
 
 const DEMO_TABS: { key: DemoTabKey; label: string }[] = [
-  { key: 'sourcing', label: 'Rechercher' },
-  { key: 'profitability', label: 'Calculer' },
-  { key: 'radar', label: 'Vérifier' },
-  { key: 'negotiation', label: 'Négocier' },
-  { key: 'import', label: 'Importer' },
-  { key: 'stock', label: 'Gérer le stock' },
-  { key: 'alerts', label: 'Surveiller' },
+  { key: 'sourcing', label: t('Rechercher') },
+  { key: 'profitability', label: t('Calculer') },
+  { key: 'radar', label: t('Vérifier') },
+  { key: 'negotiation', label: t('Négocier') },
+  { key: 'import', label: t('Importer') },
+  { key: 'stock', label: t('Gérer le stock') },
+  { key: 'alerts', label: t('Surveiller') },
 ];
 
 export function ProductDemoSection() {
@@ -52,7 +53,7 @@ export function ProductDemoSection() {
         <div className="rounded-[28px] bg-[#111613] overflow-hidden">
           <div
             role="tablist"
-            aria-label="Les fonctions de Flipus"
+            aria-label={t('Les fonctions de Flipus')}
             className="flex overflow-x-auto gap-2 p-4 sm:px-8 sm:pt-8"
           >
             {DEMO_TABS.map((tab) => {

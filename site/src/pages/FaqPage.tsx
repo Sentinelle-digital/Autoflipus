@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { ASSETS } from '../data/assets';
 import { AudienceSection } from '../components/sections/AudienceSection';
 import { FaqSection } from '../components/sections/FaqSection';
@@ -9,8 +10,8 @@ export function FaqPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMode) 
   return (
     <>
       <PageHeaderBlock
-        title="Vos questions, nos réponses."
-        subtitle="Pour les marchands, les importateurs et ceux qui se lancent."
+        title={t('Vos questions, nos réponses.')}
+        subtitle={t('Pour les marchands, les importateurs et ceux qui se lancent.')}
         image={ASSETS.ctaHorizon}
       />
       <AudienceSection />

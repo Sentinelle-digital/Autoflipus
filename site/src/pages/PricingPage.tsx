@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { ASSETS } from '../data/assets';
 import { PricingSection } from '../components/pricing/PricingSection';
 import { FinalCtaSection } from '../components/sections/FinalCtaSection';
@@ -8,8 +9,8 @@ export function PricingPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMo
   return (
     <>
       <PageHeaderBlock
-        title="Gratuit pour démarrer. Pro pour foncer."
-        subtitle="Passez à Pro quand vos affaires décollent."
+        title={t('Gratuit pour démarrer. Pro pour foncer.')}
+        subtitle={t('Passez à Pro quand vos affaires décollent.')}
         image={ASSETS.heroCoupe}
       />
       <PricingSection showComparison onOpenModal={onOpenModal} />

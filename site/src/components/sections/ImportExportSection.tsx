@@ -1,3 +1,4 @@
+import { LANG, t } from '../../lib/i18n';
 import { useState } from 'react';
 import { ArrowRight, AlertCircle, Check } from 'lucide-react';
 import {
@@ -9,7 +10,7 @@ import { EUROPEAN_MARKETS } from '../../data/markets';
 const COUNTRY = Object.fromEntries(EUROPEAN_MARKETS.map((m) => [m.code, m.name]));
 
 export function ImportExportSection() {
-  const [corridorId, setCorridorId] = useState(CORRIDOR_GUIDES[0].id);
+  const [corridorId, setCorridorId] = useState(LANG === 'nl' ? 'de-nl' : 'de-be');
   const corridor =
     CORRIDOR_GUIDES.find((c) => c.id === corridorId) ?? CORRIDOR_GUIDES[0];
 
@@ -19,15 +20,10 @@ export function ImportExportSection() {
         {/* Intro métier import-export */}
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end mb-14">
           <div className="lg:col-span-7">
-            <h2 className="font-display text-[clamp(1.9rem,3.4vw,3.1rem)] font-semibold leading-[1.1] text-[#F4F5F2]">
-              Votre import, étape par étape.
-            </h2>
+            <h2 className="font-display text-[clamp(1.9rem,3.4vw,3.1rem)] font-semibold leading-[1.1] text-[#F4F5F2]">{t('Votre import, étape par étape.')}</h2>
           </div>
           <div className="lg:col-span-5">
-            <p className="text-base leading-relaxed text-[#B2BBB6]">
-              Choisissez votre trajet : vous voyez les papiers à réunir et les
-              frais à prévoir.
-            </p>
+            <p className="text-base leading-relaxed text-[#B2BBB6]">{t('Choisissez votre trajet : vous voyez les papiers à réunir et les frais à prévoir.')}</p>
           </div>
         </div>
 
@@ -59,11 +55,11 @@ export function ImportExportSection() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/8 px-6 py-5">
             <div>
               <h3 className="font-display text-xl font-semibold text-[#F4F5F2]">
-                {COUNTRY[corridor.from]} vers {COUNTRY[corridor.to]}
+                {COUNTRY[corridor.from]}{t(' vers ')}{COUNTRY[corridor.to]}
               </h3>
             </div>
             <div className="text-sm text-[#9AA59F] sm:text-right">
-              <p>Délai habituel</p>
+              <p>{t('Délai habituel')}</p>
               <p className="font-mono text-base text-[#F4F5F2] mt-0.5">
                 {corridor.typicalDays}
               </p>
@@ -72,9 +68,7 @@ export function ImportExportSection() {
 
           <div className="grid lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/8">
             <div className="lg:col-span-6 p-6 sm:p-8">
-              <h4 className="text-base font-semibold text-[#F4F5F2] mb-4">
-                Les papiers à réunir
-              </h4>
+              <h4 className="text-base font-semibold text-[#F4F5F2] mb-4">{t('Les papiers à réunir')}</h4>
               <ul className="space-y-3">
                 {corridor.keyDocuments.map((doc) => (
                   <li key={doc} className="flex items-start gap-3 text-base text-[#D8DFDB]">
@@ -93,9 +87,7 @@ export function ImportExportSection() {
             </div>
 
             <div className="lg:col-span-6 p-6 sm:p-8">
-              <h4 className="text-base font-semibold text-[#F4F5F2] mb-4">
-                Les frais à prévoir
-              </h4>
+              <h4 className="text-base font-semibold text-[#F4F5F2] mb-4">{t('Les frais à prévoir')}</h4>
               <div className="divide-y divide-white/8 border-y border-white/8">
                 {corridor.costBreakdown.map((row) => (
                   <div
@@ -112,18 +104,14 @@ export function ImportExportSection() {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-sm text-[#7F8A84]">
-                Montants indicatifs, à confirmer avant l’achat.
-              </p>
+              <p className="mt-4 text-sm text-[#7F8A84]">{t('Montants indicatifs, à confirmer avant l’achat.')}</p>
             </div>
           </div>
         </div>
 
         {/* Parcours opérationnel en 5 étapes */}
         <div className="mb-16">
-          <h3 className="font-display text-2xl font-semibold text-[#F4F5F2] mb-8">
-            De l’annonce au stock en cinq étapes
-          </h3>
+          <h3 className="font-display text-2xl font-semibold text-[#F4F5F2] mb-8">{t('De l’annonce au stock en cinq étapes')}</h3>
           <div className="divide-y divide-white/8 border-y border-white/8">
             {IMPORT_EXPORT_STEPS.map((st) => (
               <div

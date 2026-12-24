@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useState } from 'react';
 import { Check, AlertTriangle, ShieldAlert } from 'lucide-react';
 import type { DemoListing } from '../../../data/features';
@@ -7,11 +8,11 @@ interface DemoRadarTabProps {
 }
 
 const CHECKLIST_ITEMS = [
-  'Le numéro de châssis est le même sur la voiture et les papiers',
-  'Le kilométrage est confirmé par un document officiel',
-  'Le vendeur a montré son identité et les factures d’entretien',
-  'Le prix et la TVA sont confirmés par écrit',
-  'La voiture a été essayée moteur froid',
+  t('Le numéro de châssis est le même sur la voiture et les papiers'),
+  t('Le kilométrage est confirmé par un document officiel'),
+  t('Le vendeur a montré son identité et les factures d’entretien'),
+  t('Le prix et la TVA sont confirmés par écrit'),
+  t('La voiture a été essayée moteur froid'),
 ];
 
 export function DemoRadarTab({ listing }: DemoRadarTabProps) {
@@ -33,9 +34,7 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
       {/* Jauge de risque */}
       <div className="lg:col-span-4 flex flex-col justify-between">
         <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6 text-center">
-          <p className="text-sm text-[#8F9A94] mb-4">
-            Niveau de risque
-          </p>
+          <p className="text-sm text-[#8F9A94] mb-4">{t('Niveau de risque')}</p>
           <div className="relative mx-auto h-36 w-36 flex items-center justify-center">
             <svg className="h-36 w-36 -rotate-90" viewBox="0 0 140 140">
               <circle
@@ -63,7 +62,7 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
               <span className="font-mono text-3xl font-semibold text-[#F4F5F2] tabular-nums">
                 {listing.riskScore}
               </span>
-              <span className="text-sm text-[#8F9A94]">sur 100</span>
+              <span className="text-sm text-[#8F9A94]">{t('sur 100')}</span>
             </div>
           </div>
 
@@ -71,27 +70,21 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
             className={`mt-4 text-base font-semibold ${
               listing.riskScore < 28 ? 'text-[#3FE0A3]' : 'text-amber-300'
             }`}
-          >
-            Vigilance {listing.riskLabel.toLowerCase()}
+          >{t('Vigilance ')}{t(listing.riskLabel).toLowerCase()}
           </p>
           <p className="mt-1 text-sm text-[#8F9A94]">{listing.title}</p>
         </div>
 
         <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 flex items-start gap-3">
           <ShieldAlert className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
-          <p className="text-sm leading-relaxed text-[#D8D3C4]">
-            Une aide pour vérifier, pas une garantie contre les arnaques ou les
-            défauts cachés.
-          </p>
+          <p className="text-sm leading-relaxed text-[#D8D3C4]">{t('Une aide pour vérifier, pas une garantie contre les arnaques ou les défauts cachés.')}</p>
         </div>
       </div>
 
       {/* Signaux & checklist interactive */}
       <div className="lg:col-span-8 space-y-7">
         <div>
-          <h4 className="text-base font-semibold text-[#F4F5F2] mb-3">
-            Ce que Flipus a remarqué
-          </h4>
+          <h4 className="text-base font-semibold text-[#F4F5F2] mb-3">{t('Ce que Flipus a remarqué')}</h4>
           <ul className="divide-y divide-white/8 border-y border-white/8">
             {listing.signals.map((sig) => (
               <li
@@ -125,10 +118,10 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
                   }`}
                 >
                   {sig.level === 'warn'
-                    ? 'À clarifier'
+                    ? t('À clarifier')
                     : sig.level === 'ok'
-                      ? 'Cohérent'
-                      : 'À contrôler'}
+                      ? t('Cohérent')
+                      : t('À contrôler')}
                 </span>
               </li>
             ))}
@@ -137,11 +130,9 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
 
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-base font-semibold text-[#F4F5F2]">
-              À vérifier avant de payer
-            </h4>
+            <h4 className="text-base font-semibold text-[#F4F5F2]">{t('À vérifier avant de payer')}</h4>
             <span className="font-mono text-sm text-[#3FE0A3] tabular-nums">
-              {checked.length} sur {CHECKLIST_ITEMS.length}
+              {checked.length}{t(' sur ')}{CHECKLIST_ITEMS.length}
             </span>
           </div>
           <div className="space-y-2">

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useState, useMemo } from 'react';
 import { Download } from 'lucide-react';
 import { DEMO_STOCK_ITEMS, type StockItem } from '../../../data/features';
@@ -33,21 +34,21 @@ export function DemoStockTab() {
 
   const handleExportCsv = () => {
     const header = [
-      'Référence',
-      'Véhicule',
-      'Marché',
-      'Statut',
-      'Prix achat (EUR)',
-      'Dépenses (EUR)',
-      'Prix cible (EUR)',
-      'Marge brute (EUR)',
-      'Note',
+      t('Référence'),
+      t('Véhicule'),
+      t('Marché'),
+      t('Statut'),
+      t('Prix achat (EUR)'),
+      t('Dépenses (EUR)'),
+      t('Prix cible (EUR)'),
+      t('Marge brute (EUR)'),
+      t('Note'),
     ];
     const rows = visible.map((i) => [
       i.id,
       i.vehicle,
       i.market,
-      i.status,
+      t(i.status),
       String(i.buyPrice),
       String(i.expenses),
       String(i.targetPrice),
@@ -72,7 +73,7 @@ export function DemoStockTab() {
                   : 'bg-[#0B0F0D] text-[#9AA59F] border border-white/8 hover:text-[#F4F5F2]'
               }`}
             >
-              {status}
+              {t(status)}
             </button>
           ))}
         </div>
@@ -83,26 +84,26 @@ export function DemoStockTab() {
           className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#141A17] px-4 text-sm font-medium text-[#F4F5F2] hover:border-[#3FE0A3]/60 hover:text-[#3FE0A3] transition-colors whitespace-nowrap shrink-0"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>Télécharger la liste</span>
+          <span>{t('Télécharger la liste')}</span>
         </button>
       </div>
 
       {/* Résumé portefeuille */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
-          <p className="text-sm text-[#8F9A94]">Argent investi</p>
+          <p className="text-sm text-[#8F9A94]">{t('Argent investi')}</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#F4F5F2] tabular-nums">
             {formatEuro(totals.invested)}
           </p>
         </div>
         <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
-          <p className="text-sm text-[#8F9A94]">Revente prévue</p>
+          <p className="text-sm text-[#8F9A94]">{t('Revente prévue')}</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#F4F5F2] tabular-nums">
             {formatEuro(totals.target)}
           </p>
         </div>
         <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
-          <p className="text-sm text-[#8F9A94]">Marge prévue</p>
+          <p className="text-sm text-[#8F9A94]">{t('Marge prévue')}</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#3FE0A3] tabular-nums">
             +{formatEuro(totals.margin)}
           </p>
@@ -114,13 +115,13 @@ export function DemoStockTab() {
         <table className="w-full min-w-[680px] text-left text-base">
           <thead className="border-b border-white/8 text-sm text-[#7F8A84]">
             <tr>
-              <th className="py-3 px-4 font-medium">Réf.</th>
-              <th className="py-3 px-4 font-medium">Véhicule</th>
-              <th className="py-3 px-4 font-medium">Pays</th>
-              <th className="py-3 px-4 font-medium">Statut</th>
-              <th className="py-3 px-4 font-medium text-right">Achat + frais</th>
-              <th className="py-3 px-4 font-medium text-right">Revente</th>
-              <th className="py-3 px-4 font-medium text-right">Marge</th>
+              <th className="py-3 px-4 font-medium">{t('Réf.')}</th>
+              <th className="py-3 px-4 font-medium">{t('Véhicule')}</th>
+              <th className="py-3 px-4 font-medium">{t('Pays')}</th>
+              <th className="py-3 px-4 font-medium">{t('Statut')}</th>
+              <th className="py-3 px-4 font-medium text-right">{t('Achat + frais')}</th>
+              <th className="py-3 px-4 font-medium text-right">{t('Revente')}</th>
+              <th className="py-3 px-4 font-medium text-right">{t('Marge')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/6">
@@ -145,7 +146,7 @@ export function DemoStockTab() {
                     {row.market}
                   </td>
                   <td className="py-3.5 px-4 text-sm text-[#C7D0CB]">
-                    {row.status}
+                    {t(row.status)}
                   </td>
                   <td className="py-3.5 px-4 font-mono text-sm text-right text-[#B2BBB6] tabular-nums">
                     {formatEuro(row.buyPrice + row.expenses)}
@@ -166,14 +167,10 @@ export function DemoStockTab() {
       {/* Note & documents du dossier sélectionné */}
       <div className="rounded-xl border border-white/8 bg-[#0B0F0D] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="text-sm text-[#8F9A94]">
-            Note sur la voiture
-          </p>
+          <p className="text-sm text-[#8F9A94]">{t('Note sur la voiture')}</p>
           <p className="mt-1 text-base text-[#E6EAE7]">{activeItem.note}</p>
         </div>
-        <span className="text-sm text-[#7F8A84] shrink-0">
-          Dépenses, notes et documents
-        </span>
+        <span className="text-sm text-[#7F8A84] shrink-0">{t('Dépenses, notes et documents')}</span>
       </div>
     </div>
   );

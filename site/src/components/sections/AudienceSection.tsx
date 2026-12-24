@@ -1,15 +1,16 @@
+import { t } from '../../lib/i18n';
 const AUDIENCES = [
   {
-    title: 'Vous êtes marchand',
-    body: 'Trouvez vos prochaines voitures plus vite et gardez l’œil sur la marge de chaque véhicule.',
+    title: t('Vous êtes marchand'),
+    body: t('Trouvez vos prochaines voitures plus vite et gardez l’œil sur la marge de chaque véhicule.'),
   },
   {
-    title: 'Vous importez',
-    body: 'Comptez le transport, les taxes et les papiers avant de verser un acompte.',
+    title: t('Vous importez'),
+    body: t('Comptez le transport, les taxes et les papiers avant de verser un acompte.'),
   },
   {
-    title: 'Vous débutez',
-    body: 'Fixez votre prix maximum et suivez une liste de contrôle claire à chaque achat.',
+    title: t('Vous débutez'),
+    body: t('Fixez votre prix maximum et suivez une liste de contrôle claire à chaque achat.'),
   },
 ];
 

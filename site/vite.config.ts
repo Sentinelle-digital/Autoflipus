@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {NL} from './src/lib/nl';
 
 // Le téléchargement est public. ANDROID_OPEN=0 le referme.
 const ANDROID_OPEN = process.env.ANDROID_OPEN !== '0';
@@ -18,6 +19,52 @@ const PAGE_TITLES: Record<string, string> = {
   conditions: 'Conditions d’utilisation',
   ...(ANDROID_OPEN ? {telecharger: 'Télécharger'} : {}),
 };
+
+const SITE = 'https://flipus.be';
+const HOME_TITLE = 'Flipus – Connaissez votre marge avant d’acheter';
+const DESCRIPTION =
+  'Trouvez des voitures dans six pays, comptez tous les frais et voyez ce qu’il vous restera vraiment. Gratuit sur Android.';
+const DESCRIPTION_NL =
+  'Vind auto’s in zes landen, tel alle kosten mee en zie wat je echt overhoudt. Gratis op Android.';
+const APP_DESCRIPTION =
+  "Application d'achat-revente de voitures : recherche dans six pays, calcul de marge, radar anti-arnaque, négociation et suivi de stock.";
+const APP_DESCRIPTION_NL =
+  "App om auto's te kopen en te verkopen: zoeken in zes landen, margeberekening, radar tegen oplichting, onderhandelen en voorraad beheren.";
+
+function pageUrl(page: string, lang: 'fr' | 'nl'): string {
+  return `${SITE}/${lang === 'nl' ? 'nl/' : ''}${page}`;
+}
+
+function alternates(page: string, tag: string, indent: string): string {
+  return [
+    ['fr', pageUrl(page, 'fr')],
+    ['nl', pageUrl(page, 'nl')],
+    ['x-default', pageUrl(page, 'fr')],
+  ]
+    .map(([lang, url]) => `${indent}<${tag} rel="alternate" hreflang="${lang}" href="${url}" />`)
+    .join('\n');
+}
+
+function localizeHtml(html: string, page: string, lang: 'fr' | 'nl'): string {
+  const french = page ? `${PAGE_TITLES[page]} – Flipus` : HOME_TITLE;
+  const title = lang === 'nl' ? NL[french] : french;
+  if (!title || !html.includes(HOME_TITLE) || !html.includes(DESCRIPTION) || !html.includes(APP_DESCRIPTION)) {
+    throw new Error(`Titre ou description à revoir pour « ${french} » (${lang})`);
+  }
+  const head =
+    `    <link rel="canonical" href="${pageUrl(page, lang)}" />\n` +
+    `${alternates(page, 'link', '    ')}\n` +
+    `    <meta property="og:url" content="${pageUrl(page, lang)}" />\n  </head>`;
+  let out = html.replaceAll(HOME_TITLE, title).replace('  </head>', head);
+  if (lang === 'nl') {
+    out = out
+      .replace('<html lang="fr">', '<html lang="nl">')
+      .replaceAll(DESCRIPTION, DESCRIPTION_NL)
+      .replace(APP_DESCRIPTION, APP_DESCRIPTION_NL)
+      .replace('content="fr_BE"', 'content="nl_BE"');
+  }
+  return out;
+}
 
 export default defineConfig(() => {
   return {
@@ -41,24 +88,26 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          if (ANDROID_OPEN) {
-            const sitemap = path.join(distDir, 'sitemap.xml');
-            const entry =
-              '  <url>\n    <loc>https://flipus.be/telecharger</loc>\n' +
-              '    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>\n';
-            fs.writeFileSync(
-              sitemap,
-              fs.readFileSync(sitemap, 'utf8').replace('</urlset>', `${entry}</urlset>`),
-            );
-          }
-          // One HTML file per page, so direct links get their own title.
+          // Un fichier HTML par page et par langue, pour que chaque lien direct
+          // ait son titre, sa langue et le lien vers l'autre version.
           const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-          for (const [page, title] of Object.entries(PAGE_TITLES)) {
-            fs.writeFileSync(
-              path.join(distDir, `${page}.html`),
-              html.replace(/<title>.*?<\/title>/, `<title>${title} – Flipus</title>`),
-            );
+          fs.mkdirSync(path.join(distDir, 'nl'), {recursive: true});
+          const pages = ['', ...Object.keys(PAGE_TITLES)];
+          for (const page of pages) {
+            fs.writeFileSync(path.join(distDir, `${page || 'index'}.html`), localizeHtml(html, page, 'fr'));
+            fs.writeFileSync(path.join(distDir, 'nl', `${page || 'index'}.html`), localizeHtml(html, page, 'nl'));
           }
+          const urls = pages.flatMap((page) =>
+            (['fr', 'nl'] as const).map(
+              (lang) => `  <url>\n    <loc>${pageUrl(page, lang)}</loc>\n${alternates(page, 'xhtml:link', '    ')}\n  </url>`,
+            ),
+          );
+          fs.writeFileSync(
+            path.join(distDir, 'sitemap.xml'),
+            '<?xml version="1.0" encoding="UTF-8"?>\n' +
+              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+              `${urls.join('\n')}\n</urlset>\n`,
+          );
         },
       },
     ],

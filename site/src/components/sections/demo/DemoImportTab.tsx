@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useState } from 'react';
 import { EUROPEAN_MARKETS, type MarketCode } from '../../../data/markets';
 
@@ -27,38 +28,26 @@ export function DemoImportTab() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6">
-          <h4 className="text-base font-semibold text-[#F4F5F2]">
-            Les papiers
-          </h4>
+          <h4 className="text-base font-semibold text-[#F4F5F2]">{t('Les papiers')}</h4>
           <p className="mt-3 text-base leading-relaxed text-[#B2BBB6]">
             {market.importNote}
           </p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6">
-          <h4 className="text-base font-semibold text-[#F4F5F2]">
-            La TVA
-          </h4>
-          <p className="mt-3 text-base leading-relaxed text-[#B2BBB6]">
-            Demandez si la TVA est récupérable. Une voiture de moins de 6 mois ou
-            de moins de 6 000 km est traitée comme neuve. Hors Union européenne,
-            comptez aussi la douane.
-          </p>
+          <h4 className="text-base font-semibold text-[#F4F5F2]">{t('La TVA')}</h4>
+          <p className="mt-3 text-base leading-relaxed text-[#B2BBB6]">{t('Demandez si la TVA est récupérable. Une voiture de moins de 6 mois ou de moins de 6 000 km est traitée comme neuve. Hors Union européenne, comptez aussi la douane.')}</p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6">
-          <h4 className="text-base font-semibold text-[#F4F5F2]">
-            Les zones basses émissions
-          </h4>
+          <h4 className="text-base font-semibold text-[#F4F5F2]">{t('Les zones basses émissions')}</h4>
           <p className="mt-3 text-base leading-relaxed text-[#B2BBB6]">
             {market.lezNote}
           </p>
         </div>
       </div>
 
-      <p className="text-sm leading-relaxed text-[#7F8A84] border-t border-white/8 pt-4">
-        Les règles changent : vérifiez-les auprès des autorités avant d’acheter.
-      </p>
+      <p className="text-sm leading-relaxed text-[#7F8A84] border-t border-white/8 pt-4">{t('Les règles changent : vérifiez-les auprès des autorités avant d’acheter.')}</p>
     </div>
   );
 }

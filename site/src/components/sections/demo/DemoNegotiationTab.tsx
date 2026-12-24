@@ -1,9 +1,10 @@
+import { LANG, t } from '../../../lib/i18n';
 import { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { NEGOTIATION_TEMPLATES } from '../../../data/features';
 
 export function DemoNegotiationTab() {
-  const [lang, setLang] = useState<'fr' | 'nl'>('fr');
+  const [lang, setLang] = useState<'fr' | 'nl'>(LANG);
   const [templateId, setTemplateId] = useState(NEGOTIATION_TEMPLATES[0].id);
   const [copied, setCopied] = useState(false);
 
@@ -27,7 +28,7 @@ export function DemoNegotiationTab() {
     <div className="grid gap-8 lg:grid-cols-12">
       <div className="lg:col-span-4 space-y-5">
         <div>
-          <p className="text-sm text-[#8F9A94] mb-2">Langue du vendeur</p>
+          <p className="text-sm text-[#8F9A94] mb-2">{t('Langue du vendeur')}</p>
           <div className="inline-flex rounded-lg border border-white/10 bg-[#070908] p-1 w-full">
             <button
               type="button"
@@ -55,7 +56,7 @@ export function DemoNegotiationTab() {
         </div>
 
         <div>
-          <p className="text-sm text-[#8F9A94] mb-2">Votre message</p>
+          <p className="text-sm text-[#8F9A94] mb-2">{t('Votre message')}</p>
           <div className="space-y-2">
             {NEGOTIATION_TEMPLATES.map((item) => {
               const active = item.id === templateId;
@@ -89,7 +90,7 @@ export function DemoNegotiationTab() {
           </div>
 
           <div className="max-w-lg rounded-xl bg-[#111613] border border-white/8 p-4">
-            <p className="text-sm text-[#7F8A84] mb-1">Vendeur</p>
+            <p className="text-sm text-[#7F8A84] mb-1">{t('Vendeur')}</p>
             <p className="text-base leading-relaxed text-[#C7D0CB]">
               {lang === 'fr'
                 ? 'Bonjour, le véhicule est toujours visible sur rendez-vous à Eindhoven. N’hésitez pas pour toute question.'
@@ -98,9 +99,7 @@ export function DemoNegotiationTab() {
           </div>
 
           <div className="ml-auto max-w-xl rounded-xl bg-[#0F241C] border border-[#3FE0A3]/25 p-4">
-            <p className="text-sm text-[#3FE0A3] mb-1">
-              Votre message
-            </p>
+            <p className="text-sm text-[#3FE0A3] mb-1">{t('Votre message')}</p>
             <p className="text-base leading-relaxed text-[#F4F5F2]">
               {messageText}
             </p>
@@ -108,9 +107,7 @@ export function DemoNegotiationTab() {
         </div>
 
         <div className="mt-6 pt-4 border-t border-white/8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="text-sm text-[#7F8A84]">
-            Relisez avant d’envoyer. Flipus n’envoie rien à votre place.
-          </p>
+          <p className="text-sm text-[#7F8A84]">{t('Relisez avant d’envoyer. Flipus n’envoie rien à votre place.')}</p>
           <button
             type="button"
             onClick={handleCopy}
@@ -119,12 +116,12 @@ export function DemoNegotiationTab() {
             {copied ? (
               <>
                 <Check className="h-3.5 w-3.5 text-[#3FE0A3]" />
-                <span>Message copié</span>
+                <span>{t('Message copié')}</span>
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" />
-                <span>Copier le message</span>
+                <span>{t('Copier le message')}</span>
               </>
             )}
           </button>

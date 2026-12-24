@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { Download } from 'lucide-react';
 import { ASSETS } from '../data/assets';
 import { APK_FACTS, APK_URL } from '../data/android';
@@ -5,35 +6,35 @@ import { PageHeaderBlock } from '../components/navigation/PageHierarchyNav';
 
 const STEPS = [
   {
-    title: 'Téléchargez le fichier',
-    text: 'Ouvrez cette page sur votre téléphone et appuyez sur le bouton. Si le navigateur vous demande de confirmer, acceptez le fichier Flipus.apk.',
+    title: t('Téléchargez le fichier'),
+    text: t('Ouvrez cette page sur votre téléphone et appuyez sur le bouton. Si le navigateur vous demande de confirmer, acceptez le fichier Flipus.apk.'),
   },
   {
-    title: 'Autorisez votre navigateur',
-    text: 'Ouvrez Flipus.apk. Android demande l’autorisation d’installer une application venue de votre navigateur : appuyez sur Paramètres, activez-la, puis revenez en arrière.',
+    title: t('Autorisez votre navigateur'),
+    text: t('Ouvrez Flipus.apk. Android demande l’autorisation d’installer une application venue de votre navigateur : appuyez sur Paramètres, activez-la, puis revenez en arrière.'),
   },
   {
-    title: 'Laissez Play Protect vérifier',
-    text: 'Appuyez sur Installer. Si Google Play Protect propose d’analyser l’application, acceptez. S’il la signale comme dangereuse, arrêtez l’installation.',
+    title: t('Laissez Play Protect vérifier'),
+    text: t('Appuyez sur Installer. Si Google Play Protect propose d’analyser l’application, acceptez. S’il la signale comme dangereuse, arrêtez l’installation.'),
   },
   {
-    title: 'Créez votre compte',
-    text: 'Ouvrez Flipus et inscrivez-vous avec votre e-mail ou Google. Dès que votre adresse est confirmée, vos 14 jours de Pro commencent. Vous pouvez ensuite retirer l’autorisation donnée à votre navigateur.',
+    title: t('Créez votre compte'),
+    text: t('Ouvrez Flipus et inscrivez-vous avec votre e-mail ou Google. Dès que votre adresse est confirmée, vos 14 jours de Pro commencent. Vous pouvez ensuite retirer l’autorisation donnée à votre navigateur.'),
   },
 ];
 
 const NOTES = [
   {
-    title: 'Vous avez un Samsung ?',
-    text: 'Le « Bloqueur automatique » peut refuser les applications hors Play Store. Il se trouve dans Paramètres, Sécurité et confidentialité. Si vous le désactivez pour installer Flipus, réactivez-le juste après.',
+    title: t('Vous avez un Samsung ?'),
+    text: t('Le « Bloqueur automatique » peut refuser les applications hors Play Store. Il se trouve dans Paramètres, Sécurité et confidentialité. Si vous le désactivez pour installer Flipus, réactivez-le juste après.'),
   },
   {
-    title: 'Les mises à jour',
-    text: 'L’application vous prévient quand une nouvelle version est prête. Téléchargez-la et installez-la par-dessus l’ancienne, sans la désinstaller.',
+    title: t('Les mises à jour'),
+    text: t('L’application vous prévient quand une nouvelle version est prête. Téléchargez-la et installez-la par-dessus l’ancienne, sans la désinstaller.'),
   },
   {
-    title: 'Hors du Play Store',
-    text: 'Flipus se télécharge sur flipus.be, pas sur le Play Store. Ne l’installez pas depuis un autre site. L’application est réservée aux personnes de 18 ans et plus.',
+    title: t('Hors du Play Store'),
+    text: t('Flipus se télécharge sur flipus.be, pas sur le Play Store. Ne l’installez pas depuis un autre site. L’application est réservée aux personnes de 18 ans et plus.'),
   },
 ];
 
@@ -41,7 +42,7 @@ function DownloadButton({ className = '' }: { className?: string }) {
   return (
     <a href={APK_URL} className={`btn-main ${className}`}>
       <Download className="h-5 w-5" />
-      <span>Télécharger Flipus</span>
+      <span>{t('Télécharger Flipus')}</span>
     </a>
   );
 }
@@ -50,8 +51,8 @@ export function DownloadPage() {
   return (
     <>
       <PageHeaderBlock
-        title="Flipus sur votre Android."
-        subtitle="Quatre étapes, quelques minutes, et vous cherchez votre première affaire."
+        title={t('Flipus sur votre Android.')}
+        subtitle={t('Quatre étapes, quelques minutes, et vous cherchez votre première affaire.')}
         image={ASSETS.ctaHorizon}
       />
       <section className="bg-[#F1F3EE] py-16 text-[#0B0F0D] sm:py-24">

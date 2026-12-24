@@ -1,5 +1,7 @@
+import { LOCALE } from './i18n';
+
 export function formatEuro(value: number): string {
-  return new Intl.NumberFormat('fr-BE', {
+  return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
     currency: 'EUR',
     maximumFractionDigits: 0,
@@ -7,7 +9,7 @@ export function formatEuro(value: number): string {
 }
 
 export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('fr-BE').format(Math.round(value));
+  return new Intl.NumberFormat(LOCALE).format(Math.round(value));
 }
 
 export function downloadCsv(filename: string, rows: string[][]): void {

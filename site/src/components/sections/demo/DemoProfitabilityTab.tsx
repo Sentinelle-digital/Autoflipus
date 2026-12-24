@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useState, useEffect } from 'react';
 import type { DemoListing } from '../../../data/features';
 import { formatEuro } from '../../../lib/format';
@@ -14,19 +15,19 @@ const SCENARIO_META: Record<
   { label: string; factor: number; note: string }
 > = {
   prudent: {
-    label: 'Prudent',
+    label: t('Prudent'),
     factor: 0.96,
-    note: 'Vente rapide, 4 % sous le prix du marché.',
+    note: t('Vente rapide, 4 % sous le prix du marché.'),
   },
   realiste: {
-    label: 'Réaliste',
+    label: t('Réaliste'),
     factor: 1.0,
-    note: 'Au prix habituel du marché.',
+    note: t('Au prix habituel du marché.'),
   },
   ambitieux: {
-    label: 'Ambitieux',
+    label: t('Ambitieux'),
     factor: 1.035,
-    note: 'Voiture très bien présentée, vente plus longue.',
+    note: t('Voiture très bien présentée, vente plus longue.'),
   },
 };
 
@@ -84,9 +85,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
         <div className="space-y-5">
           <div>
             <div className="flex items-center justify-between text-sm mb-2">
-              <label htmlFor="af-prof-buy" className="text-[#B2BBB6]">
-                Prix d’achat négocié
-              </label>
+              <label htmlFor="af-prof-buy" className="text-[#B2BBB6]">{t('Prix d’achat négocié')}</label>
               <span className="font-mono text-base text-[#F4F5F2] tabular-nums">
                 {formatEuro(buyPrice)}
               </span>
@@ -105,9 +104,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
 
           <div>
             <div className="flex items-center justify-between text-sm mb-2">
-              <label htmlFor="af-prof-import" className="text-[#B2BBB6]">
-                Frais d’importation & transport
-              </label>
+              <label htmlFor="af-prof-import" className="text-[#B2BBB6]">{t('Frais d’importation & transport')}</label>
               <span className="font-mono text-base text-[#F4F5F2] tabular-nums">
                 {formatEuro(importFees)}
               </span>
@@ -126,9 +123,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
 
           <div>
             <div className="flex items-center justify-between text-sm mb-2">
-              <label htmlFor="af-prof-prep" className="text-[#B2BBB6]">
-                Préparation & remise en état
-              </label>
+              <label htmlFor="af-prof-prep" className="text-[#B2BBB6]">{t('Préparation & remise en état')}</label>
               <span className="font-mono text-base text-[#F4F5F2] tabular-nums">
                 {formatEuro(prepFees)}
               </span>
@@ -146,22 +141,18 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
           </div>
         </div>
 
-        <p className="text-sm leading-relaxed text-[#7F8A84]">
-          Montants donnés en exemple.
-        </p>
+        <p className="text-sm leading-relaxed text-[#7F8A84]">{t('Montants donnés en exemple.')}</p>
       </div>
 
       {/* Colonne droite : Scénarios, marge nette & décomposition visuelle */}
       <div className="min-w-0 lg:col-span-7 flex flex-col justify-between lg:pl-8 lg:hairline-l">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <span className="text-sm font-medium text-[#8F9A94]">
-              Scénario de revente
-            </span>
+            <span className="text-sm font-medium text-[#8F9A94]">{t('Scénario de revente')}</span>
             <div
               className="inline-flex items-center gap-1 rounded-lg bg-[#070908] border border-white/10 p-1"
               role="group"
-              aria-label="Choisir un scénario de revente"
+              aria-label={t('Choisir un scénario de revente')}
             >
               {(Object.keys(SCENARIO_META) as ScenarioKey[]).map((key) => (
                 <button
@@ -187,7 +178,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
           {/* Résultats majeurs */}
           <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-6 border-y border-white/8 py-6">
             <div>
-              <p className="text-sm text-[#8F9A94]">Marge nette estimée</p>
+              <p className="text-sm text-[#8F9A94]">{t('Marge nette estimée')}</p>
               <p
                 className={`mt-1 font-mono text-2xl sm:text-3xl font-semibold tabular-nums ${
                   netMargin >= 0 ? 'text-[#3FE0A3]' : 'text-amber-300'
@@ -197,73 +188,69 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
                 {formatEuro(netMargin)}
               </p>
               <p className="mt-1 font-mono text-sm text-[#9AA59F] tabular-nums">
-                {marginPct.toFixed(1)} % du coût total
-              </p>
+                {marginPct.toFixed(1)}{t(' % du coût total')}</p>
             </div>
 
             <div>
-              <p className="text-sm text-[#8F9A94]">Prix de revente</p>
+              <p className="text-sm text-[#8F9A94]">{t('Prix de revente')}</p>
               <p className="mt-1 font-mono text-2xl sm:text-3xl font-medium text-[#F4F5F2] tabular-nums">
                 {formatEuro(targetResale)}
               </p>
-              <p className="mt-1 text-sm text-[#7F8A84]">
-                Coût complet : {formatEuro(totalCost)}
+              <p className="mt-1 text-sm text-[#7F8A84]">{t('Coût complet : ')}{formatEuro(totalCost)}
               </p>
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <p className="text-sm text-[#8F9A94]">Prix à ne pas dépasser</p>
+              <p className="text-sm text-[#8F9A94]">{t('Prix à ne pas dépasser')}</p>
               <p className="mt-1 font-mono text-2xl sm:text-3xl font-medium text-[#F4F5F2] tabular-nums">
                 {formatEuro(maxBuyCeiling)}
               </p>
-              <p className="mt-1 text-sm text-[#7F8A84]">
-                Pour préserver {formatEuro(targetMinMargin)} de marge
-              </p>
+              <p className="mt-1 text-sm text-[#7F8A84]">{t('Pour préserver ')}{formatEuro(targetMinMargin)}{t(' de marge')}</p>
             </div>
           </div>
 
           {/* Barre de décomposition visuelle */}
           <div className="mt-6">
             <div className="flex items-center justify-between text-sm text-[#8F9A94] mb-2">
-              <span>Où va l’argent</span>
+              <span>{t('Où va l’argent')}</span>
               <span className="font-mono tabular-nums">{formatEuro(targetResale)}</span>
             </div>
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#070908]">
               <div
                 style={{ width: `${buyPct}%` }}
                 className="bg-[#4D5A54] transition-all duration-200"
-                title="Prix d’achat"
+                title={t('Prix d’achat')}
               />
               <div
                 style={{ width: `${feesPct}%` }}
                 className="bg-[#88968F] transition-all duration-200"
-                title="Frais importation et préparation"
+                title={t('Frais importation et préparation')}
               />
               <div
                 style={{ width: `${marginBarPct}%` }}
                 className="bg-[#3FE0A3] transition-all duration-200"
-                title="Marge nette"
+                title={t('Marge nette')}
               />
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-4 text-sm">
               <div>
                 <span className="inline-block h-2 w-2 rounded-xs bg-[#4D5A54] mr-2" />
-                <span className="text-[#A3AEA8]">Achat</span>
+                <span className="text-[#A3AEA8]">{t('Achat')}</span>
                 <p className="mt-0.5 font-mono text-[#F4F5F2] tabular-nums">
                   {formatEuro(buyPrice)}
                 </p>
               </div>
               <div>
                 <span className="inline-block h-2 w-2 rounded-xs bg-[#88968F] mr-2" />
-                <span className="text-[#A3AEA8]">Import & prépa</span>
+                <span className="text-[#A3AEA8]">{t('Import & prépa')}</span>
                 <p className="mt-0.5 font-mono text-[#F4F5F2] tabular-nums">
                   {formatEuro(importFees + prepFees)}
                 </p>
               </div>
               <div>
                 <span className="inline-block h-2 w-2 rounded-xs bg-[#3FE0A3] mr-2" />
-                <span className="text-[#A3AEA8]">Marge nette</span>
+                <span className="text-[#A3AEA8]">{t('Marge nette')}</span>
                 <p className="mt-0.5 font-mono text-[#3FE0A3] tabular-nums">
                   {netMargin >= 0 ? '+' : ''}
                   {formatEuro(netMargin)}

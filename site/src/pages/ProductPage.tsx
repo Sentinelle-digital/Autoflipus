@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { ASSETS } from '../data/assets';
 import { ProductDemoSection } from '../components/sections/ProductDemoSection';
 import { DownloadBanner } from '../components/sections/DownloadBanner';
@@ -9,8 +10,8 @@ export function ProductPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMo
   return (
     <>
       <PageHeaderBlock
-        title="Comment ça marche."
-        subtitle="Trouvez une voiture, calculez votre marge, vérifiez l’annonce, préparez votre message. Touchez chaque étape."
+        title={t('Comment ça marche.')}
+        subtitle={t('Trouvez une voiture, calculez votre marge, vérifiez l’annonce, préparez votre message. Touchez chaque étape.')}
         image={ASSETS.demoHatch}
       />
       <ProductDemoSection />

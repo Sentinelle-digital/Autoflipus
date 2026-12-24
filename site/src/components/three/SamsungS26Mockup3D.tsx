@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -97,7 +98,7 @@ function paintPhoneScreenCanvas(
   ctx.fillText(preset.headerTitle, 36, 148);
 
   // Sélecteur visuel d'onglets
-  const tabs = ['Trouver', 'Calculer', 'Importer'];
+  const tabs = [t('Trouver'), t('Calculer'), t('Importer')];
   const tabY = 180;
   const tabW = (W - 72 - 16) / 3;
   tabs.forEach((label, idx) => {
@@ -132,7 +133,7 @@ function paintPhoneScreenCanvas(
   ctx.textAlign = 'left';
   ctx.fillStyle = '#8F9A94';
   ctx.font = '500 16px "DM Sans Variable", sans-serif';
-  ctx.fillText('Exemple', 60, 290);
+  ctx.fillText(t('Exemple'), 60, 290);
 
   ctx.fillStyle = '#F4F5F2';
   ctx.font = '700 28px "Manrope Variable", sans-serif';
@@ -153,7 +154,7 @@ function paintPhoneScreenCanvas(
   const cols = [
     { l: preset.priceLabel, v: preset.priceValue, c: '#F4F5F2' },
     { l: preset.highlightLabel, v: preset.highlightValue, c: '#3FE0A3' },
-    { l: preset.riskLabel, v: preset.riskValue, c: '#E6EAE7' },
+    { l: t(preset.riskLabel), v: preset.riskValue, c: '#E6EAE7' },
   ];
   cols.forEach((col, idx) => {
     const cx = 60 + idx * 140;
@@ -169,7 +170,7 @@ function paintPhoneScreenCanvas(
   let rowY = 556;
   ctx.fillStyle = '#8F9A94';
   ctx.font = '500 17px "DM Sans Variable", sans-serif';
-  ctx.fillText('En un coup d’œil', 36, rowY - 12);
+  ctx.fillText(t('En un coup d’œil'), 36, rowY - 12);
 
   preset.rows.forEach((row) => {
     roundRectPath(ctx, 36, rowY + 6, W - 72, 68, 14);
@@ -696,9 +697,7 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
         ))}
       </div>
 
-      <p className="mt-2.5 text-sm text-[#7F8A84] text-center">
-        Faites tourner le téléphone
-      </p>
+      <p className="mt-2.5 text-sm text-[#7F8A84] text-center">{t('Faites tourner le téléphone')}</p>
     </div>
   );
 }

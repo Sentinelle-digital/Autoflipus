@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Check } from 'lucide-react';
 import { PRICING_COMPARISON, PRICING_PLANS, type PricingPlan } from '../../data/pricing';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
@@ -39,9 +40,7 @@ export function PricingSection({ title, showComparison = false, onOpenModal }: P
               <h3 className="font-display text-2xl font-bold">
                 {plan.name}
                 {plan.soon ? (
-                  <span className="ml-3 rounded-full bg-white/14 px-3 py-1 align-middle font-sans text-sm font-semibold tracking-normal">
-                    Bientôt
-                  </span>
+                  <span className="ml-3 rounded-full bg-white/14 px-3 py-1 align-middle font-sans text-sm font-semibold tracking-normal">{t('Bientôt')}</span>
                 ) : null}
                 {plan.offer ? (
                   <span className="ml-3 inline-block rounded-full bg-[#0B0F0D] px-3 py-1 align-middle font-sans text-sm font-semibold tracking-normal text-white">
@@ -73,35 +72,26 @@ export function PricingSection({ title, showComparison = false, onOpenModal }: P
                     : 'bg-[#0B0F0D] text-white hover:bg-[#26302B]'
                 }`}
               >
-                {plan.soon ? 'En savoir plus' : plan.offer ? 'Essayer Pro gratuitement' : `Choisir ${plan.name}`}
+                {plan.soon ? t('En savoir plus') : plan.offer ? t('Essayer Pro gratuitement') : t('Choisir Gratuit')}
               </button>
             </article>
           ))}
         </div>
         <div className="mt-12 max-w-3xl space-y-3 text-base leading-relaxed text-[#47524C]">
-          <p>
-            Chaque nouveau compte reçoit 14 jours de Pro complet, une fois par personne et sans
-            carte. Tant que l’abonnement n’est pas en vente, l’essai continue après les 14 jours.
-            L’application vous prévient au moins 7 jours avant la vraie fin.
-          </p>
-          <p>
-            Vous voulez garder Pro ensuite ? Touchez « Réserver Pro » dans l’application, page
-            Compte. C’est sans carte et sans engagement.
-          </p>
+          <p>{t('Chaque nouveau compte reçoit 14 jours de Pro complet, une fois par personne et sans carte. Tant que l’abonnement n’est pas en vente, l’essai continue après les 14 jours. L’application vous prévient au moins 7 jours avant la vraie fin.')}</p>
+          <p>{t('Vous voulez garder Pro ensuite ? Touchez « Réserver Pro » dans l’application, page Compte. C’est sans carte et sans engagement.')}</p>
         </div>
 
         {showComparison ? (
           <div className="mt-24">
-            <h2 className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
-              Gratuit ou Pro ?
-            </h2>
+            <h2 className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{t('Gratuit ou Pro ?')}</h2>
             <table className="mt-8 w-full border-collapse text-left text-base">
               <thead>
                 <tr className="border-b-2 border-[#0B0F0D]">
                   <th className="py-4 pr-4 font-semibold">
-                    <span className="sr-only">Fonction</span>
+                    <span className="sr-only">{t('Fonction')}</span>
                   </th>
-                  <th className="w-[24%] py-4 pr-4 font-display text-lg font-bold">Gratuit</th>
+                  <th className="w-[24%] py-4 pr-4 font-display text-lg font-bold">{t('Gratuit')}</th>
                   <th className="w-[30%] py-4 font-display text-lg font-bold">Pro</th>
                 </tr>
               </thead>

@@ -1,3 +1,4 @@
+import { LANG, t } from '../../lib/i18n';
 import { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -33,7 +34,7 @@ const CONNECTIONS: [MarketCode, MarketCode][] = [
 ];
 
 export function EuropeanMarketsSection() {
-  const [selectedCode, setSelectedCode] = useState<MarketCode>('BE');
+  const [selectedCode, setSelectedCode] = useState<MarketCode>(LANG === 'nl' ? 'NL' : 'BE');
   const sectionRef = useRef<HTMLElement>(null);
 
   const selectedMarket =
@@ -77,7 +78,7 @@ export function EuropeanMarketsSection() {
         <div
           className="em-reveal flex flex-wrap items-center gap-2 mb-8"
           role="tablist"
-          aria-label="Choisir un marché européen"
+          aria-label={t('Choisir un marché européen')}
         >
           {EUROPEAN_MARKETS.map((m) => {
             const active = m.code === selectedCode;
@@ -107,7 +108,7 @@ export function EuropeanMarketsSection() {
               viewBox="120 50 480 470"
               className="w-full h-auto max-h-[500px]"
               role="img"
-              aria-label="Carte des six marchés européens couverts par Flipus : Belgique, Pays-Bas, Luxembourg, France, Allemagne et Espagne"
+              aria-label={t('Carte des six marchés européens couverts par Flipus : Belgique, Pays-Bas, Luxembourg, France, Allemagne et Espagne')}
             >
               <defs>
                 <radialGradient id="afHubGlow" cx="50%" cy="50%" r="50%">
@@ -280,19 +281,19 @@ export function EuropeanMarketsSection() {
 
               <dl className="mt-7 divide-y divide-white/8 border-t border-white/8 text-sm">
                 <div className="py-3">
-                  <dt className="text-[#7F8A84] mb-1">Papiers à vérifier</dt>
+                  <dt className="text-[#7F8A84] mb-1">{t('Papiers à vérifier')}</dt>
                   <dd className="text-[#C7D0CB] leading-relaxed">
                     {selectedMarket.importNote}
                   </dd>
                 </div>
                 <div className="py-3">
-                  <dt className="text-[#7F8A84] mb-1">Zones basses émissions</dt>
+                  <dt className="text-[#7F8A84] mb-1">{t('Zones basses émissions')}</dt>
                   <dd className="text-[#C7D0CB] leading-relaxed">
                     {selectedMarket.lezNote}
                   </dd>
                 </div>
                 <div className="py-3">
-                  <dt className="text-[#7F8A84] mb-1">On y trouve surtout</dt>
+                  <dt className="text-[#7F8A84] mb-1">{t('On y trouve surtout')}</dt>
                   <dd className="text-[#C7D0CB]">{selectedMarket.typicalCategories}</dd>
                 </div>
               </dl>

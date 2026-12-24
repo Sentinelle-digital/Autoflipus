@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { ASSETS } from '../data/assets';
 import { EuropeanMarketsSection } from '../components/sections/EuropeanMarketsSection';
 import { ImportExportSection } from '../components/sections/ImportExportSection';
@@ -9,8 +10,8 @@ export function MarketsPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMo
   return (
     <>
       <PageHeaderBlock
-        title="Six pays. Zéro mauvaise surprise."
-        subtitle="Papiers, frais, délais : ce qu’il faut savoir avant d’acheter une voiture à l’étranger."
+        title={t('Six pays. Zéro mauvaise surprise.')}
+        subtitle={t('Papiers, frais, délais : ce qu’il faut savoir avant d’acheter une voiture à l’étranger.')}
         image={ASSETS.demoSuv}
       />
       <EuropeanMarketsSection />

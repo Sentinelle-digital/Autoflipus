@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useState, useMemo } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import {
@@ -57,9 +58,7 @@ export function DemoSourcingTab({
           <label
             htmlFor="af-src-query"
             className="block text-sm text-[#8F9A94] mb-1.5"
-          >
-            Marque ou modèle
-          </label>
+          >{t('Marque ou modèle')}</label>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7F8A84]" />
             <input
@@ -67,7 +66,7 @@ export function DemoSourcingTab({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Audi, Golf R..."
+              placeholder={t('Audi, Golf R...')}
               className="w-full h-12 rounded-xl bg-[#070908] border border-white/12 pl-9 pr-3 text-base text-[#F4F5F2] placeholder:text-[#7F8A84] focus:border-[#3FE0A3] focus:outline-none"
             />
           </div>
@@ -77,9 +76,7 @@ export function DemoSourcingTab({
           <label
             htmlFor="af-src-country"
             className="block text-sm text-[#8F9A94] mb-1.5"
-          >
-            Pays
-          </label>
+          >{t('Pays')}</label>
           <select
             id="af-src-country"
             value={country}
@@ -88,7 +85,7 @@ export function DemoSourcingTab({
           >
             {MARKET_OPTIONS.map((code) => (
               <option key={code} value={code}>
-                {code === 'ALL' ? 'Les six pays' : code}
+                {code === 'ALL' ? t('Les six pays') : code}
               </option>
             ))}
           </select>
@@ -98,9 +95,7 @@ export function DemoSourcingTab({
           <label
             htmlFor="af-src-category"
             className="block text-sm text-[#8F9A94] mb-1.5"
-          >
-            Catégorie
-          </label>
+          >{t('Catégorie')}</label>
           <select
             id="af-src-category"
             value={category}
@@ -111,7 +106,7 @@ export function DemoSourcingTab({
           >
             {CATEGORY_OPTIONS.map((cat) => (
               <option key={cat} value={cat}>
-                {cat === 'ALL' ? 'Toutes catégories' : cat}
+                {cat === 'ALL' ? t('Toutes catégories') : t(cat)}
               </option>
             ))}
           </select>
@@ -119,9 +114,7 @@ export function DemoSourcingTab({
 
         <div>
           <div className="flex items-center justify-between text-sm mb-2">
-            <label htmlFor="af-src-price" className="text-[#8F9A94]">
-              Prix maximum
-            </label>
+            <label htmlFor="af-src-price" className="text-[#8F9A94]">{t('Prix maximum')}</label>
             <span className="font-mono text-[#F4F5F2] tabular-nums">
               {formatEuro(maxPrice)}
             </span>
@@ -144,16 +137,14 @@ export function DemoSourcingTab({
       {/* Résultats d’exemple */}
       <div className="flex items-center justify-between text-sm text-[#8F9A94]">
         <span>
-          {filtered.length} {filtered.length > 1 ? 'voitures' : 'voiture'}
+          {filtered.length} {filtered.length > 1 ? t('voitures') : t('voiture')}
         </span>
-        <span>Annonces données en exemple</span>
+        <span>{t('Annonces données en exemple')}</span>
       </div>
 
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-white/8 bg-[#070908] p-10 text-center">
-          <p className="text-base text-[#B2BBB6]">
-            Aucune voiture ne correspond à ces filtres.
-          </p>
+          <p className="text-base text-[#B2BBB6]">{t('Aucune voiture ne correspond à ces filtres.')}</p>
           <button
             type="button"
             onClick={() => {
@@ -163,9 +154,7 @@ export function DemoSourcingTab({
               setQuery('');
             }}
             className="mt-4 inline-flex h-12 items-center justify-center rounded-lg border border-white/14 px-4 text-sm font-medium text-[#F4F5F2] hover:border-[#3FE0A3] hover:text-[#3FE0A3] transition-colors"
-          >
-            Réinitialiser les filtres
-          </button>
+          >{t('Réinitialiser les filtres')}</button>
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-3">
@@ -198,26 +187,24 @@ export function DemoSourcingTab({
                   <div>
                     <p className="font-mono text-sm text-[#8F9A94] tabular-nums">
                       {item.market} · {item.city} · {item.year} ·{' '}
-                      {formatNumber(item.mileageKm)} km
-                    </p>
+                      {formatNumber(item.mileageKm)}{t(' km')}</p>
                     <h4 className="mt-1.5 text-base font-semibold text-[#F4F5F2]">
                       {item.title}
                     </h4>
                     <p className="mt-1 text-sm text-[#9AA59F]">
-                      {item.fuel} · {item.transmission} · {item.powerHp} ch
-                    </p>
+                      {item.fuel} · {item.transmission} · {item.powerHp}{t(' ch')}</p>
                   </div>
 
                   <div className="mt-5 pt-4 border-t border-white/8">
                     <div className="flex items-baseline justify-between gap-2">
                       <div>
-                        <p className="text-sm text-[#7F8A84]">Prix</p>
+                        <p className="text-sm text-[#7F8A84]">{t('Prix')}</p>
                         <p className="font-mono text-base font-medium text-[#F4F5F2] tabular-nums">
                           {formatEuro(item.askPrice)}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm text-[#7F8A84]">Marge estimée</p>
+                        <p className="text-sm text-[#7F8A84]">{t('Marge estimée')}</p>
                         <p className="font-mono text-base font-medium text-[#3FE0A3] tabular-nums">
                           +{formatEuro(marginEst)}
                         </p>
@@ -229,7 +216,7 @@ export function DemoSourcingTab({
                       onClick={() => onSelectListing(item, true)}
                       className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/14 bg-[#141A17] text-sm font-medium text-[#F4F5F2] hover:border-[#3FE0A3]/60 hover:text-[#3FE0A3] transition-colors whitespace-nowrap"
                     >
-                      <span>Calculer ma marge</span>
+                      <span>{t('Calculer ma marge')}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>

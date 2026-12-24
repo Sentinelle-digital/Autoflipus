@@ -1,3 +1,4 @@
+import { localPath, stripLang, t } from './lib/i18n';
 import { useState, useEffect, useCallback } from 'react';
 import { Header, type AppRoute } from './components/navigation/Header';
 import { DownloadBanner } from './components/sections/DownloadBanner';
@@ -36,7 +37,7 @@ const VALID_ROUTES: AppRoute[] = [
 ];
 
 function resolveRouteFromLocation(): AppRoute {
-  const path = window.location.pathname as AppRoute;
+  const path = stripLang(window.location.pathname) as AppRoute;
   return VALID_ROUTES.includes(path) ? path : '/';
 }
 
@@ -60,16 +61,16 @@ export default function App() {
 
   useEffect(() => {
     const titles: Record<AppRoute, string> = {
-      '/': 'Flipus – Connaissez votre marge avant d’acheter',
-      '/marches': 'Pays et import – Flipus',
-      '/produit': 'Comment ça marche – Flipus',
-      '/tarifs': 'Tarifs – Flipus',
-      '/faq': 'Questions – Flipus',
-      '/contact': 'Contact – Flipus',
-      '/confidentialite': 'Confidentialité – Flipus',
-      '/mentions-legales': 'Mentions légales – Flipus',
-      '/conditions': 'Conditions d’utilisation – Flipus',
-      '/telecharger': 'Télécharger – Flipus',
+      '/': t('Flipus – Connaissez votre marge avant d’acheter'),
+      '/marches': t('Pays et import – Flipus'),
+      '/produit': t('Comment ça marche – Flipus'),
+      '/tarifs': t('Tarifs – Flipus'),
+      '/faq': t('Questions – Flipus'),
+      '/contact': t('Contact – Flipus'),
+      '/confidentialite': t('Confidentialité – Flipus'),
+      '/mentions-legales': t('Mentions légales – Flipus'),
+      '/conditions': t('Conditions d’utilisation – Flipus'),
+      '/telecharger': t('Télécharger – Flipus'),
     };
     document.title = titles[route];
   }, [route]);
@@ -78,7 +79,7 @@ export default function App() {
     (nextRoute: AppRoute, sectionId?: string) => {
       if (nextRoute !== route) {
         try {
-          window.history.pushState({}, '', nextRoute);
+          window.history.pushState({}, '', localPath(nextRoute));
         } catch {
           // Ignore dans les environnements sandboxés
         }
@@ -128,7 +129,7 @@ export default function App() {
             <HomeSimulator />
             <HomeFeatures onNavigate={handleNavigate} />
             <DownloadBanner onOpenModal={openModal} />
-            <PricingSection title="Commencez gratuitement." onOpenModal={openModal} />
+            <PricingSection title={t('Commencez gratuitement.')} onOpenModal={openModal} />
             <FinalCtaSection onOpenModal={openModal} />
           </>
         ) : route === '/marches' ? (

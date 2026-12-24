@@ -1,23 +1,24 @@
+import { localPath, t } from '../../lib/i18n';
 import type { AppRoute } from '../navigation/Header';
 import { FooterScene3D } from '../three/FooterScene3D';
 
 const LINKS: { title: string; items: { label: string; route: AppRoute }[] }[] = [
   {
-    title: 'Découvrir',
+    title: t('Découvrir'),
     items: [
-      { label: 'Comment ça marche', route: '/produit' },
-      { label: 'Pays et import', route: '/marches' },
-      { label: 'Tarifs', route: '/tarifs' },
-      { label: 'Questions', route: '/faq' },
+      { label: t('Comment ça marche'), route: '/produit' },
+      { label: t('Pays et import'), route: '/marches' },
+      { label: t('Tarifs'), route: '/tarifs' },
+      { label: t('Questions'), route: '/faq' },
     ],
   },
   {
-    title: 'Informations',
+    title: t('Informations'),
     items: [
-      { label: 'Contact', route: '/contact' },
-      { label: 'Confidentialité', route: '/confidentialite' },
-      { label: 'Mentions légales', route: '/mentions-legales' },
-      { label: 'Conditions d’utilisation', route: '/conditions' },
+      { label: t('Contact'), route: '/contact' },
+      { label: t('Confidentialité'), route: '/confidentialite' },
+      { label: t('Mentions légales'), route: '/mentions-legales' },
+      { label: t('Conditions d’utilisation'), route: '/conditions' },
     ],
   },
 ];
@@ -38,12 +39,10 @@ export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }
       <div className="relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-10">
         <div className="flex flex-col gap-12 lg:flex-row lg:justify-between">
           <div>
-            <a href="/" onClick={(e) => go(e, '/')} className="inline-block">
+            <a href={localPath('/')} onClick={(e) => go(e, '/')} className="inline-block">
               <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="h-20 w-auto" />
             </a>
-            <p className="mt-5 max-w-xs text-lg leading-relaxed text-[#C2CBC6]">
-              Achetez mieux. Revendez plus vite.
-            </p>
+            <p className="mt-5 max-w-xs text-lg leading-relaxed text-[#C2CBC6]">{t('Achetez mieux. Revendez plus vite.')}</p>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:gap-24">
             {LINKS.map((group) => (
@@ -53,7 +52,7 @@ export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }
                   {group.items.map((item) => (
                     <li key={item.route}>
                       <a
-                        href={item.route}
+                        href={localPath(item.route)}
                         onClick={(e) => go(e, item.route)}
                         className="inline-block py-1.5 transition-colors hover:text-[#3FE0A3]"
                       >
@@ -68,7 +67,7 @@ export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }
         </div>
         <div className="mt-16 flex flex-col gap-2 text-sm text-[#A3AEA8] sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} Flipus</p>
-          <p>Voiture 3D : vicent091036 (CC BY 4.0)</p>
+          <p>{t('Voiture 3D : vicent091036 (CC BY 4.0)')}</p>
         </div>
       </div>
     </footer>

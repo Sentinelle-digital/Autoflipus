@@ -1,3 +1,4 @@
+import { localPath, t } from '../../lib/i18n';
 import { useEffect, useRef } from 'react';
 import { X, Download } from 'lucide-react';
 
@@ -11,19 +12,19 @@ interface EarlyAccessModalProps {
 
 const MODAL_COPY: Record<AccessModalMode, { title: string; description: string }> = {
   discover: {
-    title: 'Flipus sur Android',
+    title: t('Flipus sur Android'),
     description:
-      'Une application pour trouver, calculer et suivre vos voitures.',
+      t('Une application pour trouver, calculer et suivre vos voitures.'),
   },
   notify: {
-    title: '14 jours de Pro offerts',
+    title: t('14 jours de Pro offerts'),
     description:
-      'Installez Flipus et confirmez votre e-mail : Pro s’active sans carte. L’abonnement à 19,99 € par mois n’est pas encore en vente, vous pouvez le réserver dans l’application, page Compte.',
+      t('Installez Flipus et confirmez votre e-mail : Pro s’active sans carte. L’abonnement à 19,99 € par mois n’est pas encore en vente, vous pouvez le réserver dans l’application, page Compte.'),
   },
   contact: {
-    title: 'Pour les équipes',
+    title: t('Pour les équipes'),
     description:
-      'Business réunira plusieurs comptes et un stock partagé, pour 49,99 € par mois. La formule n’est pas encore ouverte.',
+      t('Business réunira plusieurs comptes et un stock partagé, pour 49,99 € par mois. La formule n’est pas encore ouverte.'),
   },
 };
 
@@ -65,7 +66,7 @@ export function EarlyAccessModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fermer la fenêtre"
+          aria-label={t('Fermer la fenêtre')}
           className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#0B0F0D] hover:bg-black/8 transition-colors"
         >
           <X className="h-5 w-5" />
@@ -83,20 +84,18 @@ export function EarlyAccessModal({
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a
-            href="/telecharger"
+            href={localPath('/telecharger')}
             className="btn-main"
           >
             <Download className="h-5 w-5" />
-            <span>Télécharger Flipus</span>
+            <span>{t('Télécharger Flipus')}</span>
           </a>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             className="min-h-[56px] rounded-full px-6 font-bold transition-colors hover:bg-black/8"
-          >
-            Fermer
-          </button>
+          >{t('Fermer')}</button>
         </div>
       </div>
     </div>

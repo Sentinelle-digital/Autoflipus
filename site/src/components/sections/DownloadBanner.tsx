@@ -1,3 +1,4 @@
+import { localPath, t } from '../../lib/i18n';
 import { ArrowRight, Download } from 'lucide-react';
 import { ANDROID_CTA, ANDROID_OPEN, APK_FACTS, APK_URL, TRIAL_FACT } from '../../data/android';
 import { SamsungS26Mockup3D } from '../three/SamsungS26Mockup3D';
@@ -10,13 +11,10 @@ export function DownloadBanner({ onOpenModal }: { onOpenModal: (mode: AccessModa
         <div className="reveal">
           <h2 className="font-display text-[clamp(2.2rem,4.8vw,4.2rem)] font-bold leading-[1.02] tracking-[-0.04em] text-white">
             {ANDROID_OPEN
-              ? 'L’application Android est là.'
-              : 'Devant la voiture, tout est dans votre poche.'}
+              ? t('L’application Android est là.')
+              : t('Devant la voiture, tout est dans votre poche.')}
           </h2>
-          <p className="mt-6 max-w-lg text-lg leading-relaxed text-[#C2CBC6]">
-            Vérifiez les papiers, recalculez la marge et envoyez votre offre
-            sans quitter le parking du vendeur.
-          </p>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-[#C2CBC6]">{t('Vérifiez les papiers, recalculez la marge et envoyez votre offre sans quitter le parking du vendeur.')}</p>
           {ANDROID_OPEN ? (
             <>
               <div className="mt-9 flex flex-wrap gap-3">
@@ -24,9 +22,7 @@ export function DownloadBanner({ onOpenModal }: { onOpenModal: (mode: AccessModa
                   <Download className="h-5 w-5" />
                   <span>{ANDROID_CTA}</span>
                 </a>
-                <a href="/telecharger" className="btn-ghost">
-                  Comment l’installer
-                </a>
+                <a href={localPath('/telecharger')} className="btn-ghost">{t('Comment l’installer')}</a>
               </div>
               <p className="mt-6 text-base font-semibold text-white">{TRIAL_FACT}</p>
               <p className="mt-1 text-base text-[#C2CBC6]">{APK_FACTS}</p>
