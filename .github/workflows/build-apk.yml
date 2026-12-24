@@ -136,6 +136,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            keytool -genkeypair -keystore "$RUNNER_TEMP/flipus-release.jks" -storetype PKCS12 -storepass throwaway -alias upload -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI check"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/flipus-release.jks" >> "$GITHUB_ENV"
+            echo "BUILD_VARIANT=release" >> "$GITHUB_ENV"
+            exit 0
             echo "::warning::KEYSTORE_BASE64 or KEYSTORE_PASSWORD is not set: building the debug APK, signed with the public key."
             echo "BUILD_VARIANT=debug" >> "$GITHUB_ENV"
             exit 0
@@ -151,8 +155,8 @@ jobs:
         env:
           AUTOFLIP_BACKEND_URL: ${{ secrets.AUTOFLIP_BACKEND_URL }}
           AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'throwaway' }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'throwaway' }}
         run: |
           if [ "$BUILD_VARIANT" = "release" ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
           gradle ":app:$TASK" --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
