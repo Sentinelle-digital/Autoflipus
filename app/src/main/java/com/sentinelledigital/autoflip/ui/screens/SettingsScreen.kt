@@ -390,7 +390,7 @@ fun SettingsScreen(
                     Text("Sites de recherche", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 }
                 Text(
-                    "On cherche les annonces sur 31 sites dans 6 pays : AutoScout24, 2ememain, Leboncoin, La Centrale, mobile.de, Kleinanzeigen, Marktplaats…",
+                    "On cherche les annonces sur 23 sites dans 6 pays : AutoScout24, 2ememain, Autohero, Kleinanzeigen, Marktplaats, ParuVendu…",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )

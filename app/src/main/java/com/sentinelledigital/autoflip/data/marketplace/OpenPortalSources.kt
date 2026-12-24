@@ -31,6 +31,7 @@ internal object OpenPortalSources {
         /** Matches the URL of one ad, never a brand, model or category page. */
         val detailUrl: Regex,
         val moto: Boolean = false,
+        val sellerType: String = "DEALER",
         val urls: (Target) -> List<String>
     )
 
@@ -55,17 +56,6 @@ internal object OpenPortalSources {
             }
         }
     )
-
-    private fun spoticar(country: String, base: String) = Portal(
-        id = "spoticar_${country.lowercase(Locale.ROOT)}",
-        label = "Spoticar $country",
-        country = country,
-        domain = base.removePrefix("https://www.").substringBefore("/"),
-        detailUrl = Regex("""/voitures-occasion/[a-z0-9\-]+-\d{7,}(?:[/?#]|$)""", RegexOption.IGNORE_CASE),
-        urls = { target -> brandModelPages(base, target.copy(brand = spoticarBrand(target.brand)), pages = 2) }
-    )
-
-    private fun spoticarBrand(slug: String): String = if (slug == "mercedes-benz") "mercedes" else slug
 
     /** Model page first (most precise), then the brand page, then the next page of the best one. */
     private fun brandModelPages(base: String, target: Target, pages: Int): List<String> {
@@ -104,7 +94,6 @@ internal object OpenPortalSources {
             }
         ),
         autohero("BE", "fr-be"),
-        spoticar("BE", "https://www.spoticar.be/fr/voitures-occasion"),
         Portal(
             id = "viabovag_nl", label = "viaBOVAG.nl", country = "NL", domain = "viabovag.nl",
             detailUrl = Regex("""/auto/aanbod/[a-z0-9\-]+""", RegexOption.IGNORE_CASE),
@@ -129,8 +118,21 @@ internal object OpenPortalSources {
             urls = { listOf("https://www.autotrack.nl/aanbod") }
         ),
         autohero("NL", "nl"),
-        spoticar("LU", "https://www.spoticar.lu/voitures-occasion"),
-        spoticar("FR", "https://www.spoticar.fr/voitures-occasion"),
+        Portal(
+            id = "annonces_automobile_fr", label = "Annonces-Automobile", country = "FR", domain = "annonces-automobile.com",
+            detailUrl = Regex("""annonces-automobile\.com/d/\d{5,}"""),
+            // Private sellers and dealers are mixed, and a list page does not say which is which.
+            sellerType = "UNKNOWN",
+            // The site has no page of its newest ads: nothing to read without a brand.
+            urls = { target ->
+                val base = "https://www.annonces-automobile.com"
+                when {
+                    target.isBrowse -> emptyList()
+                    target.model.isBlank() -> listOf("$base/l-b/${target.brand}")
+                    else -> listOf("$base/l-bm/${target.brand}/${target.model}")
+                }
+            }
+        ),
         autohero("FR", "fr"),
         Portal(
             id = "capcar_fr", label = "CapCar", country = "FR", domain = "capcar.fr",
@@ -296,7 +298,7 @@ internal object OpenPortalSources {
                 powerHp = if (facts.hasPower) v.powerHp else 0,
                 askingPrice = price,
                 originCountry = portal.country,
-                sellerType = "DEALER",
+                sellerType = portal.sellerType,
                 sourcePlatform = portal.label,
                 sourceDomain = portal.domain,
                 listingUrl = url,

@@ -24,13 +24,14 @@ class OpenPortalSourcesTest {
     fun `a brand and model search opens the model pages`() {
         val be = urls("volkswagen golf", "BE")
         assertTrue("https://beautos.be/fr/voitures/volkswagen/golf" in be)
-        assertTrue("https://www.spoticar.be/fr/voitures-occasion/volkswagen/golf" in be)
         assertTrue("https://www.dex.be/fr/voitures/merk/VOLKSWAGEN" in be)
         assertTrue("https://www.viabovag.nl/auto/merk-volkswagen/model-golf" in urls("golf 7 tdi", "NL"))
         assertTrue("https://www.capcar.fr/voiture-occasion/modele/volkswagen-golf" in urls("golf", "FR"))
         assertTrue("https://www.autohero.com/de/auto/volkswagen-golf/" in urls("golf", "DE"))
         assertTrue("https://www.ocasionplus.com/coches-segunda-mano/volkswagen/golf" in urls("golf", "ES"))
-        assertTrue("https://www.spoticar.fr/voitures-occasion/mercedes" in urls("mercedes", "FR"))
+        assertTrue("https://www.annonces-automobile.com/l-bm/volkswagen/golf" in urls("golf", "FR"))
+        assertTrue("https://www.annonces-automobile.com/l-b/volkswagen" in urls("volkswagen", "FR"))
+        assertTrue(urls("", "FR").none { "annonces-automobile" in it })
     }
 
     @Test
