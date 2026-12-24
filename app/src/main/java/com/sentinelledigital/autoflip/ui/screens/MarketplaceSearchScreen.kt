@@ -39,7 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.OpenInNew
@@ -315,9 +315,9 @@ fun MarketplaceSearchScreen(
                         contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier.weight(1f).height(40.dp)
                     ) {
-                        Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(16.dp), tint = Primary)
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp), tint = Primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Analyser", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text("Analyse IA", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
             }

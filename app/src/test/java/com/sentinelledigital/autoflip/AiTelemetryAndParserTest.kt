@@ -37,6 +37,8 @@ class AiTelemetryAndParserTest {
         assertEquals("auth", AiTelemetry.errorKind(IllegalStateException("API key expired")))
         assertEquals("timeout", AiTelemetry.errorKind(IllegalStateException("L'analyse IA a expiré.")))
         assertEquals("invalid_response", AiTelemetry.errorKind(org.json.JSONException("bad json")))
+        assertEquals("Google a refusé l'accès (App Check)", AiTelemetry.userReason(IllegalStateException("App Check token failed")))
+        assertEquals("service injoignable", AiTelemetry.userReason(IllegalStateException("boom")))
 
         AiTelemetry.reset()
         assertEquals(0, AiTelemetry.snapshot().totalCalls)

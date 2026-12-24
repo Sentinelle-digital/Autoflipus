@@ -6,6 +6,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -118,6 +119,44 @@ private val autoScanPresets = listOf(
     AutoScanFocusPreset("Allemagne", "voiture occasion Allemagne export", "DE", "", true)
 )
 
+/** Résultat visible juste sous le bouton : ce qui a été lu, et si c'est l'IA ou l'analyse locale. */
+@Composable
+internal fun AiAnalysisResultBanner(draft: ParsedListingDraft) {
+    val byAi = draft.extractionSource.startsWith("Analyse IA")
+    val accent = if (byAi) BullishGreen else CautionAmber
+    val vehicle = draft.vehicle
+    val facts = listOfNotNull(
+        vehicle.year.takeIf { draft.hasYear && it > 0 }?.toString(),
+        vehicle.mileageKm.takeIf { draft.hasMileage && it > 0 }?.let { "$it km" },
+        vehicle.askingPrice.takeIf { draft.hasPrice && it > 0 }?.let { "${it.toInt()} €" }
+    )
+    Surface(
+        color = if (byAi) BullishGreenContainer else CautionAmberContainer,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("analyzer_ai_result")
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = if (byAi) "Analyse IA terminée" else draft.extractionSource,
+                style = MaterialTheme.typography.labelLarge,
+                color = accent
+            )
+            Text(
+                text = (listOf("${vehicle.brand} ${vehicle.model}".trim()) + facts).joinToString(" • "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextPrimary
+            )
+            Text(
+                text = "Vérifie la fiche remplie plus bas, puis touche « Enregistrer ce véhicule ».",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ListingAnalyzerScreen(
@@ -147,14 +186,18 @@ fun ListingAnalyzerScreen(
     ) -> Unit,
     targetMarginPercent: Double = 15.0,
     isDiscreetClientMode: Boolean = false,
+    /** Ouvre directement la carte d'analyse IA (raccourcis « Analyse IA »), au lieu de la laisser repliée. */
+    startWithAiAnalysis: Boolean = false,
+    /** Texte d'annonce déjà connu (annonce partagée depuis une autre application). */
+    initialListingText: String = "",
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
-    var showManualTools by remember { mutableStateOf(false) }
+    var showManualTools by remember(startWithAiAnalysis) { mutableStateOf(startWithAiAnalysis) }
     var selectedManualTab by remember { mutableIntStateOf(0) }
 
-    var pastedText by remember { mutableStateOf("") }
+    var pastedText by remember(initialListingText) { mutableStateOf(initialListingText) }
     var sourcePlatform by remember { mutableStateOf("AutoScout24 BE") }
     var batchContent by remember { mutableStateOf("") }
 
@@ -253,13 +296,23 @@ fun ListingAnalyzerScreen(
         item {
             TerminalCardContainer {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showManualTools = !showManualTools }
+                        .testTag("analyzer_ai_card_header"),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(
+                        Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        tint = SignalOrange,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Analyser une annonce",
+                            text = "Analyse IA d'une annonce",
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary
                         )
@@ -272,7 +325,7 @@ fun ListingAnalyzerScreen(
                     IconButton(onClick = { showManualTools = !showManualTools }) {
                         Icon(
                             if (showManualTools) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = "Afficher les options avancées",
+                            contentDescription = if (showManualTools) "Replier l'analyse IA" else "Ouvrir l'analyse IA",
                             tint = SignalOrange
                         )
                     }
@@ -349,7 +402,7 @@ fun ListingAnalyzerScreen(
                                         .weight(1f)
                                         .testTag("analyzer_ai_extract_button")
                                 ) {
-                                    Text(if (aiExtractionState is AiTaskState.Loading) "Analyse IA..." else "Extraire via IA")
+                                    Text(if (aiExtractionState is AiTaskState.Loading) "Analyse IA..." else "Analyser avec l'IA")
                                 }
 
                                 OutlinedButton(
@@ -360,6 +413,10 @@ fun ListingAnalyzerScreen(
                                 ) {
                                     Text("Analyse locale", color = TextPrimary)
                                 }
+                            }
+
+                            if (aiExtractionState is AiTaskState.Success) {
+                                AiAnalysisResultBanner(aiExtractionState.data)
                             }
 
                             if (aiExtractionState is AiTaskState.Error) {

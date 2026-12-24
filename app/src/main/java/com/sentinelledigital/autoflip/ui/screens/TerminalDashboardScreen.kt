@@ -121,6 +121,7 @@ fun TerminalDashboardScreen(
     onRefreshLiveListings: () -> Unit,
     onFollowLiveListing: (LiveWebListing) -> Unit,
     onGoToSearch: () -> Unit,
+    onGoToAiAnalysis: () -> Unit,
     onGoToProfile: () -> Unit,
     isProfileConfigured: Boolean,
     onOpenVehicleInCrm: (String) -> Unit,
@@ -277,6 +278,30 @@ fun TerminalDashboardScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     testTag = "dashboard_auto_analyze_button"
                 )
+            }
+        }
+
+        // Shortcut to the AI analysis of one advert (hidden while the screen is shown to a client).
+        if (!isDiscreetClientMode) {
+            item {
+                TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.45f)) {
+                    Text("Analyse IA d'une annonce", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text(
+                        text = "Colle le texte d'une annonce : l'IA lit le véhicule, le prix, ce qui manque et les signes d'arnaque.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    OutlinedButton(
+                        onClick = onGoToAiAnalysis,
+                        border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("dashboard_ai_analysis_button")
+                    ) {
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Analyser avec l'IA", color = SignalOrange)
+                    }
+                }
             }
         }
 
