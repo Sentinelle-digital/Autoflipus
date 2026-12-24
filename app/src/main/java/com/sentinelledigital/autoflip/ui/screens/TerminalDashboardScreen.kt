@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import androidx.compose.foundation.BorderStroke
@@ -285,9 +286,13 @@ fun TerminalDashboardScreen(
         if (!isDiscreetClientMode) {
             item {
                 TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.45f)) {
-                    Text("Analyse IA d'une annonce", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text(if (BuildConfig.AI_ENABLED) "Analyse IA d'une annonce" else "Analyser une annonce", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                     Text(
-                        text = "Colle le lien d'une annonce ou envoie une capture d'écran : l'IA lit le véhicule, le prix et les signes d'arnaque.",
+                        text = if (BuildConfig.AI_ENABLED) {
+                            "Colle le lien d'une annonce ou envoie une capture d'écran : l'IA lit le véhicule, le prix et les signes d'arnaque."
+                        } else {
+                            "Colle le lien ou le texte d'une annonce : Flipus remplit la fiche avec ce qu'il y trouve."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -299,7 +304,7 @@ fun TerminalDashboardScreen(
                     ) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Analyser avec l'IA", color = SignalOrange)
+                        Text(if (BuildConfig.AI_ENABLED) "Analyser avec l'IA" else "Coller une annonce", color = SignalOrange)
                     }
                 }
             }

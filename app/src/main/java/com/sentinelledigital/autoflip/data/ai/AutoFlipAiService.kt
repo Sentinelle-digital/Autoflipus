@@ -1,6 +1,7 @@
 package com.sentinelledigital.autoflip.data.ai
 
 import android.graphics.Bitmap
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.Vehicle
@@ -19,8 +20,11 @@ data class BilingualNegotiationDraft(
  * Chaque cas d'usage garde son modèle principal et son repli, ses timeouts et sa trace dans
  * [AiTelemetry] (sans journaliser le texte des annonces). Les classes restent `open` pour que les
  * tests puissent substituer une implémentation de [AiGateway] ou hériter de cette façade.
+ *
+ * L'IA est coupée par défaut ([BuildConfig.AI_ENABLED]) : aucun appel ne part alors vers Gemini, et
+ * la recherche garde ses sources directes.
  */
-open class AutoFlipAiService : AiGateway {
+open class AutoFlipAiService(override val isEnabled: Boolean = BuildConfig.AI_ENABLED) : AiGateway {
 
     companion object {
         /** True when the optional Firebase AI search cannot run on this build (not a listing source failure). */
@@ -32,18 +36,21 @@ open class AutoFlipAiService : AiGateway {
     private val liveSearch = LiveSearchUseCase()
     private val listingAudit = ListingAuditUseCase()
 
+    private inline fun <T> ifEnabled(call: () -> Result<T>): Result<T> =
+        if (isEnabled) call() else Result.failure(IllegalStateException("L'IA est coupée dans cette version."))
+
     open override suspend fun extractListingDetails(rawText: String, sourcePlatform: String): Result<ParsedListingDraft> =
-        listingExtraction.extract(rawText, sourcePlatform)
+        ifEnabled { listingExtraction.extract(rawText, sourcePlatform) }
 
     open override suspend fun extractListingFromScreenshot(screenshot: Bitmap): Result<ParsedListingDraft> =
-        listingExtraction.extractFromScreenshot(screenshot)
+        ifEnabled { listingExtraction.extractFromScreenshot(screenshot) }
 
     open override suspend fun generateNegotiationMessages(
         vehicle: Vehicle,
         targetOfferPrice: Double,
         notesContext: String
     ): Result<BilingualNegotiationDraft> =
-        negotiation.generate(vehicle, targetOfferPrice, notesContext)
+        ifEnabled { negotiation.generate(vehicle, targetOfferPrice, notesContext) }
 
     open override suspend fun searchLiveWebListings(
         query: String,
@@ -57,5 +64,6 @@ open class AutoFlipAiService : AiGateway {
 
     open override suspend fun auditListings(
         listings: List<com.sentinelledigital.autoflip.domain.model.LiveWebListing>
-    ): Result<List<com.sentinelledigital.autoflip.domain.engine.QualityRemoval>> = listingAudit.audit(listings)
+    ): Result<List<com.sentinelledigital.autoflip.domain.engine.QualityRemoval>> =
+        if (isEnabled) listingAudit.audit(listings) else Result.success(emptyList())
 }

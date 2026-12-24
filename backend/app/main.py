@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.account import router as account_router
 from .api.billing import public_router as billing_public_router
 from .api.billing import router as billing_router
 from .api.routes import router as api_router
@@ -51,6 +52,7 @@ def create_app(
     token_verifier=None,
     rule_store: FirestoreRuleStore | None = None,
     billing=None,
+    account_deletion=None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -74,6 +76,7 @@ def create_app(
             token_verifier=token_verifier,
             rule_store=rule_store,
             billing=billing,
+            account_deletion=account_deletion,
         )
         app.state.runtime = runtime
         background: list[asyncio.Task] = []
@@ -167,6 +170,7 @@ def create_app(
         return response
 
     app.include_router(api_router)
+    app.include_router(account_router)
     app.include_router(billing_router)
     app.include_router(billing_public_router)
 

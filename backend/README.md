@@ -199,6 +199,14 @@ Le serveur vend le forfait Pro (19,99 €/mois) et les packs de crédits IA (20 
 
 Mise en route : dans Stripe en mode test, créer un webhook vers `https://flipus-alertes.fly.dev/stripe/webhook` avec `checkout.session.completed`, `checkout.session.async_payment_succeeded` et `customer.subscription.created`, `updated`, `deleted`, `paused`, `resumed`. Mettre les secrets GitHub `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et `STRIPE_TEST_UIDS`, puis lancer **Deploy alert server**. `/health` doit indiquer `"billing": "test"`.
 
+### Suppression de compte
+
+`DELETE /v1/account` (clé API et jeton Firebase du compte) efface tout, dans cet ordre : pages de paiement ouvertes et abonnements Stripe `app=flipus` (résiliés tout de suite, sans remboursement automatique), règles d'alerte, `users/{uid}` et ses collections dans Firestore, puis le compte de connexion. Si une étape échoue, la réponse est **503** `account_deletion_failed` et le compte reste utilisable : un nouvel appel reprend où le précédent s'est arrêté.
+
+- Le compte de service doit pouvoir gérer Firebase Authentication (rôle « Administrateur Firebase Authentication », inclus dans la clé `firebase-adminsdk`). Le serveur le vérifie avant d'effacer quoi que ce soit.
+- Le client Stripe et ses factures sont gardés pour la comptabilité.
+- Un compte qui a payé en réel n'est pas supprimé si le serveur n'a pas la clé Stripe réelle : son abonnement continuerait.
+
 ### Render
 
 Un blueprint est fourni à la racine du dépôt : [`render.yaml`](../render.yaml). Dans Render : **New → Blueprint**, sélectionner le dépôt, renseigner `AUTOFLIP_API_KEY` (et `AUTOFLIP_PROXY_URL` si utilisé), puis déployer. Pour les alertes FCM/Firestore, ajouter `AUTOFLIP_FIREBASE_CREDENTIALS_JSON` (secret) et éventuellement `AUTOFLIP_FIREBASE_PROJECT_ID` ; laisser `AUTOFLIP_FIRESTORE_SYNC_ENABLED=false` tant que la synchronisation n'est pas voulue. Le blueprint monte un disque persistant de 1 Go sur `/data` et pointe le healthcheck sur `/health`. Sans disque persistant (offre gratuite), SQLite est éphémère : à réserver aux tests.
@@ -266,6 +274,7 @@ val request = Request.Builder()
 | GET / PATCH / DELETE | `/v1/alerts/{id}` | Détail, mise à jour partielle ou suppression d'une règle (et de ses événements) ; `GET`/`PATCH`/`DELETE` exigent le propriétaire (et un jeton Firebase avec contrôle actif) |
 | GET | `/v1/alerts/{id}/events` | Événements et statuts de livraison d'une règle (propriétaire uniquement avec contrôle actif) |
 | GET | `/v1/alert-events` | Événements (`alert_id`, `status`, pagination) ; avec contrôle actif, seulement ceux des règles du propriétaire authentifié |
+| DELETE | `/v1/account` | Supprime le compte du jeton Firebase : abonnement, alertes, données, connexion (voir « Suppression de compte ») |
 | GET | `/v1/stats` | Compteurs annonces / runs / alertes, `last_successful_scrapes` par source + santé des sources |
 
 ### Filtres, tri et pagination de `/v1/listings` et `/v1/listings/search`

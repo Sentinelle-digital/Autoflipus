@@ -73,6 +73,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
 import com.sentinelledigital.autoflip.domain.model.DocumentType
 import com.sentinelledigital.autoflip.domain.model.ListingSourceFormat
@@ -122,9 +123,11 @@ private val autoScanPresets = listOf(
 
 /** Résultat visible juste sous le bouton : ce qui a été lu, et si c'est l'IA ou l'analyse locale. */
 @Composable
-internal fun AiAnalysisResultBanner(draft: ParsedListingDraft) {
+internal fun AiAnalysisResultBanner(draft: ParsedListingDraft, aiEnabled: Boolean = BuildConfig.AI_ENABLED) {
     val byAi = draft.extractionSource.startsWith("Analyse IA")
-    val accent = if (byAi) BullishGreen else CautionAmber
+    // Without AI the local reading is the normal way, not a fallback to warn about.
+    val asExpected = byAi || !aiEnabled
+    val accent = if (asExpected) BullishGreen else CautionAmber
     val vehicle = draft.vehicle
     val facts = listOfNotNull(
         vehicle.year.takeIf { draft.hasYear && it > 0 }?.toString(),
@@ -132,7 +135,7 @@ internal fun AiAnalysisResultBanner(draft: ParsedListingDraft) {
         vehicle.askingPrice.takeIf { draft.hasPrice && it > 0 }?.let { "${it.toInt()} €" }
     )
     Surface(
-        color = if (byAi) BullishGreenContainer else CautionAmberContainer,
+        color = if (asExpected) BullishGreenContainer else CautionAmberContainer,
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -140,7 +143,7 @@ internal fun AiAnalysisResultBanner(draft: ParsedListingDraft) {
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = if (byAi) "Analyse IA terminée" else draft.extractionSource,
+                text = if (byAi) "Analyse IA terminée" else if (!aiEnabled) "Annonce lue" else draft.extractionSource,
                 style = MaterialTheme.typography.labelLarge,
                 color = accent
             )
@@ -192,6 +195,7 @@ fun ListingAnalyzerScreen(
     startWithAiAnalysis: Boolean = false,
     /** Texte d'annonce déjà connu (annonce partagée depuis une autre application). */
     initialListingText: String = "",
+    aiEnabled: Boolean = BuildConfig.AI_ENABLED,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -321,12 +325,12 @@ fun ListingAnalyzerScreen(
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Analyse IA d'une annonce",
+                            text = if (aiEnabled) "Analyse IA d'une annonce" else "Analyser une annonce",
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Colle un lien, ou envoie une capture d'écran",
+                            text = if (aiEnabled) "Colle un lien, ou envoie une capture d'écran" else "Colle son lien ou son texte",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -334,7 +338,7 @@ fun ListingAnalyzerScreen(
                     IconButton(onClick = { showManualTools = !showManualTools }) {
                         Icon(
                             if (showManualTools) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = if (showManualTools) "Replier l'analyse IA" else "Ouvrir l'analyse IA",
+                            contentDescription = if (showManualTools) "Replier l'analyse" else "Ouvrir l'analyse",
                             tint = SignalOrange
                         )
                     }
@@ -369,7 +373,7 @@ fun ListingAnalyzerScreen(
                                 Text(if (isAnalyzing) "Je lis l'annonce..." else "Analyser")
                             }
 
-                            OutlinedButton(
+                            if (aiEnabled) OutlinedButton(
                                 onClick = {
                                     screenshotPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                 },
@@ -386,7 +390,7 @@ fun ListingAnalyzerScreen(
                             }
 
                             if (aiExtractionState is AiTaskState.Success) {
-                                AiAnalysisResultBanner(aiExtractionState.data)
+                                AiAnalysisResultBanner(aiExtractionState.data, aiEnabled)
                             }
 
                             if (aiExtractionState is AiTaskState.Error) {

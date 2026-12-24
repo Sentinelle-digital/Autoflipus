@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.data.monetization.BillingApi
 import com.sentinelledigital.autoflip.data.monetization.BillingPage
 import com.sentinelledigital.autoflip.data.security.SafeLinks
@@ -78,7 +79,8 @@ fun AccountDashboard(
     isSignedIn: Boolean = false,
     onRefreshPlan: suspend () -> Unit = {},
     billing: BillingApi = remember { BillingApi() },
-    webPaymentsAllowed: Boolean = BillingApi.webPaymentsAllowed
+    webPaymentsAllowed: Boolean = BillingApi.webPaymentsAllowed,
+    aiEnabled: Boolean = BuildConfig.AI_ENABLED
 ) {
     val nowMs = System.currentTimeMillis()
     val tier = entitlement.effectiveTier(nowMs)
@@ -143,27 +145,29 @@ fun AccountDashboard(
             if (entitlement.isTrialActive(nowMs)) {
                 Text("Essai Pro gratuit en cours", style = MaterialTheme.typography.bodySmall, color = BullishGreen)
             }
-            UsageLine("Analyses IA aujourd'hui", aiUsed, limits.maxAiAnalysesPerDay)
+            if (aiEnabled) UsageLine("Analyses IA aujourd'hui", aiUsed, limits.maxAiAnalysesPerDay)
             UsageLine("Recherches aujourd'hui", liveSearchesToday, limits.maxLiveSearchesPerDay)
             UsageLine("Recherches sauvegardées", savedSearchCount, limits.maxSavedSearches)
             UsageLine("Véhicules en stock", stockCount, limits.maxStockVehicles)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Filled.Bolt, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(20.dp))
+            if (aiEnabled) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Filled.Bolt, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(20.dp))
+                    Text(
+                        "${entitlement.aiCredits} crédits IA",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = TextPrimary,
+                        modifier = Modifier.testTag("account_credits")
+                    )
+                }
                 Text(
-                    "${entitlement.aiCredits} crédits IA",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
-                    modifier = Modifier.testTag("account_credits")
+                    "1 crédit = 1 analyse IA en plus quand ta limite du jour est atteinte.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary
                 )
             }
-            Text(
-                "1 crédit = 1 analyse IA en plus quand ta limite du jour est atteinte.",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
-            )
         }
 
         if (webPaymentsAllowed && entitlement.paidWithStripe) {
@@ -189,7 +193,7 @@ fun AccountDashboard(
         }
 
         // Paid plans have no daily limit: credits would be useless there.
-        if (webPaymentsAllowed && tier == PlanTier.FREE) {
+        if (aiEnabled && webPaymentsAllowed && tier == PlanTier.FREE) {
             Text("Acheter des crédits", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 OfferCatalog.creditPacks.forEach { pack ->

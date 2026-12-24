@@ -50,7 +50,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:mimeType="text/plain" />
-                <data android:mimeType="image/*" />
+                <data android:mimeType="${sharedImageType}" />
             </intent-filter>
         </activity>
     </application>

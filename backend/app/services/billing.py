@@ -24,6 +24,7 @@ SIGNATURE_TOLERANCE_SECONDS = 300
 APP_TAG = "flipus"
 # past_due: the card was refused at renewal and Stripe is still retrying; access stays meanwhile.
 ACTIVE_STATUSES = {"active", "trialing", "past_due"}
+ENDED_STATUSES = {"canceled", "incomplete_expired"}
 # The second one: payment methods that take a few days to confirm.
 CHECKOUT_EVENTS = {"checkout.session.completed", "checkout.session.async_payment_succeeded"}
 SUBSCRIPTION_EVENTS = {
@@ -118,7 +119,8 @@ class BillingService:
         self._client = client or httpx.AsyncClient(timeout=20.0)
         self._owns_client = client is None
         self._clock = clock
-        self._sync_lock = asyncio.Lock()
+        # Also held while an account is deleted, so that no webhook writes its plan back meanwhile.
+        self.sync_lock = asyncio.Lock()
         self._price_ids: dict[str, str] = {}
         self._portal_configuration = ""
         self._test_uids = {uid.strip() for uid in settings.stripe_test_uids.get_secret_value().split(",") if uid.strip()}
@@ -222,21 +224,54 @@ class BillingService:
         await self._entitlements.write_fields(uid, {self._customer_field: {"stringValue": customer_id}})
         return customer_id
 
-    async def _active_plan(self, uid: str, customer_id: str) -> str:
-        """Best plan among the customer's running Flipus subscriptions, FREE when there is none."""
+    async def _subscriptions(self, uid: str, customer_id: str) -> list[dict[str, Any]]:
+        """Every Flipus subscription of this account, ended ones included."""
         listed = await self._stripe(
             "GET", "/v1/subscriptions", params={"customer": customer_id, "status": "all", "limit": "100"}
         )
-        plans = set()
+        found = []
         for subscription in listed.get("data") or []:
             metadata = subscription.get("metadata") or {}
-            if (
-                metadata.get("app") == APP_TAG
-                and metadata.get("firebase_uid") == uid
-                and subscription.get("status") in ACTIVE_STATUSES
-            ):
-                plans.add(metadata.get("plan"))
+            if metadata.get("app") == APP_TAG and metadata.get("firebase_uid") == uid:
+                found.append(subscription)
+        return found
+
+    async def _active_plan(self, uid: str, customer_id: str) -> str:
+        """Best plan among the customer's running Flipus subscriptions, FREE when there is none."""
+        plans = {
+            subscription["metadata"].get("plan")
+            for subscription in await self._subscriptions(uid, customer_id)
+            if subscription.get("status") in ACTIVE_STATUSES
+        }
         return next((plan for plan in ("BUSINESS", "PRO") if plan in plans), "FREE")
+
+    async def _close_payment_pages(self, customer_id: str) -> None:
+        opened = await self._stripe(
+            "GET", "/v1/checkout/sessions", params={"customer": customer_id, "status": "open", "limit": "100"}
+        )
+        for session in opened.get("data") or []:
+            await self._stripe("POST", f"/v1/checkout/sessions/{session['id']}/expire")
+
+    async def close_account(self, uid: str) -> int:
+        """Stop every payment of an account about to be deleted. Returns the subscriptions cancelled.
+
+        Raises rather than leave a real subscription running for somebody who can no longer sign in.
+        The Stripe customer and its invoices stay: they are the accounting records of past payments.
+        """
+        fields = await self._entitlements.read_fields(uid)
+        if string_field(fields, "stripeCustomerId") and not self.live:
+            raise BillingNotConfigured("this account may have a live subscription but there is no live key")
+        customer_id = string_field(fields, self._customer_field)
+        if not customer_id or not self._key:
+            return 0
+        # Pages first: one paid at the last second fails here, and a new try finds its subscription.
+        await self._close_payment_pages(customer_id)
+        running = [
+            item for item in await self._subscriptions(uid, customer_id) if item.get("status") not in ENDED_STATUSES
+        ]
+        for subscription in running:
+            await self._stripe("DELETE", f"/v1/subscriptions/{subscription['id']}")
+        return len(running)
 
     async def create_checkout(self, uid: str, product: str) -> str:
         """Open a Stripe payment page for this account and return its address."""
@@ -250,11 +285,7 @@ class BillingService:
         if await self._active_plan(uid, customer_id) != "FREE":
             raise AlreadySubscribed("a subscription is already active")
         # A page left open in another tab could be paid as well: close it first.
-        opened = await self._stripe(
-            "GET", "/v1/checkout/sessions", params={"customer": customer_id, "status": "open", "limit": "100"}
-        )
-        for session in opened.get("data") or []:
-            await self._stripe("POST", f"/v1/checkout/sessions/{session['id']}/expire")
+        await self._close_payment_pages(customer_id)
         metadata = {"app": APP_TAG, "firebase_uid": uid}
         if offer.plan:
             metadata["plan"] = offer.plan
@@ -343,16 +374,22 @@ class BillingService:
             credits = int(metadata.get("credits") or 0)
             if item.get("payment_status") != "paid" or credits <= 0:
                 return False
+            # Buying needs a plan document (it holds the customer id): none means a deleted account.
+            if not await self._entitlements.read_fields(uid):
+                logger.warning("billing_payment_without_account", extra={"event": "billing_payment_without_account"})
+                return False
             added = await self._entitlements.add_credits(uid, credits, str(item["id"]))
             logger.info("billing_credits", extra={"event": "billing_credits", "added": added})
             return added
         # One at a time: an older read must not overwrite a newer one.
-        async with self._sync_lock:
+        async with self.sync_lock:
             return await self._sync_plan(uid, customer_id)
 
     async def _sync_plan(self, uid: str, customer_id: str) -> bool:
         plan = await self._active_plan(uid, customer_id)
         fields = await self._entitlements.read_fields(uid)
+        if not fields and plan == "FREE":
+            return False  # Deleted account: Stripe reports the cancellation, nothing to write back.
         given_by_hand = effective_plan({"plan": fields.get("plan")}) != "FREE" and (
             string_field(fields, "billingProvider") != "stripe"
         )

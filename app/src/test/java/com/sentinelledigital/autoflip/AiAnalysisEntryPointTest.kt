@@ -29,7 +29,7 @@ class AiAnalysisEntryPointTest {
 
     private var analyzed: String? = null
 
-    private fun showAnalyzer(startWithAiAnalysis: Boolean, text: String = "") = compose.setContent {
+    private fun showAnalyzer(startWithAiAnalysis: Boolean, text: String = "", aiEnabled: Boolean = true) = compose.setContent {
         AutoFlipTheme { ListingAnalyzerScreen(
             liveSearchQuery = "",
             liveCountryFilter = "Tous",
@@ -49,7 +49,8 @@ class AiAnalysisEntryPointTest {
             onImportBatch = { _, _ -> },
             onSaveVehicle = { _, _, _, _, _, _ -> },
             startWithAiAnalysis = startWithAiAnalysis,
-            initialListingText = text
+            initialListingText = text,
+            aiEnabled = aiEnabled
         ) }
     }
 
@@ -80,12 +81,20 @@ class AiAnalysisEntryPointTest {
     }
 
     @Test
+    fun withoutAiTheCardOnlyTakesALinkOrAText() {
+        showAnalyzer(startWithAiAnalysis = true, aiEnabled = false)
+        compose.onNodeWithTag("analyzer_paste_input").assertExists()
+        compose.onNodeWithTag("analyzer_screenshot_button").assertDoesNotExist()
+        compose.onNodeWithText("Analyse IA", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun resultSaysWhetherTheAiAnswered() {
         val vehicle = Vehicle(brand = "BMW", model = "320d", year = 2019, askingPrice = 15000.0)
         compose.setContent {
             Column {
-                AiAnalysisResultBanner(ParsedListingDraft(vehicle, emptyList(), "Analyse IA Gemini (Firebase AI Logic)"))
-                AiAnalysisResultBanner(ParsedListingDraft(vehicle, emptyList(), "Analyse locale — l'IA n'a pas répondu : réponse trop lente"))
+                AiAnalysisResultBanner(ParsedListingDraft(vehicle, emptyList(), "Analyse IA Gemini (Firebase AI Logic)"), aiEnabled = true)
+                AiAnalysisResultBanner(ParsedListingDraft(vehicle, emptyList(), "Analyse locale — l'IA n'a pas répondu : réponse trop lente"), aiEnabled = true)
             }
         }
         compose.onNodeWithText("Analyse IA terminée").assertIsDisplayed()

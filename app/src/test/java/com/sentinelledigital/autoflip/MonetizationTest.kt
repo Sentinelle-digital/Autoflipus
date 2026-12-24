@@ -247,7 +247,7 @@ class MonetizationTest {
                     }
                 }
                 var aiCalls = 0
-                val fakeAi = object : AutoFlipAiService() {
+                val fakeAi = object : AutoFlipAiService(isEnabled = true) {
                     override suspend fun searchLiveWebListings(
                         query: String,
                         countryFilter: String,
@@ -300,5 +300,54 @@ class MonetizationTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `only the searches of the person use the free daily ones`() {
+        val dispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        try {
+            runTest(dispatcher) {
+                val counted = object : MonetizationRepository {
+                    var searches = 0
+                    override suspend fun currentEntitlement() = UserEntitlement()
+                    override suspend fun todayUsage() = UsageCounters(dayKey = EntitlementsEngine.todayKey())
+                    override suspend fun recordAiAnalysis(negotiationDraft: Boolean) = todayUsage()
+                    override suspend fun liveSearchesToday() = searches
+                    override suspend fun recordLiveSearch() = ++searches
+                }
+                val queries = mutableListOf<String>()
+                val ai = object : AutoFlipAiService() {
+                    override suspend fun searchLiveWebListings(
+                        query: String,
+                        countryFilter: String,
+                        maxBudget: String,
+                        includeCommercial: Boolean,
+                        category: com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory,
+                        onPartialResult: (suspend (LiveWebSearchResult) -> Unit)?
+                    ): Result<LiveWebSearchResult> {
+                        queries += query
+                        return Result.success(LiveWebSearchResult(query, emptyList(), emptyList(), emptyList()))
+                    }
+                }
+                val vm = AutoFlipViewModel(FakeAutoFlipDataSource(), ai, "new_user", monetization = counted)
+                assertEquals(1, queries.size)
+                assertEquals(0, counted.searches)
+
+                vm.fetchLiveWebListings(query = "peugeot 208")
+                assertEquals("peugeot 208", queries.last())
+                assertEquals(1, counted.searches)
+                assertEquals(1, vm.liveSearchesTodayState.value)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `offers promise no AI while it is off`() {
+        val promised = OfferCatalog.plans.flatMap { it.perks }.any { "IA" in it }
+        assertEquals(com.sentinelledigital.autoflip.BuildConfig.AI_ENABLED, promised)
     }
 }

@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.data.security.SafeLinks
 
 import kotlinx.coroutines.withContext
@@ -171,7 +172,9 @@ fun CrmPipelineScreen(
     LaunchedEffect(selectedVehicle?.id) {
         if (vehicles.none { it.id == selectedVehicleId }) selectedVehicle?.id?.let(onSelectVehicle)
     }
-    val tabs = if (isDiscreetClientMode) listOf(DossierTab.SUMMARY, DossierTab.NOTES) else DossierTab.entries
+    val tabs = if (isDiscreetClientMode) listOf(DossierTab.SUMMARY, DossierTab.NOTES)
+    // The messages are written by the AI.
+    else DossierTab.entries.filter { BuildConfig.AI_ENABLED || it != DossierTab.NEGOTIATION }
     val fileScope = rememberCoroutineScope()
     val registerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri: Uri? ->
         if (uri != null) {

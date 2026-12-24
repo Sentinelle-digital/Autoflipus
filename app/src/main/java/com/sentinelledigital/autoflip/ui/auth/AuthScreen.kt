@@ -77,7 +77,10 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.sentinelledigital.autoflip.R
+import com.sentinelledigital.autoflip.data.account.AccountApi
+import com.sentinelledigital.autoflip.data.account.AccountDeletion
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
+import com.sentinelledigital.autoflip.data.security.SafeLinks
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
@@ -227,15 +230,51 @@ fun signOutUser(
                 runCatching { ServerAlertSync.deleteAllRemote(appContext) }.onFailure {
                     Log.w("Auth", "Remote alert cleanup failed: ${it.javaClass.simpleName}")
                 }
-                // Local account data must not survive for the next person signing in on this phone.
-                runCatching { UserDataWiper.wipe(appContext) }
-                try {
-                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
-                } catch (e: Exception) {
-                    Log.w("Auth", "Failed to clear credential state: ${e.message}")
-                } finally {
-                    Firebase.auth.signOut()
-                    onSignOutComplete()
+                leaveAccount(appContext, credentialManager)
+                onSignOutComplete()
+            } finally {
+                ServerAlertSync.endSignOut()
+            }
+        }
+    }
+}
+
+private suspend fun leaveAccount(appContext: Context, credentialManager: CredentialManager) {
+    // Local account data must not survive for the next person signing in on this phone.
+    runCatching { UserDataWiper.wipe(appContext) }
+    try {
+        credentialManager.clearCredentialState(ClearCredentialStateRequest())
+    } catch (e: Exception) {
+        Log.w("Auth", "Failed to clear credential state: ${e.message}")
+    } finally {
+        Firebase.auth.signOut()
+    }
+}
+
+/**
+ * Erases the account on the server, then signs out. Nothing changes on the phone when the server
+ * refuses: the person stays signed in and can try again.
+ */
+fun deleteAccount(
+    context: Context,
+    credentialManager: CredentialManager,
+    scope: CoroutineScope,
+    onDeleted: () -> Unit,
+    onFailed: (String) -> Unit
+) {
+    val appContext = context.applicationContext
+    scope.launch {
+        withContext(NonCancellable) {
+            // No alert sync may recreate a rule while the server erases them.
+            ServerAlertSync.beginSignOut()
+            try {
+                when (val result = AccountApi().deleteAccount()) {
+                    is AccountDeletion.Failed -> onFailed(result.message)
+                    AccountDeletion.Done -> {
+                        // Before signing out: the sign-in screen must not open and offer a new account.
+                        onDeleted()
+                        leaveAccount(appContext, credentialManager)
+                    }
                 }
             } finally {
                 ServerAlertSync.endSignOut()
@@ -554,6 +593,10 @@ fun AuthScreen(
                     color = TextSecondary
                 )
             }
+            TextButton(
+                onClick = { SafeLinks.open(context, AccountApi.PRIVACY_URL) },
+                modifier = Modifier.testTag("auth_privacy_link")
+            ) { Text("Politique de confidentialité", color = TextSecondary) }
         }
     }
 }

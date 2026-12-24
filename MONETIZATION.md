@@ -114,6 +114,8 @@ Stripe est branché côté serveur (routes, sécurité et mise en route : « Pai
 
 **Crédits IA** : au-delà du quota gratuit du jour, une analyse réussie coûte un crédit, retiré par le serveur. Le compteur du jour ne bouge pas. Pas de date limite. Ils ne sont pas proposés aux forfaits payants, déjà illimités.
 
+**IA coupée** : par défaut, l'application est construite sans IA (`BuildConfig.AI_ENABLED = false`). Aucun appel ne part vers Gemini, l'analyse d'une annonce se fait sur le téléphone, et aucun écran ne propose l'IA ni les crédits. Pour la rallumer : construire avec `FLIPUS_AI=on` (variable à ajouter à l'étape de build de `build-apk.yml`), puis remonter le quota Firebase AI Logic dans Google Cloud. L'API Gemini payante est obligatoire dès que l'application est ouverte au public en Europe.
+
 **Google Play** : l'appli installée hors du Play Store peut vendre avec Stripe. Sur le Play Store, Google interdit d'envoyer l'utilisateur vers un autre paiement, sauf à rejoindre son programme « billing choice » (Espace économique européen) : Google Play Billing proposé à côté, API de Google intégrée, transactions déclarées sous 24 h, et 10 % de frais sur les abonnements. Construire la version Play Store avec `FLIPUS_STORE=play` masque les boutons d'achat ; un client Pro s'y connecte et garde son forfait (autorisé par Google : « consumption-only »).
 Règles : [paiements](https://support.google.com/googleplay/android-developer/answer/10281818), [billing choice](https://support.google.com/googleplay/android-developer/answer/17161464).
 

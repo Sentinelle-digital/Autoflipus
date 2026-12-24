@@ -345,7 +345,7 @@ def scrape_runs(
     }
 
 
-def _require_rules_ready(runtime: Any) -> None:
+def require_rules_ready(runtime: Any) -> None:
     """Before the rules are back from Firestore, "not found" would make the app create duplicates."""
     if runtime.rule_store is not None and not runtime.rule_store.ready:
         raise HTTPException(status_code=503, detail="alert_rules_loading", headers={"Retry-After": "10"})
@@ -363,7 +363,7 @@ async def create_alert(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     data = payload.model_dump()
     owner_uid = clean_text(payload.user_id)
     if runtime.settings.plan_enforcement_enabled:
@@ -398,7 +398,7 @@ async def list_alerts(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     alerts, total = runtime.repository.list_alerts(
         limit=limit, offset=offset, enabled=enabled, user_id=uid
@@ -419,7 +419,7 @@ async def get_alert(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     alert = runtime.repository.get_alert(alert_id)
     if alert is None:
@@ -436,7 +436,7 @@ async def update_alert(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     existing = runtime.repository.get_alert(alert_id)
     if existing is None:
@@ -476,7 +476,7 @@ async def delete_alert(
     authorization: str | None = Header(default=None),
 ) -> Response:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     existing = runtime.repository.get_alert(alert_id)
     if existing is None:
@@ -504,7 +504,7 @@ async def alert_events(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     alert = runtime.repository.get_alert(alert_id)
     if alert is None:
@@ -529,7 +529,7 @@ async def all_alert_events(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     uid = await _alert_owner_uid(runtime, authorization)
     return _event_page(
         runtime.repository,
@@ -544,7 +544,7 @@ async def all_alert_events(
 @router.get("/stats")
 def stats(request: Request) -> dict[str, Any]:
     runtime = request.app.state.runtime
-    _require_rules_ready(runtime)
+    require_rules_ready(runtime)
     return {
         "stats": runtime.repository.stats(),
         "sources": runtime.service.source_health(),

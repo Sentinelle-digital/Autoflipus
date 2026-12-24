@@ -18,6 +18,8 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 - **Import et réglementation** : formalités par pays, TVA/droits de douane hors UE, zones à faibles émissions (LEZ).
 - **Négociation multilingue** : génération de messages FR/NL pour le vendeur.
 - **Stock et CRM** : étapes de vente, dépenses, transactions, documents, notes, portefeuille et registre exportable en CSV.
+- **Suppression de compte** : dans « Compte », efface l'abonnement, les alertes, les données et la connexion après confirmation.
+- **Avis de nouvelle version** : l'app lit `version.json`, publié avec chaque APK, et propose la mise à jour (sauf version Play Store).
 - **Sauvegarde JSON** : export complet et réimport avec contrôles de doublons et de taille.
 - **Veille live** : alertes sur les nouvelles annonces, ajout automatique optionnel au stock, y compris via WorkManager en arrière-plan.
 - **Alertes serveur (FCM)** : les recherches sauvegardées sont synchronisées vers le backend (`/v1/alerts`) avec le jeton FCM ; les nouvelles annonces scrapées arrivent en notification push, même app fermée.
@@ -56,7 +58,7 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 ### Configuration
 
 1. **Firebase** : place ton fichier `app/google-services.json` dans `app/`. En CI, il est fourni par le secret GitHub `GOOGLE_SERVICES_JSON`.
-2. **Variables d'environnement** : copie `.env.example` vers `.env` et renseigne si besoin `AUTOFLIP_BACKEND_URL` et `AUTOFLIP_API_KEY` (alertes serveur FCM ; laisser vide pour désactiver). En CI, ces deux valeurs viennent des secrets GitHub. Les clés Gemini ne sont pas stockées dans l'application (Firebase AI Logic + App Check).
+2. **Variables d'environnement** : copie `.env.example` vers `.env` et renseigne si besoin `AUTOFLIP_BACKEND_URL` et `AUTOFLIP_API_KEY` (alertes serveur FCM ; laisser vide pour désactiver). En CI, ces deux valeurs viennent des secrets GitHub. Les clés Gemini ne sont pas stockées dans l'application (Firebase AI Logic + App Check). L'IA est coupée par défaut ; `FLIPUS_AI=on` au moment du build la rallume (voir [MONETIZATION.md](MONETIZATION.md)).
 3. **Signature release** : les builds release utilisent `KEYSTORE_PATH`, `STORE_PASSWORD` et `KEY_PASSWORD` (alias `upload`). En CI, la clé vient des secrets GitHub `KEYSTORE_BASE64` (fichier `.jks` encodé en base64) et `KEYSTORE_PASSWORD` ; sans eux, la CI publie un build debug. Ne versionne jamais la clé, et garde une copie : sans elle, plus aucune mise à jour ne peut s'installer.
 
 ### Build et tests

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.GroupReaderEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingParserEngine
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
@@ -283,7 +284,7 @@ fun GroupReaderDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Background),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().testTag("group_reader_analyze")
-                    ) { Text("Analyser avec l'IA") }
+                    ) { Text(if (BuildConfig.AI_ENABLED) "Analyser avec l'IA" else "Analyser l'annonce") }
                 }
             }
         }
