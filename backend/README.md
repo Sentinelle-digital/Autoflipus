@@ -195,6 +195,7 @@ Le serveur vend le forfait Pro (19,99 €/mois) et les packs de crédits IA (20 
 - **Seul Stripe décide du plan** : à chaque webhook, le serveur relit les abonnements du client puis écrit `users/{uid}/entitlements/current`. Un webhook répété ou en retard ne change rien. Un achat de crédits n'est compté qu'une fois (reçu dans `users/{uid}/creditPurchases/{session}`).
 - Un plan Pro donné à la main (sans `billingProvider`) n'est jamais modifié. Paiement refusé au renouvellement : l'accès reste pendant que Stripe réessaie.
 - **Mode test** : la carte de test de Stripe est publique et l'APK aussi, donc seuls les comptes de `AUTOFLIP_STRIPE_TEST_UIDS` peuvent payer. Les autres voient « pas encore ouvert ».
+- **Crédits IA en pause** : l'appli ouvre sans IA, donc le serveur refuse la vente des packs tant que `AUTOFLIP_STRIPE_CREDITS_ENABLED` n'est pas `true`. Un pack déjà payé reste crédité.
 - **Vrai argent** : une clé `sk_live_` est ignorée tant que `AUTOFLIP_STRIPE_LIVE_ENABLED` n'est pas `true`.
 
 Mise en route : dans Stripe en mode test, créer un webhook vers `https://flipus-alertes.fly.dev/stripe/webhook` avec `checkout.session.completed`, `checkout.session.async_payment_succeeded` et `customer.subscription.created`, `updated`, `deleted`, `paused`, `resumed`. Mettre les secrets GitHub `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et `STRIPE_TEST_UIDS`, puis lancer **Deploy alert server**. `/health` doit indiquer `"billing": "test"`.

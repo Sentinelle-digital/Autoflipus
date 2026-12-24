@@ -393,8 +393,20 @@ def paid_pack(session_id: str = "cs_pack", **overrides) -> dict:
     }
 
 
-def test_credit_packs_are_added_once_and_used_one_by_one(tmp_path):
+def test_credits_are_not_sold_unless_switched_on(tmp_path):
     shop = Shop(tmp_path)
+    with TestClient(shop.app) as client:
+        for product in ("credits_20", "credits_60"):
+            refused = checkout(client, product=product)
+            assert (refused.status_code, refused.json()["detail"]) == (503, "billing_not_configured")
+        assert not shop.stripe.sessions
+        assert checkout(client).status_code == 200
+        # A pack paid before the sale was paused is still delivered.
+        assert send(client, paid_pack(), "checkout.session.completed").json() == {"updated": True}
+
+
+def test_credit_packs_are_added_once_and_used_one_by_one(tmp_path):
+    shop = Shop(tmp_path, stripe_credits_enabled=True)
     with TestClient(shop.app) as client:
         for product, amount, credits in (("credits_20", "499", "20"), ("credits_60", "1199", "60")):
             shop.stripe.prices.clear()
