@@ -36,11 +36,11 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
       },
       {
         title: 'Vos messages privés',
-        text: 'Vous choisissez les annonces à partager ou à coller. Flipus ne lit pas vos conversations WhatsApp ou Facebook.',
+        text: 'Vous choisissez les annonces à ajouter. Flipus ne lit pas vos conversations WhatsApp ou Facebook.',
       },
       {
         title: 'Vos droits',
-        text: 'Vous pouvez demander à voir, corriger, récupérer ou effacer vos données, ou supprimer votre compte. La suppression se fait dans les paramètres de l’application. Pour le reste, écrivez à contact@flipus.be depuis l’adresse de votre compte. Nous répondons dans un délai d’un mois. Vous pouvez aussi vous adresser à l’Autorité de protection des données, en Belgique.',
+        text: 'Vous pouvez demander à voir, corriger, récupérer ou effacer vos données, ou supprimer votre compte. La suppression se fait dans l’application, onglet Compte. Vous pouvez aussi tout demander à contact@flipus.be depuis l’adresse de votre compte. Nous répondons dans un délai d’un mois. Vous pouvez aussi vous adresser à l’Autorité de protection des données, en Belgique.',
       },
     ],
   },

@@ -58,19 +58,19 @@ export function DemoAlertsTab() {
       <div className="lg:col-span-5 rounded-xl border border-white/10 bg-[#0B0F0D] p-5 sm:p-6">
         <div className="flex items-center gap-2 text-sm font-medium text-[#3FE0A3] mb-2">
           <Share2 className="h-3.5 w-3.5" />
-          <span>Partager une annonce</span>
+          <span>Ajouter une annonce</span>
         </div>
         <h4 className="text-base font-semibold text-[#F4F5F2]">
           Vue sur WhatsApp ou Facebook ?
         </h4>
         <p className="mt-2 text-sm leading-relaxed text-[#A3AEA8]">
-          Collez le texte ou le lien : Flipus remplit la fiche. Il ne lit jamais
+          Collez son texte : Flipus remplit la fiche. Il ne lit jamais
           vos conversations.
         </p>
 
         <form onSubmit={handleSimulateImport} className="mt-4 space-y-3">
           <label htmlFor="af-paste-import" className="sr-only">
-            Texte ou lien de l’annonce
+            Texte de l’annonce
           </label>
           <textarea
             id="af-paste-import"

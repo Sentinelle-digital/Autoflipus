@@ -42,7 +42,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'private-messages',
     question: 'Flipus lit-il mes messages WhatsApp ou Facebook ?',
     answer:
-      'Non. Si une annonce vous intéresse, vous partagez le lien ou vous collez le texte. Flipus ne lit rien d’autre.',
+      'Non. Si une annonce vous intéresse, vous collez son texte dans l’application. Flipus ne lit rien d’autre.',
   },
   {
     id: 'free-plan',
