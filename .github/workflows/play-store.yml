@@ -1,7 +1,8 @@
 name: Play Store files
 
 # Builds the files to send to the Play Store by hand: the signed bundle, without purchase buttons or
-# download notice, and the screenshots. Publishes nothing. The bundle takes the version number of the
+# download notice, and the screenshots. Puts them in the play-store-files pre-release; never touches
+# the public APK (latest-apk). The bundle takes the version number of the
 # APK published last.
 on:
   workflow_dispatch:
@@ -91,3 +92,21 @@ jobs:
           name: play-store-bundle
           path: Flipus-*-play.aab
           if-no-files-found: error
+
+  files:
+    needs: [screenshots, bundle]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Refresh the play-store-files pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd play-store-screenshots && zip -qr ../captures-play-store.zip .)
+          gh release delete play-store-files --cleanup-tag --yes 2>/dev/null || true
+          gh release create play-store-files --prerelease --latest=false --title "Fichiers Play Store" \
+            --notes "Pour la Play Console seulement. L'application se télécharge sur https://flipus.be/telecharger" \
+            captures-play-store.zip play-store-bundle/*.aab
