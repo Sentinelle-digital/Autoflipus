@@ -131,6 +131,11 @@ jobs:
           fi
           if [ -n "$GOOGLE_SERVICES_JSON" ] && [ ! -f app/google-services.json ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            # Stop here with a clear message if the wrong content was pasted in the secret.
+            jq -e '[.client[].client_info.android_client_info.package_name] | index("com.sentinelledigital.autoflip")' \
+              app/google-services.json >/dev/null 2>&1 \
+              || { echo "::error::The GOOGLE_SERVICES_JSON secret is not the google-services.json file of com.sentinelledigital.autoflip."; exit 1; }
+            jq -r '"Firebase project: " + .project_info.project_id' app/google-services.json
           fi
           if [ ! -f .env ] && [ -f .env.example ]; then
             cp .env.example .env
