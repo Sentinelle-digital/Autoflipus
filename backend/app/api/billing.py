@@ -51,6 +51,8 @@ async def create_checkout(
     runtime = request.app.state.runtime
     uid = await authenticated_uid(runtime, authorization)
     try:
+        if payload.product.startswith("credits_") and not runtime.settings.stripe_credits_enabled:
+            raise BillingNotConfigured("AI credits are not for sale")
         url = await runtime.billing.create_checkout(uid, payload.product)
     except (BillingError, EntitlementStoreError) as exc:
         raise _billing_failed(exc) from exc

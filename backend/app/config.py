@@ -119,6 +119,8 @@ class Settings(BaseSettings):
     stripe_live_enabled: bool = False
     # Firebase uids allowed to pay in test mode (comma separated).
     stripe_test_uids: SecretStr = SecretStr("")
+    # AI credit packs: off while the app opens without AI. Packs already paid are still credited.
+    stripe_credits_enabled: bool = False
     # Public address of this server, for the pages shown after a payment.
     public_base_url: str = ""
 

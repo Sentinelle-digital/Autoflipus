@@ -42,6 +42,8 @@ Stripe (section 5) : le plan est lu dans `users/{uid}/entitlements/current`, qui
 
 Prix affichés dans l'application : Pro 19,99 €/mois ; Business 49,99 €/mois, affiché « Bientôt » tant que Facebook et le multi-comptes ne sont pas livrés ; packs de crédits IA 20 pour 4,99 € et 60 pour 11,99 €. L'essai gratuit est supporté par le champ `trialEndsAt` du plan.
 
+**En pause depuis le 24/12/2026** : l'appli ouvre sans IA, donc le serveur ne vend pas les packs de crédits (`AUTOFLIP_STRIPE_CREDITS_ENABLED`, voir `backend/README.md`).
+
 **Analyse de rentabilité** : coûts, marges, point mort, prix recommandés (Pro 19,99 €/mois ou 149 €/an, offre de lancement 14,99 €/119 €, Business 49,99 €/mois), packs de crédits (20 pour 2,99 €, 60 pour 6,99 €, 100 pour 4,99 €) et valorisation de revente dans [ECONOMIE.md](ECONOMIE.md).
 
 ---
