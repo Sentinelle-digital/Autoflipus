@@ -105,7 +105,6 @@ Le serveur suit, pour les alertes : 2ememain, Marktplaats, Vroom, viaBOVAG et Au
 | [backend/README.md](backend/README.md) | Serveur : API, déploiement, configuration, paiements |
 | [CHECKLIST.md](CHECKLIST.md) | Ce qui est fait et ce qui reste |
 | [MONETIZATION.md](MONETIZATION.md) | Forfaits, essai, paiement et contrôles |
-| [ECONOMIE.md](ECONOMIE.md) | Coûts, marges et scénarios |
 | [SECURITY.md](SECURITY.md) | Protections en place et risques connus |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Couleurs, composants et écrans |
 | [catalog/SCHEMA.md](catalog/SCHEMA.md) | Format du catalogue de véhicules |
