@@ -530,15 +530,13 @@ fun SavedSearchesSection(
                         }
                     }
 
-                    val range = androidx.compose.ui.text.AnnotatedString(
-                        when {
-                            !search.enabled -> "Surveillance en pause."
-                            search.frequency == AlertFrequency.DESACTIVEE -> "Fréquence désactivée."
-                            state.lastError.isNotBlank() -> "Dernier essai en échec : ${state.lastError}"
-                            state.lastSuccessAtMs > 0L -> "Dernière vérification : ${formatAlertTime(state.lastSuccessAtMs)} • ${state.lastStatusMessage}"
-                            else -> "Pas encore lancée. Lance-la une première fois pour démarrer le suivi."
-                        }
-                    )
+                    val range = when {
+                        !search.enabled -> "Surveillance en pause."
+                        search.frequency == AlertFrequency.DESACTIVEE -> "Fréquence désactivée."
+                        state.lastError.isNotBlank() -> "Dernier essai en échec : ${state.lastError}"
+                        state.lastSuccessAtMs > 0L -> "Dernière vérification : ${formatAlertTime(state.lastSuccessAtMs)} • ${state.lastStatusMessage}"
+                        else -> "Pas encore lancée. Lance-la une première fois pour démarrer le suivi."
+                    }
                     Text(
                         text = range,
                         style = MaterialTheme.typography.labelSmall,
