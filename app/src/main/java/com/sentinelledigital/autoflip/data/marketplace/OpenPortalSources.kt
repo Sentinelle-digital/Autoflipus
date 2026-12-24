@@ -236,8 +236,11 @@ internal object OpenPortalSources {
     }
 
     private fun listingFromCard(url: String, card: Element, portal: Portal): LiveWebListing? {
-        val text = card.text().replace('\u00A0', ' ').replace('\u202F', ' ')
-        val leaves = card.select("*").map { it.ownText().trim() }.filter { it.isNotBlank() }
+        // One entry per tag: card.text() would glue "<span>2020</span><span>33 949 km</span>" together.
+        val leaves = card.select("*")
+            .map { it.ownText().replace('\u00A0', ' ').replace('\u202F', ' ').trim() }
+            .filter { it.isNotBlank() }
+        val text = leaves.joinToString(" ")
         if (leaves.any { UNAVAILABLE.matches(it) }) return null
         val price = priceOf(text) ?: return null
 
@@ -258,7 +261,7 @@ internal object OpenPortalSources {
         val facts = ListingParserEngine.parseFromTextHeuristic(text, portal.label)
         val v = facts.vehicle
         val year = yearOf(leaves, text, listOf(rawTitle, subtitle))
-        val km = KM.findAll(text).mapNotNull { it.groupValues[1].filter(Char::isDigit).toIntOrNull() }
+        val km = (leaves.asSequence() + text).flatMap { KM.findAll(it) }.mapNotNull { it.groupValues[1].filter(Char::isDigit).toIntOrNull() }
             .firstOrNull { it in 1..1_500_000 } ?: 0
         val model = VehicleModelCatalog.findModels("$title $subtitle", brand).firstOrNull().orEmpty()
         val image = card.select("img").asSequence()
