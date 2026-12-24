@@ -276,6 +276,48 @@ class EntitlementService:
         await self.write_fields(user_id, {"trialEndsAt": used["trialEndsAt"]})
         return first_end
 
+    async def read_document(self, path: str) -> dict[str, Any]:
+        """Fields of a server-only document, empty when it does not exist."""
+        response = await self._send("GET", "-", f"/{path}")
+        if response.status_code == 404:
+            return {}
+        if response.status_code != 200:
+            raise EntitlementStoreError(f"Firestore HTTP {response.status_code}")
+        return response.json().get("fields") or {}
+
+    async def create_document(self, path: str, fields: dict[str, Any]) -> bool:
+        """Create a server-only document. False when it already exists: nothing is changed then."""
+        root = self._document_url("-").partition("/v1/")[2].partition("/documents/")[0] + "/documents/"
+        status = await self._commit(
+            "-", [{"update": {"name": root + path, "fields": fields}, "currentDocument": {"exists": False}}]
+        )
+        if status and status != "ALREADY_EXISTS":
+            raise EntitlementStoreError(f"Firestore {status}")
+        return not status
+
+    async def write_document(self, path: str, fields: dict[str, Any]) -> None:
+        """Write only these fields of a server-only document that exists."""
+        params = {"updateMask.fieldPaths": list(fields), "currentDocument.exists": "true"}
+        response = await self._send("PATCH", "-", f"/{path}", params=params, json={"fields": fields})
+        if response.status_code not in (200, 404):  # 404: its account was deleted meanwhile.
+            raise EntitlementStoreError(f"Firestore HTTP {response.status_code}")
+
+    async def list_documents(self, collection: str) -> list[tuple[str, dict[str, Any]]]:
+        """Every document of a server-only collection: its id and its fields."""
+        found: list[tuple[str, dict[str, Any]]] = []
+        page_token = ""
+        while True:
+            params = {"pageSize": "300", **({"pageToken": page_token} if page_token else {})}
+            response = await self._send("GET", "-", f"/{collection}", params=params)
+            if response.status_code != 200:
+                raise EntitlementStoreError(f"Firestore HTTP {response.status_code}")
+            payload = response.json()
+            for document in payload.get("documents") or []:
+                found.append((document["name"].rpartition("/")[2], document.get("fields") or {}))
+            page_token = payload.get("nextPageToken") or ""
+            if not page_token:
+                return found
+
     async def consume_credit(self, user_id: str) -> int | None:
         """Take one AI credit and return what is left, or None when there was none."""
         for _ in range(5):

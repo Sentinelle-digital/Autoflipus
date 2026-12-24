@@ -12,7 +12,7 @@ from app.services.entitlements import EntitlementService
 from app.services.trial import TrialService, trial_key
 from app.storage.repository import Repository
 from tests.helpers import QueueFetcher
-from tests.test_billing import HEADERS, NOW, UID, FakeProvider, FakeVerifier, Shop, checkout
+from tests.test_billing import HEADERS, LIVE, NOW, UID, FakeProvider, FakeVerifier, Shop, checkout
 
 DAY = 86_400
 RULE = {"name": "Golf", "query": "volkswagen golf", "fcm_token": "phone"}
@@ -183,6 +183,29 @@ def test_pro_can_be_bought_during_the_trial(tmp_path):
     with TestClient(world.app) as client:
         assert start(client).status_code == 200
         assert checkout(client).status_code == 200
+
+
+def test_the_free_days_come_with_the_subscription_once_sales_are_open(tmp_path):
+    world = World(tmp_path, **{**LIVE, "trials_run_until": "2020-01-01"})
+    session = lambda: world.shop.stripe.last("checkout/sessions")  # noqa: E731
+    with TestClient(world.app) as client:
+        assert start(client).json()["detail"] == "trial_closed"
+        assert checkout(client).json()["first_charge_at_ms"] == int((NOW + 14 * DAY) * 1000)
+        assert session()["subscription_data[metadata][trial_key]"] == trial_key("jeandupont@gmail.com")
+
+        # Free days already used with this mailbox: charged at once, and said so.
+        root = "projects/demo-project/databases/(default)/documents"
+        used = {"trialEndsAt": {"timestampValue": "2026-01-01T00:00:00Z"}}
+        world.shop.firestore.trial_grants[f"{root}/trialGrants/{trial_key('jeandupont@gmail.com')}"] = used
+        assert checkout(client).json()["first_charge_at_ms"] is None
+
+        # A trial still running keeps its days.
+        end = datetime.fromtimestamp(NOW + 5 * DAY, timezone.utc).isoformat()
+        world.shop.firestore.users[UID]["trialEndsAt"] = {"timestampValue": end}
+        assert checkout(client).json()["first_charge_at_ms"] == int((NOW + 5 * DAY) * 1000)
+
+        world.accounts["new"] = {"email": "x@example.org", "emailVerified": False}
+        assert checkout(client, "new").json()["detail"] == "email_not_verified"
 
 
 def test_each_account_has_a_limited_number_of_alerts(tmp_path):

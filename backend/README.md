@@ -190,6 +190,9 @@ Le serveur vend le forfait Pro (19,99 €/mois) et les packs de crédits IA (20 
 | `POST /v1/billing/checkout` | Ouvre une page de paiement (`product` : `pro_monthly`, `credits_20`, `credits_60`) |
 | `POST /v1/billing/portal` | Page Stripe pour résilier, changer de carte, télécharger ses factures |
 | `POST /v1/billing/credits/consume` | Retire un crédit après une analyse au-delà du quota gratuit |
+| `GET /v1/billing/status` | La vente est-elle ouverte pour ce compte, a-t-il réservé Pro |
+| `POST /v1/billing/reservation` | Réserve Pro, sans carte |
+| `GET /conditions-de-vente`, `GET` et `POST /retractation` | Pages publiques |
 | `POST /stripe/webhook` | Appelée par Stripe, signature vérifiée |
 
 - **Seul Stripe décide du plan** : à chaque webhook, le serveur relit les abonnements du client puis écrit `users/{uid}/entitlements/current`. Un webhook répété ou en retard ne change rien. Un achat de crédits n'est compté qu'une fois (reçu dans `users/{uid}/creditPurchases/{session}`).
@@ -197,7 +200,17 @@ Le serveur vend le forfait Pro (19,99 €/mois) et les packs de crédits IA (20 
 - **Mode test** : la carte de test de Stripe est publique et l'APK aussi, donc seuls les comptes de `AUTOFLIP_STRIPE_TEST_UIDS` peuvent payer. Les autres voient « pas encore ouvert ».
 - **Crédits IA en pause** : l'appli ouvre sans IA, donc le serveur refuse la vente des packs tant que `AUTOFLIP_STRIPE_CREDITS_ENABLED` n'est pas `true`. Un pack déjà payé reste crédité.
 - **Essai Pro offert** : `POST /v1/account/trial` (jeton Firebase) démarre l'essai ou relit sa fin. Le reçu `trialGrants/{empreinte}` (SHA-256 de l'adresse, lisible par le serveur seul) reste après la suppression du compte : un compte recréé retrouve son ancienne date. Un compte e-mail doit d'abord confirmer son adresse (`403 email_not_verified`).
-- **Vrai argent** : une clé `sk_live_` est ignorée tant que `AUTOFLIP_STRIPE_LIVE_ENABLED` n'est pas `true`.
+- **Réserver Pro** : tant que la vente est fermée, `POST /v1/billing/reservation` garde l'envie d'un compte dans `proReservations/{uid}` (sans carte) et prévient les comptes listés dans `serverConfig/owner` (champ `uids`). À l'ouverture, chacun est prévenu une fois, par e-mail et par notification. `GET /v1/billing/status` dit à l'appli si ce compte peut acheter.
+- **Essai avec carte** : l'abonnement commence par les jours gratuits (14 pour une nouvelle adresse, ce qu'il reste pour un essai en cours, au moins 49 h car Stripe refuse moins de 48 h). La date du premier paiement est dans la réponse de `/checkout`, au-dessus du bouton de Stripe et dans l'appli. Un essai sans carte n'est jamais débité.
+- **Rétractation** : `/retractation` (deux étapes, sans compte) enregistre la demande dans `withdrawals/{référence}`, envoie l'accusé de réception et prévient le vendeur, qui rembourse dans Stripe. Conditions : `/conditions-de-vente`.
+
+#### Ouvrir la vente réelle
+
+1. Secrets GitHub : `STRIPE_LIVE_SECRET_KEY`, `STRIPE_LIVE_WEBHOOK_SECRET`, `SELLER_DETAILS` (nom; adresse; numéro BCE; e-mail) et `SMTP_URL`. Les clés de test restent en place.
+2. Dans Stripe (réel) : activer l'e-mail de rappel 7 jours avant la fin d'un essai, et vérifier que les paiements par carte sont actifs.
+3. Dans `fly.toml` : `AUTOFLIP_TRIALS_RUN_UNTIL` à au moins 7 jours, `AUTOFLIP_SALES_OPEN = "true"`, puis **Deploy alert server**.
+
+`/health` doit indiquer `"billing": "live"`. S'il manque quelque chose, il indique `"off"` et `sales_missing` donne les noms.
 
 Mise en route : dans Stripe en mode test, créer un webhook vers `https://flipus-alertes.fly.dev/stripe/webhook` avec `checkout.session.completed`, `checkout.session.async_payment_succeeded` et `customer.subscription.created`, `updated`, `deleted`, `paused`, `resumed`. Mettre les secrets GitHub `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et `STRIPE_TEST_UIDS`, puis lancer **Deploy alert server**. `/health` doit indiquer `"billing": "test"`.
 

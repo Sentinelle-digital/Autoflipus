@@ -121,7 +121,13 @@ Stripe est branché côté serveur (routes, sécurité et mise en route : « Pai
 **Google Play** : l'appli installée hors du Play Store peut vendre avec Stripe. Sur le Play Store, Google interdit d'envoyer l'utilisateur vers un autre paiement, sauf à rejoindre son programme « billing choice » (Espace économique européen) : Google Play Billing proposé à côté, API de Google intégrée, transactions déclarées sous 24 h, et 10 % de frais sur les abonnements. Construire la version Play Store avec `FLIPUS_STORE=play` masque les boutons d'achat ; un client Pro s'y connecte et garde son forfait (autorisé par Google : « consumption-only »).
 Règles : [paiements](https://support.google.com/googleplay/android-developer/answer/10281818), [billing choice](https://support.google.com/googleplay/android-developer/answer/17161464).
 
-**Avant d'encaisser pour de vrai** : numéro d'entreprise (BCE), compte Stripe vérifié, conditions de vente et mentions légales, bouton de rétractation en ligne (obligatoire en Belgique depuis le 14 août 2026), API Gemini payante.
+**Avant l'ouverture** : « Réserver Pro » remplace « Choisir Pro ». Aucune carte, aucun engagement ; le vendeur est prévenu à chaque réservation, et ces personnes sont prévenues à l'ouverture.
+
+**À l'ouverture** : l'essai devient un vrai abonnement avec carte, 14 jours gratuits puis 19,99 € par mois. La date du premier paiement est affichée avant de commander, au-dessus du bouton de Stripe et dans « Compte ». Rappel dans l'appli la semaine d'avant et par e-mail (Stripe). Un essai commencé sans carte ne devient jamais payant tout seul.
+
+**Un seul interrupteur** : `AUTOFLIP_SALES_OPEN` dans `backend/fly.toml`, aujourd'hui `false`. Le serveur refuse d'ouvrir s'il manque les clés Stripe réelles, le numéro d'entreprise (BCE), l'envoi d'e-mails ou la date de fin des essais. Étapes : « Ouvrir la vente réelle » dans [backend/README.md](backend/README.md).
+
+**Pages légales** : `/conditions-de-vente` (projet tant que la vente est fermée) et `/retractation` (bouton obligatoire en Belgique depuis le 14 août 2026), servies par le serveur et liées depuis « Compte ».
 
 ---
 

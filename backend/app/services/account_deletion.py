@@ -133,7 +133,9 @@ class AccountDeletionService:
         for collection in listed.get("collectionIds") or []:
             deleted += await self._delete_collection(root, f"{user}/{quote(collection, safe='')}")
         await self._google(
-            "POST", f"{root}:commit", json={"writes": [{"delete": f"{database}/users/{uid}"}]}
+            "POST",
+            f"{root}:commit",
+            json={"writes": [{"delete": f"{database}/{path}/{uid}"} for path in ("users", "proReservations")]},
         )
         return deleted
 

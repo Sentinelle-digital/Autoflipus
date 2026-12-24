@@ -16,6 +16,7 @@ from ..services.billing import (
     NoSubscription,
 )
 from ..services.entitlements import EntitlementStoreError
+from ..services.trial import TrialError, TrialRefused
 from .routes import authenticated_uid, require_api_key
 
 logger = logging.getLogger(__name__)
@@ -53,10 +54,42 @@ async def create_checkout(
     try:
         if payload.product.startswith("credits_") and not runtime.settings.stripe_credits_enabled:
             raise BillingNotConfigured("AI credits are not for sale")
-        url = await runtime.billing.create_checkout(uid, payload.product)
-    except (BillingError, EntitlementStoreError) as exc:
+        free_until, trial_key = None, ""
+        if runtime.billing.open_for(uid) and payload.product == "pro_monthly":
+            free_until, trial_key = await runtime.trial.before_first_payment(uid)
+        page = await runtime.billing.create_checkout(uid, payload.product, free_until, trial_key)
+    except TrialRefused as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (BillingError, EntitlementStoreError, TrialError) as exc:
         raise _billing_failed(exc) from exc
-    return {"url": url, "test_mode": not runtime.billing.live}
+    return {
+        "url": page.url,
+        "test_mode": not runtime.billing.live,
+        "first_charge_at_ms": int(page.first_charge_at.timestamp() * 1000) if page.first_charge_at else None,
+    }
+
+
+@router.get("/status")
+async def sales_status(request: Request, authorization: str | None = Header(default=None)) -> dict[str, bool]:
+    """Can this account buy now, and has it reserved Pro?"""
+    runtime = request.app.state.runtime
+    uid = await authenticated_uid(runtime, authorization)
+    try:
+        return {"open": runtime.billing.open_for(uid), "reserved": await runtime.sales.is_reserved(uid)}
+    except EntitlementStoreError as exc:
+        raise _billing_failed(exc) from exc
+
+
+@router.post("/reservation")
+async def reserve_pro(request: Request, authorization: str | None = Header(default=None)) -> dict[str, bool]:
+    """Remember that this account wants Pro. No card, nothing is charged. Safe to call again."""
+    runtime = request.app.state.runtime
+    uid = await authenticated_uid(runtime, authorization)
+    try:
+        await runtime.sales.reserve(uid)
+    except EntitlementStoreError as exc:
+        raise _billing_failed(exc) from exc
+    return {"reserved": True}
 
 
 @router.post("/portal")

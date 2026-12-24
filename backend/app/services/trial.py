@@ -80,8 +80,6 @@ class TrialService:
 
     async def start(self, uid: str) -> Trial | None:
         """The trial of this account, started now if it never had one. None on a paid plan."""
-        if self._settings.trial_days <= 0:
-            raise TrialRefused("trial_closed")
         # Same lock as payments and deletion: neither may change the account meanwhile.
         async with self._billing.sync_lock:
             fields = await self._entitlements.read_fields(uid)
@@ -90,7 +88,10 @@ class TrialService:
             already = trial_end(fields)
             if already is not None:
                 return self._trial(already)
-            email = await self._verified_email(uid)
+            # Once Pro is on sale, new accounts get their free days with the subscription.
+            if self._settings.trial_days <= 0 or self._billing.live:
+                raise TrialRefused("trial_closed")
+            email = await self.verified_email(uid)
             wanted = datetime.fromtimestamp(int(self._clock()), timezone.utc) + timedelta(
                 days=self._settings.trial_days
             )
@@ -98,13 +99,31 @@ class TrialService:
         logger.info("trial_given", extra={"event": "trial_given", "is_new": ends_at == wanted})
         return self._trial(ends_at)
 
+    async def before_first_payment(self, uid: str) -> tuple[datetime | None, str]:
+        """Free days left before a new subscriber pays: their end, and the mailbox key for new ones."""
+        now = datetime.fromtimestamp(int(self._clock()), timezone.utc)
+        fields = await self._entitlements.read_fields(uid)
+        if string_field(fields, "plan").upper() in PRO_PLANS:
+            return None, ""
+        own_end = trial_end(fields)
+        if own_end is not None:
+            # While no trial stops, the promised 14 days are what a tester's subscription follows.
+            shown = self._trial(own_end)
+            return (shown.ends_at if shown.ends_at > now else None), ""
+        if self._settings.trial_days <= 0:
+            return None, ""
+        key = trial_key(await self.verified_email(uid))
+        if await self._entitlements.read_document(f"trialGrants/{key}"):
+            return None, ""
+        return now + timedelta(days=self._settings.trial_days), key
+
     def _trial(self, own_end: datetime) -> Trial:
         until = self._entitlements.trials_run_until
         if math.isinf(until):
             return Trial(own_end, open_ended=True)
         return Trial(max(own_end, datetime.fromtimestamp(until, timezone.utc)), open_ended=False)
 
-    async def _verified_email(self, uid: str) -> str:
+    async def verified_email(self, uid: str) -> str:
         try:
             token = await self._provider.get_access_token()
             project_id = clean_text(getattr(self._provider, "project_id", ""))

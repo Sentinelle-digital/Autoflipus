@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.data.monetization.BillingApi
 import com.sentinelledigital.autoflip.data.monetization.BillingPage
+import com.sentinelledigital.autoflip.data.monetization.SalesStatus
 import com.sentinelledigital.autoflip.data.security.SafeLinks
 import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
 import com.sentinelledigital.autoflip.domain.monetization.OfferCatalog
@@ -93,14 +95,22 @@ fun AccountDashboard(
     var isOpeningPage by remember { mutableStateOf(false) }
     var isWaitingForReturn by rememberSaveable { mutableStateOf(false) }
     var billingMessage by remember { mutableStateOf<String?>(null) }
-    var testPageUrl by remember { mutableStateOf<String?>(null) }
+    var order by remember { mutableStateOf<Order?>(null) }
+    var sales by remember { mutableStateOf<SalesStatus?>(null) }
+    val canBuy = webPaymentsAllowed && entitlement.tier == PlanTier.FREE
 
     fun openInBrowser(url: String) {
         isWaitingForReturn = SafeLinks.open(context, url)
         if (!isWaitingForReturn) billingMessage = "Aucun navigateur trouvé pour ouvrir la page de paiement."
     }
 
-    fun openBillingPage(request: suspend () -> BillingPage) {
+    // Until the server says that sales are open for this account, Pro can only be reserved.
+    LaunchedEffect(isSignedIn, canBuy) {
+        if (isSignedIn && canBuy) billing.salesStatus()?.let { sales = it }
+    }
+
+    /** [amount] and [isMonthly] describe a purchase; null opens the page without asking to confirm. */
+    fun openBillingPage(amount: String? = null, isMonthly: Boolean = false, request: suspend () -> BillingPage) {
         if (isOpeningPage) return
         if (!isSignedIn) {
             billingMessage = "Connecte-toi d'abord avec ton compte Google (plus bas sur cette page) : " +
@@ -111,8 +121,30 @@ fun AccountDashboard(
         scope.launch {
             try {
                 when (val page = request()) {
-                    is BillingPage.Ready -> if (page.testMode) testPageUrl = page.url else openInBrowser(page.url)
+                    is BillingPage.Ready ->
+                        if (amount == null) openInBrowser(page.url) else order = Order(page, amount, isMonthly)
                     is BillingPage.Unavailable -> billingMessage = page.message
+                }
+            } finally {
+                isOpeningPage = false
+            }
+        }
+    }
+
+    fun reservePro() {
+        if (isOpeningPage) return
+        if (!isSignedIn) {
+            billingMessage = "Connecte-toi d'abord avec ton compte Google (plus bas sur cette page) pour réserver Pro."
+            return
+        }
+        isOpeningPage = true
+        scope.launch {
+            try {
+                billingMessage = if (billing.reservePro()) {
+                    sales = SalesStatus(open = false, reserved = true)
+                    "C'est réservé ! On te prévient en premier à l'ouverture. Tu n'as rien à payer et tu n'es pas engagé."
+                } else {
+                    "La réservation n'est pas passée. Vérifie ta connexion et réessaie."
                 }
             } finally {
                 isOpeningPage = false
@@ -152,6 +184,14 @@ fun AccountDashboard(
                     modifier = Modifier.testTag("trial_status")
                 )
             }
+            TrialTexts.subscription(entitlement, nowMs)?.let { status ->
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BullishGreen,
+                    modifier = Modifier.testTag("subscription_status")
+                )
+            }
             if (entitlement.trialNeedsEmail) {
                 Text(
                     "Confirme ton adresse e-mail pour recevoir tes 14 jours de Pro offerts : touche le lien dans l'e-mail reçu.",
@@ -187,12 +227,16 @@ fun AccountDashboard(
 
         if (webPaymentsAllowed && entitlement.paidWithStripe) {
             OutlinedButton(
-                onClick = { openBillingPage(billing::manageSubscription) },
+                onClick = { openBillingPage(request = billing::manageSubscription) },
                 enabled = !isOpeningPage,
                 border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth().testTag("manage_subscription")
             ) { Text("Gérer ou résilier mon abonnement, mes factures", color = SignalOrange) }
+            TextButton(
+                onClick = { SafeLinks.open(context, billing.publicPage("/retractation")) },
+                modifier = Modifier.testTag("withdraw")
+            ) { Text("Renoncer au contrat ici (14 jours)", color = TextSecondary) }
         }
 
         Text("Changer de forfait", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
@@ -204,9 +248,22 @@ fun AccountDashboard(
                 isOnTrial = offer.tier == tier && isTrial,
                 enabled = !isOpeningPage,
                 // Free is reached by cancelling, not by buying it.
-                onChoose = offer.productId?.takeIf { webPaymentsAllowed && entitlement.tier == PlanTier.FREE }
-                    ?.let { productId -> { openBillingPage { billing.checkout(productId) } } }
+                onChoose = offer.productId?.takeIf { canBuy && sales?.open == true }?.let { productId ->
+                    { openBillingPage(offer.amount, isMonthly = true) { billing.checkout(productId) } }
+                },
+                onReserve = if (canBuy && offer.productId != null && sales?.open != true) {
+                    { reservePro() }
+                } else {
+                    null
+                },
+                isReserved = sales?.reserved == true
             )
+        }
+
+        if (webPaymentsAllowed) {
+            TextButton(onClick = { SafeLinks.open(context, billing.publicPage("/conditions-de-vente")) }) {
+                Text("Conditions de vente", color = TextSecondary)
+            }
         }
 
         // Paid plans have no daily limit: credits would be useless there.
@@ -228,7 +285,7 @@ fun AccountDashboard(
                             Text("${pack.credits} crédits", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Text(pack.price, style = MaterialTheme.typography.bodyMedium, color = SignalOrange)
                             OutlinedButton(
-                                onClick = { openBillingPage { billing.checkout(pack.productId) } },
+                                onClick = { openBillingPage(pack.price) { billing.checkout(pack.productId) } },
                                 enabled = !isOpeningPage,
                                 border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
                                 shape = RoundedCornerShape(10.dp),
@@ -253,28 +310,41 @@ fun AccountDashboard(
         )
     }
 
-    testPageUrl?.let { url ->
+    order?.let { (page, amount, isMonthly) ->
         AlertDialog(
-            onDismissRequest = { testPageUrl = null },
-            title = { Text("Paiement en mode test") },
+            onDismissRequest = { order = null },
+            title = { Text(if (page.testMode) "Commande en mode test" else "Ta commande") },
             text = {
-                Text(
-                    "Aucun argent ne sera débité. N'utilise pas ta vraie carte : tape 4242 4242 4242 4242, " +
-                        "une date future et n'importe quel code."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (page.testMode) {
+                        Text(
+                            "Aucun argent ne sera débité. N'utilise pas ta vraie carte : tape 4242 4242 4242 4242, " +
+                                "une date future et n'importe quel code.",
+                            color = SignalOrange
+                        )
+                    }
+                    Text(
+                        TrialTexts.order(amount, isMonthly, page.firstChargeAtMs),
+                        modifier = Modifier.testTag("order_terms")
+                    )
+                    Text("Tu as 14 jours pour changer d'avis et être remboursé.")
+                }
             },
             confirmButton = {
-                TextButton(onClick = { testPageUrl = null; openInBrowser(url) }) {
-                    Text("Ouvrir la page", color = SignalOrange)
+                TextButton(onClick = { order = null; openInBrowser(page.url) }) {
+                    Text("Commander avec obligation de paiement", color = SignalOrange)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { testPageUrl = null }) { Text("Annuler", color = TextSecondary) }
+                TextButton(onClick = { order = null }) { Text("Annuler", color = TextSecondary) }
             },
             containerColor = TerminalCard
         )
     }
 }
+
+/** Purchase waiting for the person's agreement, before Stripe's page opens. */
+private data class Order(val page: BillingPage.Ready, val amount: String, val isMonthly: Boolean)
 
 @Composable
 private fun UsageLine(label: String, used: Int, max: Int) {
@@ -304,7 +374,9 @@ private fun PlanCard(
     isCurrent: Boolean,
     isOnTrial: Boolean,
     enabled: Boolean,
-    onChoose: (() -> Unit)?
+    onChoose: (() -> Unit)?,
+    onReserve: (() -> Unit)?,
+    isReserved: Boolean
 ) {
     TerminalCardContainer(
         borderColor = if (isCurrent || isOnTrial) SignalOrange else TerminalBorder,
@@ -344,6 +416,26 @@ private fun PlanCard(
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth().testTag("choose_plan_${offer.tier.name}")
             ) { Text("Choisir ${offer.tier.label}", color = SignalOrange) }
+        } else if (onReserve != null && isReserved) {
+            Text(
+                "Réservé : on te prévient en premier à l'ouverture",
+                style = MaterialTheme.typography.labelMedium,
+                color = BullishGreen,
+                modifier = Modifier.testTag("pro_reserved")
+            )
+        } else if (onReserve != null) {
+            OutlinedButton(
+                onClick = onReserve,
+                enabled = enabled,
+                border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth().testTag("reserve_pro")
+            ) { Text("Réserver Pro", color = SignalOrange) }
+            Text(
+                "Pas encore en vente. Sans carte et sans engagement.",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
         }
     }
 }

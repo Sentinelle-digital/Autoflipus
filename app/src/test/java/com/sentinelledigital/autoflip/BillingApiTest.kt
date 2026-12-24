@@ -3,6 +3,7 @@ package com.sentinelledigital.autoflip
 import com.sentinelledigital.autoflip.data.alerts.ServerAlertConfig
 import com.sentinelledigital.autoflip.data.monetization.BillingApi
 import com.sentinelledigital.autoflip.data.monetization.BillingPage
+import com.sentinelledigital.autoflip.data.monetization.SalesStatus
 import com.sentinelledigital.autoflip.domain.monetization.OfferCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PlanTier
 import kotlinx.coroutines.runBlocking
@@ -13,6 +14,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -43,9 +45,25 @@ class BillingApiTest {
     }
 
     @Test
+    fun `the date of the first charge comes from the server`() = runBlocking {
+        val page = api(200, """{"url":"https://c.example/1","test_mode":false,"first_charge_at_ms":42}""").checkout("pro_monthly")
+        assertEquals(BillingPage.Ready("https://c.example/1", testMode = false, firstChargeAtMs = 42L), page)
+    }
+
+    @Test
+    fun `sales status and reservation`() = runBlocking {
+        assertEquals(SalesStatus(open = false, reserved = true), api(200, """{"open":false,"reserved":true}""").salesStatus())
+        assertEquals("/v1/billing/status Bearer id-token ", requests.single())
+        assertEquals(null, api(502, "{}").salesStatus())
+        assertTrue(api(200, """{"reserved":true}""").reservePro())
+        listOf(0, 401, 502).forEach { assertFalse(api(it, "{}").reservePro()) }
+        assertFalse(api(200, "{}", url = "").reservePro())
+    }
+
+    @Test
     fun `every failure is a clear message, never a page`() = runBlocking {
         val expected = mapOf(
-            0 to "connexion", 401 to "Google", 404 to "Aucun abonnement", 409 to "déjà",
+            0 to "connexion", 401 to "Google", 403 to "adresse e-mail", 404 to "Aucun abonnement", 409 to "déjà",
             500 to "indisponible", 503 to "pas encore ouvert"
         )
         expected.forEach { (code, words) ->

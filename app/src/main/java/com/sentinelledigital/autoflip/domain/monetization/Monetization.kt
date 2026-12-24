@@ -108,6 +108,8 @@ data class PlanOffer(
     /** Identifiant envoyé au serveur pour payer, null si l'offre ne s'achète pas. */
     val productId: String? = null
 ) {
+    /** Prix seul, pour une phrase : « 19,99 € ». */
+    val amount: String get() = price.substringBefore(" /")
     val priceLabel: String get() = if (comingSoon) "Bientôt · $price" else price
 }
 
@@ -186,7 +188,11 @@ data class UserEntitlement(
     /** Pro n'est pas encore en vente : l'essai continue après [trialEndsAtMs]. */
     val trialOpenEnded: Boolean = false,
     /** L'essai attend que la personne confirme son adresse e-mail. */
-    val trialNeedsEmail: Boolean = false
+    val trialNeedsEmail: Boolean = false,
+    /** Abonnement pris avec des jours gratuits : date du premier paiement, 0 sinon. */
+    val firstChargeAtMs: Long = 0L,
+    /** Abonnement résilié : Pro s'arrête à cette date, 0 sinon. */
+    val subscriptionEndsAtMs: Long = 0L
 ) {
     fun isTrialActive(nowMs: Long): Boolean =
         tier == PlanTier.FREE && trialEndsAtMs > 0L && (trialOpenEnded || trialEndsAtMs > nowMs)

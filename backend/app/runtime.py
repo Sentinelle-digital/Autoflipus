@@ -17,6 +17,7 @@ from .services.billing import BillingService
 from .services.entitlements import EntitlementService
 from .services.firestore_sync import FirestoreSyncService
 from .services.rule_store import FirestoreRuleStore
+from .services.sales import SalesDesk
 from .services.scraper_service import ScrapeService
 from .services.trial import TrialService
 from .sources.registry import build_adapters
@@ -40,6 +41,7 @@ class Runtime:
     billing: BillingService | None = None
     account_deletion: AccountDeletionService | None = None
     trial: TrialService | None = None
+    sales: SalesDesk | None = None
 
     async def aclose(self) -> None:
         close = getattr(self.fetcher, "aclose", None)
@@ -92,6 +94,7 @@ def build_runtime(
     billing: BillingService | None = None,
     account_deletion: AccountDeletionService | None = None,
     trial: TrialService | None = None,
+    sales: SalesDesk | None = None,
 ) -> Runtime:
     settings = settings or get_settings()
     repository = repository or Repository(settings.database_path)
@@ -155,6 +158,7 @@ def build_runtime(
         firestore_sync=firestore_sync,
     )
     billing = billing or BillingService(settings, entitlements)
+    trial = trial or TrialService(settings, entitlements, billing)
     return Runtime(
         settings=settings,
         repository=repository,
@@ -171,5 +175,7 @@ def build_runtime(
         billing=billing,
         account_deletion=account_deletion
         or AccountDeletionService(settings, repository, entitlements, billing, rule_store),
-        trial=trial or TrialService(settings, entitlements, billing),
+        trial=trial,
+        sales=sales
+        or SalesDesk(settings, repository, entitlements, billing, trial, alert_service.notifier),
     )
