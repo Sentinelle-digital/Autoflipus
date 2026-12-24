@@ -1,0 +1,32 @@
+name: Check account deletion
+
+# Started by hand: makes a throwaway account, deletes it through the live server, then checks that
+# nothing is left. It never touches another account. These logs are public.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet -r requirements.txt requests
+
+      - name: Create, delete, check
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
+          AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
+        run: python scripts/check_account_deletion.py
