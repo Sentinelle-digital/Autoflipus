@@ -234,8 +234,10 @@ object ListingAuditPlan {
         max: Int = MAX_PER_SEARCH
     ): List<LiveWebListing> {
         val suspectIds = suspects.map { it.id }.toSet()
-        val doubtful = listings.filter { it.id in suspectIds }
-        val others = listings.filter { it.id !in suspectIds }
+        // Telegram's terms forbid feeding content from its platform to an AI: only the local rules check it.
+        val auditable = listings.filterNot { SourceKind.fromListing(it) == SourceKind.TELEGRAM }
+        val doubtful = auditable.filter { it.id in suspectIds }
+        val others = auditable.filter { it.id !in suspectIds }
         val social = others.filter(ListingQualityGuard::isSocial).shuffled(random)
         val rest = others.filterNot(ListingQualityGuard::isSocial).shuffled(random)
         val randomCount = (max - doubtful.size).coerceAtLeast(3)

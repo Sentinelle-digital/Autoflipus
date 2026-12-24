@@ -577,7 +577,8 @@ object LiveMarketplaceFetcher {
         "2ememain.be", "2dehands.be", "gocar.be", "autovlan.be", "vroom.be",
         "leboncoin.fr", "lacentrale.fr", "autosphere.fr", "paruvendu.fr", "aramisauto.com",
         "mobile.de", "kleinanzeigen.de", "truckscout24.de",
-        "marktplaats.nl", "luxauto.lu",
+        "marktplaats.nl", "luxauto.lu", "beautos.be", "dex.be", "viabovag.nl", "autotrack.nl", "autohero.com",
+        "spoticar.be", "spoticar.fr", "spoticar.lu", "capcar.fr", "clicars.com", "flexicar.es", "ocasionplus.com",
         "wallapop.com", "milanuncios.com", "coches.net", "coches.com",
         "facebook.com", "whatsapp.com", "wa.me", "t.me", "telegram.me"
     )

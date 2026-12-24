@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.sentinelledigital.autoflip.data.catalog.VehicleCatalogLoader
+import com.sentinelledigital.autoflip.data.groups.CommunityGroupStore
 import com.sentinelledigital.autoflip.data.firebase.configureAppCheck
 import com.sentinelledigital.autoflip.domain.engine.SharedListingIntake
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
@@ -26,6 +27,8 @@ class MainActivity : ComponentActivity() {
 
         // Full brand / model catalogue for the picker and the search (read off the main thread)
         VehicleCatalogLoader.preload(this)
+        // Makes the user's Telegram channels part of the first search.
+        CommunityGroupStore.loadGroups(this)
 
         // Shared ad text from WhatsApp / Facebook / other apps
         handleShareIntent(intent)

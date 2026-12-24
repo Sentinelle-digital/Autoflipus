@@ -1,6 +1,7 @@
 package com.sentinelledigital.autoflip.data.groups
 
 import android.content.Context
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceFetcher.TelegramPublicChannel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -33,6 +34,34 @@ fun CommunityGroup.readerUrl(): String {
     }
 }
 
+private val telegramLink = Regex(
+    """^(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me)/(?:s/)?([A-Za-z][A-Za-z0-9_]{3,31})(?:[/?#].*)?$"""
+)
+private val telegramReservedPaths = setOf("joinchat", "addlist", "share", "proxy", "login", "addstickers", "iv")
+
+/**
+ * Handle of a public Telegram channel ("t.me/carsbelgium", "@carsbelgium"), null for a private
+ * invite ("t.me/+abc", "t.me/joinchat/abc", "t.me/c/123"): those have no public page to read.
+ */
+fun publicTelegramHandle(link: String): String? {
+    val cleaned = link.trim()
+    val handle = if (cleaned.startsWith("@")) {
+        cleaned.drop(1).takeIf { Regex("[A-Za-z][A-Za-z0-9_]{3,31}").matches(it) }
+    } else {
+        telegramLink.find(cleaned)?.groupValues?.get(1)
+    }
+    return handle?.takeIf { it.lowercase() !in telegramReservedPaths }
+}
+
+/** Channels among [groups] that every search can read through their public web page. */
+internal fun telegramSourcesOf(groups: List<CommunityGroup>): List<TelegramPublicChannel> = groups
+    .filter { it.enabled && it.network == CommunityNetwork.TELEGRAM_GROUP }
+    .mapNotNull { group -> publicTelegramHandle(group.url)?.let { TelegramPublicChannel(it, group.name, group.country) } }
+    .distinctBy { it.handle.lowercase() }
+    .take(MAX_TELEGRAM_SOURCES)
+
+private const val MAX_TELEGRAM_SOURCES = 30
+
 @Serializable
 data class CommunityGroup(
     val id: String,
@@ -56,17 +85,25 @@ object CommunityGroupStore {
     private const val KEY_GROUPS = "community_groups_v1"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
+    /** The user's public Telegram channels, refreshed each time the groups are loaded or saved. */
+    @Volatile
+    internal var telegramSources: List<TelegramPublicChannel> = emptyList()
+        private set
+
     @Synchronized
     fun loadGroups(context: Context): List<CommunityGroup> {
-        val raw = prefs(context).getString(KEY_GROUPS, null) ?: return emptyList()
-        return runCatching { json.decodeFromString<List<CommunityGroup>>(raw) }
-            .getOrDefault(emptyList())
+        val groups = prefs(context).getString(KEY_GROUPS, null)
+            ?.let { raw -> runCatching { json.decodeFromString<List<CommunityGroup>>(raw) }.getOrNull() }
+            .orEmpty()
             .sortedByDescending { it.createdAtMs }
+        telegramSources = telegramSourcesOf(groups)
+        return groups
     }
 
     @Synchronized
     fun saveGroups(context: Context, groups: List<CommunityGroup>) {
         prefs(context).edit().putString(KEY_GROUPS, json.encodeToString(groups.take(100))).apply()
+        telegramSources = telegramSourcesOf(groups.take(100))
     }
 
     @Synchronized
