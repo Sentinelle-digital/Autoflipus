@@ -79,6 +79,7 @@ fun AntiScamRadarScreen(
     modifier: Modifier = Modifier
 ) {
     val selectedVehicle = vehicles.firstOrNull { it.id == selectedVehicleId } ?: vehicles.firstOrNull()
+    val dutchPlate = rememberDutchPlateState()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -91,6 +92,8 @@ fun AntiScamRadarScreen(
                 subtitle = if (isDiscreetClientMode) "Liste des contrôles du véhicule" else "Un score de vigilance sur 100 et la liste des contrôles à faire"
             )
         }
+
+        item { DutchPlateCard(dutchPlate) }
 
         if (vehicles.isEmpty() || selectedVehicle == null) {
             item {

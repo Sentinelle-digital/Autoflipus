@@ -15,8 +15,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
@@ -318,9 +318,15 @@ object ServerAlertSync {
         putJsonArray("countries") {
             alertCountries(search.countryFilter).forEach { add(it) }
         }
-        // Always sent so a PATCH clears the server budget when the app no longer sets one.
-        val maxPrice = search.maxBudget.toDoubleOrNull()?.takeIf { it > 0.0 }
-        if (maxPrice != null) put("max_price", maxPrice) else put("max_price", JsonNull)
+        // Always sent so a PATCH clears the server filter when the app no longer sets one.
+        val filters = search.vehicleFilters
+        put("max_price", JsonPrimitive(search.maxBudget.toDoubleOrNull()?.takeIf { it > 0.0 }))
+        put("min_price", JsonPrimitive(filters.minBudget.toIntOrNull()))
+        put("min_year", JsonPrimitive(filters.minYear.toIntOrNull()))
+        put("max_year", JsonPrimitive(filters.maxYear.toIntOrNull()))
+        put("max_mileage_km", JsonPrimitive(filters.maxMileageKm.toIntOrNull()))
+        put("fuel", filters.fuel)
+        put("gearbox", filters.gearbox)
         if (fcmToken.isNotBlank()) put("fcm_token", fcmToken)
         // Backend rules alert on every new listing: off when the user wants "vraies bonnes
         // affaires" only, which the app checks itself against real comparables.

@@ -29,6 +29,7 @@ import com.sentinelledigital.autoflip.domain.engine.QuickAlert
 import com.sentinelledigital.autoflip.domain.engine.QuickAlertOutcome
 import com.sentinelledigital.autoflip.domain.engine.SavedSearch
 import com.sentinelledigital.autoflip.domain.engine.SavedSearchAlertEngine
+import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
 import com.sentinelledigital.autoflip.ui.components.AutoFlipPrimaryButton
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
@@ -91,7 +92,8 @@ fun QuickAlertCard(
     countryFilter: String,
     maxBudget: String,
     includeCommercial: Boolean,
-    /** Year, mileage, fuel…: saved searches do not store them, so the alert ignores them. */
+    vehicleFilters: VehicleFilters,
+    /** Seller, vehicle type, Euro norm: saved searches do not store them, so the alert ignores them. */
     hasOtherFilters: Boolean,
     maxSavedSearches: Int,
     serverAlertUserId: String,
@@ -110,7 +112,7 @@ fun QuickAlertCard(
         ActivityResultContracts.RequestPermission()
     ) { notificationsAllowed = it }
 
-    val filters = SavedSearchAlertEngine.filtersForSave(null, query, countryFilter, maxBudget, includeCommercial)
+    val filters = SavedSearchAlertEngine.filtersForSave(null, query, countryFilter, maxBudget, includeCommercial, vehicleFilters)
     // Read again after a save, and each time the filters or the alerts list change.
     val existing = remember(filters, state.savedSearchId, state.isSending, alertsListOpen) {
         QuickAlert.findExisting(SavedSearchStore.loadSearches(context), filters)
@@ -174,7 +176,7 @@ fun QuickAlertCard(
         )
         if (isActive && hasOtherFilters) {
             Text(
-                text = "L'alerte garde la recherche, le pays et le prix max. Les autres filtres (année, km, carburant…) ne comptent pas.",
+                text = "L'alerte garde la recherche, le pays, le prix, l'année, les km, le carburant et la boîte. Le type de vendeur, le type de véhicule et la norme Euro ne comptent pas.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )

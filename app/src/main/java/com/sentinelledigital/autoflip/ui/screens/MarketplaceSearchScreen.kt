@@ -79,6 +79,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sentinelledigital.autoflip.domain.engine.VehicleModelCatalog
+import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
 import com.sentinelledigital.autoflip.domain.marketplace.EuroFilter
 import com.sentinelledigital.autoflip.domain.marketplace.MarketplaceRegistry
 import com.sentinelledigital.autoflip.domain.marketplace.SearchFilters
@@ -285,6 +286,8 @@ fun MarketplaceSearchScreen(
         onRefresh = runSearch,
         modifier = modifier.fillMaxSize()
     ) {
+        // What the saved searches keep, on top of the text, country and maximum price.
+        val vehicleFilters = VehicleFilters(minBudget, minYear, maxYear, maxMileage, fuel, gearbox)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -360,9 +363,9 @@ fun MarketplaceSearchScreen(
                 countryFilter = countryFilter,
                 maxBudget = maxBudget,
                 includeCommercial = includeCommercial,
-                hasOtherFilters = minBudget.isNotBlank() || minYear.isNotBlank() || maxYear.isNotBlank() ||
-                    maxMileage.isNotBlank() || fuel != "Tous" || gearbox != "Toutes" || sellerFilter != "Tous" ||
-                    category != VehicleCategory.TOUTES || euroFilter != EuroFilter.TOUTES,
+                vehicleFilters = vehicleFilters,
+                hasOtherFilters = sellerFilter != "Tous" || category != VehicleCategory.TOUTES ||
+                    euroFilter != EuroFilter.TOUTES,
                 maxSavedSearches = maxSavedSearches,
                 serverAlertUserId = serverAlertUserId,
                 serverAlertsAllowed = serverAlertsAllowed,
@@ -380,6 +383,7 @@ fun MarketplaceSearchScreen(
                         countryFilter = countryFilter,
                         maxBudget = maxBudget,
                         includeCommercial = includeCommercial,
+                        vehicleFilters = vehicleFilters,
                         maxSavedSearches = maxSavedSearches,
                         serverAlertUserId = serverAlertUserId,
                         serverAlertsAllowed = serverAlertsAllowed
