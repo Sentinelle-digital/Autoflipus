@@ -146,6 +146,22 @@ class Settings(BaseSettings):
     # Public address of this server, for the pages shown after a payment.
     public_base_url: str = ""
 
+    # Off: Google is never called and /v1/ai answers 503, whoever has the key of the app.
+    ai_enabled: bool = False
+    # AI analyses made by the server, on the Gemini credit of the Firebase project. The service
+    # account is used when there is no key.
+    gemini_api_key: SecretStr = SecretStr("")
+    # Per account and per day. Free: same number as PlanCatalog.FREE in the app.
+    ai_free_daily_limit: int = Field(default=2, ge=0, le=1000)
+    # Pro is unlimited for a person; this stops a script.
+    ai_pro_daily_limit: int = Field(default=100, ge=1, le=10_000)
+    # Automatic check of the results after a search (about 0.2 cent each).
+    ai_free_daily_audits: int = Field(default=20, ge=0, le=1000)
+    ai_pro_daily_audits: int = Field(default=200, ge=0, le=10_000)
+    # What all the free analyses together may cost per day: many fake accounts cannot empty the credit.
+    ai_free_daily_budget_usd: float = Field(default=1.0, ge=0, le=1000)
+    ai_requests_per_minute: int = Field(default=10, ge=0, le=1000)
+
     @field_validator("trials_run_until", mode="before")
     @classmethod
     def _empty_date(cls, value: Any) -> Any:
@@ -164,6 +180,7 @@ class Settings(BaseSettings):
         "stripe_live_webhook_secret",
         "seller_details",
         "smtp_url",
+        "gemini_api_key",
     )
     @classmethod
     def _strip_secret(cls, value: SecretStr) -> SecretStr:

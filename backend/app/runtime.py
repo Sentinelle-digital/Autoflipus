@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .config import Settings, get_settings
+from .core.client_rate_limit import ClientRateLimiter
 from .core.firebase import resolve_firebase_project_id
 from .core.firebase_auth import FirebaseTokenVerifier
 from .core.http import HttpFetcher
@@ -12,6 +13,7 @@ from .core.rate_limit import RateLimiter
 from .core.robots import RobotsService
 from .core.soft_mode import SoftModeController
 from .services.account_deletion import AccountDeletionService
+from .services.ai import AiService
 from .services.alerts import AlertService
 from .services.billing import BillingService
 from .services.entitlements import EntitlementService
@@ -44,6 +46,8 @@ class Runtime:
     trial: TrialService | None = None
     sales: SalesDesk | None = None
     followed: FollowedAdverts | None = None
+    ai: AiService | None = None
+    ai_limiter: ClientRateLimiter | None = None
 
     async def aclose(self) -> None:
         close = getattr(self.fetcher, "aclose", None)
@@ -66,6 +70,8 @@ class Runtime:
             await self.account_deletion.aclose()
         if self.trial is not None:
             await self.trial.aclose()
+        if self.ai is not None:
+            await self.ai.aclose()
         close_entitlements = getattr(self.entitlements, "aclose", None)
         if close_entitlements is not None:
             result = close_entitlements()
@@ -97,6 +103,7 @@ def build_runtime(
     account_deletion: AccountDeletionService | None = None,
     trial: TrialService | None = None,
     sales: SalesDesk | None = None,
+    ai: AiService | None = None,
 ) -> Runtime:
     settings = settings or get_settings()
     repository = repository or Repository(settings.database_path)
@@ -182,4 +189,6 @@ def build_runtime(
         sales=sales
         or SalesDesk(settings, repository, entitlements, billing, trial, alert_service.notifier),
         followed=followed,
+        ai=ai or AiService(settings, entitlements),
+        ai_limiter=ClientRateLimiter(settings.ai_requests_per_minute),
     )

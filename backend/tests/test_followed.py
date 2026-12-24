@@ -185,7 +185,7 @@ async def test_errors_never_announce_anything_and_a_blocking_site_is_left_alone(
     for _ in range(3):
         await world.check()
     assert AUDI in world.site.opened
-    await world.check()
+    await world.check(hours=3.5)
     assert GOLF not in world.site.opened
     assert world.phone.notices == []
     answer = await world.followed.replace("pro-1", wanted((GOLF, "Golf", 12_000)))
