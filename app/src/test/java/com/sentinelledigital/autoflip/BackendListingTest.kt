@@ -4,6 +4,7 @@ import com.sentinelledigital.autoflip.data.alerts.ServerAlertSync
 import com.sentinelledigital.autoflip.data.marketplace.FirestoreListingReader
 import com.sentinelledigital.autoflip.domain.engine.BackendListingMerger
 import com.sentinelledigital.autoflip.domain.engine.SavedSearch
+import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.boolean
@@ -133,7 +134,8 @@ class BackendListingTest {
             name = "Ford BE",
             query = "ford",
             countryFilter = "BE",
-            maxBudget = "15000"
+            maxBudget = "15000",
+            vehicleFilters = VehicleFilters("2000", "2020", "2016", "120 000", "Diesel", "Toutes")
         ).normalized()
         val payload = ServerAlertSync.alertPayloadJson(search, "fcm-token-1")
 
@@ -141,6 +143,11 @@ class BackendListingTest {
         assertEquals("ford", payload["query"]!!.jsonPrimitive.content)
         assertEquals("fcm-token-1", payload["fcm_token"]!!.jsonPrimitive.content)
         assertEquals(15000.0, payload["max_price"]!!.jsonPrimitive.double, 0.0)
+        assertEquals(
+            listOf("2000", "2016", "2020", "120000", "Diesel", ""),
+            listOf("min_price", "min_year", "max_year", "max_mileage_km", "fuel", "gearbox")
+                .map { payload[it]!!.jsonPrimitive.content }
+        )
         assertTrue(payload["enabled"]!!.jsonPrimitive.boolean)
         val withoutBudget = SavedSearch(
             id = "srch_2",
@@ -149,6 +156,9 @@ class BackendListingTest {
             countryFilter = "Tous"
         ).normalized()
         assertEquals(JsonNull, ServerAlertSync.alertPayloadJson(withoutBudget, "")["max_price"])
+        listOf("min_price", "min_year", "max_year", "max_mileage_km").forEach {
+            assertEquals(it, JsonNull, ServerAlertSync.alertPayloadJson(withoutBudget, "")[it])
+        }
         assertFalse("fcm_token" in ServerAlertSync.alertPayloadJson(withoutBudget, ""))
         assertEquals(7, ServerAlertSync.parseAlertId("""{"id":7,"name":"Ford BE"}"""))
         assertNull(ServerAlertSync.parseAlertId("not json"))

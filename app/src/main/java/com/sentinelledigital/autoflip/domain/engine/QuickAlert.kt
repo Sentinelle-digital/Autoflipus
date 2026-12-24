@@ -32,7 +32,8 @@ object QuickAlert {
             it.query.trim().equals(filters.query, ignoreCase = true) &&
                 it.countryFilter.equals(filters.countryFilter, ignoreCase = true) &&
                 it.maxBudget == filters.maxBudget &&
-                it.includeCommercial == filters.includeCommercial
+                it.includeCommercial == filters.includeCommercial &&
+                it.vehicleFilters == filters.vehicleFilters
         }
 
     /** True when [search] already alerts on every new advert, so the server accepts it. */
@@ -49,11 +50,12 @@ object QuickAlert {
                 onlyRealDeals = false
             ) ?: SavedSearch(
                 id = newId,
-                name = filters.query,
+                name = listOf(filters.query, filters.vehicleFilters.label()).filter(String::isNotBlank).joinToString(" • "),
                 query = filters.query,
                 countryFilter = filters.countryFilter,
                 maxBudget = filters.maxBudget,
                 includeCommercial = filters.includeCommercial,
+                vehicleFilters = filters.vehicleFilters,
                 alertOnBudget = false,
                 createdAtMs = nowMs
             )

@@ -13,6 +13,7 @@ import com.sentinelledigital.autoflip.domain.engine.QuickAlert
 import com.sentinelledigital.autoflip.domain.engine.QuickAlertOutcome
 import com.sentinelledigital.autoflip.domain.engine.SavedSearch
 import com.sentinelledigital.autoflip.domain.engine.SavedSearchFilters
+import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
 import com.sentinelledigital.autoflip.ui.screens.QuickAlertCard
 import com.sentinelledigital.autoflip.ui.screens.rememberQuickAlertState
 import com.sentinelledigital.autoflip.ui.theme.AutoFlipTheme
@@ -65,6 +66,15 @@ class QuickAlertTest {
     }
 
     @Test
+    fun anotherYearOrFuelIsAnotherAlert() {
+        val diesel = filters.copy(vehicleFilters = VehicleFilters(minYear = "2018", fuel = "Diesel"))
+        val search = QuickAlert.build(null, diesel, "srch_1", 5L)
+        assertEquals("volkswagen • dès 2018 • Diesel", search.name)
+        assertEquals(search, QuickAlert.findExisting(listOf(search), diesel))
+        assertNull(QuickAlert.findExisting(listOf(search), filters))
+    }
+
+    @Test
     fun outcomeOnlyClaimsTheServerWhenItAccepted() {
         fun outcome(status: Int?) = QuickAlertOutcome.from(skipped = false, planBlocked = false, status = status)
         assertEquals(QuickAlertOutcome.SERVER_ACTIVE, outcome(201))
@@ -89,6 +99,7 @@ class QuickAlertTest {
                     countryFilter = "Tous",
                     maxBudget = "",
                     includeCommercial = true,
+                    vehicleFilters = VehicleFilters(),
                     hasOtherFilters = false,
                     maxSavedSearches = 1,
                     serverAlertUserId = "",

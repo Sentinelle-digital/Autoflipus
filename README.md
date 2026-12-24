@@ -14,6 +14,7 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 - **Tous types de véhicules** : voitures, utilitaires, motos, camions, camping-cars, remorques, bus et engins de chantier, avec mots-clés FR/NL/DE/ES.
 - **Cartes recto-verso** : recto avec photo, prix et verdict ; verso avec description, provenance, points de contrôle et calcul de marge.
 - **Analyse et rentabilité** : marge nette, scénarios prudent/réaliste/ambitieux, prix cible, plafond d'achat et frais d'import.
+- **Plaque néerlandaise** : dans « Radar », contrôle gratuit d'une plaque au registre RDW (données ouvertes CC0) : kilométrage, APK, rappels, export.
 - **Radar anti-arnaque** : score de risque déterministe, signaux d'alerte et checklist de vérification.
 - **Import et réglementation** : formalités par pays, TVA/droits de douane hors UE, zones à faibles émissions (LEZ).
 - **Négociation multilingue** : génération de messages FR/NL pour le vendeur.

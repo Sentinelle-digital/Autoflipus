@@ -47,13 +47,16 @@ data class SavedSearch(
     val targetMarginPercent: Double = 15.0,
     val createdAtMs: Long = 0L,
     /** Only notify "vraies bonnes affaires": at least 10 % under 3+ real comparables, no scam alert. */
-    val onlyRealDeals: Boolean = false
+    val onlyRealDeals: Boolean = false,
+    /** Year, mileage, fuel… kept with the search; empty for searches saved before they existed. */
+    val vehicleFilters: VehicleFilters = VehicleFilters()
 ) {
     fun normalized(): SavedSearch = copy(
         name = name.trim().ifBlank { query.trim().ifBlank { "Recherche sauvegardée" } }.take(60),
         query = query.trim(),
         countryFilter = countryFilter.trim().ifBlank { "Tous" },
         maxBudget = maxBudget.filter(Char::isDigit),
+        vehicleFilters = vehicleFilters.normalized(maxBudget),
         frequency = if (frequency == AlertFrequency.DESACTIVEE) AlertFrequency.DESACTIVEE else frequency,
         priceDropMinPercent = priceDropMinPercent.coerceIn(1.0, 50.0),
         belowMarketMinPercent = belowMarketMinPercent.coerceIn(1.0, 50.0),
@@ -115,7 +118,8 @@ data class SavedSearchFilters(
     val query: String,
     val countryFilter: String,
     val maxBudget: String,
-    val includeCommercial: Boolean
+    val includeCommercial: Boolean,
+    val vehicleFilters: VehicleFilters = VehicleFilters()
 )
 
 data class AlertEvaluation(
@@ -188,20 +192,23 @@ object SavedSearchAlertEngine {
         screenQuery: String,
         screenCountryFilter: String,
         screenMaxBudget: String,
-        screenIncludeCommercial: Boolean
+        screenIncludeCommercial: Boolean,
+        screenVehicleFilters: VehicleFilters = VehicleFilters()
     ): SavedSearchFilters = if (existing != null) {
         SavedSearchFilters(
             query = existing.query,
             countryFilter = existing.countryFilter,
             maxBudget = existing.maxBudget,
-            includeCommercial = existing.includeCommercial
+            includeCommercial = existing.includeCommercial,
+            vehicleFilters = existing.vehicleFilters
         )
     } else {
         SavedSearchFilters(
             query = screenQuery.trim(),
             countryFilter = screenCountryFilter.trim().ifBlank { "Tous" },
             maxBudget = screenMaxBudget.filter(Char::isDigit),
-            includeCommercial = screenIncludeCommercial
+            includeCommercial = screenIncludeCommercial,
+            vehicleFilters = screenVehicleFilters.normalized(screenMaxBudget)
         )
     }
 
@@ -221,7 +228,8 @@ object SavedSearchAlertEngine {
         val seenNow = mutableSetOf<String>()
 
         // Deduplicate the input by canonical URL / stable id (first one wins).
-        listings.forEach { listing ->
+        // Only wanted adverts are followed, but the price comparison below keeps every peer.
+        rules.vehicleFilters.apply(listings).forEach { listing ->
             val key = listingKey(listing)
             if (key.isBlank() || !seenNow.add(key)) return@forEach
             val price = listing.askingPrice

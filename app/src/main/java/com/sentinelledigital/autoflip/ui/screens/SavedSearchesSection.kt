@@ -66,6 +66,7 @@ import com.sentinelledigital.autoflip.domain.engine.AlertType
 import com.sentinelledigital.autoflip.domain.engine.SavedSearch
 import com.sentinelledigital.autoflip.domain.engine.SavedSearchAlertEngine
 import com.sentinelledigital.autoflip.domain.engine.SearchAlertState
+import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
@@ -93,6 +94,7 @@ fun SavedSearchesSection(
     countryFilter: String,
     maxBudget: String,
     includeCommercial: Boolean,
+    vehicleFilters: VehicleFilters = VehicleFilters(),
     maxSavedSearches: Int = 0,
     serverAlertUserId: String = "",
     serverAlertsAllowed: Boolean = true,
@@ -279,11 +281,13 @@ fun SavedSearchesSection(
                     screenQuery = query,
                     screenCountryFilter = countryFilter,
                     screenMaxBudget = maxBudget,
-                    screenIncludeCommercial = includeCommercial
+                    screenIncludeCommercial = includeCommercial,
+                    screenVehicleFilters = vehicleFilters
                 )
                 Text(
                     text = "Requête : ${formFilters.query.ifBlank { "Toutes opportunités auto" }} • Pays : ${formFilters.countryFilter}" +
-                        (if (formFilters.maxBudget.isNotBlank()) " • Filtre max : ${formFilters.maxBudget} €" else ""),
+                        (if (formFilters.maxBudget.isNotBlank()) " • Filtre max : ${formFilters.maxBudget} €" else "") +
+                        (if (formFilters.vehicleFilters.isEmpty) "" else " • ${formFilters.vehicleFilters.label()}"),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -402,7 +406,8 @@ fun SavedSearchesSection(
                                 screenQuery = query,
                                 screenCountryFilter = countryFilter,
                                 screenMaxBudget = maxBudget,
-                                screenIncludeCommercial = includeCommercial
+                                screenIncludeCommercial = includeCommercial,
+                                screenVehicleFilters = vehicleFilters
                             )
                             val search = SavedSearch(
                                 id = editingId ?: SavedSearchStore.newSearchId(),
@@ -411,6 +416,7 @@ fun SavedSearchesSection(
                                 countryFilter = savedFilters.countryFilter,
                                 maxBudget = savedFilters.maxBudget,
                                 includeCommercial = savedFilters.includeCommercial,
+                                vehicleFilters = savedFilters.vehicleFilters,
                                 enabled = true,
                                 frequency = formFrequency,
                                 alertOnNewListing = formNewListing,
@@ -483,7 +489,8 @@ fun SavedSearchesSection(
                             )
                             Text(
                                 text = "${search.query.ifBlank { "Toutes opportunités" }} • ${search.countryFilter}" +
-                                    (if (search.maxBudget.isNotBlank()) " • ≤ ${search.maxBudget} €" else ""),
+                                    (if (search.maxBudget.isNotBlank()) " • ≤ ${search.maxBudget} €" else "") +
+                                    (if (search.vehicleFilters.isEmpty) "" else " • ${search.vehicleFilters.label()}"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary,
                                 maxLines = 2,

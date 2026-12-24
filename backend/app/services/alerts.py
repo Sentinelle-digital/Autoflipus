@@ -316,20 +316,29 @@ class AlertService:
         data = listing.model_dump()
         summary = listing_summary(data)
         events: list[dict[str, Any]] = []
+        # Phones already told about this advert: two saved searches can match the same one.
+        notified: set[str] = set()
         for rule in self._repository.list_enabled_alerts():
             # The match comes first: it is free, while reading a plan can cost a Firestore read.
             if not matches_alert(data, rule):
                 continue
             if not await self._rule_allowed(rule):
                 continue
-            events.extend(await self._dispatch(rule, summary))
+            token = clean_text(rule.get("fcm_token"))
+            created = await self._dispatch(rule, summary, skip_push=token in notified)
+            if token and any(event["channel"] == "fcm" and event["status"] == "sent" for event in created):
+                notified.add(token)
+            events.extend(created)
         return events
 
-    async def _dispatch(self, rule: dict[str, Any], summary: dict[str, Any]) -> list[dict[str, Any]]:
+    async def _dispatch(
+        self, rule: dict[str, Any], summary: dict[str, Any], *, skip_push: bool = False
+    ) -> list[dict[str, Any]]:
+        """With skip_push, the event is still recorded for this rule but the phone stays silent."""
         channels: list[str] = []
         if clean_text(rule.get("webhook_url")):
             channels.append("webhook")
-        if clean_text(rule.get("fcm_token")):
+        if clean_text(rule.get("fcm_token")) and not skip_push:
             channels.append("fcm")
         if not channels:
             channels.append("stored")

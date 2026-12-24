@@ -10,7 +10,7 @@ from app.config import Settings
 from app.core.firebase import SCOPE_FCM, FirebaseConfigError, FirebaseTokenProvider
 from app.main import create_app
 from app.models import Listing, utcnow
-from app.services.alerts import AlertDeliveryError, AlertNotifier, matches_alert
+from app.services.alerts import AlertDeliveryError, AlertNotifier, AlertService, alert_rule_row, matches_alert
 from app.storage.repository import Repository
 from tests.helpers import QueueFetcher, make_settings
 
@@ -399,3 +399,44 @@ def test_updated_since_listing_filter_and_invalid_datetime(tmp_path):
         )
         assert [item["sourceId"] for item in search.json()["items"]] == ["recent"]
         assert client.get("/v1/listings", params={"updated_since": "not-a-date"}, headers=headers).status_code == 422
+
+
+def test_one_push_per_phone_when_several_searches_match(tmp_path):
+    repository = Repository(tmp_path / "one-push.db")
+    notifier = RecordingNotifier()
+    service = AlertService(repository, make_settings(tmp_path / "one-push.db"), notifier=notifier)
+    base = {"query": "volkswagen", "enabled": True}
+    for name, token in (("VW", "phone-a"), ("VW golf", "phone-a"), ("VW ami", "phone-b")):
+        repository.create_alert(alert_rule_row({**base, "name": name, "fcm_token": token}))
+    listing = Listing(
+        source="marktplaats", source_listing_id="1", url="https://x.example/1", title="Volkswagen Golf", country="NL"
+    )
+
+    events = asyncio.run(service.on_listing_created(listing))
+
+    assert [token for token, _ in notifier.fcms] == ["phone-a", "phone-b"]
+    # The second search keeps its own trace, without a second push.
+    assert [(event["channel"], event["status"]) for event in events] == [
+        ("fcm", "sent"),
+        ("stored", "stored"),
+        ("fcm", "sent"),
+    ]
+
+
+def test_second_search_retries_the_push_when_the_first_failed(tmp_path):
+    class FailsOnce(RecordingNotifier):
+        async def send_fcm(self, token: str, payload: dict) -> None:
+            self.fail_fcm = not getattr(self, "tried", False)
+            self.tried = True
+            await super().send_fcm(token, payload)
+
+    repository = Repository(tmp_path / "retry.db")
+    notifier = FailsOnce()
+    service = AlertService(repository, make_settings(tmp_path / "retry.db"), notifier=notifier)
+    for name in ("VW", "VW golf"):
+        repository.create_alert(alert_rule_row({"name": name, "query": "volkswagen", "fcm_token": "phone-a"}))
+    listing = Listing(source="marktplaats", source_listing_id="1", url="https://x.example/1", title="Volkswagen Golf", country="NL")
+
+    events = asyncio.run(service.on_listing_created(listing))
+
+    assert [event["status"] for event in events] == ["failed", "sent"]
