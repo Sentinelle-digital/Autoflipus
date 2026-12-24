@@ -49,9 +49,30 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
+      # Robolectric downloads its Android jars from Maven Central while the tests run, outside of the
+      # Gradle cache: keep them so that a refused download does not fail the tests.
+      - name: Cache Robolectric Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       - name: Run Domain Engines Unit Tests
+        shell: bash
         run: |
-          gradle :app:testDebugUnitTest --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          # Maven Central sometimes refuses Robolectric's download (404 or 429). Try again only in that
+          # case: any other failure stops at once, and a real test failure still fails every attempt.
+          LOG="$RUNNER_TEMP/unit-tests.log"
+          for ATTEMPT in 1 2 3; do
+            if gradle :app:testDebugUnitTest --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" 2>&1 | tee "$LOG"; then
+              exit 0
+            fi
+            grep -q "MavenArtifactFetcher" "$LOG" || exit 1
+            echo "::warning::Robolectric download refused by Maven Central (attempt $ATTEMPT of 3)."
+            sleep $((ATTEMPT * 30))
+          done
+          exit 1
 
   firestore-rules-tests:
     runs-on: ubuntu-latest
@@ -110,6 +131,11 @@ jobs:
           fi
           if [ -n "$GOOGLE_SERVICES_JSON" ] && [ ! -f app/google-services.json ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            # Stop here with a clear message if the wrong content was pasted in the secret.
+            jq -e '[.client[].client_info.android_client_info.package_name] | index("com.sentinelledigital.autoflip")' \
+              app/google-services.json >/dev/null 2>&1 \
+              || { echo "::error::The GOOGLE_SERVICES_JSON secret is not the google-services.json file of com.sentinelledigital.autoflip."; exit 1; }
+            jq -r '"Firebase project: " + .project_info.project_id' app/google-services.json
           fi
           if [ ! -f .env ] && [ -f .env.example ]; then
             cp .env.example .env
@@ -128,20 +154,47 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Build Debug APK
+      # With the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets, the APK is a release build signed with
+      # the private key. Without them (forks, secrets not set yet), it is the debug build as before.
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::KEYSTORE_BASE64 or KEYSTORE_PASSWORD is not set: building the debug APK, signed with the public key."
+            echo "BUILD_VARIANT=debug" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/flipus-release.jks"
+          (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH")
+          # Fails here, with a clear message, if the file, the password or the alias is wrong.
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass:env KEYSTORE_PASSWORD -alias upload
+          echo "KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "BUILD_VARIANT=release" >> "$GITHUB_ENV"
+
+      - name: Build APK
         env:
           AUTOFLIP_BACKEND_URL: ${{ secrets.AUTOFLIP_BACKEND_URL }}
           AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          gradle :app:assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          if [ "$BUILD_VARIANT" = "release" ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
+          gradle ":app:$TASK" --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          APK_FILE="app/build/outputs/apk/$BUILD_VARIANT/app-$BUILD_VARIANT.apk"
           APK_NAME="Flipus-build-${GITHUB_RUN_NUMBER}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          cp "$APK_FILE" "$APK_NAME"
           # Stable file name used by the permanent latest-apk release.
-          cp app/build/outputs/apk/debug/app-debug.apk Flipus.apk
+          cp "$APK_FILE" Flipus.apk
           # Old file name kept so links shared before the rename keep working.
-          cp app/build/outputs/apk/debug/app-debug.apk AutoFlip-Pro-BE-DE.apk
+          cp "$APK_FILE" AutoFlip-Pro-BE-DE.apk
           echo "BUILD_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+
+      - name: Remove release signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/flipus-release.jks"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

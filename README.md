@@ -57,7 +57,7 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 
 1. **Firebase** : place ton fichier `app/google-services.json` dans `app/`. En CI, il est fourni par le secret GitHub `GOOGLE_SERVICES_JSON`.
 2. **Variables d'environnement** : copie `.env.example` vers `.env` et renseigne si besoin `AUTOFLIP_BACKEND_URL` et `AUTOFLIP_API_KEY` (alertes serveur FCM ; laisser vide pour désactiver). En CI, ces deux valeurs viennent des secrets GitHub. Les clés Gemini ne sont pas stockées dans l'application (Firebase AI Logic + App Check).
-3. **Signature release** : les builds release utilisent `KEYSTORE_PATH`, `STORE_PASSWORD` et `KEY_PASSWORD`. Ne versionne jamais la clé.
+3. **Signature release** : les builds release utilisent `KEYSTORE_PATH`, `STORE_PASSWORD` et `KEY_PASSWORD` (alias `upload`). En CI, la clé vient des secrets GitHub `KEYSTORE_BASE64` (fichier `.jks` encodé en base64) et `KEYSTORE_PASSWORD` ; sans eux, la CI publie un build debug. Ne versionne jamais la clé, et garde une copie : sans elle, plus aucune mise à jour ne peut s'installer.
 
 ### Build et tests
 

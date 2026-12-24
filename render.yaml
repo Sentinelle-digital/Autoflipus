@@ -35,9 +35,9 @@ services:
         sync: false
       - key: AUTOFLIP_FIREBASE_PROJECT_ID
         sync: false
-      # Same named Firestore database as the Android app.
+      # Same Firestore database as the Android app.
       - key: AUTOFLIP_FIRESTORE_DATABASE_ID
-        value: ai-studio-android-autoflip-a5ecdf48-19ea-400d-9c73-72fb9e064c30
+        value: "(default)"
       # Operator secret for POST /v1/scrape (never in the APK).
       - key: AUTOFLIP_ADMIN_TOKEN
         sync: false
