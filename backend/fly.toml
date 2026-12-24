@@ -9,6 +9,8 @@ primary_region = "fra"
 [env]
   ENVIRONMENT = "production"
   AUTOFLIP_DEV_MODE = "false"
+  # Fewer memory pools: the machine has 256 MB.
+  MALLOC_ARENA_MAX = "2"
   AUTOFLIP_LOG_JSON = "true"
   AUTOFLIP_TRUST_FORWARDED_FOR = "true"
   AUTOFLIP_ROBOTS_ENFORCE = "true"
