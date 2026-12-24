@@ -59,8 +59,20 @@ jobs:
           restore-keys: robolectric-
 
       - name: Run Domain Engines Unit Tests
+        shell: bash
         run: |
-          gradle :app:testDebugUnitTest --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          # Maven Central sometimes refuses Robolectric's download (404 or 429). Try again only in that
+          # case: any other failure stops at once, and a real test failure still fails every attempt.
+          LOG="$RUNNER_TEMP/unit-tests.log"
+          for ATTEMPT in 1 2 3; do
+            if gradle :app:testDebugUnitTest --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" 2>&1 | tee "$LOG"; then
+              exit 0
+            fi
+            grep -q "MavenArtifactFetcher" "$LOG" || exit 1
+            echo "::warning::Robolectric download refused by Maven Central (attempt $ATTEMPT of 3)."
+            sleep $((ATTEMPT * 30))
+          done
+          exit 1
 
   firestore-rules-tests:
     runs-on: ubuntu-latest
