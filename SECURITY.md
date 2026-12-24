@@ -1,8 +1,10 @@
 # Sécurité de Flipus
 
-Audit complet de décembre 2026 (app Android, backend FastAPI, règles Firestore, CI GitHub).
+Mise à jour : 24 décembre 2026. Couvre l'application Android, le serveur, les règles Firestore et GitHub Actions.
 
-## Corrigé
+**Signaler une faille** : écris à contact@flipus.be, sans ouvrir d'issue publique.
+
+## En place
 
 **App Android**
 - Lecteur web (groupes Facebook / Telegram) : seuls facebook.com, fb.me, fb.watch, messenger.com,
@@ -27,21 +29,25 @@ Audit complet de décembre 2026 (app Android, backend FastAPI, règles Firestore
   (résolution DNS), redirections désactivées (anti-SSRF).
 - Limite de 120 appels/minute par client (`AUTOFLIP_API_RATE_LIMIT_PER_MINUTE`).
 - `/docs` et `/openapi.json` masqués en production ; CORS fermé par défaut ; en-têtes de sécurité.
-- Base Firestore configurable (`AUTOFLIP_FIRESTORE_DATABASE_ID`) : le miroir écrit enfin dans la même
-  base que l'app.
+- Alertes : seul le propriétaire peut lire, modifier ou supprimer les siennes ; le forfait est revérifié à l'envoi.
+- Paiement : signature des webhooks Stripe vérifiée, et seul le serveur écrit le forfait.
+- Suppression de compte : abonnement, alertes, données et connexion effacés par le serveur.
 - FastAPI 0.121.3 / Starlette 0.50.0 (CVE-2025-54121, CVE-2025-62727).
 
-**CI**
-- `build-apk.yml` : droits en lecture seule, écriture réservée au job qui publie la release.
-- `facebook-sync.yml` : les secrets ne sont donnés qu'aux étapes qui en ont besoin (jamais à `pip install`).
+**Publication**
+- La version publiée est un build release signé avec une clé privée, gardée dans les secrets GitHub.
+  La clé de test du dépôt (`debug.keystore.base64`) ne sert qu'aux builds de développement.
+- `build-apk.yml` : droits en lecture seule, écriture réservée au job qui publie la version.
+- `facebook-sync.yml` : les secrets ne sont donnés qu'aux étapes qui en ont besoin.
+- Les journaux GitHub Actions sont publics : aucun secret ni journal du serveur ne doit y être affiché.
 
-## Reste à faire (demande une décision ou un service payant)
-- **Quotas côté serveur** : les appels Gemini partent de l'app et les compteurs Firestore sont écrits
-  par le client. Un APK modifié peut contourner les limites Gratuit. Solution : passer l'IA et les
-  compteurs par le backend ou une Cloud Function (plan Blaze) avec App Check.
-- **Flux d'annonces** : `autoflip_listings` est lisible par tout compte connecté, et `/v1/listings` avec la clé API.
-- **Clé de signature** : la CI signe un build release avec la clé privée dès que les secrets GitHub
-  `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD` existent. Sans eux, l'APK reste un build debug signé avec la
-  clé publique du dépôt. Le passage à la clé privée demande de réinstaller l'app une fois.
+## Risques connus, à traiter
+- **Limites du forfait Gratuit** : contrôlées par l'application, sauf les alertes. Un APK modifié peut les contourner.
+- **IA** : coupée. Avant de la rallumer, faire passer les appels par le serveur avec une limite par compte.
+- **Clé API du serveur** : elle est dans l'APK, donc publique. Elle donne accès aux
+  annonces publiques et à l'état des sources ; les alertes et le compte exigent en plus un jeton Firebase.
+- **Annonces partagées** : `autoflip_listings` est lisible par tout compte connecté. Le miroir n'est pas activé
+  sur le serveur en ligne.
+- **Dépendances du serveur** : `pytest` (tests seulement) a une mise à jour en attente.
 - **Obfuscation R8** : désactivée ; à activer avec des règles de conservation et un test du build release.
-- Posts de groupes (numéros de vendeurs) encore en clair dans les préférences privées de l'app.
+- Posts de groupes (numéros de vendeurs) encore en clair dans les préférences privées de l'application.

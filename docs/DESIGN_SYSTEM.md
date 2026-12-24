@@ -1,4 +1,4 @@
-# AutoFlip — Design System & UX Premium
+# Flipus : design de l'application
 
 Application mobile Android (Jetpack Compose). Dark mode exclusif, outil pro de sourcing et de revente de véhicules.
 Références : AutoScout24 (clarté), Linear / Raycast (élégance dark), Revolut (premium).
@@ -82,8 +82,8 @@ Carte recto-verso, rayon 18, fond `Surface`, clic = retournement 3D doux + hapti
 
 ## 4. Navigation (`ui/AutoFlipApp.kt`)
 
-- **Top bar** : logo AutoFlip, badge « Pro » (pill `PrimaryMuted`, passe en « Vue Client » en mode discret), icône bouclier avec compteur d'alertes.
-- **Bottom bar** : hauteur 80 dp, fond `Surface`, filet supérieur 1 dp, 4 onglets — Accueil, Sourcing, Stock, Profil. Actif = `Primary` + indicator `PrimaryMuted`, inactif = `TextSecondary`.
+- **Top bar** : logo Flipus, badge « Pro » (pill `PrimaryMuted`, passe en « Vue Client » en mode discret), icône bouclier avec compteur d'alertes.
+- **Bottom bar** : hauteur 80 dp, fond `Surface`, filet supérieur 1 dp, 4 onglets — Accueil, Sourcing, Stock, Compte. Sur grand écran, un rail latéral ajoute Radar. Actif = `Primary` + indicator `PrimaryMuted`, inactif = `TextSecondary`.
 
 ## 5. Écran Sourcing (`ui/screens/MarketplaceSearchScreen.kt`)
 
@@ -111,7 +111,7 @@ Carte recto-verso, rayon 18, fond `Surface`, clic = retournement 3D doux + hapti
 - **Accueil** (`TerminalDashboardScreen.kt`) : stats rapides en grille 2×2 (Suivis, En négociation, Vendus, Bénéfice réalisé), hero compact avec CTA « Scanner tous les sites », bloc Alertes en direct, puis Opportunités du jour (squelettes au chargement).
 - **Détail annonce** : verso de la VehicleCard (galerie photo, analyse de prix, notes, CTA) + fiche complète.
 - **Stock** (`CrmPipelineScreen.kt`) : strip Kanban léger en haut — À contacter / En négociation / Acheté / Archivé — avec compteurs, filtre au tap, puis dossier du véhicule.
-- **Profil** (`SettingsScreen.kt`) : carte compte, carte Sources liées (ouvre Sourcing), carte Abonnement Pro, alertes, sauvegarde / export, notifications.
+- **Compte** (`SettingsScreen.kt`) : carte compte, carte Sources liées (ouvre Sourcing), carte Abonnement Pro, alertes, sauvegarde / export, notifications.
 - **Radar**, **Marché**, **Analyseur** : héritent des tokens et des surfaces.
 
 ## 7. Recommandations d'implémentation

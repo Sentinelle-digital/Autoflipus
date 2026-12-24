@@ -1,6 +1,6 @@
 {
-  "name": "AutoFlip Pro",
-  "description": "Copilote Android d'achat-revente automobile pour les pros de l'import-export : sourcing multi-marchés BE/NL/LU/FR/DE/ES, tous types de véhicules, analyse de marge, radar anti-arnaque, formalités d'import et LEZ, négociation FR/NL et stock/CRM.",
+  "name": "Flipus",
+  "description": "Application Android pour acheter et revendre des véhicules d'occasion : recherche sur 23 sites en BE, NL, LU, FR, DE et ES, alertes, calcul de marge, radar anti-arnaque, import et stock.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
