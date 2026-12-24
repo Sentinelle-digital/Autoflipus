@@ -49,6 +49,15 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
+      # Robolectric downloads its Android jars from Maven Central while the tests run, outside of the
+      # Gradle cache: keep them so that a refused download does not fail the tests.
+      - name: Cache Robolectric Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       - name: Run Domain Engines Unit Tests
         run: |
           gradle :app:testDebugUnitTest --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
