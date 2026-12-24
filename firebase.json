@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-autoflip-a5ecdf48-19ea-400d-9c73-72fb9e064c30",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],

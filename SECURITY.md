@@ -40,7 +40,8 @@ Audit complet de décembre 2026 (app Android, backend FastAPI, règles Firestore
   par le client. Un APK modifié peut contourner les limites Gratuit. Solution : passer l'IA et les
   compteurs par le backend ou une Cloud Function (plan Blaze) avec App Check.
 - **Flux d'annonces** : `autoflip_listings` est lisible par tout compte connecté, et `/v1/listings` avec la clé API.
-- **Clé de signature** : l'APK est signé avec une clé debug présente dans le dépôt. Il faut une vraie
-  clé de release dans les secrets GitHub (les utilisateurs devront réinstaller une fois).
+- **Clé de signature** : la CI signe un build release avec la clé privée dès que les secrets GitHub
+  `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD` existent. Sans eux, l'APK reste un build debug signé avec la
+  clé publique du dépôt. Le passage à la clé privée demande de réinstaller l'app une fois.
 - **Obfuscation R8** : désactivée ; à activer avec des règles de conservation et un test du build release.
 - Posts de groupes (numéros de vendeurs) encore en clair dans les préférences privées de l'app.

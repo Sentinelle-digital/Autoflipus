@@ -28,8 +28,8 @@ jobs:
     env:
       # Secrets are given only to the steps that need them (never to pip install).
       AUTOFLIP_FIRESTORE_SYNC_ENABLED: "true"
-      # Same named database as the Android app (app/src/main/res/values/firebase_applet_config.xml).
-      AUTOFLIP_FIRESTORE_DATABASE_ID: ${{ vars.AUTOFLIP_FIRESTORE_DATABASE_ID || 'ai-studio-android-autoflip-a5ecdf48-19ea-400d-9c73-72fb9e064c30' }}
+      # Same database as the Android app (app/src/main/res/values/firebase_applet_config.xml).
+      AUTOFLIP_FIRESTORE_DATABASE_ID: ${{ vars.AUTOFLIP_FIRESTORE_DATABASE_ID || '(default)' }}
       AUTOFLIP_DATABASE_PATH: ${{ github.workspace }}/backend/data/autoflip_scraper.db
       AUTOFLIP_APIFY_GROUP_URLS: ${{ vars.AUTOFLIP_APIFY_GROUP_URLS }}
       AUTOFLIP_APIFY_RESULTS_LIMIT: ${{ vars.AUTOFLIP_APIFY_RESULTS_LIMIT || '15' }}

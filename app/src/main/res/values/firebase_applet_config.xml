@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
-    <string name="firestore_database_id" translatable="false">ai-studio-android-autoflip-a5ecdf48-19ea-400d-9c73-72fb9e064c30</string>
-    <string name="recaptcha_site_key" translatable="false">6LdW7EYuAAAAAOZ4oLGL47eXswV_SifSI160blqH</string>
+    <string name="firestore_database_id" translatable="false">(default)</string>
+    <string name="recaptcha_site_key" translatable="false">6LefTU8uAAAAADGaiF2M1ZLX6D1QT08V-GlLuJlM</string>
 </resources>
