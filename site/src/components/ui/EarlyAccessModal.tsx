@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { X, ArrowRight } from 'lucide-react';
+import { ANDROID_OPEN } from '../../data/android';
 
 export type AccessModalMode = 'discover' | 'notify' | 'contact';
 
@@ -16,7 +17,7 @@ const MODAL_COPY: Record<AccessModalMode, { title: string; description: string }
       'Flipus sortira sur Android. Le lien de téléchargement sera affiché ici. En attendant, essayez la démo.',
   },
   notify: {
-    title: 'Pro ouvrira avec l’application',
+    title: ANDROID_OPEN ? 'Pro arrive bientôt' : 'Pro ouvrira avec l’application',
     description:
       'L’abonnement coûtera 19,99 € par mois. Il n’est pas encore en vente : rien n’est à payer aujourd’hui.',
   },

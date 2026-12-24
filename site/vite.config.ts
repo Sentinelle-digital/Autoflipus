@@ -4,6 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+// ANDROID_OPEN=1 ouvre le téléchargement de l'application au public.
+const ANDROID_OPEN = process.env.ANDROID_OPEN === '1';
+
 const PAGE_TITLES: Record<string, string> = {
   marches: 'Pays et import',
   produit: 'Démo',
@@ -14,10 +17,12 @@ const PAGE_TITLES: Record<string, string> = {
   confidentialite: 'Confidentialité',
   'mentions-legales': 'Mentions légales',
   conditions: 'Conditions d’utilisation',
+  ...(ANDROID_OPEN ? {telecharger: 'Télécharger'} : {}),
 };
 
 export default defineConfig(() => {
   return {
+    define: {__ANDROID_OPEN__: JSON.stringify(ANDROID_OPEN)},
     plugins: [
       react(),
       tailwindcss(),
@@ -36,6 +41,16 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (ANDROID_OPEN) {
+            const sitemap = path.join(distDir, 'sitemap.xml');
+            const entry =
+              '  <url>\n    <loc>https://flipus.be/telecharger</loc>\n' +
+              '    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>\n';
+            fs.writeFileSync(
+              sitemap,
+              fs.readFileSync(sitemap, 'utf8').replace('</urlset>', `${entry}</urlset>`),
+            );
           }
           // One HTML file per page, so direct links get their own title.
           const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');

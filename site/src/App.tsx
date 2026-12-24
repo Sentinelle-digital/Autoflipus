@@ -14,6 +14,8 @@ import { ProductPage } from './pages/ProductPage';
 import { AiPage } from './pages/AiPage';
 import { PricingPage } from './pages/PricingPage';
 import { FaqPage } from './pages/FaqPage';
+import { DownloadPage } from './pages/DownloadPage';
+import { ANDROID_OPEN } from './data/android';
 import { LegalPages } from './pages/LegalPages';
 import {
   EarlyAccessModal,
@@ -32,6 +34,7 @@ const VALID_ROUTES: AppRoute[] = [
   '/confidentialite',
   '/mentions-legales',
   '/conditions',
+  ...(ANDROID_OPEN ? (['/telecharger'] as const) : []),
 ];
 
 function resolveRouteFromLocation(): AppRoute {
@@ -69,6 +72,7 @@ export default function App() {
       '/confidentialite': 'Confidentialité – Flipus',
       '/mentions-legales': 'Mentions légales – Flipus',
       '/conditions': 'Conditions d’utilisation – Flipus',
+      '/telecharger': 'Télécharger – Flipus',
     };
     document.title = titles[route];
   }, [route]);
@@ -96,9 +100,16 @@ export default function App() {
     [route]
   );
 
-  const openModal = useCallback((mode: AccessModalMode) => {
-    setModalState({ open: true, mode });
-  }, []);
+  const openModal = useCallback(
+    (mode: AccessModalMode) => {
+      if (ANDROID_OPEN && mode === 'discover') {
+        handleNavigate('/telecharger');
+        return;
+      }
+      setModalState({ open: true, mode });
+    },
+    [handleNavigate]
+  );
 
   const closeModal = useCallback(() => {
     setModalState((prev) => ({ ...prev, open: false }));
@@ -133,6 +144,8 @@ export default function App() {
           <PricingPage onOpenModal={openModal} />
         ) : route === '/faq' ? (
           <FaqPage onOpenModal={openModal} />
+        ) : route === '/telecharger' ? (
+          <DownloadPage />
         ) : (
           <LegalPages route={route} onNavigate={handleNavigate} />
         )}

@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { ANDROID_CTA } from '../../data/android';
 import { ASSETS } from '../../data/assets';
 import { SafeImage } from '../ui/SafeImage';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
@@ -20,7 +21,7 @@ export function FinalCtaSection({ onOpenModal }: { onOpenModal: (mode: AccessMod
           Votre prochaine affaire commence ici.
         </h2>
         <button type="button" onClick={() => onOpenModal('discover')} className="btn-main mt-8">
-          <span>Bientôt sur Android</span>
+          <span>{ANDROID_CTA}</span>
           <ArrowRight className="h-5 w-5" />
         </button>
       </div>

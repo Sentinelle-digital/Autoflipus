@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
+import { ANDROID_OPEN } from '../../data/android';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
 
 export type AppRoute =
@@ -12,7 +13,8 @@ export type AppRoute =
   | '/contact'
   | '/confidentialite'
   | '/mentions-legales'
-  | '/conditions';
+  | '/conditions'
+  | '/telecharger';
 
 interface HeaderProps {
   currentRoute: AppRoute;
@@ -104,7 +106,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
             onClick={() => onOpenModal('discover')}
             className="hidden sm:inline-flex h-12 items-center justify-center rounded-full bg-[#3FE0A3] px-6 text-base font-bold text-[#070908] hover:bg-[#62E8B5] transition-colors whitespace-nowrap shrink-0"
           >
-            Bientôt disponible
+            {ANDROID_OPEN ? 'Télécharger' : 'Bientôt disponible'}
           </button>
 
           <button
@@ -151,7 +153,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
             }}
             className="btn-main mt-5 w-full"
           >
-            Bientôt disponible
+            {ANDROID_OPEN ? 'Télécharger' : 'Bientôt disponible'}
           </button>
         </div>
       ) : null}

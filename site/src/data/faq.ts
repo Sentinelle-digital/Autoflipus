@@ -1,3 +1,5 @@
+import { ANDROID_OPEN } from './android';
+
 export interface FaqItem {
   id: string;
   question: string;
@@ -13,9 +15,10 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'access',
-    question: 'Quand pourrai-je l’utiliser ?',
-    answer:
-      'Bientôt, sur téléphone Android. Le lien de téléchargement sera affiché sur ce site. En attendant, vous pouvez essayer la démo en ligne.',
+    question: ANDROID_OPEN ? 'Comment installer Flipus ?' : 'Quand pourrai-je l’utiliser ?',
+    answer: ANDROID_OPEN
+      ? 'Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas encore sur le Play Store, ni sur iPhone.'
+      : 'Bientôt, sur téléphone Android. Le lien de téléchargement sera affiché sur ce site. En attendant, vous pouvez essayer la démo en ligne.',
   },
   {
     id: 'countries',
@@ -51,7 +54,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'pro-plan',
     question: 'Que m’apporte Pro ?',
     answer:
-      'Pour 19,99 € par mois, vous n’avez plus de limite sur les recherches, les résultats, les analyses IA et le stock. Vos recherches sont aussi surveillées automatiquement sur votre téléphone. L’abonnement ouvrira avec l’application.',
+      'Pour 19,99 € par mois, vous n’avez plus de limite sur les recherches, les résultats, les analyses IA et le stock. Vos recherches sont aussi surveillées automatiquement sur votre téléphone. L’abonnement n’est pas encore en vente.',
   },
   {
     id: 'business',
