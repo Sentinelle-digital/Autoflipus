@@ -4,6 +4,7 @@ import com.sentinelledigital.autoflip.data.groups.CommunityGroup
 import com.sentinelledigital.autoflip.data.groups.CommunityNetwork
 import com.sentinelledigital.autoflip.data.groups.publicTelegramHandle
 import com.sentinelledigital.autoflip.data.groups.telegramSourcesOf
+import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceSourcePlanner
 import com.sentinelledigital.autoflip.data.marketplace.OpenPortalSources
 import com.sentinelledigital.autoflip.domain.engine.ListingAuditPlan
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
@@ -140,5 +141,13 @@ class OpenPortalSourcesTest {
         val telegram = LiveWebListing(id = "tg", title = "Golf", brand = "Volkswagen", model = "Golf", sourceKind = "TELEGRAM", listingUrl = "https://t.me/a/1")
         val portal = LiveWebListing(id = "p", title = "Golf", brand = "Volkswagen", model = "Golf", listingUrl = "https://beautos.be/fr/offre/golf-1")
         assertEquals(listOf("p"), ListingAuditPlan.pick(listOf(telegram, portal), listOf(telegram)).map { it.id })
+    }
+
+    @Test
+    fun `the first page of every source is read before any second page`() {
+        assertEquals(
+            listOf(0, 3, 5, 1, 4, 2),
+            LiveMarketplaceSourcePlanner.firstPagesFirst(listOf("a", "a", "a", "b", "b", "c"))
+        )
     }
 }

@@ -8,6 +8,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.text.Normalizer
+import java.util.IdentityHashMap
 import java.util.Locale
 
 /**
@@ -214,20 +215,26 @@ internal object OpenPortalSources {
      * not depend on class names, and a price printed before the link stays with its own ad.
      */
     private fun cardsOf(doc: Document, portal: Portal): List<Pair<String, Element>> {
-        fun adUrls(element: Element): Set<String> = element.select("a[href]")
-            .map { it.absUrl("href").substringBefore('?').substringBefore('#') }
-            .filter { portal.detailUrl.containsMatchIn(it) }
-            .toSet()
-
-        val all = adUrls(doc)
-        val cards = linkedMapOf<String, Element>()
-        doc.select("a[href]").forEach { link ->
+        val links = doc.select("a[href]").mapNotNull { link ->
             val url = link.absUrl("href").substringBefore('?').substringBefore('#')
-            if (url !in all || url in cards) return@forEach
+            if (portal.detailUrl.containsMatchIn(url)) url to link else null
+        }
+        // One walk up per link, instead of searching each ancestor again for its links.
+        val adsInside = IdentityHashMap<Element, MutableSet<String>>()
+        links.forEach { (url, link) ->
+            var element: Element? = link
+            while (element != null) {
+                adsInside.getOrPut(element) { HashSet() }.add(url)
+                element = element.parent()
+            }
+        }
+        val cards = linkedMapOf<String, Element>()
+        links.forEach { (url, link) ->
+            if (url in cards) return@forEach
             var card: Element = link
             while (true) {
                 val parent = card.parent() ?: break
-                if (parent.normalName() in PAGE_TAGS || adUrls(parent).size > 1) break
+                if (parent.normalName() in PAGE_TAGS || adsInside.getValue(parent).size > 1) break
                 card = parent
             }
             cards[url] = card

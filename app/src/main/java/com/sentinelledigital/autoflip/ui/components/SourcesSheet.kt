@@ -50,6 +50,7 @@ import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 import com.sentinelledigital.autoflip.ui.theme.TextTertiary
 
+private const val FAILED_KEY = "FAILED"
 private val countryOrder = listOf("BE", "NL", "LU", "FR", "DE", "ES")
 
 /**
@@ -151,16 +152,23 @@ fun ActiveSourcesSheet(
                     }
                 }
             } else {
-                val grouped = reports.groupBy { report ->
+                // Failed sources first: they are the ones to look at.
+                val (failed, answered) = reports.partition { it.status != SourceStatus.OK && it.status != SourceStatus.EMPTY }
+                val grouped = answered.groupBy { report ->
                     val c = report.country.trim().uppercase()
                     if (c in countryOrder) c else "INTL"
                 }
-                val orderedKeys = countryOrder.filter { grouped.containsKey(it) } + listOf("INTL").filter { grouped.containsKey(it) }
+                val orderedKeys = listOf(FAILED_KEY).filter { failed.isNotEmpty() } +
+                    countryOrder.filter { grouped.containsKey(it) } + listOf("INTL").filter { grouped.containsKey(it) }
                 orderedKeys.forEach { key ->
-                    val sources = grouped[key].orEmpty().sortedBy { it.label.lowercase() }
+                    val sources = (if (key == FAILED_KEY) failed else grouped[key].orEmpty()).sortedBy { it.label.lowercase() }
                     item(key = "header_$key") {
                         Text(
-                            text = if (key == "INTL") "INTERNATIONAL" else countryName(key).uppercase(),
+                            text = when (key) {
+                                FAILED_KEY -> "EN ÉCHEC"
+                                "INTL" -> "INTERNATIONAL"
+                                else -> countryName(key).uppercase()
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = TextTertiary,
                             modifier = Modifier.padding(top = 8.dp, start = 2.dp)

@@ -20,6 +20,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -36,6 +38,7 @@ import java.util.Locale
 internal object LiveMarketplaceSourcePlanner {
     /** Upper bound of listings returned by one scan (all sources combined, after dedup). */
     private const val MAX_RESULTS = 300
+    private const val MAX_PARALLEL_SOURCES = 14
 
     /** The open portals only sell cars and vans: no request for trucks, motorhomes or machinery. */
     private val OPEN_PORTAL_CATEGORIES = VehicleCategory.entries.toSet() - setOf(
@@ -636,9 +639,13 @@ internal object LiveMarketplaceSourcePlanner {
         val enrichment = LiveMarketplaceProgressiveEnricher()
         val outcomes = coroutineScope scanScope@{
             val signal = Channel<Unit>(Channel.CONFLATED)
-            val jobs = tasks.mapIndexed { index, task ->
+            // Dozens of pages at once share the phone's bandwidth and processor until each of them
+            // nears the 11 s call timeout. A few at a time answer sooner and fail less often.
+            val slotsLeft = Semaphore(MAX_PARALLEL_SOURCES)
+            val jobs = firstPagesFirst(tasks.map { it.id }).map { index ->
+                val task = tasks[index]
                 async {
-                    val outcome = executeSourceTask(task)
+                    val outcome = slotsLeft.withPermit { executeSourceTask(task) }
                     slots[index] = outcome
                     synchronized(outcomesLock) { completedOutcomes += outcome }
                     signal.trySend(Unit)
@@ -650,11 +657,14 @@ internal object LiveMarketplaceSourcePlanner {
             val partialJob = onPartial?.let { emitPartial ->
                 launch {
                     var lastEmitAt = 0L
+                    var lastPassMs = 0L
                     for (ignored in signal) {
                         val snapshot = synchronized(outcomesLock) { completedOutcomes.toList() }
                         // Keep the freshest update instead of dropping it: wait for the throttle
                         // window, then emit a snapshot that also includes any new enrichment.
-                        val wait = 500L - (System.currentTimeMillis() - lastEmitAt)
+                        // A slow pass also widens the window, to leave the processor to the sites.
+                        val window = maxOf(500L, lastPassMs * 2)
+                        val wait = window - (System.currentTimeMillis() - lastEmitAt)
                         if (snapshot.size < tasks.size && wait > 0) delay(wait)
                         lastEmitAt = System.currentTimeMillis()
                         val partial = assembleSearchResult(
@@ -666,6 +676,7 @@ internal object LiveMarketplaceSourcePlanner {
                             logStages = false,
                             enrichment = enrichment
                         )
+                        lastPassMs = System.currentTimeMillis() - lastEmitAt
                         if (partial != null) {
                             enrichment.startMissing(partial.listings, this@scanScope) { signal.trySend(Unit) }
                             Log.d(
@@ -720,6 +731,13 @@ internal object LiveMarketplaceSourcePlanner {
             }
             Result.failure(IllegalStateException(msg))
         }
+    }
+
+    /** Order of the tasks: the first page of every source, then the second pages, and so on. */
+    internal fun firstPagesFirst(sourceIds: List<String>): List<Int> {
+        val seen = HashMap<String, Int>()
+        val pageOf = sourceIds.map { id -> seen.merge(id, 1, Int::plus)!! }
+        return sourceIds.indices.sortedBy { pageOf[it] }
     }
 
     private suspend fun executeSourceTask(task: LiveMarketplaceFetcher.SourceTask): LiveMarketplaceFetcher.SourceOutcome {
