@@ -592,6 +592,15 @@ private fun TerminalShell(
         }
     }
 
+    // The analyzer screen also shows the all-sites scan: open its AI card only when it was asked for.
+    var analyzerOpensAi by rememberSaveable { mutableStateOf(false) }
+    var analyzerInitialText by rememberSaveable { mutableStateOf("") }
+    fun openAiAnalysis(listingText: String = "") {
+        analyzerOpensAi = true
+        analyzerInitialText = listingText
+        navigateSingleTop(AutoFlipRoute.Analyzer)
+    }
+
     var showIntro by rememberSaveable { mutableStateOf(true) }
 
     val onboardingPrefs = remember(context) {
@@ -775,6 +784,7 @@ private fun TerminalShell(
                                         maxBudget = viewModel.liveMaxBudget.value,
                                         includeCommercial = viewModel.liveIncludeCommercial.value
                                     )
+                                    analyzerOpensAi = false
                                     navigateSingleTop(AutoFlipRoute.Analyzer)
                                 },
                                 onRefreshLiveListings = { viewModel.fetchLiveWebListings() },
@@ -784,6 +794,7 @@ private fun TerminalShell(
                                     }
                                 },
                                 onGoToSearch = { navigateSingleTop(AutoFlipRoute.Search) },
+                                onGoToAiAnalysis = { openAiAnalysis() },
                                 onGoToProfile = { navigateSingleTop(AutoFlipRoute.Settings) },
                                 isProfileConfigured = userProfile?.displayName
                                     ?.takeUnless { it.contains("Accès Ouvert", ignoreCase = true) }
@@ -829,7 +840,7 @@ private fun TerminalShell(
                                         navigateSingleTop(AutoFlipRoute.Market)
                                     }
                                 },
-                                onGoToAnalyzer = { navigateSingleTop(AutoFlipRoute.Analyzer) },
+                                onGoToAnalyzer = { openAiAnalysis() },
                                 targetMarginPercent = targetMarginPercent,
                                 isDiscreetClientMode = isDiscreetClientMode,
                                 isLiveWatchEnabled = isLiveWatchEnabled,
@@ -948,7 +959,9 @@ private fun TerminalShell(
                                     )
                                 },
                                 targetMarginPercent = targetMarginPercent,
-                                isDiscreetClientMode = isDiscreetClientMode
+                                isDiscreetClientMode = isDiscreetClientMode,
+                                startWithAiAnalysis = analyzerOpensAi,
+                                initialListingText = analyzerInitialText
                             )
                         }
 
@@ -961,7 +974,7 @@ private fun TerminalShell(
                                 onSelectVehicle = viewModel::selectVehicle,
                                 onToggleFlag = viewModel::toggleScamFlag,
                                 onToggleCheck = viewModel::toggleVerificationCheck,
-                                onGoToAnalyzer = { navigateSingleTop(AutoFlipRoute.Analyzer) },
+                                onGoToAnalyzer = { openAiAnalysis() },
                                 isDiscreetClientMode = isDiscreetClientMode
                             )
                         }
@@ -980,7 +993,7 @@ private fun TerminalShell(
                                 onDeleteComparable = viewModel::deleteComparable,
                                 onApplyMarketEstimate = viewModel::applyMarketEstimateToVehicle,
                                 onSaveProfitability = viewModel::updateVehicleProfitability,
-                                onGoToAnalyzer = { navigateSingleTop(AutoFlipRoute.Analyzer) },
+                                onGoToAnalyzer = { openAiAnalysis() },
                                 targetMarginPercent = targetMarginPercent,
                                 isDiscreetClientMode = isDiscreetClientMode
                             )
@@ -1004,7 +1017,7 @@ private fun TerminalShell(
                                 onAddNote = viewModel::addNote,
                                 onGenerateNegotiation = viewModel::generateNegotiationMessages,
                                 onDeleteVehicle = viewModel::deleteVehicle,
-                                onGoToAnalyzer = { navigateSingleTop(AutoFlipRoute.Analyzer) },
+                                onGoToAnalyzer = { openAiAnalysis() },
                                 isDiscreetClientMode = isDiscreetClientMode,
                                 onOpenMarket = { id ->
                                     viewModel.selectVehicle(id)
@@ -1106,7 +1119,7 @@ private fun TerminalShell(
                     assessment = assessment,
                     onOpenAnalyzer = {
                         sharedAssessment = null
-                        navigateSingleTop(AutoFlipRoute.Analyzer)
+                        openAiAnalysis(assessment.rawText)
                     },
                     onSaveToStock = {
                         val raw = assessment.rawText

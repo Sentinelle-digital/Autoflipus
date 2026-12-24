@@ -86,4 +86,13 @@ object AiTelemetry {
             else -> "other"
         }
     }
+
+    /** Raison courte et lisible d'un échec IA, affichée quand l'analyse locale prend le relais. */
+    fun userReason(t: Throwable?): String = when (errorKind(t)) {
+        "auth" -> "Google a refusé l'accès (App Check)"
+        "quota" -> "quota Google atteint, réessaie plus tard"
+        "timeout" -> "réponse trop lente"
+        "invalid_response" -> "réponse illisible"
+        else -> "service injoignable"
+    }
 }

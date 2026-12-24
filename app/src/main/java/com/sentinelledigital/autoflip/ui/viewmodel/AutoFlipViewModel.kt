@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sentinelledigital.autoflip.data.ai.AiGateway
+import com.sentinelledigital.autoflip.data.ai.AiTelemetry
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
 import com.sentinelledigital.autoflip.domain.engine.FollowedListingEvent
@@ -748,7 +749,7 @@ class AutoFlipViewModel(
                 Log.w(TAG, "AI extraction unavailable, local fallback: ${err.javaClass.simpleName}")
                 val local = ListingParserEngine.parseFromTextHeuristic(rawText, sourcePlatform)
                 _aiExtractionState.value = AiTaskState.Success(
-                    local.copy(extractionSource = "Analyse locale — l'IA n'est pas disponible pour le moment")
+                    local.copy(extractionSource = "Analyse locale — l'IA n'a pas répondu : ${AiTelemetry.userReason(err)}")
                 )
             }
         }
