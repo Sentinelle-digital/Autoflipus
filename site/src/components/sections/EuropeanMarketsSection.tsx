@@ -70,28 +70,9 @@ export function EuropeanMarketsSection() {
     <section
       id="marches"
       ref={sectionRef}
-      className="relative bg-[#0C0F0D] py-24 sm:py-32 hairline-t"
+      className="relative bg-[#0C0F0D] pb-20 pt-10 sm:pb-28"
     >
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-10">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-end mb-14">
-          <div className="lg:col-span-7">
-            <p className="em-reveal text-xs font-medium tracking-[0.06em] text-[#3FE0A3] mb-4">
-              Sourcing multi-marchés
-            </p>
-            <h2 className="em-reveal font-display text-[clamp(1.9rem,3.4vw,3.1rem)] font-semibold leading-[1.1] text-[#F4F5F2]">
-              Six marchés européens réunis dans un seul horizon de veille.
-            </h2>
-          </div>
-          <div className="lg:col-span-5">
-            <p className="em-reveal text-base leading-relaxed text-[#B2BBB6]">
-              Sélectionnez un pays pour explorer son rôle dans le sourcing, les
-              repères d’importation et les zones à faibles émissions. La
-              disponibilité des portails et des annonces dépend en permanence
-              des sources accessibles.
-            </p>
-          </div>
-        </div>
-
         {/* Sélecteur rapide des 6 marchés (boutons accessibles) */}
         <div
           className="em-reveal flex flex-wrap items-center gap-2 mb-8"
@@ -107,20 +88,13 @@ export function EuropeanMarketsSection() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedCode(m.code)}
-                className={`inline-flex h-10 items-center gap-2.5 rounded-lg border px-4 text-sm transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex h-10 items-center rounded-full border px-5 text-base transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'border-[#3FE0A3]/60 bg-[#0F241C] text-[#F4F5F2]'
                     : 'border-white/10 bg-[#111613] text-[#A3AEA8] hover:border-white/25 hover:text-[#F4F5F2]'
                 }`}
               >
-                <span
-                  className={`font-mono text-xs ${
-                    active ? 'text-[#3FE0A3]' : 'text-[#7F8A84]'
-                  }`}
-                >
-                  {m.code}
-                </span>
-                <span>{m.name}</span>
+                {m.name}
               </button>
             );
           })}
@@ -128,7 +102,7 @@ export function EuropeanMarketsSection() {
 
         <div className="grid gap-8 lg:grid-cols-12 items-stretch">
           {/* Carte européenne interactive SVG */}
-          <div className="em-reveal lg:col-span-7 rounded-2xl border border-white/10 bg-[#080B09] p-4 sm:p-6 flex items-center justify-center overflow-hidden">
+          <div className="em-reveal lg:col-span-7 rounded-[28px] border border-white/10 bg-[#080B09] p-4 sm:p-6 flex items-center justify-center overflow-hidden">
             <svg
               viewBox="120 50 480 470"
               className="w-full h-auto max-h-[500px]"
@@ -263,7 +237,7 @@ export function EuropeanMarketsSection() {
                       y={m.mapY + labelOffsetY}
                       fill={active ? '#F4F5F2' : '#9AA59F'}
                       fontSize={active ? '12.5' : '11'}
-                      fontFamily="IBM Plex Mono, monospace"
+                      fontFamily="DM Sans Variable, sans-serif"
                       fontWeight={active ? '600' : '400'}
                     >
                       {m.code}
@@ -275,23 +249,20 @@ export function EuropeanMarketsSection() {
           </div>
 
           {/* Panneau éditorial du marché actif */}
-          <div className="em-reveal lg:col-span-5 rounded-2xl border border-white/10 bg-[#111613] p-6 sm:p-8 flex flex-col justify-between">
+          <div className="em-reveal lg:col-span-5 rounded-[28px] border border-white/10 bg-[#111613] p-6 sm:p-8 flex flex-col justify-between">
             <div>
               <div className="flex items-baseline justify-between gap-4 border-b border-white/8 pb-4">
                 <div>
-                  <p className="font-mono text-xs text-[#3FE0A3]">
-                    {selectedMarket.code} · {selectedMarket.cityHub}
+                  <p className="font-mono text-sm text-[#3FE0A3]">
+                    {selectedMarket.cityHub}
                   </p>
                   <h3 className="mt-1 font-display text-2xl font-semibold text-[#F4F5F2]">
                     {selectedMarket.name}
                   </h3>
                 </div>
-                <span className="text-xs text-[#8F9A94] text-right">
-                  {selectedMarket.role}
-                </span>
               </div>
 
-              <p className="mt-5 text-sm leading-relaxed text-[#B2BBB6]">
+              <p className="mt-5 text-base leading-relaxed text-[#B2BBB6]">
                 {selectedMarket.summary}
               </p>
 
@@ -299,40 +270,34 @@ export function EuropeanMarketsSection() {
                 {selectedMarket.keyPoints.map((pt, i) => (
                   <li
                     key={pt}
-                    className="flex items-baseline gap-3 text-sm text-[#E4E8E5]"
+                    className="flex items-center gap-3 text-base text-[#E4E8E5]"
                   >
-                    <span className="font-mono text-[11px] text-[#3FE0A3] tabular-nums shrink-0">
-                      0{i + 1}
-                    </span>
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#3FE0A3]" />
                     <span>{pt}</span>
                   </li>
                 ))}
               </ul>
 
-              <dl className="mt-7 divide-y divide-white/8 border-t border-white/8 text-xs">
+              <dl className="mt-7 divide-y divide-white/8 border-t border-white/8 text-sm">
                 <div className="py-3">
-                  <dt className="text-[#7F8A84] mb-1">Repères d’importation</dt>
+                  <dt className="text-[#7F8A84] mb-1">Papiers à vérifier</dt>
                   <dd className="text-[#C7D0CB] leading-relaxed">
                     {selectedMarket.importNote}
                   </dd>
                 </div>
                 <div className="py-3">
-                  <dt className="text-[#7F8A84] mb-1">Zones basses émissions (LEZ)</dt>
+                  <dt className="text-[#7F8A84] mb-1">Zones basses émissions</dt>
                   <dd className="text-[#C7D0CB] leading-relaxed">
                     {selectedMarket.lezNote}
                   </dd>
                 </div>
                 <div className="py-3">
-                  <dt className="text-[#7F8A84] mb-1">Profils fréquents</dt>
+                  <dt className="text-[#7F8A84] mb-1">On y trouve surtout</dt>
                   <dd className="text-[#C7D0CB]">{selectedMarket.typicalCategories}</dd>
                 </div>
               </dl>
             </div>
 
-            <p className="mt-5 pt-4 border-t border-white/8 text-[11px] leading-relaxed text-[#7F8A84]">
-              {selectedMarket.portalCaveat} Aucun portail automobile tiers ne
-              garantit un accès automatisé permanent.
-            </p>
           </div>
         </div>
       </div>

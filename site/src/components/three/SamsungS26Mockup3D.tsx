@@ -72,7 +72,7 @@ function paintPhoneScreenCanvas(
 
   // Barre d'état Android discrète + poinçon caméra centré S26
   ctx.fillStyle = '#B2BBB6';
-  ctx.font = '600 18px "DM Sans", sans-serif';
+  ctx.font = '600 18px "DM Sans Variable", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('09:41', 36, 42);
   ctx.textAlign = 'right';
@@ -89,15 +89,15 @@ function paintPhoneScreenCanvas(
   // En-tête application Flipus
   ctx.textAlign = 'left';
   ctx.fillStyle = '#3FE0A3';
-  ctx.font = '600 17px "IBM Plex Mono", monospace';
+  ctx.font = '600 17px "DM Sans Variable", sans-serif';
   ctx.fillText(preset.headerSubtitle, 36, 102);
 
   ctx.fillStyle = '#F4F5F2';
-  ctx.font = '700 38px "Manrope", sans-serif';
+  ctx.font = '700 38px "Manrope Variable", sans-serif';
   ctx.fillText(preset.headerTitle, 36, 148);
 
   // Sélecteur visuel d'onglets
-  const tabs = ['Sourcing', 'Rentabilité', 'Import'];
+  const tabs = ['Trouver', 'Calculer', 'Importer'];
   const tabY = 180;
   const tabW = (W - 72 - 16) / 3;
   tabs.forEach((label, idx) => {
@@ -116,7 +116,7 @@ function paintPhoneScreenCanvas(
     ctx.stroke();
 
     ctx.fillStyle = active ? '#3FE0A3' : '#9AA59F';
-    ctx.font = '600 17px "DM Sans", sans-serif';
+    ctx.font = '600 17px "DM Sans Variable", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(label, tx + tabW / 2, tabY + 29);
   });
@@ -131,15 +131,15 @@ function paintPhoneScreenCanvas(
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#8F9A94';
-  ctx.font = '500 16px "IBM Plex Mono", monospace';
-  ctx.fillText('Exemple fictif · Aperçu app', 60, 290);
+  ctx.font = '500 16px "DM Sans Variable", sans-serif';
+  ctx.fillText('Exemple', 60, 290);
 
   ctx.fillStyle = '#F4F5F2';
-  ctx.font = '700 28px "Manrope", sans-serif';
+  ctx.font = '700 28px "Manrope Variable", sans-serif';
   ctx.fillText(preset.vehicleName, 60, 332);
 
   ctx.fillStyle = '#A3AEA8';
-  ctx.font = '400 18px "DM Sans", sans-serif';
+  ctx.font = '400 18px "DM Sans Variable", sans-serif';
   ctx.fillText(preset.vehicleMeta, 60, 362);
 
   // Ligne séparatrice
@@ -158,18 +158,18 @@ function paintPhoneScreenCanvas(
   cols.forEach((col, idx) => {
     const cx = 60 + idx * 140;
     ctx.fillStyle = '#7F8A84';
-    ctx.font = '400 15px "DM Sans", sans-serif';
+    ctx.font = '400 15px "DM Sans Variable", sans-serif';
     ctx.fillText(col.l, cx, 428);
     ctx.fillStyle = col.c;
-    ctx.font = '600 22px "IBM Plex Mono", monospace';
+    ctx.font = '600 22px "DM Sans Variable", sans-serif';
     ctx.fillText(col.v, cx, 462);
   });
 
   // Liste structurée de détails
   let rowY = 556;
   ctx.fillStyle = '#8F9A94';
-  ctx.font = '500 17px "DM Sans", sans-serif';
-  ctx.fillText('Indicateurs rapides', 36, rowY - 12);
+  ctx.font = '500 17px "DM Sans Variable", sans-serif';
+  ctx.fillText('En un coup d’œil', 36, rowY - 12);
 
   preset.rows.forEach((row) => {
     roundRectPath(ctx, 36, rowY + 6, W - 72, 68, 14);
@@ -181,12 +181,12 @@ function paintPhoneScreenCanvas(
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#E6EAE7';
-    ctx.font = '500 19px "DM Sans", sans-serif';
+    ctx.font = '500 19px "DM Sans Variable", sans-serif';
     ctx.fillText(row.label, 58, rowY + 47);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = row.accent ? '#3FE0A3' : '#C7D0CB';
-    ctx.font = '600 19px "IBM Plex Mono", monospace';
+    ctx.font = '600 19px "DM Sans Variable", sans-serif';
     ctx.fillText(row.value, W - 58, rowY + 47);
     rowY += 80;
   });
@@ -197,7 +197,7 @@ function paintPhoneScreenCanvas(
   ctx.fill();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#070908';
-  ctx.font = '700 21px "Manrope", sans-serif';
+  ctx.font = '700 21px "Manrope Variable", sans-serif';
   ctx.fillText(preset.actionLabel, W / 2, H - 106);
 
   // Barre de navigation gestuelle Android
@@ -252,8 +252,22 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
       };
       img.src = preset.screenshotUrl;
     } else {
-      paintPhoneScreenCanvas(canvas, preset);
-      tex.needsUpdate = true;
+      const paint = () => {
+        paintPhoneScreenCanvas(canvas, preset);
+        tex.needsUpdate = true;
+      };
+      paint();
+      // The canvas falls back to a system font until the web fonts are ready.
+      let current = true;
+      Promise.all([
+        document.fonts.load('700 28px "Manrope Variable"'),
+        document.fonts.load('500 18px "DM Sans Variable"'),
+      ]).then(() => {
+        if (current) paint();
+      });
+      return () => {
+        current = false;
+      };
     }
   }, [preset]);
 
@@ -417,14 +431,7 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
     }
     screenGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 
-    const screenMat = new THREE.MeshStandardMaterial({
-      map: screenTex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveMap: screenTex,
-      emissiveIntensity: 0.72,
-      roughness: 0.75,
-      metalness: 0,
-    });
+    const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false });
     const screenMesh = new THREE.Mesh(screenGeo, screenMat);
     screenMesh.position.z = 0.116;
     phone.add(screenMesh);
@@ -662,7 +669,7 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
                 </div>
               ))}
             </div>
-            <div className="mt-4 rounded-xl bg-[#3FE0A3] py-2 text-center text-[11px] font-semibold text-[#070908]">
+            <div className="mt-4 rounded-xl bg-[#3FE0A3] py-2 text-center text-sm font-semibold text-[#070908]">
               {preset.actionLabel}
             </div>
           </div>
@@ -672,16 +679,16 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
       </div>
 
       {/* Sélecteur d'écrans du Samsung S26 */}
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-[#0C0F0D] p-1">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-black/30 p-1.5">
         {(Object.keys(SAMSUNG_S26_SCREENS) as PhoneScreenTab[]).map((key) => (
           <button
             key={key}
             type="button"
             onClick={() => setActiveTab(key)}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`rounded-full px-5 py-2.5 text-base font-semibold transition-colors whitespace-nowrap ${
               activeTab === key
-                ? 'bg-[#0F241C] text-[#3FE0A3]'
-                : 'text-[#8F9A94] hover:text-[#F4F5F2]'
+                ? 'bg-[#3FE0A3] text-[#070908]'
+                : 'text-[#D5DCD8] hover:text-white'
             }`}
           >
             {SAMSUNG_S26_SCREENS[key].tabLabel}
@@ -689,8 +696,8 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
         ))}
       </div>
 
-      <p className="mt-2.5 text-[11px] text-[#7F8A84] text-center">
-        Glissez pour faire pivoter le téléphone à 360°
+      <p className="mt-2.5 text-sm text-[#7F8A84] text-center">
+        Faites tourner le téléphone
       </p>
     </div>
   );

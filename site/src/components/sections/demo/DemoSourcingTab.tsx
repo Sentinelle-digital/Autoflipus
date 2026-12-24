@@ -56,7 +56,7 @@ export function DemoSourcingTab({
         <div>
           <label
             htmlFor="af-src-query"
-            className="block text-xs text-[#8F9A94] mb-1.5"
+            className="block text-sm text-[#8F9A94] mb-1.5"
           >
             Marque ou modèle
           </label>
@@ -68,7 +68,7 @@ export function DemoSourcingTab({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Audi, Golf R..."
-              className="w-full h-10 rounded-lg bg-[#070908] border border-white/12 pl-9 pr-3 text-sm text-[#F4F5F2] placeholder:text-[#7F8A84] focus:border-[#3FE0A3] focus:outline-none"
+              className="w-full h-12 rounded-xl bg-[#070908] border border-white/12 pl-9 pr-3 text-base text-[#F4F5F2] placeholder:text-[#7F8A84] focus:border-[#3FE0A3] focus:outline-none"
             />
           </div>
         </div>
@@ -76,7 +76,7 @@ export function DemoSourcingTab({
         <div>
           <label
             htmlFor="af-src-country"
-            className="block text-xs text-[#8F9A94] mb-1.5"
+            className="block text-sm text-[#8F9A94] mb-1.5"
           >
             Pays
           </label>
@@ -84,11 +84,11 @@ export function DemoSourcingTab({
             id="af-src-country"
             value={country}
             onChange={(e) => setCountry(e.target.value as 'ALL' | MarketCode)}
-            className="w-full h-10 rounded-lg bg-[#070908] border border-white/12 px-3 text-sm text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
+            className="w-full h-12 rounded-xl bg-[#070908] border border-white/12 px-3 text-base text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
           >
             {MARKET_OPTIONS.map((code) => (
               <option key={code} value={code}>
-                {code === 'ALL' ? 'Tous les marchés (6)' : code}
+                {code === 'ALL' ? 'Les six pays' : code}
               </option>
             ))}
           </select>
@@ -97,7 +97,7 @@ export function DemoSourcingTab({
         <div>
           <label
             htmlFor="af-src-category"
-            className="block text-xs text-[#8F9A94] mb-1.5"
+            className="block text-sm text-[#8F9A94] mb-1.5"
           >
             Catégorie
           </label>
@@ -107,7 +107,7 @@ export function DemoSourcingTab({
             onChange={(e) =>
               setCategory(e.target.value as 'ALL' | VehicleCategory)
             }
-            className="w-full h-10 rounded-lg bg-[#070908] border border-white/12 px-3 text-sm text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
+            className="w-full h-12 rounded-xl bg-[#070908] border border-white/12 px-3 text-base text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
           >
             {CATEGORY_OPTIONS.map((cat) => (
               <option key={cat} value={cat}>
@@ -118,7 +118,7 @@ export function DemoSourcingTab({
         </div>
 
         <div>
-          <div className="flex items-center justify-between text-xs mb-2">
+          <div className="flex items-center justify-between text-sm mb-2">
             <label htmlFor="af-src-price" className="text-[#8F9A94]">
               Prix maximum
             </label>
@@ -142,18 +142,17 @@ export function DemoSourcingTab({
       </div>
 
       {/* Résultats de démonstration */}
-      <div className="flex items-center justify-between text-xs text-[#8F9A94]">
+      <div className="flex items-center justify-between text-sm text-[#8F9A94]">
         <span>
-          {filtered.length} résultat{filtered.length > 1 ? 's' : ''} exemple
-          {filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''}
+          {filtered.length} {filtered.length > 1 ? 'voitures' : 'voiture'}
         </span>
-        <span>Disponibilité réelle dépendante des sources accessibles</span>
+        <span>Annonces données en exemple</span>
       </div>
 
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-white/8 bg-[#070908] p-10 text-center">
-          <p className="text-sm text-[#B2BBB6]">
-            Aucun véhicule fictif ne correspond à ces filtres.
+          <p className="text-base text-[#B2BBB6]">
+            Aucune voiture ne correspond à ces filtres.
           </p>
           <button
             type="button"
@@ -163,7 +162,7 @@ export function DemoSourcingTab({
               setMaxPrice(110000);
               setQuery('');
             }}
-            className="mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-white/14 px-4 text-xs font-medium text-[#F4F5F2] hover:border-[#3FE0A3] hover:text-[#3FE0A3] transition-colors"
+            className="mt-4 inline-flex h-12 items-center justify-center rounded-lg border border-white/14 px-4 text-sm font-medium text-[#F4F5F2] hover:border-[#3FE0A3] hover:text-[#3FE0A3] transition-colors"
           >
             Réinitialiser les filtres
           </button>
@@ -197,14 +196,14 @@ export function DemoSourcingTab({
 
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    <p className="font-mono text-[11px] text-[#8F9A94] tabular-nums">
+                    <p className="font-mono text-sm text-[#8F9A94] tabular-nums">
                       {item.market} · {item.city} · {item.year} ·{' '}
                       {formatNumber(item.mileageKm)} km
                     </p>
                     <h4 className="mt-1.5 text-base font-semibold text-[#F4F5F2]">
                       {item.title}
                     </h4>
-                    <p className="mt-1 text-xs text-[#9AA59F]">
+                    <p className="mt-1 text-sm text-[#9AA59F]">
                       {item.fuel} · {item.transmission} · {item.powerHp} ch
                     </p>
                   </div>
@@ -212,13 +211,13 @@ export function DemoSourcingTab({
                   <div className="mt-5 pt-4 border-t border-white/8">
                     <div className="flex items-baseline justify-between gap-2">
                       <div>
-                        <p className="text-[11px] text-[#7F8A84]">Affiché</p>
+                        <p className="text-sm text-[#7F8A84]">Prix</p>
                         <p className="font-mono text-base font-medium text-[#F4F5F2] tabular-nums">
                           {formatEuro(item.askPrice)}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-[11px] text-[#7F8A84]">Marge est.</p>
+                        <p className="text-sm text-[#7F8A84]">Marge estimée</p>
                         <p className="font-mono text-base font-medium text-[#3FE0A3] tabular-nums">
                           +{formatEuro(marginEst)}
                         </p>
@@ -228,9 +227,9 @@ export function DemoSourcingTab({
                     <button
                       type="button"
                       onClick={() => onSelectListing(item, true)}
-                      className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/14 bg-[#141A17] text-xs font-medium text-[#F4F5F2] hover:border-[#3FE0A3]/60 hover:text-[#3FE0A3] transition-colors whitespace-nowrap"
+                      className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/14 bg-[#141A17] text-sm font-medium text-[#F4F5F2] hover:border-[#3FE0A3]/60 hover:text-[#3FE0A3] transition-colors whitespace-nowrap"
                     >
-                      <span>Analyser la rentabilité</span>
+                      <span>Calculer ma marge</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>

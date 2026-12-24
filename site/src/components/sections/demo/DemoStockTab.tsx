@@ -7,7 +7,7 @@ type StatusFilter = 'Tous' | StockItem['status'];
 
 const STATUS_OPTIONS: StatusFilter[] = [
   'Tous',
-  'En sourcing',
+  'À négocier',
   'En préparation',
   'En vente',
   'Vendu',
@@ -54,7 +54,7 @@ export function DemoStockTab() {
       String(i.targetPrice - i.buyPrice - i.expenses),
       i.note,
     ]);
-    downloadCsv('autoflip-pro-stock-exemple.csv', [header, ...rows]);
+    downloadCsv('flipus-stock-exemple.csv', [header, ...rows]);
   };
 
   return (
@@ -66,7 +66,7 @@ export function DemoStockTab() {
               key={status}
               type="button"
               onClick={() => setFilter(status)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                 filter === status
                   ? 'bg-[#0F241C] text-[#3FE0A3] border border-[#3FE0A3]/40'
                   : 'bg-[#0B0F0D] text-[#9AA59F] border border-white/8 hover:text-[#F4F5F2]'
@@ -80,29 +80,29 @@ export function DemoStockTab() {
         <button
           type="button"
           onClick={handleExportCsv}
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#141A17] px-4 text-xs font-medium text-[#F4F5F2] hover:border-[#3FE0A3]/60 hover:text-[#3FE0A3] transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#141A17] px-4 text-sm font-medium text-[#F4F5F2] hover:border-[#3FE0A3]/60 hover:text-[#3FE0A3] transition-colors whitespace-nowrap shrink-0"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>Exporter en CSV</span>
+          <span>Télécharger la liste</span>
         </button>
       </div>
 
       {/* Résumé portefeuille */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
-          <p className="text-xs text-[#8F9A94]">Capital engagé (exemple)</p>
+          <p className="text-sm text-[#8F9A94]">Argent investi</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#F4F5F2] tabular-nums">
             {formatEuro(totals.invested)}
           </p>
         </div>
         <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
-          <p className="text-xs text-[#8F9A94]">Valeur cible affichée</p>
+          <p className="text-sm text-[#8F9A94]">Revente prévue</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#F4F5F2] tabular-nums">
             {formatEuro(totals.target)}
           </p>
         </div>
         <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
-          <p className="text-xs text-[#8F9A94]">Marge prévisionnelle</p>
+          <p className="text-sm text-[#8F9A94]">Marge prévue</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#3FE0A3] tabular-nums">
             +{formatEuro(totals.margin)}
           </p>
@@ -111,15 +111,15 @@ export function DemoStockTab() {
 
       {/* Tableau responsive sans écrasement */}
       <div className="overflow-x-auto rounded-xl border border-white/8 bg-[#0B0F0D]">
-        <table className="w-full min-w-[680px] text-left text-sm">
-          <thead className="border-b border-white/8 text-[11px] text-[#7F8A84]">
+        <table className="w-full min-w-[680px] text-left text-base">
+          <thead className="border-b border-white/8 text-sm text-[#7F8A84]">
             <tr>
               <th className="py-3 px-4 font-medium">Réf.</th>
               <th className="py-3 px-4 font-medium">Véhicule</th>
-              <th className="py-3 px-4 font-medium">Marché</th>
+              <th className="py-3 px-4 font-medium">Pays</th>
               <th className="py-3 px-4 font-medium">Statut</th>
               <th className="py-3 px-4 font-medium text-right">Achat + frais</th>
-              <th className="py-3 px-4 font-medium text-right">Cible</th>
+              <th className="py-3 px-4 font-medium text-right">Revente</th>
               <th className="py-3 px-4 font-medium text-right">Marge</th>
             </tr>
           </thead>
@@ -135,25 +135,25 @@ export function DemoStockTab() {
                     isSelected ? 'bg-[#0F241C]/45' : 'hover:bg-white/[0.03]'
                   }`}
                 >
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#8F9A94] tabular-nums">
+                  <td className="py-3.5 px-4 font-mono text-sm text-[#8F9A94] tabular-nums">
                     {row.id}
                   </td>
                   <td className="py-3.5 px-4 font-medium text-[#F4F5F2]">
                     {row.vehicle}
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#B2BBB6]">
+                  <td className="py-3.5 px-4 font-mono text-sm text-[#B2BBB6]">
                     {row.market}
                   </td>
-                  <td className="py-3.5 px-4 text-xs text-[#C7D0CB]">
+                  <td className="py-3.5 px-4 text-sm text-[#C7D0CB]">
                     {row.status}
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-right text-[#B2BBB6] tabular-nums">
+                  <td className="py-3.5 px-4 font-mono text-sm text-right text-[#B2BBB6] tabular-nums">
                     {formatEuro(row.buyPrice + row.expenses)}
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-right text-[#F4F5F2] tabular-nums">
+                  <td className="py-3.5 px-4 font-mono text-sm text-right text-[#F4F5F2] tabular-nums">
                     {formatEuro(row.targetPrice)}
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-right text-[#3FE0A3] tabular-nums">
+                  <td className="py-3.5 px-4 font-mono text-sm text-right text-[#3FE0A3] tabular-nums">
                     +{formatEuro(margin)}
                   </td>
                 </tr>
@@ -166,13 +166,13 @@ export function DemoStockTab() {
       {/* Note & documents du dossier sélectionné */}
       <div className="rounded-xl border border-white/8 bg-[#0B0F0D] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="text-xs text-[#8F9A94]">
-            Note dossier · {activeItem.id} · {activeItem.updatedAt}
+          <p className="text-sm text-[#8F9A94]">
+            Note sur la voiture
           </p>
-          <p className="mt-1 text-sm text-[#E6EAE7]">{activeItem.note}</p>
+          <p className="mt-1 text-base text-[#E6EAE7]">{activeItem.note}</p>
         </div>
-        <span className="text-[11px] text-[#7F8A84] shrink-0">
-          Dépenses, notes, documents & export CSV
+        <span className="text-sm text-[#7F8A84] shrink-0">
+          Dépenses, notes et documents
         </span>
       </div>
     </div>

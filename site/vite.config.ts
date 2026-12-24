@@ -5,13 +5,13 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 const PAGE_TITLES: Record<string, string> = {
-  marches: 'Marchés européens &amp; Import-Export',
-  produit: 'Produit &amp; 7 modules interactifs',
-  ia: 'Intelligence artificielle Gemini',
+  marches: 'Pays et import',
+  produit: 'Démo',
+  ia: 'Assistant IA',
   tarifs: 'Tarifs',
-  faq: 'Profils &amp; FAQ',
+  faq: 'Questions',
   contact: 'Contact',
-  confidentialite: 'Politique de confidentialité',
+  confidentialite: 'Confidentialité',
   'mentions-legales': 'Mentions légales',
   conditions: 'Conditions d’utilisation',
 };

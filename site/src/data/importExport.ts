@@ -12,8 +12,6 @@ export interface CorridorGuide {
   id: string;
   from: MarketCode;
   to: MarketCode;
-  label: string;
-  taxFocus: string;
   keyDocuments: string[];
   costBreakdown: { item: string; estimate: string; note: string }[];
   warning: string;
@@ -23,62 +21,62 @@ export interface CorridorGuide {
 export const IMPORT_EXPORT_STEPS: ImportStep[] = [
   {
     step: '01',
-    title: 'Qualification vendeur & régime fiscal',
+    title: 'Vérifiez le vendeur',
     duration: 'Jour 0',
     summary:
-      'Avant de réserver ou de verser un acompte, validez l’identité du vendeur, la nature juridique de la transaction et le statut TVA exact.',
+      'Avant tout acompte, confirmez l’identité du vendeur et la TVA.',
     checks: [
-      'Facture sous régime TVA sur marge (particulier / négociant) ou HT intra-UE',
-      'Vérification numéro de TVA intracommunautaire (VIES) pour pros',
-      'Contrôle écrit du prix export net (notamment hors BPM aux Pays-Bas)',
+      'Type de facture : TVA sur la marge ou prix hors taxe',
+      'Numéro de TVA du professionnel vérifié sur VIES',
+      'Prix export confirmé par écrit',
     ],
   },
   {
     step: '02',
-    title: 'Contrôle documentaire & numéro VIN',
+    title: 'Contrôlez les papiers',
     duration: 'Jour 1–2',
     summary:
-      'Chaque pays possède ses certificats d’origine. Un seul document manquant peut bloquer l’immatriculation pendant plusieurs semaines.',
+      'Un seul document manquant peut bloquer l’immatriculation pendant des semaines.',
     checks: [
-      'Photo lisible du certificat d’immatriculation complet (Teil I & II, carte grise, kenteken)',
-      'Certificat de conformité européen (COC) et dernier contrôle technique / TÜV',
-      'Recoupement kilométrique (Car-Pass BE, NAP NL, HistoVec FR, rapport DGT ES)',
+      'Photo lisible du certificat d’immatriculation complet',
+      'Certificat de conformité et dernier contrôle technique',
+      'Kilométrage confirmé : Car-Pass, NAP, HistoVec ou DGT',
     ],
   },
   {
     step: '03',
-    title: 'Paiement sécurisé & logistique de sortie',
+    title: 'Payez et organisez le transport',
     duration: 'Jour 3–5',
     summary:
-      'Intégrez dès le départ le choix entre rapatriement par camion porte-voiture et plaques transit temporaires assurées.',
+      'Choisissez entre le camion et les plaques de transit assurées.',
     checks: [
-      'Virement bancaire SEPA instantané ou classique vérifié (pas d’espèces hors plafond légal)',
-      'Plaques export / transit (Zoll, Kurzzeitkennzeichen, WW) ou transporteur assuré CMR',
-      'État des lieux photo/vidéo contradictoire au chargement (rayures, jantes, clés, accessoires)',
+      'Virement bancaire, jamais d’espèces au-delà du plafond légal',
+      'Plaques de transit ou transporteur assuré',
+      'Photos de la voiture au chargement',
     ],
   },
   {
     step: '04',
-    title: 'Dédouanement, quitus & conformité locale',
+    title: 'Mettez la voiture en règle',
     duration: 'Jour 6–10',
     summary:
-      'Une fois le véhicule arrivé dans le pays de revente, bouclez le volet fiscal et technique pour sécuriser la revente.',
+      'À l’arrivée, terminez les démarches avant de mettre en vente.',
     checks: [
-      'Intra-UE : vignette E705 (BE) ou quitus fiscal (FR) selon le pays de destination',
-      'Hors UE : déclaration douanière, droits de douane, TVA d’importation et réception',
-      'Vérification norme Euro & accès LEZ / ZFE / Umweltplakette avant publication',
+      'Vignette 705 en Belgique, quitus fiscal en France',
+      'Hors Union européenne : douane et TVA d’importation',
+      'Norme Euro et accès aux grandes villes',
     ],
   },
   {
     step: '05',
-    title: 'Préparation, valorisation & mise en stock',
+    title: 'Préparez la vente',
     duration: 'Jour 10–14',
     summary:
-      'Centralisez chaque facture (transport, detailing, pneus, contrôle) dans votre dossier véhicule pour connaître la marge nette réelle.',
+      'Notez chaque dépense pour connaître votre vraie marge.',
     checks: [
-      'Enregistrement des dépenses réelles face au plafond d’achat initial',
-      'Passage contrôle technique vente + documentation Car-Pass / historique prête',
-      'Archivage complet des justificatifs et export CSV comptable',
+      'Dépenses réelles comparées au prix prévu',
+      'Contrôle technique et historique prêts pour l’acheteur',
+      'Factures classées pour la comptabilité',
     ],
   },
 ];
@@ -88,35 +86,31 @@ export const CORRIDOR_GUIDES: CorridorGuide[] = [
     id: 'de-be',
     from: 'DE',
     to: 'BE',
-    label: 'Allemagne → Belgique',
-    taxFocus: 'Intra-UE · Contrôler MwSt. ausweisbar vs §25a (marge)',
     keyDocuments: [
-      'Zulassungsbescheinigung Teil I & Teil II (originaux)',
-      'Certificat de conformité européen (COC)',
+      'Papiers allemands Teil I et Teil II (originaux)',
+      'Certificat de conformité européen ',
       'Facture ou contrat d’achat avec mentions TVA',
-      'Vignette douanière belge E705 (déclaration à l’entrée)',
+      'Vignette 705, à demander à l’arrivée',
       'Contrôle technique belge avant immatriculation / revente',
     ],
     costBreakdown: [
       { item: 'Plaques transit / Zoll ou transport camion', estimate: '220 – 750 €', note: 'Selon distance et assurance' },
-      { item: 'Démarche E705 & préparation dossier', estimate: '0 – 120 €', note: 'Frais éventuels de mandataire' },
+      { item: 'Vignette 705 et dossier', estimate: '0 – 120 €', note: 'Frais éventuels de mandataire' },
       { item: 'Contrôle technique & demande immat.', estimate: '80 – 160 €', note: 'Variable selon région' },
       { item: 'Remise en état / préparation vente', estimate: '400 – 1 200 €', note: 'À ajuster après inspection' },
     ],
     warning:
-      'Toujours vérifier que le véhicule ne présente pas d’antécédent d’accident mal déclaré et que les deux volets Teil I et Teil II sont présents.',
+      'Demandez si la voiture a eu un accident, et vérifiez que Teil I et Teil II sont bien là.',
     typicalDays: '6 à 12 jours ouvrables',
   },
   {
     id: 'nl-fr',
     from: 'NL',
     to: 'FR',
-    label: 'Pays-Bas → France',
-    taxFocus: 'Intra-UE · Distinguer prix TTC local et prix export net hors BPM',
     keyDocuments: [
       'Kentekencard + déclaration de radiation export (uitvoerverklaring)',
       'Relevé kilométrique néerlandais (NAP / RDW)',
-      'Certificat de conformité (COC)',
+      'Certificat de conformité ',
       'Quitus fiscal auprès du service des impôts français',
       'Contrôle technique conforme & dossier ANTS',
     ],
@@ -127,43 +121,39 @@ export const CORRIDOR_GUIDES: CorridorGuide[] = [
       { item: 'Malus écologique éventuel', estimate: 'Variable', note: 'Dépend CO₂, année et 1re immat. FR' },
     ],
     warning:
-      'Ne jamais confondre un tarif affiché hors BPM réservé à l’export avec un prix marché intérieur. Toujours calculer le malus éventuel avant offre.',
+      'Le prix export, sans la taxe BPM, est différent du prix affiché aux Néerlandais. Calculez aussi le malus avant de faire une offre.',
     typicalDays: '7 à 14 jours ouvrables',
   },
   {
     id: 'lu-be',
     from: 'LU',
     to: 'BE',
-    label: 'Luxembourg → Belgique',
-    taxFocus: 'Intra-UE · Vérifier le seuil 6 mois / 6 000 km (TVA neuf)',
     keyDocuments: [
       'Certificat d’immatriculation luxembourgeois complet (parties grise et jaune)',
       'Attestation de mise hors circulation pour l’export',
-      'Certificat de conformité européen (COC)',
+      'Certificat de conformité européen ',
       'Facture détaillant la mention TVA ou régime marge',
-      'Vignette E705 et passage contrôle technique BE',
+      'Vignette 705 et contrôle technique belge',
     ],
     costBreakdown: [
       { item: 'Transport / rapatriement court trajet', estimate: '120 – 380 €', note: 'Proximité frontalière' },
-      { item: 'Formalités administratives & E705', estimate: '0 – 90 €', note: 'Rapide si dossier complet' },
+      { item: 'Papiers et vignette 705', estimate: '0 – 90 €', note: 'Rapide si dossier complet' },
       { item: 'Contrôle technique belge', estimate: '80 – 150 €', note: 'Avec demande d’immatriculation' },
       { item: 'Préparation esthétique / révision', estimate: '350 – 950 €', note: 'Selon état du véhicule' },
     ],
     warning:
-      'Sur les véhicules luxembourgeois très récents, contrôler impérativement le cumul âge/kilométrage pour éviter une taxation TVA de véhicule neuf.',
+      'Une voiture de moins de 6 mois ou de moins de 6 000 km est taxée comme une neuve.',
     typicalDays: '4 à 8 jours ouvrables',
   },
   {
     id: 'es-fr',
     from: 'ES',
     to: 'FR',
-    label: 'Espagne → France',
-    taxFocus: 'Intra-UE · Vérifier l’absence de réserve de propriété (DGT)',
     keyDocuments: [
       'Permiso de circulación & Ficha técnica (ITV)',
       'Rapport DGT confirmant l’absence de charges ou gages',
       'Radiation exportation (baja por exportación)',
-      'Certificat de conformité (COC)',
+      'Certificat de conformité ',
       'Quitus fiscal français + contrôle technique',
     ],
     costBreakdown: [
@@ -173,31 +163,8 @@ export const CORRIDOR_GUIDES: CorridorGuide[] = [
       { item: 'Malus / préparation vente', estimate: 'Variable', note: 'À simuler avant réservation' },
     ],
     warning:
-      'Toujours commander le rapport administratif espagnol avant paiement afin d’écarter toute « reserva de dominio » (financement non levé).',
+      'Demandez le rapport officiel espagnol avant de payer : il montre si un crédit court encore sur la voiture.',
     typicalDays: '10 à 18 jours ouvrables',
   },
 ];
 
-export const TAX_REGIMES = [
-  {
-    title: 'TVA sur marge (occasion)',
-    tag: 'Intra-UE standard',
-    description:
-      'Appliquée lorsqu’un véhicule d’occasion a été acquis auprès d’un particulier ou d’un professionnel lui-même soumis au régime de la marge. La TVA est calculée uniquement sur la différence entre prix de revente et prix d’achat.',
-    caveat: 'Aucune TVA récupérable à faire apparaître séparément sur facture.',
-  },
-  {
-    title: 'Achat HT / TVA apparente',
-    tag: 'B2B intracommunautaire',
-    description:
-      'Possible entre professionnels disposant d’un numéro de TVA intracommunautaire valide (contrôlé via VIES) pour un véhicule déductible (ex. fin de leasing, flotte).',
-    caveat: 'Exige les preuves de sortie et de transport hors du pays vendeur.',
-  },
-  {
-    title: 'Importation hors UE',
-    tag: 'Douane & TVA',
-    description:
-      'Tout véhicule provenant de hors Union européenne (ex. Suisse, UK, USA, Japon) entraîne des droits de douane, la TVA à l’importation, une déclaration douanière et souvent une homologation individuelle.',
-    caveat: 'Les barèmes changent selon l’origine et la motorisation : validation pro requise.',
-  },
-];

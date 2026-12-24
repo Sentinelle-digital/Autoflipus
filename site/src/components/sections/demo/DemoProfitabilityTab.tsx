@@ -16,17 +16,17 @@ const SCENARIO_META: Record<
   prudent: {
     label: 'Prudent',
     factor: 0.96,
-    note: 'Revente rapide avec décote de sécurité de 4 %.',
+    note: 'Vente rapide, 4 % sous le prix du marché.',
   },
   realiste: {
     label: 'Réaliste',
     factor: 1.0,
-    note: 'Cote cible médiane estimée dans cet exemple.',
+    note: 'Au prix habituel du marché.',
   },
   ambitieux: {
     label: 'Ambitieux',
     factor: 1.035,
-    note: 'Présentation optimale et délai de vente plus long.',
+    note: 'Voiture très bien présentée, vente plus longue.',
   },
 };
 
@@ -60,7 +60,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
   return (
     <div className="grid gap-8 lg:grid-cols-12">
       {/* Colonne gauche : Annonce & paramètres ajustables */}
-      <div className="lg:col-span-5 space-y-6">
+      <div className="min-w-0 lg:col-span-5 space-y-6">
         <div className="flex items-center gap-4 pb-5 border-b border-white/8">
           <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-[#111613]">
             <SafeImage
@@ -71,23 +71,23 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
             />
           </div>
           <div className="min-w-0">
-            <p className="font-mono text-[11px] text-[#3FE0A3]">
-              {listing.market} · Annonce exemple
+            <p className="font-mono text-sm text-[#3FE0A3]">
+              {listing.city}
             </p>
-            <h4 className="text-sm sm:text-base font-semibold text-[#F4F5F2] truncate">
+            <h4 className="text-base font-semibold text-[#F4F5F2] truncate">
               {listing.title}
             </h4>
-            <p className="text-xs text-[#8F9A94]">{listing.year} · {listing.city}</p>
+            <p className="text-sm text-[#8F9A94]">{listing.year}</p>
           </div>
         </div>
 
         <div className="space-y-5">
           <div>
-            <div className="flex items-center justify-between text-xs mb-2">
+            <div className="flex items-center justify-between text-sm mb-2">
               <label htmlFor="af-prof-buy" className="text-[#B2BBB6]">
                 Prix d’achat négocié
               </label>
-              <span className="font-mono text-sm text-[#F4F5F2] tabular-nums">
+              <span className="font-mono text-base text-[#F4F5F2] tabular-nums">
                 {formatEuro(buyPrice)}
               </span>
             </div>
@@ -104,11 +104,11 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
           </div>
 
           <div>
-            <div className="flex items-center justify-between text-xs mb-2">
+            <div className="flex items-center justify-between text-sm mb-2">
               <label htmlFor="af-prof-import" className="text-[#B2BBB6]">
                 Frais d’importation & transport
               </label>
-              <span className="font-mono text-sm text-[#F4F5F2] tabular-nums">
+              <span className="font-mono text-base text-[#F4F5F2] tabular-nums">
                 {formatEuro(importFees)}
               </span>
             </div>
@@ -125,11 +125,11 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
           </div>
 
           <div>
-            <div className="flex items-center justify-between text-xs mb-2">
+            <div className="flex items-center justify-between text-sm mb-2">
               <label htmlFor="af-prof-prep" className="text-[#B2BBB6]">
                 Préparation & remise en état
               </label>
-              <span className="font-mono text-sm text-[#F4F5F2] tabular-nums">
+              <span className="font-mono text-base text-[#F4F5F2] tabular-nums">
                 {formatEuro(prepFees)}
               </span>
             </div>
@@ -146,17 +146,16 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
           </div>
         </div>
 
-        <p className="text-[11px] leading-relaxed text-[#7F8A84]">
-          Simulation illustrative locale : les montants affichés sont fictifs et
-          ne remplacent pas un chiffrage comptable ou fiscal réel.
+        <p className="text-sm leading-relaxed text-[#7F8A84]">
+          Montants donnés en exemple.
         </p>
       </div>
 
       {/* Colonne droite : Scénarios, marge nette & décomposition visuelle */}
-      <div className="lg:col-span-7 flex flex-col justify-between lg:pl-8 lg:hairline-l">
+      <div className="min-w-0 lg:col-span-7 flex flex-col justify-between lg:pl-8 lg:hairline-l">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <span className="text-xs font-medium text-[#8F9A94]">
+            <span className="text-sm font-medium text-[#8F9A94]">
               Scénario de revente
             </span>
             <div
@@ -169,7 +168,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
                   key={key}
                   type="button"
                   onClick={() => setScenario(key)}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                     scenario === key
                       ? 'bg-[#0F241C] text-[#3FE0A3]'
                       : 'text-[#8F9A94] hover:text-[#F4F5F2]'
@@ -181,14 +180,14 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
             </div>
           </div>
 
-          <p className="mt-2 text-xs text-[#7F8A84] text-left sm:text-right">
+          <p className="mt-2 text-sm text-[#7F8A84] text-left sm:text-right">
             {SCENARIO_META[scenario].note}
           </p>
 
           {/* Résultats majeurs */}
           <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-6 border-y border-white/8 py-6">
             <div>
-              <p className="text-xs text-[#8F9A94]">Marge nette estimée</p>
+              <p className="text-sm text-[#8F9A94]">Marge nette estimée</p>
               <p
                 className={`mt-1 font-mono text-2xl sm:text-3xl font-semibold tabular-nums ${
                   netMargin >= 0 ? 'text-[#3FE0A3]' : 'text-amber-300'
@@ -197,27 +196,27 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
                 {netMargin >= 0 ? '+' : ''}
                 {formatEuro(netMargin)}
               </p>
-              <p className="mt-1 font-mono text-xs text-[#9AA59F] tabular-nums">
+              <p className="mt-1 font-mono text-sm text-[#9AA59F] tabular-nums">
                 {marginPct.toFixed(1)} % du coût total
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-[#8F9A94]">Prix cible revente</p>
+              <p className="text-sm text-[#8F9A94]">Prix de revente</p>
               <p className="mt-1 font-mono text-2xl sm:text-3xl font-medium text-[#F4F5F2] tabular-nums">
                 {formatEuro(targetResale)}
               </p>
-              <p className="mt-1 text-xs text-[#7F8A84]">
+              <p className="mt-1 text-sm text-[#7F8A84]">
                 Coût complet : {formatEuro(totalCost)}
               </p>
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <p className="text-xs text-[#8F9A94]">Plafond d’achat</p>
+              <p className="text-sm text-[#8F9A94]">Prix à ne pas dépasser</p>
               <p className="mt-1 font-mono text-2xl sm:text-3xl font-medium text-[#F4F5F2] tabular-nums">
                 {formatEuro(maxBuyCeiling)}
               </p>
-              <p className="mt-1 text-xs text-[#7F8A84]">
+              <p className="mt-1 text-sm text-[#7F8A84]">
                 Pour préserver {formatEuro(targetMinMargin)} de marge
               </p>
             </div>
@@ -225,8 +224,8 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
 
           {/* Barre de décomposition visuelle */}
           <div className="mt-6">
-            <div className="flex items-center justify-between text-xs text-[#8F9A94] mb-2">
-              <span>Décomposition du prix cible</span>
+            <div className="flex items-center justify-between text-sm text-[#8F9A94] mb-2">
+              <span>Où va l’argent</span>
               <span className="font-mono tabular-nums">{formatEuro(targetResale)}</span>
             </div>
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#070908]">
@@ -247,7 +246,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
               />
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-4 text-xs">
+            <div className="mt-4 grid grid-cols-3 gap-4 text-sm">
               <div>
                 <span className="inline-block h-2 w-2 rounded-xs bg-[#4D5A54] mr-2" />
                 <span className="text-[#A3AEA8]">Achat</span>

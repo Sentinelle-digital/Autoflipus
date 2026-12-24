@@ -1,32 +1,21 @@
+import { ASSETS } from '../data/assets';
 import { ProductDemoSection } from '../components/sections/ProductDemoSection';
 import { DownloadBanner } from '../components/sections/DownloadBanner';
 import { FinalCtaSection } from '../components/sections/FinalCtaSection';
-import {
-  PageHeaderBlock,
-  PageStepFooter,
-} from '../components/navigation/PageHierarchyNav';
-import type { AppRoute } from '../components/navigation/Header';
+import { PageHeaderBlock } from '../components/navigation/PageHierarchyNav';
 import type { AccessModalMode } from '../components/ui/EarlyAccessModal';
 
-interface ProductPageProps {
-  onNavigate: (route: AppRoute) => void;
-  onOpenModal: (mode: AccessModalMode) => void;
-}
-
-export function ProductPage({ onNavigate, onOpenModal }: ProductPageProps) {
+export function ProductPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMode) => void }) {
   return (
-    <div className="bg-[#070908] min-h-screen">
+    <>
       <PageHeaderBlock
-        currentRoute="/produit"
-        kicker="Le cœur de Flipus"
-        title="Sept modules réunis dans un seul copilote."
-        subtitle="Parcourez les écrans interactifs fidèles à l’application Android native (Kotlin, Jetpack Compose) : sourcing, rentabilité, radar anti-arnaque, négociation FR/NL, importation, stock CRM et veille."
-        onNavigate={onNavigate}
+        title="Essayez Flipus, là, maintenant."
+        subtitle="Choisissez une voiture, jouez avec le prix, préparez votre message. Les annonces sont des exemples."
+        image={ASSETS.demoHatch}
       />
       <ProductDemoSection />
       <DownloadBanner onOpenModal={onOpenModal} />
-      <PageStepFooter currentRoute="/produit" onNavigate={onNavigate} />
       <FinalCtaSection onOpenModal={onOpenModal} />
-    </div>
+    </>
   );
 }

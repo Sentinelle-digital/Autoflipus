@@ -1,32 +1,21 @@
+import { ASSETS } from '../data/assets';
 import { AudienceSection } from '../components/sections/AudienceSection';
 import { FaqSection } from '../components/sections/FaqSection';
 import { FinalCtaSection } from '../components/sections/FinalCtaSection';
-import {
-  PageHeaderBlock,
-  PageStepFooter,
-} from '../components/navigation/PageHierarchyNav';
-import type { AppRoute } from '../components/navigation/Header';
+import { PageHeaderBlock } from '../components/navigation/PageHierarchyNav';
 import type { AccessModalMode } from '../components/ui/EarlyAccessModal';
 
-interface FaqPageProps {
-  onNavigate: (route: AppRoute) => void;
-  onOpenModal: (mode: AccessModalMode) => void;
-}
-
-export function FaqPage({ onNavigate, onOpenModal }: FaqPageProps) {
+export function FaqPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMode) => void }) {
   return (
-    <div className="bg-[#070908] min-h-screen">
+    <>
       <PageHeaderBlock
-        currentRoute="/faq"
-        kicker="Accompagnement & profils"
-        title="Profils concernés et questions fréquentes."
-        subtitle="Découvrez à quels acteurs de l’achat-revente automobile s’adresse Flipus et consultez des réponses directes alignées sur l’état réel du produit."
-        onNavigate={onNavigate}
+        title="Vos questions, nos réponses."
+        subtitle="Pour les marchands, les importateurs et ceux qui se lancent."
+        image={ASSETS.ctaHorizon}
       />
       <AudienceSection />
       <FaqSection />
-      <PageStepFooter currentRoute="/faq" onNavigate={onNavigate} />
       <FinalCtaSection onOpenModal={onOpenModal} />
-    </div>
+    </>
   );
 }

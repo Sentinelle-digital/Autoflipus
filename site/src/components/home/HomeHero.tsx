@@ -1,0 +1,50 @@
+import { ArrowRight } from 'lucide-react';
+import { ASSETS } from '../../data/assets';
+import { SafeImage } from '../ui/SafeImage';
+import type { AppRoute } from '../navigation/Header';
+
+const COUNTRIES = ['Belgique', 'Pays-Bas', 'Luxembourg', 'France', 'Allemagne', 'Espagne'];
+
+export function HomeHero({ onNavigate }: { onNavigate: (route: AppRoute) => void }) {
+  return (
+    <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-[#070908]">
+      <SafeImage
+        src={ASSETS.heroCoupe}
+        alt="Coupé de sport noir dans un garage en béton"
+        loading="eager"
+        className="hero-zoom absolute inset-0 h-full w-full object-cover object-[62%_50%]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,9,8,0.72)_0%,rgba(7,9,8,0.62)_45%,rgba(7,9,8,0.25)_75%,#070908_100%)] lg:bg-[linear-gradient(90deg,rgba(7,9,8,0.92)_0%,rgba(7,9,8,0.55)_42%,rgba(7,9,8,0)_70%),linear-gradient(0deg,#070908_0%,rgba(7,9,8,0)_30%)]"
+      />
+
+      <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 items-center px-5 pb-10 pt-32 sm:px-8 lg:px-10">
+        <div className="max-w-[44rem]">
+          <h1 className="hero-in font-display text-[clamp(2.7rem,6.2vw,5.6rem)] font-bold leading-[0.99] tracking-[-0.045em] text-white">
+            Connaissez votre marge avant d’acheter.
+          </h1>
+          <p className="hero-in mt-7 max-w-lg text-lg leading-relaxed text-[#D5DCD8] [animation-delay:120ms] sm:text-xl">
+            Flipus trouve les voitures dans six pays, compte tous les frais et
+            vous dit ce qu’il vous restera vraiment.
+          </p>
+          <div className="hero-in mt-10 flex flex-wrap gap-3 [animation-delay:220ms]">
+            <button type="button" onClick={() => onNavigate('/produit')} className="btn-main">
+              <span>Essayer la démo</span>
+              <ArrowRight className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={() => onNavigate('/tarifs')} className="btn-ghost">
+              Voir les tarifs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ul className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-wrap gap-x-8 gap-y-2 px-5 pb-9 text-sm font-medium text-[#C2CBC6] sm:px-8 sm:text-base lg:justify-between lg:px-10">
+        {COUNTRIES.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}

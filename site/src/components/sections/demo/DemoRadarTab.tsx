@@ -7,11 +7,11 @@ interface DemoRadarTabProps {
 }
 
 const CHECKLIST_ITEMS = [
-  'Vérifier la correspondance exacte du numéro VIN sur châssis et papiers',
-  'Confirmer le relevé kilométrique officiel (Car-Pass, NAP, HistoVec ou rapport)',
-  'Exiger une preuve d’entretien datée et l’identité vérifiable du vendeur',
-  'Contrôler le statut TVA / exportation par écrit avant tout acompte',
-  'Réaliser un essai routier à froid et inspecter les alignements carrosserie',
+  'Le numéro de châssis est le même sur la voiture et les papiers',
+  'Le kilométrage est confirmé par un document officiel',
+  'Le vendeur a montré son identité et les factures d’entretien',
+  'Le prix et la TVA sont confirmés par écrit',
+  'La voiture a été essayée moteur froid',
 ];
 
 export function DemoRadarTab({ listing }: DemoRadarTabProps) {
@@ -33,8 +33,8 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
       {/* Jauge de risque */}
       <div className="lg:col-span-4 flex flex-col justify-between">
         <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6 text-center">
-          <p className="text-xs text-[#8F9A94] mb-4">
-            Indice indicatif de risque · {listing.market}
+          <p className="text-sm text-[#8F9A94] mb-4">
+            Niveau de risque
           </p>
           <div className="relative mx-auto h-36 w-36 flex items-center justify-center">
             <svg className="h-36 w-36 -rotate-90" viewBox="0 0 140 140">
@@ -63,26 +63,25 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
               <span className="font-mono text-3xl font-semibold text-[#F4F5F2] tabular-nums">
                 {listing.riskScore}
               </span>
-              <span className="text-[11px] text-[#8F9A94]">sur 100</span>
+              <span className="text-sm text-[#8F9A94]">sur 100</span>
             </div>
           </div>
 
           <p
-            className={`mt-4 text-sm font-semibold ${
+            className={`mt-4 text-base font-semibold ${
               listing.riskScore < 28 ? 'text-[#3FE0A3]' : 'text-amber-300'
             }`}
           >
             Vigilance {listing.riskLabel.toLowerCase()}
           </p>
-          <p className="mt-1 text-xs text-[#8F9A94]">{listing.title}</p>
+          <p className="mt-1 text-sm text-[#8F9A94]">{listing.title}</p>
         </div>
 
         <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 flex items-start gap-3">
           <ShieldAlert className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
-          <p className="text-xs leading-relaxed text-[#D8D3C4]">
-            Avertissement important : le radar anti-arnaque est un outil d’aide
-            à la vérification. Il ne constitue jamais une garantie contre les
-            fraudes ou vices cachés.
+          <p className="text-sm leading-relaxed text-[#D8D3C4]">
+            Une aide pour vérifier, pas une garantie contre les arnaques ou les
+            défauts cachés.
           </p>
         </div>
       </div>
@@ -90,8 +89,8 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
       {/* Signaux & checklist interactive */}
       <div className="lg:col-span-8 space-y-7">
         <div>
-          <h4 className="text-sm font-semibold text-[#F4F5F2] mb-3">
-            Signaux relevés sur l’annonce exemple
+          <h4 className="text-base font-semibold text-[#F4F5F2] mb-3">
+            Ce que Flipus a remarqué
           </h4>
           <ul className="divide-y divide-white/8 border-y border-white/8">
             {listing.signals.map((sig) => (
@@ -110,14 +109,14 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
                     />
                   )}
                   <div>
-                    <p className="text-sm font-medium text-[#F4F5F2]">
+                    <p className="text-base font-medium text-[#F4F5F2]">
                       {sig.label}
                     </p>
-                    <p className="text-xs text-[#9AA59F] mt-0.5">{sig.detail}</p>
+                    <p className="text-sm text-[#9AA59F] mt-0.5">{sig.detail}</p>
                   </div>
                 </div>
                 <span
-                  className={`text-xs font-medium whitespace-nowrap shrink-0 sm:pl-4 ${
+                  className={`text-sm font-medium whitespace-nowrap shrink-0 sm:pl-4 ${
                     sig.level === 'warn'
                       ? 'text-amber-300'
                       : sig.level === 'ok'
@@ -138,11 +137,11 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
 
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm font-semibold text-[#F4F5F2]">
-              Checklist de contrôle interactive
+            <h4 className="text-base font-semibold text-[#F4F5F2]">
+              À vérifier avant de payer
             </h4>
-            <span className="font-mono text-xs text-[#3FE0A3] tabular-nums">
-              {checked.length} / {CHECKLIST_ITEMS.length} validés
+            <span className="font-mono text-sm text-[#3FE0A3] tabular-nums">
+              {checked.length} sur {CHECKLIST_ITEMS.length}
             </span>
           </div>
           <div className="space-y-2">
@@ -154,7 +153,7 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
                   type="button"
                   onClick={() => toggleItem(idx)}
                   aria-pressed={isDone}
-                  className={`w-full flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-xs sm:text-sm transition-colors ${
+                  className={`w-full flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-base transition-colors ${
                     isDone
                       ? 'border-[#3FE0A3]/35 bg-[#0F241C]/70 text-[#F4F5F2]'
                       : 'border-white/8 bg-[#0B0F0D] text-[#B2BBB6] hover:border-white/20'

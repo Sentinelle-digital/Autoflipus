@@ -58,7 +58,7 @@ export const DEMO_LISTINGS: DemoListing[] = [
       {
         label: 'Cohérence prix / marché',
         level: 'ok',
-        detail: 'Écart de 12,5 % sous la médiane régionale observée dans cet exemple fictif.',
+        detail: '12,5 % sous le prix habituel.',
       },
       {
         label: 'Historique constructeur',
@@ -205,7 +205,7 @@ export interface StockItem {
   id: string;
   vehicle: string;
   market: MarketCode;
-  status: 'En sourcing' | 'En préparation' | 'En vente' | 'Vendu';
+  status: 'À négocier' | 'En préparation' | 'En vente' | 'Vendu';
   buyPrice: number;
   expenses: number;
   targetPrice: number;
@@ -223,18 +223,18 @@ export const DEMO_STOCK_ITEMS: StockItem[] = [
     expenses: 2600,
     targetPrice: 62800,
     note: 'Polissage léger prévu et montage du dossier d’immatriculation.',
-    updatedAt: 'Exemple · Jour J-2',
+    updatedAt: 'Jour J-2',
   },
   {
     id: 'AF-205',
     vehicle: 'Volkswagen Golf R 2.0 TSI (2020)',
     market: 'NL',
-    status: 'En sourcing',
+    status: 'À négocier',
     buyPrice: 28900,
     expenses: 1800,
     targetPrice: 34200,
-    note: 'En attente de confirmation écrite du prix export hors BPM.',
-    updatedAt: 'Exemple · Jour J-1',
+    note: 'Prix export à confirmer par écrit.',
+    updatedAt: 'Jour J-1',
   },
   {
     id: 'AF-198',
@@ -245,7 +245,7 @@ export const DEMO_STOCK_ITEMS: StockItem[] = [
     expenses: 3100,
     targetPrice: 103900,
     note: 'Photos studio réalisées. Deux visites qualifiées planifiées.',
-    updatedAt: 'Exemple · En ligne',
+    updatedAt: 'En ligne',
   },
   {
     id: 'AF-191',
@@ -256,7 +256,7 @@ export const DEMO_STOCK_ITEMS: StockItem[] = [
     expenses: 1350,
     targetPrice: 29400,
     note: 'Dossier archivé et facture d’export classée dans le portefeuille.',
-    updatedAt: 'Exemple · Clôturé',
+    updatedAt: 'Clôturé',
   },
 ];
 
@@ -266,7 +266,7 @@ export interface WatchlistAlert {
   criteria: string;
   markets: MarketCode[];
   channel: string;
-  mode: 'Local (Gratuit)' | 'Serveur FCM (Pro)';
+  mode: 'Enregistrée' | 'Surveillée';
 }
 
 export const DEMO_WATCHLISTS: WatchlistAlert[] = [
@@ -276,7 +276,7 @@ export const DEMO_WATCHLISTS: WatchlistAlert[] = [
     criteria: 'Essence · 2019–2023 · Max 32 000 €',
     markets: ['BE', 'NL', 'DE'],
     channel: 'Notification mobile',
-    mode: 'Serveur FCM (Pro)',
+    mode: 'Surveillée',
   },
   {
     id: 'w2',
@@ -284,7 +284,7 @@ export const DEMO_WATCHLISTS: WatchlistAlert[] = [
     criteria: 'Hybride · Boîte auto · Max 55 000 €',
     markets: ['DE', 'LU'],
     channel: 'Suivi dans l’application',
-    mode: 'Local (Gratuit)',
+    mode: 'Enregistrée',
   },
   {
     id: 'w3',
@@ -292,6 +292,6 @@ export const DEMO_WATCHLISTS: WatchlistAlert[] = [
     criteria: 'Diesel / Essence · < 80 000 km',
     markets: ['FR', 'BE', 'ES'],
     channel: 'Veille planifiée',
-    mode: 'Serveur FCM (Pro)',
+    mode: 'Surveillée',
   },
 ];
