@@ -389,6 +389,7 @@ L'ordre par défaut de ces sites n'est pas « plus récent d'abord » : les anno
 - `marktplaats` : une liste par marque, car les annonces payées remplissent les 167 pages de la liste complète. La marque est lue dans le texte de la recherche (`golf 7` → Volkswagen, `app/core/vehicle_brands.py`). Une recherche sans marque ni modèle ne reçoit donc pas d'alerte rapide de Marktplaats.
 - Aucune requête si aucune alerte active ne concerne la source.
 - Limites : une annonce payée dès sa publication n'est pas vue (elle est rangée avec les autres annonces payées) ; plus il y a de marques suivies sur Marktplaats, plus un tour est long (au moins 7 s par page) ; les annonces publiées pendant un redémarrage ne sont pas signalées.
+- Vérifier sur les vrais sites, sans notification ni écriture : `python -m app.cli check-newest`, ou le workflow **Check alert server** (`.github/workflows/check-server.yml`) qui le lance sur le serveur en ligne.
 - `AUTOFLIP_SCHEDULER_NEWEST_FIRST=false` revient à la lecture de la page 1.
 
 ---

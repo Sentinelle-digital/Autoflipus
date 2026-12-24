@@ -214,3 +214,22 @@ async def test_unknown_brand_page_does_not_pause_the_source(tmp_path):
         assert runtime.soft_mode.snapshot("marktplaats")["consecutive_failures"] == 0
     finally:
         await runtime.aclose()
+
+
+@pytest.mark.asyncio
+async def test_check_newest_uses_a_throwaway_database(tmp_path, monkeypatch):
+    from app import cli
+
+    scanned = []
+
+    async def scan(self, source):
+        scanned.append((source, [rule["query"] for rule in self._repository.list_enabled_alerts()]))
+        return None
+
+    monkeypatch.setattr("app.services.scraper_service.ScrapeService.scan_newest", scan)
+    settings = make_settings(tmp_path)
+    results = await cli.check_newest(settings, sources=["2ememain"], query="golf", rounds=2, pause=0)
+
+    assert scanned == [("2ememain", ["golf"])] * 2
+    assert [row["round"] for row in results] == [1, 2]
+    assert not list(tmp_path.rglob("*.db"))
