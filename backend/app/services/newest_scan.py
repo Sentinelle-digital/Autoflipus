@@ -22,6 +22,7 @@ MAX_PAGE = 167  # the sites stop at 5000 results
 COARSE_STEP = 6
 MAX_SEEN = 600
 MAX_EXTRA_PAGES = 3
+MAX_KEPT_PAGES = 8
 
 
 class FrontNotFound(RuntimeError):
@@ -78,15 +79,23 @@ class NewestScanner:
     def __init__(self, load: LoadPage, state: FrontState):
         self._load = load
         self._state = state
-        self._pages: dict[int, list[Listing]] = {}
+        # A page weighs several hundred kB once parsed: keep a few, and only the top number of the others.
+        self._pages: OrderedDict[int, list[Listing]] = OrderedDict()
+        self._tops: dict[int, int] = {}
 
     async def _page(self, page: int) -> list[Listing]:
         if page not in self._pages:
-            self._pages[page] = await self._load(page)
+            listings = await self._load(page)
+            self._pages[page] = listings
+            self._tops[page] = max(_numbers(listings), default=0)
+            while len(self._pages) > MAX_KEPT_PAGES:
+                self._pages.popitem(last=False)
         return self._pages[page]
 
     async def _top(self, page: int) -> int:
-        return max(_numbers(await self._page(page)), default=0)
+        if page not in self._tops:
+            await self._page(page)
+        return self._tops[page]
 
     async def scan(self) -> list[Listing]:
         """New free adverts since the last scan. The first scan only learns what is online."""

@@ -233,3 +233,12 @@ async def test_check_newest_uses_a_throwaway_database(tmp_path, monkeypatch):
     assert scanned == [("2ememain", ["golf"])] * 2
     assert [row["round"] for row in results] == [1, 2]
     assert not list(tmp_path.rglob("*.db"))
+
+
+@pytest.mark.asyncio
+async def test_scanner_keeps_few_pages_in_memory():
+    site = FakeSite()
+    scanner = NewestScanner(site.load, FrontState())
+    await scanner.scan()
+    assert len(set(site.requests)) > 10
+    assert len(scanner._pages) <= 8
