@@ -289,7 +289,7 @@ fun MarketplaceSearchScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionHeader(
                     title = "Sourcing",
-                    subtitle = "Recherche en direct sur 31 sites • 6 pays"
+                    subtitle = "Recherche en direct sur 23 sites • 6 pays"
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

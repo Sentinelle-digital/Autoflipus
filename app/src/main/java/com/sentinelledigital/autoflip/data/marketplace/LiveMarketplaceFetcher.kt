@@ -31,7 +31,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.net.URLEncoder
 import java.net.UnknownHostException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -196,26 +195,8 @@ object LiveMarketplaceFetcher {
         return body
     }
 
-    internal fun fetchBingRssOrThrow(
-        searchQuery: String,
-        defaultCountry: String,
-        budgetInt: Int?
-    ): List<LiveWebListing> {
-        val encoded = URLEncoder.encode(searchQuery, "UTF-8")
-        val xml = requireBody("https://www.bing.com/search?format=rss&count=25&q=$encoded", "Bing RSS")
-        return parseBingRssXml(xml, defaultCountry, budgetInt)
-    }
-
     internal fun parseBingRssXml(xml: String, defaultCountry: String, budgetInt: Int? = null): List<LiveWebListing> =
         LiveMarketplaceFeedParsers.parseBingRssXml(xml, defaultCountry, budgetInt)
-
-
-
-    internal fun fetchDuckDuckGoLiteOrThrow(query: String, budgetInt: Int?): List<LiveWebListing> {
-        val encoded = URLEncoder.encode(query, "UTF-8")
-        val html = requireBody("https://lite.duckduckgo.com/lite/?q=$encoded", "DuckDuckGo")
-        return parseDuckDuckGoLiteHtml(html, budgetInt)
-    }
 
     internal fun parseRssDate(raw: String): Long = LiveMarketplaceFeedParsers.parseRssDate(raw)
 
@@ -359,48 +340,6 @@ object LiveMarketplaceFetcher {
             }
         }
         return out
-    }
-
-    internal fun fetchJsonWithHeaders(label: String, url: String, headers: Map<String, String> = emptyMap()): String {
-        val builder = Request.Builder()
-            .url(url)
-            .header("User-Agent", BROWSER_UA)
-            .header("Accept", "application/json,text/plain,*/*")
-            .header("Accept-Language", "es-ES,es;q=0.9,fr;q=0.8,en;q=0.7")
-        headers.forEach { (name, value) -> builder.header(name, value) }
-        val result: Triple<Int?, String?, String?> = try {
-            client.newCall(builder.build()).execute().use { response ->
-                Triple(response.code, response.body?.string(), null)
-            }
-        } catch (e: java.io.IOException) {
-            Triple(null, null, e.localizedMessage ?: e.javaClass.simpleName)
-        }
-        val body = result.second
-        if (body == null) {
-            val status = if (result.first != null) SourceStatus.HTTP_ERROR else SourceStatus.NETWORK_ERROR
-            throw SourceFetchException(status, result.first, "$label : ${result.third ?: "réponse vide"}")
-        }
-        val code = result.first
-        if (code == null || code !in 200..299) {
-            throw SourceFetchException(SourceStatus.HTTP_ERROR, code, "$label : HTTP ${code ?: "?"}")
-        }
-        if (body.isBlank()) throw SourceFetchException(SourceStatus.PARSE_ERROR, code, "$label : réponse vide")
-        return body
-    }
-
-    internal fun fetchWallapopOrThrow(keywords: String, budgetInt: Int?): List<LiveWebListing> {
-        val kw = URLEncoder.encode(keywords.ifBlank { "coches de segunda mano" }, "UTF-8")
-        val apiUrl = "https://api.wallapop.com/api/v3/general/search?keywords=$kw&latitude=40.4167&longitude=-3.7037&max_distance=200000&items_per_page=25&source=search_box"
-        val apiBody = runCatching {
-            fetchJsonWithHeaders("Wallapop", apiUrl, mapOf("X-DeviceOS" to "0"))
-        }.getOrNull()
-        if (!apiBody.isNullOrBlank()) {
-            val apiListings = parseWallapopApiJson(apiBody, budgetInt)
-            if (apiListings.isNotEmpty()) return apiListings
-        }
-        val htmlUrl = "https://es.wallapop.com/search?keywords=$kw"
-        val html = requireBody(htmlUrl, "Wallapop")
-        return parsePortalHtml(html, htmlUrl, "Wallapop", "wallapop.com", "ES")
     }
 
     internal fun buildListingFromSearchResult(
@@ -578,7 +517,7 @@ object LiveMarketplaceFetcher {
         "leboncoin.fr", "lacentrale.fr", "autosphere.fr", "paruvendu.fr", "aramisauto.com",
         "mobile.de", "kleinanzeigen.de", "truckscout24.de",
         "marktplaats.nl", "luxauto.lu", "beautos.be", "dex.be", "viabovag.nl", "autotrack.nl", "autohero.com",
-        "spoticar.be", "spoticar.fr", "spoticar.lu", "capcar.fr", "clicars.com", "flexicar.es", "ocasionplus.com",
+        "annonces-automobile.com", "capcar.fr", "clicars.com", "flexicar.es", "ocasionplus.com",
         "wallapop.com", "milanuncios.com", "coches.net", "coches.com",
         "facebook.com", "whatsapp.com", "wa.me", "t.me", "telegram.me"
     )

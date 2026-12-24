@@ -8,13 +8,13 @@ import com.sentinelledigital.autoflip.domain.engine.ListingDedupEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingScamGuard
 import com.sentinelledigital.autoflip.domain.engine.SourcingCriteria
 import com.sentinelledigital.autoflip.domain.engine.SourcingCriteriaParser
+import com.sentinelledigital.autoflip.domain.engine.VehicleModelCatalog
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.SourceFetchReport
 import com.sentinelledigital.autoflip.domain.model.SourceStatus
 import com.sentinelledigital.autoflip.domain.marketplace.SourceKind
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingCatalogEngine
-import com.sentinelledigital.autoflip.domain.marketplace.SourcingMarkets
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +93,6 @@ internal object LiveMarketplaceSourcePlanner {
         val displayQuery = rawTrimmed.ifBlank { "Toutes opportunités auto & utilitaires" }
         val budgetInt = maxBudget.trim().toIntOrNull()
         val encodedQuery = if (searchKeyword.isNotBlank()) URLEncoder.encode(searchKeyword, "UTF-8") else ""
-        val webSearchTerm = if (searchKeyword.isNotBlank()) searchKeyword else "Volkswagen OR BMW OR Audi OR Peugeot OR Renault"
         // Vehicle family: prefer the category explicitly passed in, then detect from query.
         val queryCategory = resolveQueryCategory(rawTrimmed, category)
         val isMoto = queryCategory == VehicleCategory.MOTO
@@ -137,15 +136,12 @@ internal object LiveMarketplaceSourcePlanner {
             val includeDe = upperCountry == "TOUS" || upperCountry == "DE"
             val includeEs = upperCountry == "TOUS" || upperCountry == "ES"
 
-            // 1. Belgium: web RSS + direct portals
+            // Not read here because they refuse the app or answer without any ad (checked on a phone on
+            // 2026-12-24): Leboncoin, La Centrale, Spoticar, Milanuncios, Coches.net, Wallapop, and the
+            // Bing and DuckDuckGo web searches. They stay in the "open a site directly" list.
+
+            // 1. Belgium: direct portals
             if (includeBe) {
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_be", "Recherche web BE (Bing RSS)", "BE") {
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "($webSearchTerm) (site:autoscout24.be/fr/offres OR site:2ememain.be/v/autos OR site:gocar.be/fr/voitures OR site:autovlan.be) -actu -essai -conseils",
-                        defaultCountry = "BE",
-                        budgetInt = budgetInt
-                    )
-                })
                 val autoScoutBeBase = autoScoutPath("https://www.autoscout24.be/fr", "B") +
                     (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
                     (budgetInt?.let { "&priceto=$it" }.orEmpty())
@@ -174,11 +170,10 @@ internal object LiveMarketplaceSourcePlanner {
                     urls = listOf(twoMemeMainBase, "${twoMemeMainBase}p/2/", "${twoMemeMainBase}p/3/")
                 )
                 if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("gocar_be", "Gocar.be", "BE") {
-                    val url = if (encodedQuery.isNotBlank()) {
-                        "https://www.gocar.be/fr/voitures-d-occasion?q=$encodedQuery"
-                    } else {
-                        "https://www.gocar.be/fr/voitures-d-occasion"
-                    }
+                    val brand = SourcingCriteriaParser.parse(searchKeyword).brand
+                        ?: VehicleModelCatalog.brandOfModel(searchKeyword)?.first?.name
+                    val url = "https://gocar.be/fr/search" +
+                        brand?.let { "?gbrands=" + URLEncoder.encode(it, "UTF-8") }.orEmpty()
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = url,
                         sourceName = "Gocar.be",
@@ -205,15 +200,8 @@ internal object LiveMarketplaceSourcePlanner {
                 })
             }
 
-            // 2. France: web RSS + direct portals
+            // 2. France: direct portals
             if (includeFr) {
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_fr", "Recherche web FR (Bing RSS)", "FR") {
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "($webSearchTerm) (site:leboncoin.fr/ad/voitures OR site:lacentrale.fr/auto-occasion-annonce OR site:autoscout24.fr/offres OR site:paruvendu.fr/a/voiture-occasion) -actu -essai -guide",
-                        defaultCountry = "FR",
-                        budgetInt = budgetInt
-                    )
-                })
                 val autoScoutFrBase = autoScoutPath("https://www.autoscout24.fr", "F") +
                     (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
                     (budgetInt?.let { "&priceto=$it" }.orEmpty())
@@ -236,36 +224,6 @@ internal object LiveMarketplaceSourcePlanner {
                         url = url,
                         sourceName = "ParuVendu",
                         domain = "paruvendu.fr",
-                        country = "FR"
-                    )
-                })
-                add(LiveMarketplaceFetcher.SourceTask("leboncoin_fr", "Leboncoin", "FR") {
-                    val textParam = if (encodedQuery.isNotBlank()) "&text=$encodedQuery" else ""
-                    val priceParam = budgetInt?.let { "&price=min-$it" }.orEmpty()
-                    // category=2 is cars, category=3 is motos; commercial families keep a free text search.
-                    val categoryParam = when {
-                        isMoto -> "category=3&"
-                        queryCategory.isCommercialCategory -> ""
-                        else -> "category=2&"
-                    }
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.leboncoin.fr/recherche?${categoryParam}sort=time&order=desc$textParam$priceParam",
-                        sourceName = "Leboncoin",
-                        domain = "leboncoin.fr",
-                        country = "FR"
-                    )
-                })
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("lacentrale_fr", "La Centrale", "FR") {
-                    val q = if (encodedQuery.isNotBlank()) "makesModelsCommercialNames=$encodedQuery" else ""
-                    val priceParams = buildList {
-                        if (q.isNotBlank()) add(q)
-                        budgetInt?.let { add("priceMax=$it") }
-                    }.joinToString("&")
-                    val url = if (priceParams.isNotBlank()) "https://www.lacentrale.fr/listing?$priceParams" else "https://www.lacentrale.fr/listing"
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = url,
-                        sourceName = "La Centrale",
-                        domain = "lacentrale.fr",
                         country = "FR"
                     )
                 })
@@ -297,16 +255,8 @@ internal object LiveMarketplaceSourcePlanner {
                 })
             }
 
-            // 3. Germany: web RSS + direct portals
+            // 3. Germany: direct portals
             if (includeDe) {
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_de", "Recherche web DE (Bing RSS)", "DE") {
-                    val proExtra = if (includeCommercial) " OR site:truckscout24.de" else ""
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "($webSearchTerm) (site:mobile.de/fahrzeuge OR site:kleinanzeigen.de/s-anzeige OR site:autoscout24.de/angebote$proExtra) -news -ratgeber -test",
-                        defaultCountry = "DE",
-                        budgetInt = budgetInt
-                    )
-                })
                 // Keyword searches on Kleinanzeigen use another URL shape, so page 2 is only fetched for browse listings.
                 val kleinanzeigenUrls = when {
                     isMoto && encodedQuery.isNotBlank() -> listOf("https://www.kleinanzeigen.de/s-motorraeder-roller/$encodedQuery/k0c305")
@@ -343,15 +293,8 @@ internal object LiveMarketplaceSourcePlanner {
                 )
             }
 
-            // 4. Netherlands: web RSS + Marktplaats + AutoScout24
+            // 4. Netherlands: Marktplaats + AutoScout24
             if (includeNl) {
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_nl", "Recherche web NL (Bing RSS)", "NL") {
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "($webSearchTerm) (site:marktplaats.nl/v/auto-s OR site:autoscout24.nl OR site:gocar.be/nl OR site:2dehands.be/nl) -nieuws -test",
-                        defaultCountry = "NL",
-                        budgetInt = budgetInt
-                    )
-                })
                 val marktplaatsBase = when {
                     isMoto && encodedQuery.isNotBlank() -> "https://www.marktplaats.nl/l/motoren/q/$encodedQuery/"
                     isMoto -> "https://www.marktplaats.nl/l/motoren/"
@@ -381,15 +324,8 @@ internal object LiveMarketplaceSourcePlanner {
                 )
             }
 
-            // 5. Luxembourg: web RSS + AutoScout24 LU + Luxauto
+            // 5. Luxembourg: AutoScout24 LU + Luxauto
             if (includeLu) {
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_lu", "Recherche web LU (Bing RSS)", "LU") {
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "($webSearchTerm) (site:autoscout24.lu OR site:luxauto.lu OR site:2ememain.be) -actualité -guide",
-                        defaultCountry = "LU",
-                        budgetInt = budgetInt
-                    )
-                })
                 val autoScoutLuBase = autoScoutPath("https://www.autoscout24.lu", "L") +
                     (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
                     (budgetInt?.let { "&priceto=$it" }.orEmpty())
@@ -417,15 +353,8 @@ internal object LiveMarketplaceSourcePlanner {
                 })
             }
 
-            // 6. Spain: web RSS + AutoScout24 ES
+            // 6. Spain: AutoScout24 ES
             if (includeEs) {
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("bing_es", "Recherche web ES (Bing RSS)", "ES") {
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "($webSearchTerm) (site:wallapop.com OR site:milanuncios.com OR site:coches.net OR site:autoscout24.es/offers) -noticias -prueba -guia",
-                        defaultCountry = "ES",
-                        budgetInt = budgetInt
-                    )
-                })
                 val autoScoutEsBase = autoScoutPath("https://www.autoscout24.es", "E") +
                     (if (encodedQuery.isNotBlank()) "&q=$encodedQuery" else "") +
                     (budgetInt?.let { "&priceto=$it" }.orEmpty())
@@ -438,29 +367,6 @@ internal object LiveMarketplaceSourcePlanner {
                     domain = "autoscout24.es",
                     urls = listOf(autoScoutEsBase, "$autoScoutEsBase&page=2")
                 )
-                add(LiveMarketplaceFetcher.SourceTask("wallapop_es", "Wallapop", "ES") {
-                    val keyword = if (searchKeyword.isNotBlank()) searchKeyword else if (isMoto) "moto" else "coches de segunda mano"
-                    LiveMarketplaceFetcher.fetchWallapopOrThrow(keyword, budgetInt)
-                })
-                add(LiveMarketplaceFetcher.SourceTask("milanuncios_es", "Milanuncios", "ES") {
-                    val qParam = if (encodedQuery.isNotBlank()) "?s=$encodedQuery" else ""
-                    val base = if (isMoto) "https://www.milanuncios.com/motos-de-segunda-mano/" else "https://www.milanuncios.com/coches-de-segunda-mano/"
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = base + qParam,
-                        sourceName = "Milanuncios",
-                        domain = "milanuncios.com",
-                        country = "ES"
-                    )
-                })
-                if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("cochesnet_es", "Coches.net", "ES") {
-                    val qParam = if (encodedQuery.isNotBlank()) "?Text=$encodedQuery" else ""
-                    LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
-                        url = "https://www.coches.net/segunda-mano/$qParam",
-                        sourceName = "Coches.net",
-                        domain = "coches.net",
-                        country = "ES"
-                    )
-                })
                 if (!isMoto) add(LiveMarketplaceFetcher.SourceTask("cochescom_es", "Coches.com", "ES") {
                     LiveMarketplaceFetcher.fetchPortalHtmlOrThrow(
                         url = "https://www.coches.com/coches-segunda-mano/",
@@ -470,110 +376,6 @@ internal object LiveMarketplaceSourcePlanner {
                     )
                 })
             }
-
-            // 6b. Specialised vehicle families: motos, trucks, motorhomes, trailers, buses, machinery.
-            // Each family gets its own multilingual web query across the specialist portals.
-            if (queryCategory in setOf(
-                    VehicleCategory.MOTO, VehicleCategory.CAMION, VehicleCategory.CAMPING_CAR,
-                    VehicleCategory.REMORQUE, VehicleCategory.BUS, VehicleCategory.ENGIN_CHANTIER
-                )
-            ) {
-                val familyCountry = when (upperCountry) {
-                    "TOUS", "BENELUX" -> "BE"
-                    else -> upperCountry
-                }
-                val familyLang = SourcingMarkets.defaultLanguage(familyCountry)
-                val keyword = queryCategory.keyword(familyLang)
-                val terms = when (queryCategory) {
-                    VehicleCategory.MOTO -> "moto OR motard OR scooter OR motorrad OR motocicleta OR quad"
-                    VehicleCategory.CAMION -> "camion OR \"poids lourd\" OR LKW OR vrachtwagen OR camión OR tractora"
-                    VehicleCategory.CAMPING_CAR -> "\"camping-car\" OR mobilhome OR motorhome OR wohnmobil OR camper OR autocaravana"
-                    VehicleCategory.REMORQUE -> "remorque OR \"porte-voiture\" OR aanhanger OR anhänger OR remolque"
-                    VehicleCategory.BUS -> "bus OR minibus OR autocar OR reisebus OR autobús"
-                    VehicleCategory.ENGIN_CHANTIER -> "\"engin de chantier\" OR tractopelle OR \"mini-pelle\" OR Bagger OR graafmachine OR excavadora"
-                    else -> keyword
-                }
-                val sites = when (queryCategory) {
-                    VehicleCategory.MOTO -> "site:leboncoin.fr/ad/motos OR site:2ememain.be/l/motos OR site:marktplaats.nl/l/motoren OR site:mobile.de/motorrad OR site:autoscout24.be/fr/motos OR site:kleinanzeigen.de/s-motorraeder-roller OR site:wallapop.com OR site:milanuncios.com/motos"
-                    VehicleCategory.CAMION -> "site:leboncoin.fr OR site:truckscout24.de OR site:mobile.de OR site:autoscout24.be OR site:marktplaats.nl OR site:wallapop.com"
-                    VehicleCategory.CAMPING_CAR -> "site:leboncoin.fr OR site:marktplaats.nl OR site:mobile.de OR site:autoscout24.be OR site:wallapop.com OR site:milanuncios.com"
-                    VehicleCategory.REMORQUE -> "site:leboncoin.fr OR site:2ememain.be OR site:marktplaats.nl OR site:mobile.de OR site:wallapop.com OR site:milanuncios.com"
-                    VehicleCategory.BUS -> "site:leboncoin.fr OR site:mobile.de OR site:autoscout24.be OR site:marktplaats.nl OR site:wallapop.com OR site:milanuncios.com"
-                    VehicleCategory.ENGIN_CHANTIER -> "site:leboncoin.fr OR site:2ememain.be OR site:marktplaats.nl OR site:mobile.de OR site:wallapop.com OR site:milanuncios.com"
-                    else -> "site:leboncoin.fr OR site:autoscout24.be OR site:mobile.de OR site:marktplaats.nl"
-                }
-                val familyKeyword = searchKeyword.ifBlank { keyword }
-                add(LiveMarketplaceFetcher.SourceTask("bing_${queryCategory.name.lowercase()}", "Recherche ${queryCategory.label}", familyCountry) {
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "($familyKeyword OR $terms) ($sites)",
-                        defaultCountry = familyCountry,
-                        budgetInt = budgetInt
-                    )
-                })
-            }
-
-            // 7. Commercial vehicles & utility portals (multilingual Benelux/FR/DE/ES)
-            if ((includeCommercial || queryCategory.isCommercialCategory) && !isMoto) {
-                val proCountry = when (upperCountry) {
-                    "TOUS" -> "EU"
-                    "BENELUX" -> "BE"
-                    else -> upperCountry
-                }
-                add(LiveMarketplaceFetcher.SourceTask("bing_pro", "Recherche utilitaires (Bing RSS)", proCountry) {
-                    val proQuery = if (searchKeyword.isNotBlank()) {
-                        "($searchKeyword utilitaire OR fourgon OR bestelwagen OR Transporter OR furgoneta)"
-                    } else {
-                        "(utilitaire OR fourgon OR bestelwagen OR Sprinter OR Trafic OR Transit OR furgoneta)"
-                    }
-                    LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                        searchQuery = "$proQuery (site:autoscout24.be OR site:2ememain.be OR site:leboncoin.fr OR site:truckscout24.de OR site:marktplaats.nl OR site:wallapop.com)",
-                        defaultCountry = if (upperCountry == "TOUS" || upperCountry == "BENELUX") "BE" else upperCountry,
-                        budgetInt = budgetInt
-                    )
-                })
-            }
-
-            // 8. Public Facebook Marketplace, public Facebook groups and public WhatsApp channels
-            val geoTerm = when (upperCountry) {
-                "BE" -> "Belgique OR België"
-                "FR" -> "France"
-                "DE" -> "Deutschland OR Allemagne"
-                "NL" -> "Nederland"
-                "LU" -> "Luxembourg OR Luxemburg"
-                "ES" -> "España OR Spain"
-                "BENELUX" -> "Belgique OR Nederland OR Luxemburg"
-                else -> "Benelux OR France OR Deutschland OR España"
-            }
-            val fbCountry = when (upperCountry) {
-                "ES" -> "ES"
-                "LU" -> "LU"
-                "NL" -> "NL"
-                "DE" -> "DE"
-                "FR" -> "FR"
-                else -> "BE"
-            }
-            val fbTerm = if (searchKeyword.isNotBlank()) searchKeyword else "voiture occasion OR auto occasion OR Gebrauchtwagen OR coche segunda mano"
-            add(LiveMarketplaceFetcher.SourceTask("bing_fb_public", "Facebook Marketplace public (Bing RSS)", fbCountry) {
-                LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                    searchQuery = "($fbTerm) ($geoTerm) site:facebook.com/marketplace",
-                    defaultCountry = fbCountry,
-                    budgetInt = budgetInt
-                )
-            })
-            add(LiveMarketplaceFetcher.SourceTask("bing_fb_groups", "Groupes Facebook publics (Bing RSS)", fbCountry) {
-                LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                    searchQuery = "($fbTerm vente achat automobile) ($geoTerm) site:facebook.com/groups",
-                    defaultCountry = fbCountry,
-                    budgetInt = budgetInt
-                )
-            })
-            add(LiveMarketplaceFetcher.SourceTask("bing_whatsapp_public", "Canaux WhatsApp publics (Bing RSS)", fbCountry) {
-                LiveMarketplaceFetcher.fetchBingRssOrThrow(
-                    searchQuery = "($fbTerm) ($geoTerm) (site:whatsapp.com/channel OR site:chat.whatsapp.com)",
-                    defaultCountry = fbCountry,
-                    budgetInt = budgetInt
-                )
-            })
 
             // 8a. Portals with open listing pages. The background watch (no partial callback) reads
             // a single page per portal to spare mobile data.
@@ -612,22 +414,6 @@ internal object LiveMarketplaceSourcePlanner {
                     })
                 }
             }
-
-            // 9. DuckDuckGo Lite HTML backup across all selected markets
-            add(LiveMarketplaceFetcher.SourceTask("ddg_all", "DuckDuckGo (recherche web)", "EU") {
-                val siteClause = when (upperCountry) {
-                    "BE" -> "site:autoscout24.be OR site:2ememain.be OR site:gocar.be OR site:autovlan.be"
-                    "BENELUX" -> "site:autoscout24.be OR site:autoscout24.nl OR site:autoscout24.lu OR site:marktplaats.nl OR site:2ememain.be OR site:luxauto.lu"
-                    "FR" -> "site:leboncoin.fr OR site:lacentrale.fr OR site:autoscout24.fr OR site:paruvendu.fr"
-                    "DE" -> "site:mobile.de OR site:kleinanzeigen.de OR site:autoscout24.de"
-                    "NL" -> "site:marktplaats.nl OR site:autoscout24.nl"
-                    "LU" -> "site:autoscout24.lu OR site:luxauto.lu"
-                    "ES" -> "site:wallapop.com OR site:milanuncios.com OR site:coches.net OR site:autoscout24.es"
-                    else -> "site:autoscout24.be OR site:2ememain.be OR site:autoscout24.nl OR site:marktplaats.nl OR site:autoscout24.lu OR site:leboncoin.fr OR site:lacentrale.fr OR site:mobile.de OR site:kleinanzeigen.de OR site:wallapop.com OR site:coches.net OR site:autoscout24.es"
-                }
-                val ddgTerm = if (searchKeyword.isNotBlank()) searchKeyword else "occasion Golf BMW Peugeot Renault"
-                LiveMarketplaceFetcher.fetchDuckDuckGoLiteOrThrow("$ddgTerm ($siteClause)", budgetInt)
-            })
         }
 
         val criteria = SourcingCriteriaParser.parse(rawTrimmed, maxBudget, includeCommercial || queryCategory.isCommercialCategory)

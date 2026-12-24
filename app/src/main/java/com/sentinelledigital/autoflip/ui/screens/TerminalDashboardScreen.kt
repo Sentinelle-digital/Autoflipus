@@ -259,7 +259,7 @@ fun TerminalDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StatusPill(text = "6 PAYS", textColor = SignalOrange, containerColor = SignalOrangeContainer)
-                    StatusPill(text = "31 SITES", textColor = MarketCyan, containerColor = MarketCyanContainer)
+                    StatusPill(text = "23 SITES", textColor = MarketCyan, containerColor = MarketCyanContainer)
                 }
                 Text(
                     text = "Ta prochaine bonne affaire t'attend.",
