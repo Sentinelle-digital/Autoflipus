@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.data.ai
 
+import android.graphics.Bitmap
 import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
 import com.sentinelledigital.autoflip.domain.engine.QualityRemoval
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
@@ -14,6 +15,10 @@ import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
  */
 interface AiGateway {
     suspend fun extractListingDetails(rawText: String, sourcePlatform: String): Result<ParsedListingDraft>
+
+    /** Reads the advert shown on a screenshot (sites Flipus cannot open by itself, such as Facebook). */
+    suspend fun extractListingFromScreenshot(screenshot: Bitmap): Result<ParsedListingDraft> =
+        Result.failure(UnsupportedOperationException("Lecture de capture indisponible"))
 
     suspend fun generateNegotiationMessages(
         vehicle: Vehicle,

@@ -287,7 +287,7 @@ fun TerminalDashboardScreen(
                 TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.45f)) {
                     Text("Analyse IA d'une annonce", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                     Text(
-                        text = "Colle le texte d'une annonce : l'IA lit le véhicule, le prix, ce qui manque et les signes d'arnaque.",
+                        text = "Colle le lien d'une annonce ou envoie une capture d'écran : l'IA lit le véhicule, le prix et les signes d'arnaque.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )

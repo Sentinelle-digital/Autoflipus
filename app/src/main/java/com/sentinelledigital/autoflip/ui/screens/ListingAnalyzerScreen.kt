@@ -55,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -173,8 +174,9 @@ fun ListingAnalyzerScreen(
     onIncludeCommercialChange: (Boolean) -> Unit,
     onAutoScanAllSites: (query: String, country: String, maxBudget: String, includeCommercial: Boolean) -> Unit,
     onFollowLiveListing: (LiveWebListing) -> Unit,
-    onAnalyzeWithAi: (String, String) -> Unit,
-    onAnalyzeLocally: (String, String) -> Unit,
+    /** Link or text of one advert. */
+    onAnalyzeAdvert: (String) -> Unit,
+    onAnalyzeScreenshot: (Uri) -> Unit,
     onImportBatch: (String, ListingSourceFormat) -> Unit,
     onSaveVehicle: (
         vehicle: Vehicle,
@@ -196,9 +198,10 @@ fun ListingAnalyzerScreen(
     var selectedSiteFilter by remember { mutableStateOf<String?>(null) }
     var showManualTools by remember(startWithAiAnalysis) { mutableStateOf(startWithAiAnalysis) }
     var selectedManualTab by remember { mutableIntStateOf(0) }
+    var showOtherWays by remember { mutableStateOf(false) }
 
     var pastedText by remember(initialListingText) { mutableStateOf(initialListingText) }
-    var sourcePlatform by remember { mutableStateOf("AutoScout24 BE") }
+    var sourcePlatform by remember { mutableStateOf("Annonce collée") }
     var batchContent by remember { mutableStateOf("") }
 
     var brand by remember { mutableStateOf("") }
@@ -231,7 +234,7 @@ fun ListingAnalyzerScreen(
             brand = v.brand
             model = v.model
             version = v.version
-            yearStr = v.year.toString()
+            yearStr = if (aiExtractionState.data.hasYear) v.year.toString() else ""
             mileageStr = if (v.mileageKm > 0) v.mileageKm.toString() else ""
             engine = v.engine
             fuel = v.fuel
@@ -243,6 +246,8 @@ fun ListingAnalyzerScreen(
             location = v.location
             sellerType = v.sellerType
             vin = v.vin
+            listingUrl = v.listingUrl
+            sourcePlatform = v.sourcePlatform
             equipmentText = v.equipment.joinToString(", ")
             missingFields = v.missingFields
             scamHints = aiExtractionState.data.detectedScamHints
@@ -269,6 +274,10 @@ fun ListingAnalyzerScreen(
             attachedMedia += Triple(DocumentType.PHOTO, "Photo annonce #${attachedMedia.size + idx + 1}", uri.toString())
         }
     }
+
+    val screenshotPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri -> if (uri != null) onAnalyzeScreenshot(uri) }
 
     val docPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -317,7 +326,7 @@ fun ListingAnalyzerScreen(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Colle le texte d'une annonce (site, Facebook, WhatsApp) ou importe un fichier",
+                            text = "Colle un lien, ou envoie une capture d'écran",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -333,86 +342,47 @@ fun ListingAnalyzerScreen(
 
                 AnimatedVisibility(visible = showManualTools) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TabRow(
-                            selectedTabIndex = selectedManualTab,
-                            containerColor = TerminalElevated,
-                            contentColor = SignalOrange
-                        ) {
-                            Tab(
-                                selected = selectedManualTab == 0,
-                                onClick = { selectedManualTab = 0 },
-                                text = { Text("Coller texte") }
-                            )
-                            Tab(
-                                selected = selectedManualTab == 1,
-                                onClick = { selectedManualTab = 1 },
-                                text = { Text("CSV / JSON") }
-                            )
-                            Tab(
-                                selected = selectedManualTab == 2,
-                                onClick = { selectedManualTab = 2 },
-                                text = { Text("Manuel") }
-                            )
-                        }
-
                         if (selectedManualTab == 0) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf("AutoScout24 BE", "2ememain.be", "Leboncoin", "mobile.de", "AutoScout24 FR").forEach { plat ->
-                                    FilterChip(
-                                        selected = plat == sourcePlatform,
-                                        onClick = { sourcePlatform = plat },
-                                        label = { Text(plat) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = SignalOrangeContainer,
-                                            selectedLabelColor = SignalOrange
-                                        )
-                                    )
-                                }
-                            }
-
+                            val isAnalyzing = aiExtractionState is AiTaskState.Loading
                             OutlinedTextField(
                                 value = pastedText,
                                 onValueChange = { pastedText = it },
-                                label = { Text("Colle ici le texte d'une annonce…") },
-                                minLines = 4,
-                                maxLines = 8,
+                                label = { Text("Lien ou texte de l'annonce") },
+                                maxLines = 5,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("analyzer_paste_input")
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            Button(
+                                onClick = { onAnalyzeAdvert(pastedText) },
+                                enabled = !isAnalyzing && pastedText.isNotBlank(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SignalOrange,
+                                    contentColor = TerminalObsidian
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("analyzer_ai_extract_button")
                             ) {
-                                Button(
-                                    onClick = { onAnalyzeWithAi(pastedText, sourcePlatform) },
-                                    enabled = aiExtractionState !is AiTaskState.Loading,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = SignalOrange,
-                                        contentColor = TerminalObsidian
-                                    ),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("analyzer_ai_extract_button")
-                                ) {
-                                    Text(if (aiExtractionState is AiTaskState.Loading) "Analyse IA..." else "Analyser avec l'IA")
-                                }
+                                Text(if (isAnalyzing) "Je lis l'annonce..." else "Analyser")
+                            }
 
-                                OutlinedButton(
-                                    onClick = { onAnalyzeLocally(pastedText, sourcePlatform) },
-                                    border = BorderStroke(1.dp, TerminalBorder),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.testTag("analyzer_local_extract_button")
-                                ) {
-                                    Text("Analyse locale", color = TextPrimary)
-                                }
+                            OutlinedButton(
+                                onClick = {
+                                    screenshotPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                },
+                                enabled = !isAnalyzing,
+                                border = BorderStroke(1.dp, TerminalBorder),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("analyzer_screenshot_button")
+                            ) {
+                                Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp), tint = MarketCyan)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Envoyer une capture d'écran", color = TextPrimary)
                             }
 
                             if (aiExtractionState is AiTaskState.Success) {
@@ -432,6 +402,37 @@ fun ListingAnalyzerScreen(
                                         modifier = Modifier.padding(12.dp)
                                     )
                                 }
+                            }
+                        }
+
+                        if (showOtherWays) {
+                            TabRow(
+                                selectedTabIndex = selectedManualTab,
+                                containerColor = TerminalElevated,
+                                contentColor = SignalOrange
+                            ) {
+                                Tab(
+                                    selected = selectedManualTab == 0,
+                                    onClick = { selectedManualTab = 0 },
+                                    text = { Text("Lien / texte") }
+                                )
+                                Tab(
+                                    selected = selectedManualTab == 1,
+                                    onClick = { selectedManualTab = 1 },
+                                    text = { Text("CSV / JSON") }
+                                )
+                                Tab(
+                                    selected = selectedManualTab == 2,
+                                    onClick = { selectedManualTab = 2 },
+                                    text = { Text("Manuel") }
+                                )
+                            }
+                        } else {
+                            TextButton(
+                                onClick = { showOtherWays = true },
+                                modifier = Modifier.testTag("analyzer_other_ways_button")
+                            ) {
+                                Text("Remplir à la main ou importer un fichier", color = TextSecondary)
                             }
                         }
 
@@ -474,7 +475,8 @@ fun ListingAnalyzerScreen(
                             }
                         }
 
-                        if (selectedManualTab != 1) {
+                        // The sheet to check and save: once an advert was read, or to fill in by hand.
+                        if (selectedManualTab == 2 || (selectedManualTab == 0 && aiExtractionState is AiTaskState.Success)) {
                             if (missingFields.isNotEmpty() || scamHints.isNotEmpty()) {
                                 Surface(
                                     color = CautionAmberContainer,

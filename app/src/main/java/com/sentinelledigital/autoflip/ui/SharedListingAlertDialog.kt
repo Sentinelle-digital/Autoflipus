@@ -102,7 +102,7 @@ internal fun SharedListingAlertDialog(
                     onClick = onOpenAnalyzer,
                     modifier = Modifier.testTag("shared_listing_open_analyzer")
                 ) {
-                    Text("Ouvrir dans Analyse", color = SignalOrange)
+                    Text("Analyser avec l'IA", color = SignalOrange)
                 }
             }
         },

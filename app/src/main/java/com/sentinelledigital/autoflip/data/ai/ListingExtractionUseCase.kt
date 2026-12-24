@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.data.ai
 
+import android.graphics.Bitmap
 import android.util.Log
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceFetcher
 import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
@@ -7,6 +8,7 @@ import com.sentinelledigital.autoflip.domain.model.Vehicle
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
@@ -83,7 +85,24 @@ internal class ListingExtractionUseCase {
         )
     }
 
-    suspend fun extract(rawText: String, sourcePlatform: String): Result<ParsedListingDraft> {
+    suspend fun extract(rawText: String, sourcePlatform: String): Result<ParsedListingDraft> =
+        run(
+            prompt = content { text("Plateforme source : $sourcePlatform\n\nTexte de l'annonce :\n$rawText") },
+            rawText = rawText,
+            sourcePlatform = sourcePlatform
+        )
+
+    suspend fun extractFromScreenshot(screenshot: Bitmap): Result<ParsedListingDraft> =
+        run(
+            prompt = content {
+                image(screenshot)
+                text("Cette capture d'écran montre une annonce de véhicule. Lis l'annonce affichée et ignore les menus et les autres annonces.")
+            },
+            rawText = "",
+            sourcePlatform = "Capture d'écran"
+        )
+
+    private suspend fun run(prompt: Content, rawText: String, sourcePlatform: String): Result<ParsedListingDraft> {
         val startedAt = System.currentTimeMillis()
         var usedFallback = false
         return try {
@@ -93,7 +112,6 @@ internal class ListingExtractionUseCase {
                 onFallback = { usedFallback = true }
             ) { model ->
                 val buffer = StringBuilder()
-                val prompt = "Plateforme source : $sourcePlatform\n\nTexte de l'annonce :\n$rawText"
                 model.generateContentStream(prompt).collect { chunk ->
                     buffer.append(chunk.text.orEmpty())
                 }
@@ -162,7 +180,13 @@ internal class ListingExtractionUseCase {
                 ParsedListingDraft(
                     vehicle = vehicle,
                     detectedScamHints = scamHints,
-                    extractionSource = "Analyse IA Gemini (Firebase AI Logic)"
+                    extractionSource = "Analyse IA Gemini (Firebase AI Logic)",
+                    hasYear = obj.optInt("year", 0) > 0,
+                    hasMileage = vehicle.mileageKm > 0,
+                    hasPrice = askingPrice > 0,
+                    hasPower = vehicle.powerHp > 0,
+                    hasFuel = vehicle.fuel != "À vérifier",
+                    hasGearbox = vehicle.gearbox != "À vérifier"
                 )
             )
         } catch (e: TimeoutCancellationException) {
