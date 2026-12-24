@@ -181,6 +181,10 @@ class EntitlementService:
             raise EntitlementStoreError(f"Firestore HTTP {response.status_code}")
         self._cache.pop(user_id, None)
 
+    def forget(self, user_id: str) -> None:
+        """Drop the cached plan of an account that was just deleted."""
+        self._cache.pop(user_id, None)
+
     async def _commit(self, user_id: str, writes: list[dict[str, Any]]) -> str:
         """Apply all the writes or none. Empty string on success, else Firestore's error status."""
         response = await self._send("POST", user_id, ":commit", json={"writes": writes})

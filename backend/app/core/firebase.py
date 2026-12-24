@@ -9,6 +9,8 @@ import httpx
 
 SCOPE_FCM = "https://www.googleapis.com/auth/firebase.messaging"
 SCOPE_FIRESTORE = "https://www.googleapis.com/auth/datastore"
+# Needed to delete a sign-in account (Identity Toolkit); also covers Firestore.
+SCOPE_CLOUD_PLATFORM = "https://www.googleapis.com/auth/cloud-platform"
 
 
 class _GoogleResponse:

@@ -227,4 +227,14 @@ jobs:
           else
             gh release create latest-apk --title "Flipus (Dernier APK)" --notes "$NOTES"
           fi
+          # Read by installed apps to announce the update (data/update/AppUpdates.kt). It opens the
+          # website's download page once that page is public, and the APK itself until then.
+          PAGE="https://flipus.be/telecharger"
+          if ! curl -fsSL --max-time 20 "$PAGE" 2>/dev/null | grep -q '<title>Télécharger'; then
+            PAGE="https://github.com/$GITHUB_REPOSITORY/releases/download/latest-apk/Flipus.apk"
+          fi
+          jq -n --argjson code "$((GITHUB_RUN_NUMBER + 100))" --arg name "1.0.$GITHUB_RUN_NUMBER" --arg url "$PAGE" \
+            '{versionCode: $code, versionName: $name, url: $url}' | tee version.json
+          # The APK first: the notice must never announce a file that is not there yet.
           gh release upload latest-apk Flipus.apk AutoFlip-Pro-BE-DE.apk --clobber
+          gh release upload latest-apk version.json --clobber

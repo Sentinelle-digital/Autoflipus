@@ -130,6 +130,10 @@ class FakeStripe:
         if path.endswith("/expire"):
             next(item for item in self.sessions if item["id"] in path)["status"] = "expired"
             return {}
+        if method == "DELETE" and path.startswith("subscriptions/"):
+            found = next(item for item in self.subscriptions if item["id"] == path.partition("/")[2])
+            found["status"] = "canceled"
+            return found
         if path == "billing_portal/configurations":
             if method == "GET":
                 return {"data": self.configurations}
@@ -164,7 +168,7 @@ class Shop:
             "public_base_url": "https://pay.example/",
             **overrides,
         }
-        settings = make_settings(tmp_path / "billing.db", **values)
+        settings = self.settings = make_settings(tmp_path / "billing.db", **values)
         self.entitlements = EntitlementService(
             settings,
             client=httpx.AsyncClient(transport=httpx.MockTransport(self.firestore)),
@@ -313,6 +317,7 @@ def test_plan_given_by_hand_is_never_changed(tmp_path):
 def test_other_products_of_the_same_stripe_account_are_ignored(tmp_path):
     shop = Shop(tmp_path)
     shop.stripe.subscriptions = [subscription(app="other-shop")]
+    shop.firestore.users[UID] = {"stripeTestCustomerId": {"stringValue": "cus_1"}}
     with TestClient(shop.app) as client:
         assert send(client, subscription(app="other-shop")).json() == {"updated": False}
         assert send(client, {"id": "sub_9", "customer": "cus_9"}).json() == {"updated": False}

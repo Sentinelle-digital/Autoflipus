@@ -28,6 +28,8 @@ android {
     buildConfigField("String", "AUTOFLIP_API_KEY", "\"${buildConfigString("AUTOFLIP_API_KEY")}\"")
     // Set FLIPUS_STORE=play for the Play Store build: Google forbids links to another payment there.
     buildConfigField("boolean", "WEB_PAYMENTS_ALLOWED", "${System.getenv("FLIPUS_STORE") != "play"}")
+    // The Play Store updates the app itself and forbids offering another download.
+    buildConfigField("boolean", "DIRECT_DOWNLOAD", "${System.getenv("FLIPUS_STORE") != "play"}")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

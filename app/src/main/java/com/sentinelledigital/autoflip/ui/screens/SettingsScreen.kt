@@ -61,6 +61,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.sentinelledigital.autoflip.BuildConfig
+import com.sentinelledigital.autoflip.data.account.AccountApi
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+import com.sentinelledigital.autoflip.data.update.AppUpdate
 import com.sentinelledigital.autoflip.domain.model.NotificationItem
 import com.sentinelledigital.autoflip.domain.model.UserProfile
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
@@ -102,6 +106,8 @@ fun SettingsScreen(
     canExportBackup: () -> Boolean = { true },
     onConnectGoogle: () -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit = {},
+    availableUpdate: AppUpdate? = null,
     isLiveWatchEnabled: Boolean = false,
     lastLiveSyncLabel: String = "En attente",
     onToggleLiveWatch: (Boolean) -> Unit = {},
@@ -357,6 +363,12 @@ fun SettingsScreen(
                     ) {
                         Text("Déconnecter ce compte", color = TextSecondary)
                     }
+                    TextButton(
+                        onClick = onDeleteAccount,
+                        modifier = Modifier.fillMaxWidth().testTag("delete_account_button")
+                    ) {
+                        Text("Supprimer mon compte", color = AlertRed)
+                    }
                 } else {
                     OutlinedButton(
                         onClick = onConnectGoogle,
@@ -572,6 +584,23 @@ fun SettingsScreen(
                     color = TextMuted
                 )
 
+            }
+        }
+
+        item {
+            TerminalCardContainer {
+                Text("Flipus ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                if (availableUpdate != null) {
+                    AutoFlipPrimaryButton(
+                        text = "Installer la version ${availableUpdate.versionName}",
+                        onClick = { SafeLinks.open(context, availableUpdate.url) },
+                        modifier = Modifier.fillMaxWidth().testTag("settings_update_button")
+                    )
+                }
+                TextButton(
+                    onClick = { SafeLinks.open(context, AccountApi.PRIVACY_URL) },
+                    modifier = Modifier.testTag("settings_privacy_link")
+                ) { Text("Politique de confidentialité", color = MarketCyan) }
             }
         }
 

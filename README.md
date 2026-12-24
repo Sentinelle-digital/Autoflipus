@@ -18,6 +18,8 @@ AutoFlip Pro réunit le sourcing multi-marchés, l'analyse de rentabilité, la d
 - **Import et réglementation** : formalités par pays, TVA/droits de douane hors UE, zones à faibles émissions (LEZ).
 - **Négociation multilingue** : génération de messages FR/NL pour le vendeur.
 - **Stock et CRM** : étapes de vente, dépenses, transactions, documents, notes, portefeuille et registre exportable en CSV.
+- **Suppression de compte** : dans « Compte », efface l'abonnement, les alertes, les données et la connexion après confirmation.
+- **Avis de nouvelle version** : l'app lit `version.json`, publié avec chaque APK, et propose la mise à jour (sauf version Play Store).
 - **Sauvegarde JSON** : export complet et réimport avec contrôles de doublons et de taille.
 - **Veille live** : alertes sur les nouvelles annonces, ajout automatique optionnel au stock, y compris via WorkManager en arrière-plan.
 - **Alertes serveur (FCM)** : les recherches sauvegardées sont synchronisées vers le backend (`/v1/alerts`) avec le jeton FCM ; les nouvelles annonces scrapées arrivent en notification push, même app fermée.

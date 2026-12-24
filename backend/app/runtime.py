@@ -11,6 +11,7 @@ from .core.http import HttpFetcher
 from .core.rate_limit import RateLimiter
 from .core.robots import RobotsService
 from .core.soft_mode import SoftModeController
+from .services.account_deletion import AccountDeletionService
 from .services.alerts import AlertService
 from .services.billing import BillingService
 from .services.entitlements import EntitlementService
@@ -36,6 +37,7 @@ class Runtime:
     firestore_sync: FirestoreSyncService | None = None
     rule_store: FirestoreRuleStore | None = None
     billing: BillingService | None = None
+    account_deletion: AccountDeletionService | None = None
 
     async def aclose(self) -> None:
         close = getattr(self.fetcher, "aclose", None)
@@ -54,6 +56,8 @@ class Runtime:
             await self.rule_store.aclose()
         if self.billing is not None:
             await self.billing.aclose()
+        if self.account_deletion is not None:
+            await self.account_deletion.aclose()
         close_entitlements = getattr(self.entitlements, "aclose", None)
         if close_entitlements is not None:
             result = close_entitlements()
@@ -82,6 +86,7 @@ def build_runtime(
     token_verifier: Any = None,
     rule_store: FirestoreRuleStore | None = None,
     billing: BillingService | None = None,
+    account_deletion: AccountDeletionService | None = None,
 ) -> Runtime:
     settings = settings or get_settings()
     repository = repository or Repository(settings.database_path)
@@ -144,6 +149,7 @@ def build_runtime(
         alerts=alert_service,
         firestore_sync=firestore_sync,
     )
+    billing = billing or BillingService(settings, entitlements)
     return Runtime(
         settings=settings,
         repository=repository,
@@ -157,5 +163,7 @@ def build_runtime(
         token_verifier=token_verifier,
         firestore_sync=firestore_sync,
         rule_store=rule_store,
-        billing=billing or BillingService(settings, entitlements),
+        billing=billing,
+        account_deletion=account_deletion
+        or AccountDeletionService(settings, repository, entitlements, billing, rule_store),
     )

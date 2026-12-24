@@ -13,6 +13,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.FastOutSlowInEasing
 import android.Manifest
+import android.app.ActivityManager
+import androidx.activity.compose.LocalActivity
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.launch
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -128,7 +132,14 @@ import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
 import com.sentinelledigital.autoflip.ui.auth.AuthScreen
 import com.sentinelledigital.autoflip.ui.auth.onGoogleSignInClicked
+import com.sentinelledigital.autoflip.ui.auth.deleteAccount
 import com.sentinelledigital.autoflip.ui.auth.signOutUser
+import com.sentinelledigital.autoflip.ui.components.AccountDeletedDialog
+import com.sentinelledigital.autoflip.ui.components.DeleteAccountDialog
+import com.sentinelledigital.autoflip.ui.components.UpdateAvailableDialog
+import com.sentinelledigital.autoflip.data.security.SafeLinks
+import com.sentinelledigital.autoflip.data.update.AppUpdate
+import com.sentinelledigital.autoflip.data.update.AppUpdates
 import com.sentinelledigital.autoflip.worker.LiveOffersScheduler
 import com.sentinelledigital.autoflip.worker.LiveWatchPrefs
 import com.sentinelledigital.autoflip.ui.screens.AntiScamRadarScreen
@@ -217,6 +228,23 @@ fun AutoFlipApp() {
     val activeUserId = user?.uid ?: "local_open_user"
     val isCloudSynced = user != null
 
+    // Shown instead of the sign-in screen, which could open a new account with the same Google sign-in.
+    var isAccountDeleted by rememberSaveable { mutableStateOf(false) }
+    if (isAccountDeleted) {
+        val activity = LocalActivity.current
+        AuroraBackground {
+            AccountDeletedDialog(onClose = {
+                // Also erases what is left on the phone (Firestore cache, saved plan) and stops the app.
+                val cleared = appContext.getSystemService(ActivityManager::class.java)?.clearApplicationUserData()
+                if (cleared != true) {
+                    isAccountDeleted = false
+                    activity?.finish()
+                }
+            })
+        }
+        return
+    }
+
     // Sign-in is mandatory. Only a build without Firebase configuration may go on without an
     // account, since nobody could sign in there; that choice is ignored once Firebase is set up.
     val authPrefs = remember(appContext) {
@@ -248,7 +276,8 @@ fun AutoFlipApp() {
                 if (isFirebaseReady) {
                     currentUser = Firebase.auth.currentUser
                 }
-            }
+            },
+            onAccountDeleted = { isAccountDeleted = true }
         )
     }
 }
@@ -259,13 +288,28 @@ private fun TerminalShell(
     currentUserId: String,
     userEmail: String?,
     isCloudSynced: Boolean,
-    onGoogleSignedIn: () -> Unit
+    onGoogleSignedIn: () -> Unit,
+    onAccountDeleted: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isConnectingGoogle by remember { mutableStateOf(false) }
     var googleConnectError by remember { mutableStateOf<String?>(null) }
+    var showDeleteAccount by rememberSaveable { mutableStateOf(false) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
+    var deleteAccountError by remember { mutableStateOf<String?>(null) }
+    var availableUpdate by remember { mutableStateOf<AppUpdate?>(null) }
+    var showUpdate by remember { mutableStateOf(false) }
+    // Each time the app comes back to the screen: it can stay open for days.
+    LifecycleResumeEffect(Unit) {
+        val check = scope.launch {
+            if (!AppUpdates.isEnabled) return@launch
+            availableUpdate = AppUpdates.findNewer()
+            showUpdate = availableUpdate != null && !AppUpdates.isSnoozed(context)
+        }
+        onPauseOrDispose { check.cancel() }
+    }
 
     val viewModel: AutoFlipViewModel = viewModel(
         key = currentUserId,
@@ -1118,6 +1162,11 @@ private fun TerminalShell(
                                 onSignOut = {
                                     signOutUser(context, credentialManager, scope)
                                 },
+                                onDeleteAccount = {
+                                    deleteAccountError = null
+                                    showDeleteAccount = true
+                                },
+                                availableUpdate = availableUpdate,
                                 isLiveWatchEnabled = isLiveWatchEnabled,
                                 lastLiveSyncLabel = lastLiveSyncLabel,
                                 onToggleLiveWatch = ::requestWatchToggle,
@@ -1165,6 +1214,45 @@ private fun TerminalShell(
                 )
             }
         }
+    }
+    if (showDeleteAccount) {
+        val entitlementNow by viewModel.entitlementState.collectAsStateWithLifecycle()
+        DeleteAccountDialog(
+            entitlement = entitlementNow,
+            isDeleting = isDeletingAccount,
+            errorMessage = deleteAccountError,
+            onConfirm = {
+                isDeletingAccount = true
+                deleteAccountError = null
+                deleteAccount(
+                    context = context,
+                    credentialManager = credentialManager,
+                    scope = scope,
+                    onDeleted = onAccountDeleted,
+                    onFailed = { message ->
+                        isDeletingAccount = false
+                        deleteAccountError = message
+                    }
+                )
+            },
+            onDismiss = { showDeleteAccount = false }
+        )
+    }
+    availableUpdate?.takeIf { showUpdate && !showIntro && !showOnboarding && !showDeleteAccount }?.let { update ->
+        UpdateAvailableDialog(
+            update = update,
+            onUpdate = {
+                showUpdate = false
+                AppUpdates.snooze(context)
+                if (!SafeLinks.open(context, update.url)) {
+                    viewModel.setFeedback("Aucun navigateur trouvé pour télécharger la mise à jour.")
+                }
+            },
+            onLater = {
+                showUpdate = false
+                AppUpdates.snooze(context)
+            }
+        )
     }
     if (showIntro) FlipusIntro(onFinished = { showIntro = false })
     if (showOnboarding && !showIntro) {
