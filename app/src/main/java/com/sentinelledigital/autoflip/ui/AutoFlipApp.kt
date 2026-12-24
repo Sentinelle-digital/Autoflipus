@@ -108,6 +108,8 @@ import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
 import com.sentinelledigital.autoflip.data.groups.GroupWatchShareRouter
 import com.sentinelledigital.autoflip.data.groups.GroupWatchStore
 import com.sentinelledigital.autoflip.data.repository.LocalAutoFlipDataSource
+import com.sentinelledigital.autoflip.data.media.AdvertImageLoader
+import com.sentinelledigital.autoflip.domain.engine.AdvertInput
 import com.sentinelledigital.autoflip.domain.engine.GroupWatchEngine
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.engine.SharedListingAssessment
@@ -428,16 +430,31 @@ private fun TerminalShell(
         )
     }
 
+    /** Text to show in the analyzer, opened as soon as the navigation is ready (the app may just be starting). */
+    var analyzerTextToOpen by remember { mutableStateOf<String?>(null) }
+    fun startAdvertAnalysis(raw: String) {
+        val input = AdvertInput.parse(raw)
+        if (input is AdvertInput.FacebookLink) {
+            // Facebook needs the user's own session: they open the post themselves in the reader.
+            sharedFacebookUrl = input.url
+        } else {
+            viewModel.analyzeAdvert(raw)
+            analyzerTextToOpen = raw
+        }
+    }
+
     LaunchedEffect(pendingSharedText) {
         val raw = pendingSharedText?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         SharedListingIntake.consume()
-        val link = GroupReaderEngine.firstUrl(raw)
-        if (link != null && GroupReaderEngine.isFacebookUrl(link) && GroupReaderEngine.isLinkOnly(raw)) {
-            // Facebook sent only the link: open the post in the reader (user's own session).
-            sharedFacebookUrl = link
-            return@LaunchedEffect
-        }
-        routeShared(raw)
+        val watchTakesIt = GroupWatchStore.isAutoImportEnabled(context) && GroupWatchEngine.isLikelyVehicleAd(raw)
+        if (AdvertInput.parse(raw) is AdvertInput.Text || watchTakesIt) routeShared(raw) else startAdvertAnalysis(raw)
+    }
+    val pendingSharedImage by SharedListingIntake.pendingImage.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingSharedImage) {
+        val image = pendingSharedImage ?: return@LaunchedEffect
+        SharedListingIntake.consumeImage()
+        viewModel.analyzeAdvertScreenshot { AdvertImageLoader.load(context, image) }
+        analyzerTextToOpen = ""
     }
     sharedFacebookUrl?.let { link ->
         GroupReaderDialog(
@@ -447,7 +464,7 @@ private fun TerminalShell(
             onCapture = {},
             onAnalyze = { text ->
                 sharedFacebookUrl = null
-                routeShared(text)
+                if (GroupWatchStore.isAutoImportEnabled(context)) routeShared(text) else startAdvertAnalysis(text)
             },
             onDismiss = { sharedFacebookUrl = null }
         )
@@ -599,6 +616,19 @@ private fun TerminalShell(
         analyzerOpensAi = true
         analyzerInitialText = listingText
         navigateSingleTop(AutoFlipRoute.Analyzer)
+    }
+
+    /** From a shortcut: an empty card, not the result of the previous advert. */
+    fun openNewAiAnalysis() {
+        viewModel.clearAiExtraction()
+        openAiAnalysis()
+    }
+    LaunchedEffect(analyzerTextToOpen, currentDestinationRoute.isNotEmpty()) {
+        val text = analyzerTextToOpen
+        if (text != null && currentDestinationRoute.isNotEmpty()) {
+            analyzerTextToOpen = null
+            openAiAnalysis(text)
+        }
     }
 
     var showIntro by rememberSaveable { mutableStateOf(true) }
@@ -794,7 +824,7 @@ private fun TerminalShell(
                                     }
                                 },
                                 onGoToSearch = { navigateSingleTop(AutoFlipRoute.Search) },
-                                onGoToAiAnalysis = { openAiAnalysis() },
+                                onGoToAiAnalysis = { openNewAiAnalysis() },
                                 onGoToProfile = { navigateSingleTop(AutoFlipRoute.Settings) },
                                 isProfileConfigured = userProfile?.displayName
                                     ?.takeUnless { it.contains("Accès Ouvert", ignoreCase = true) }
@@ -840,7 +870,7 @@ private fun TerminalShell(
                                         navigateSingleTop(AutoFlipRoute.Market)
                                     }
                                 },
-                                onGoToAnalyzer = { openAiAnalysis() },
+                                onGoToAnalyzer = { openNewAiAnalysis() },
                                 targetMarginPercent = targetMarginPercent,
                                 isDiscreetClientMode = isDiscreetClientMode,
                                 isLiveWatchEnabled = isLiveWatchEnabled,
@@ -942,8 +972,10 @@ private fun TerminalShell(
                                         navigateSingleTop(AutoFlipRoute.Market)
                                     }
                                 },
-                                onAnalyzeWithAi = viewModel::analyzeListingWithGemini,
-                                onAnalyzeLocally = viewModel::analyzeListingLocally,
+                                onAnalyzeAdvert = { startAdvertAnalysis(it) },
+                                onAnalyzeScreenshot = { uri ->
+                                    viewModel.analyzeAdvertScreenshot { AdvertImageLoader.load(context, uri) }
+                                },
                                 onImportBatch = viewModel::importBatchVehiclesFromCsvOrJson,
                                 onSaveVehicle = { vehicle, raw, format, mode, hints, docs ->
                                     viewModel.saveVehicleFromAnalyzer(
@@ -974,7 +1006,7 @@ private fun TerminalShell(
                                 onSelectVehicle = viewModel::selectVehicle,
                                 onToggleFlag = viewModel::toggleScamFlag,
                                 onToggleCheck = viewModel::toggleVerificationCheck,
-                                onGoToAnalyzer = { openAiAnalysis() },
+                                onGoToAnalyzer = { openNewAiAnalysis() },
                                 isDiscreetClientMode = isDiscreetClientMode
                             )
                         }
@@ -993,7 +1025,7 @@ private fun TerminalShell(
                                 onDeleteComparable = viewModel::deleteComparable,
                                 onApplyMarketEstimate = viewModel::applyMarketEstimateToVehicle,
                                 onSaveProfitability = viewModel::updateVehicleProfitability,
-                                onGoToAnalyzer = { openAiAnalysis() },
+                                onGoToAnalyzer = { openNewAiAnalysis() },
                                 targetMarginPercent = targetMarginPercent,
                                 isDiscreetClientMode = isDiscreetClientMode
                             )
@@ -1017,7 +1049,7 @@ private fun TerminalShell(
                                 onAddNote = viewModel::addNote,
                                 onGenerateNegotiation = viewModel::generateNegotiationMessages,
                                 onDeleteVehicle = viewModel::deleteVehicle,
-                                onGoToAnalyzer = { openAiAnalysis() },
+                                onGoToAnalyzer = { openNewAiAnalysis() },
                                 isDiscreetClientMode = isDiscreetClientMode,
                                 onOpenMarket = { id ->
                                     viewModel.selectVehicle(id)
@@ -1119,7 +1151,7 @@ private fun TerminalShell(
                     assessment = assessment,
                     onOpenAnalyzer = {
                         sharedAssessment = null
-                        openAiAnalysis(assessment.rawText)
+                        startAdvertAnalysis(assessment.rawText)
                     },
                     onSaveToStock = {
                         val raw = assessment.rawText

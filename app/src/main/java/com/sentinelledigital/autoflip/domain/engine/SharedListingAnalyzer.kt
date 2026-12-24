@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.domain.engine
 
+import android.net.Uri
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.RiskLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,19 @@ object SharedListingIntake {
 
     fun consume() {
         _pendingText.value = null
+    }
+
+    private val _pendingImage = MutableStateFlow<Uri?>(null)
+
+    /** Screenshot of an advert shared from the gallery or right after taking it. */
+    val pendingImage: StateFlow<Uri?> = _pendingImage.asStateFlow()
+
+    fun pushImage(uri: Uri?) {
+        if (uri != null) _pendingImage.value = uri
+    }
+
+    fun consumeImage() {
+        _pendingImage.value = null
     }
 }
 

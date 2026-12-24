@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.data.ai
 
+import android.graphics.Bitmap
 import com.sentinelledigital.autoflip.domain.engine.ParsedListingDraft
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.Vehicle
@@ -33,6 +34,9 @@ open class AutoFlipAiService : AiGateway {
 
     open override suspend fun extractListingDetails(rawText: String, sourcePlatform: String): Result<ParsedListingDraft> =
         listingExtraction.extract(rawText, sourcePlatform)
+
+    open override suspend fun extractListingFromScreenshot(screenshot: Bitmap): Result<ParsedListingDraft> =
+        listingExtraction.extractFromScreenshot(screenshot)
 
     open override suspend fun generateNegotiationMessages(
         vehicle: Vehicle,

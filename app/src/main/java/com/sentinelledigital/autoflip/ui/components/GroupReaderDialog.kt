@@ -283,7 +283,7 @@ fun GroupReaderDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Background),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().testTag("group_reader_analyze")
-                    ) { Text("Analyser cette annonce") }
+                    ) { Text("Analyser avec l'IA") }
                 }
             }
         }

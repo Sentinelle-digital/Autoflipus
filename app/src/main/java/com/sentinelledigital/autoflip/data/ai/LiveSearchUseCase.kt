@@ -30,6 +30,14 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 internal class LiveSearchUseCase {
 
+    private companion object {
+        /**
+         * Google keeps "Grounding with Google Search" for the paid Gemini plan: on the free plan every call
+         * is refused (HTTP 429) and uses up the quota of the advert analysis. Turn on with a paid plan only.
+         */
+        const val GOOGLE_SEARCH_ENABLED = false
+    }
+
     private fun liveWebSearchConfig(level: ThinkingLevel) = generationConfig {
         maxOutputTokens = 8192
         thinkingConfig = thinkingConfig {
@@ -88,7 +96,7 @@ internal class LiveSearchUseCase {
                         onPartial = onPartialResult
                     )
                 }
-                val aiDeferred = async {
+                val aiDeferred = if (!GOOGLE_SEARCH_ENABLED) null else async {
                     // Direct portal results must not wait long for the optional AI pass.
                     withTimeoutOrNull(8_000L) {
                         runCatching {
@@ -103,9 +111,9 @@ internal class LiveSearchUseCase {
                 }
 
                 val directResult = directDeferred.await()
-                val aiResult = aiDeferred.await()
+                val aiResult = aiDeferred?.await()
 
-                val aiSearch = aiResult.getOrNull()
+                val aiSearch = aiResult?.getOrNull()
                 val directSearch = directResult.getOrNull()
 
                 val aiListings = aiSearch?.listings.orEmpty()
@@ -168,9 +176,9 @@ internal class LiveSearchUseCase {
                             directSearch?.searchQueriesExecuted.orEmpty()
                         ).filter(String::isNotBlank).distinct()
 
-                    val aiFailure = aiResult.exceptionOrNull()
+                    val aiFailure = aiResult?.exceptionOrNull()
                     val aiConfigUnavailable = aiSearch == null && aiFailure?.let { isAiConfigurationError(it) } == true
-                    val aiReport = SourceFetchReport(
+                    val aiReport = if (aiResult == null) null else SourceFetchReport(
                         sourceId = "ai_google_search",
                         label = "Recherche IA Google Search",
                         country = countryFilter,
@@ -196,13 +204,13 @@ internal class LiveSearchUseCase {
                             listings = finalListings,
                             verifiedWebSources = mergedSources,
                             searchQueriesExecuted = mergedQueries,
-                            sourceReports = directSearch?.sourceReports.orEmpty() + aiReport,
+                            sourceReports = directSearch?.sourceReports.orEmpty() + listOfNotNull(aiReport),
                             duplicatesMerged = deduped.mergedCount
                         )
                     )
                 } else {
                     val directErr = directResult.exceptionOrNull()?.localizedMessage
-                    val aiFailure = aiResult.exceptionOrNull()
+                    val aiFailure = aiResult?.exceptionOrNull()
                     val aiConfigUnavailable = aiFailure?.let { isAiConfigurationError(it) } == true
                     val aiErr = aiFailure?.let { AiCallRunner.formatErrorSummary(it) }
                     AiTelemetry.record(

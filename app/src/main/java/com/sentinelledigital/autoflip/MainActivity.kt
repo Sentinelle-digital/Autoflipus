@@ -2,11 +2,13 @@ package com.sentinelledigital.autoflip
 
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.IntentCompat
 import com.sentinelledigital.autoflip.data.catalog.VehicleCatalogLoader
 import com.sentinelledigital.autoflip.data.groups.CommunityGroupStore
 import com.sentinelledigital.autoflip.data.firebase.configureAppCheck
@@ -54,6 +56,10 @@ class MainActivity : ComponentActivity() {
     private fun handleShareIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val mime = intent.type.orEmpty()
+        if (mime.startsWith("image/")) {
+            SharedListingIntake.pushImage(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            return
+        }
         if (mime.isNotBlank() && !mime.startsWith("text/")) return
         val shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         val subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()

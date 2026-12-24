@@ -44,8 +44,8 @@ class AiAnalysisEntryPointTest {
             onIncludeCommercialChange = {},
             onAutoScanAllSites = { _, _, _, _ -> },
             onFollowLiveListing = {},
-            onAnalyzeWithAi = { raw, _ -> analyzed = raw },
-            onAnalyzeLocally = { _, _ -> },
+            onAnalyzeAdvert = { analyzed = it },
+            onAnalyzeScreenshot = {},
             onImportBatch = { _, _ -> },
             onSaveVehicle = { _, _, _, _, _, _ -> },
             startWithAiAnalysis = startWithAiAnalysis,
@@ -66,6 +66,17 @@ class AiAnalysisEntryPointTest {
         compose.onNodeWithTag("analyzer_ai_extract_button").assertDoesNotExist()
         compose.onNodeWithTag("analyzer_ai_card_header").performClick()
         compose.onNodeWithTag("analyzer_ai_extract_button").assertExists()
+    }
+
+    @Test
+    fun cardOnlyAsksForALinkUntilTheUserWantsMore() {
+        showAnalyzer(startWithAiAnalysis = true)
+        compose.onNodeWithTag("analyzer_paste_input").assertExists()
+        compose.onNodeWithTag("analyzer_screenshot_button").assertExists()
+        compose.onNodeWithTag("analyzer_brand_input").assertDoesNotExist()
+        compose.onNodeWithTag("analyzer_other_ways_button").performScrollTo().performClick()
+        compose.onNodeWithText("Manuel").performScrollTo().performClick()
+        compose.onNodeWithTag("analyzer_brand_input").assertExists()
     }
 
     @Test

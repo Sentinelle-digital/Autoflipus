@@ -2,12 +2,17 @@ package com.sentinelledigital.autoflip.ui.viewmodel
 
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sentinelledigital.autoflip.data.ai.AiGateway
 import com.sentinelledigital.autoflip.data.ai.AiTelemetry
 import com.sentinelledigital.autoflip.data.ai.BilingualNegotiationDraft
+import com.sentinelledigital.autoflip.data.ai.LiveSearchParser
+import com.sentinelledigital.autoflip.data.marketplace.AdvertPage
+import com.sentinelledigital.autoflip.data.marketplace.AdvertPageReader
 import com.sentinelledigital.autoflip.data.marketplace.ListingHistoryStore
 import com.sentinelledigital.autoflip.domain.engine.FollowedListingEvent
 import com.sentinelledigital.autoflip.data.marketplace.FollowedListingTracker
@@ -22,6 +27,8 @@ import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
 import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
 import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
 import com.sentinelledigital.autoflip.domain.engine.AntiScamRadarEngine
+import com.sentinelledigital.autoflip.domain.engine.AdvertInput
+import com.sentinelledigital.autoflip.domain.engine.GroupReaderEngine
 import com.sentinelledigital.autoflip.domain.engine.GroupWatchEngine
 import com.sentinelledigital.autoflip.domain.engine.LiveListingStockBuilder
 import com.sentinelledigital.autoflip.domain.engine.ListingParserEngine
@@ -75,6 +82,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 private const val TAG = "AutoFlipViewModel"
+private const val SCREENSHOT_HINT = "Fais une capture d'écran de l'annonce et envoie-la avec le bouton juste en dessous."
 private const val STOP_TIMEOUT_MS = 5000L
 
 sealed interface StreamState<out T> {
@@ -149,7 +157,9 @@ class AutoFlipViewModel(
     /** Plan et compteurs d'usage ; null = quotas non appliqués (tests et anciens appels). */
     private val monetization: MonetizationRepository? = null,
     /** Cache local de la dernière recherche sourcing ; null = pas de cache (tests). */
-    private val liveSearchCache: LiveSearchCacheStore? = null
+    private val liveSearchCache: LiveSearchCacheStore? = null,
+    /** Opens the page of a pasted advert link. */
+    private val readAdvertPage: suspend (String) -> AdvertPage = AdvertPageReader::read
 ) : ViewModel() {
 
     private fun <T> Flow<T>.toSafeStateFlow(initial: StreamState<T>): StateFlow<StreamState<T>> =
@@ -448,6 +458,7 @@ class AutoFlipViewModel(
     }
 
     fun clearAiExtraction() {
+        aiExtractionJob?.cancel()
         _aiExtractionState.value = AiTaskState.Idle
     }
 
@@ -732,26 +743,109 @@ class AutoFlipViewModel(
             _aiExtractionState.value = AiTaskState.Error("Colle d'abord le texte de l'annonce, puis lance l'analyse.")
             return
         }
-        viewModelScope.launch {
-            val blocked = monetizationController.checkAiQuotaMessage()
-            if (blocked != null) {
-                _aiExtractionState.value = AiTaskState.Error(blocked)
-                return@launch
-            }
+        launchAiExtraction { extractWithAi(rawText, sourcePlatform) }
+    }
+
+    private var aiExtractionJob: Job? = null
+
+    /** Runs one analysis at a time: a new one replaces the one still running. */
+    private fun launchAiExtraction(block: suspend () -> AiTaskState<ParsedListingDraft>) {
+        aiExtractionJob?.cancel()
+        aiExtractionJob = viewModelScope.launch {
             _aiExtractionState.value = AiTaskState.Loading
-            val res = aiService.extractListingDetails(rawText, sourcePlatform)
-            res.onSuccess { draft ->
+            _aiExtractionState.value = block()
+        }
+    }
+
+    private suspend fun extractWithAi(rawText: String, sourcePlatform: String): AiTaskState<ParsedListingDraft> {
+        monetizationController.checkAiQuotaMessage()?.let { return AiTaskState.Error(it) }
+        return aiService.extractListingDetails(rawText, sourcePlatform).fold(
+            onSuccess = { draft ->
                 monetizationController.recordAiAnalysis(negotiationDraft = false)
-                _aiExtractionState.value = AiTaskState.Success(draft)
-            }.onFailure { err ->
+                AiTaskState.Success(draft)
+            },
+            onFailure = { err ->
                 // The AI can be missing (no Firebase config) or unreachable: never leave the user
                 // with a raw technical error, run the local analysis instead and say so.
                 Log.w(TAG, "AI extraction unavailable, local fallback: ${err.javaClass.simpleName}")
                 val local = ListingParserEngine.parseFromTextHeuristic(rawText, sourcePlatform)
-                _aiExtractionState.value = AiTaskState.Success(
+                AiTaskState.Success(
                     local.copy(extractionSource = "Analyse locale — l'IA n'a pas répondu : ${AiTelemetry.userReason(err)}")
                 )
             }
+        )
+    }
+
+    /** Analyses whatever the user pasted or shared: the link of an advert, or its text. */
+    fun analyzeAdvert(raw: String) {
+        if (raw.isBlank()) {
+            _aiExtractionState.value = AiTaskState.Error("Colle d'abord le lien ou le texte de l'annonce.")
+            return
+        }
+        launchAiExtraction {
+            when (val input = AdvertInput.parse(raw)) {
+                is AdvertInput.FacebookLink -> AiTaskState.Error(
+                    "Facebook ne montre ses annonces qu'aux membres connectés. $SCREENSHOT_HINT"
+                )
+                is AdvertInput.Text -> extractAdvert(input.text, input.url, raw)
+                is AdvertInput.Link -> when (val page = readAdvertPage(input.url)) {
+                    is AdvertPage.Read -> extractAdvert("${input.note}\n${page.text}".trim(), input.url, raw)
+                    is AdvertPage.Unreadable ->
+                        if (GroupWatchEngine.isLikelyVehicleAd(input.note)) {
+                            extractAdvert(input.note, input.url, raw)
+                        } else {
+                            AiTaskState.Error("${page.reason} $SCREENSHOT_HINT")
+                        }
+                }
+            }
+        }
+    }
+
+    private suspend fun extractAdvert(text: String, url: String, raw: String): AiTaskState<ParsedListingDraft> {
+        val domain = GroupReaderEngine.hostOf(url).orEmpty()
+        val platform = if (domain.isBlank()) "Annonce collée" else LiveSearchParser.prettyPlatformName(domain)
+        val state = if (AdvertInput.isFromTelegram(raw)) {
+            AiTaskState.Success(
+                ListingParserEngine.parseFromTextHeuristic(text, platform)
+                    .copy(extractionSource = "Analyse locale — Telegram interdit d'envoyer ses annonces à une IA")
+            )
+        } else {
+            extractWithAi(text, platform)
+        }
+        return state.withAdvert { it.copy(vehicle = it.vehicle.copy(listingUrl = url)) }
+    }
+
+    /** Analyses the screenshot of an advert; [load] returns null when the image cannot be opened. */
+    fun analyzeAdvertScreenshot(load: suspend () -> Bitmap?) {
+        launchAiExtraction {
+            val quotaMessage = monetizationController.checkAiQuotaMessage()
+            val screenshot = if (quotaMessage == null) load() else null
+            when {
+                quotaMessage != null -> AiTaskState.Error(quotaMessage)
+                screenshot == null -> AiTaskState.Error("Impossible d'ouvrir cette image. Essaie avec une autre capture.")
+                else -> aiService.extractListingFromScreenshot(screenshot).fold(
+                    onSuccess = { draft ->
+                        monetizationController.recordAiAnalysis(negotiationDraft = false)
+                        AiTaskState.Success(draft).withAdvert { it }
+                    },
+                    onFailure = { err ->
+                        AiTaskState.Error("L'IA n'a pas pu lire la capture : ${AiTelemetry.userReason(err)}.")
+                    }
+                )
+            }
+        }
+    }
+
+    /** Never shows an empty sheet as a success: without a make and a price, no advert was found. */
+    private fun AiTaskState<ParsedListingDraft>.withAdvert(
+        transform: (ParsedListingDraft) -> ParsedListingDraft
+    ): AiTaskState<ParsedListingDraft> {
+        if (this !is AiTaskState.Success) return this
+        val noVehicle = data.vehicle.brand.isBlank() || data.vehicle.brand == "À préciser"
+        return if (noVehicle && data.vehicle.askingPrice <= 0.0) {
+            AiTaskState.Error("Je n'ai pas trouvé d'annonce de véhicule ici. $SCREENSHOT_HINT")
+        } else {
+            AiTaskState.Success(transform(data))
         }
     }
 
