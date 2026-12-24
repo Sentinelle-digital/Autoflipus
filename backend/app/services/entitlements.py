@@ -287,9 +287,8 @@ class EntitlementService:
 
     async def create_document(self, path: str, fields: dict[str, Any]) -> bool:
         """Create a server-only document. False when it already exists: nothing is changed then."""
-        root = self._document_url("-").partition("/v1/")[2].partition("/documents/")[0] + "/documents/"
         status = await self._commit(
-            "-", [{"update": {"name": root + path, "fields": fields}, "currentDocument": {"exists": False}}]
+            "-", [{"update": {"name": self._document_name(path), "fields": fields}, "currentDocument": {"exists": False}}]
         )
         if status and status != "ALREADY_EXISTS":
             raise EntitlementStoreError(f"Firestore {status}")
@@ -301,6 +300,24 @@ class EntitlementService:
         response = await self._send("PATCH", "-", f"/{path}", params=params, json={"fields": fields})
         if response.status_code not in (200, 404):  # 404: its account was deleted meanwhile.
             raise EntitlementStoreError(f"Firestore HTTP {response.status_code}")
+
+    async def put_document(self, path: str, fields: dict[str, Any]) -> None:
+        """Write a whole server-only document, new or not."""
+        await self._write_one({"update": {"name": self._document_name(path), "fields": fields}})
+
+    async def delete_document(self, path: str) -> None:
+        """Delete a server-only document, if there is one."""
+        await self._write_one({"delete": self._document_name(path)})
+
+    def _document_name(self, path: str) -> str:
+        return self._document_url("-").partition("/v1/")[2].partition("/documents/")[0] + "/documents/" + path
+
+    async def _write_one(self, write: dict[str, Any]) -> None:
+        # The project is only known once signed in.
+        await self._provider().get_access_token()
+        status = await self._commit("-", [write])
+        if status:
+            raise EntitlementStoreError(f"Firestore {status}")
 
     async def list_documents(self, collection: str) -> list[tuple[str, dict[str, Any]]]:
         """Every document of a server-only collection: its id and its fields."""

@@ -16,6 +16,7 @@ from .services.alerts import AlertService
 from .services.billing import BillingService
 from .services.entitlements import EntitlementService
 from .services.firestore_sync import FirestoreSyncService
+from .services.followed import FollowedAdverts
 from .services.rule_store import FirestoreRuleStore
 from .services.sales import SalesDesk
 from .services.scraper_service import ScrapeService
@@ -42,6 +43,7 @@ class Runtime:
     account_deletion: AccountDeletionService | None = None
     trial: TrialService | None = None
     sales: SalesDesk | None = None
+    followed: FollowedAdverts | None = None
 
     async def aclose(self) -> None:
         close = getattr(self.fetcher, "aclose", None)
@@ -159,6 +161,7 @@ def build_runtime(
     )
     billing = billing or BillingService(settings, entitlements)
     trial = trial or TrialService(settings, entitlements, billing)
+    followed = FollowedAdverts(settings, entitlements, fetcher_obj, alert_service.notifier)
     return Runtime(
         settings=settings,
         repository=repository,
@@ -174,8 +177,9 @@ def build_runtime(
         rule_store=rule_store,
         billing=billing,
         account_deletion=account_deletion
-        or AccountDeletionService(settings, repository, entitlements, billing, rule_store),
+        or AccountDeletionService(settings, repository, entitlements, billing, rule_store, followed),
         trial=trial,
         sales=sales
         or SalesDesk(settings, repository, entitlements, billing, trial, alert_service.notifier),
+        followed=followed,
     )

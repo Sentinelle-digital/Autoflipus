@@ -89,6 +89,9 @@ class Settings(BaseSettings):
     alert_rules_firestore_enabled: bool = False
     alert_rules_collection: str = "server_alert_rules"
 
+    # Adverts followed by Pro accounts: minutes between two looks at the price of the same page.
+    followed_check_minutes: int = Field(default=180, ge=15, le=10_080)
+
     # Server-side alerts (webhook and/or FCM HTTP v1) and optional Firestore REST sync.
     alert_webhook_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     firebase_credentials_file: str = ""

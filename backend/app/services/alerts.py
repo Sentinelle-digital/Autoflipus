@@ -216,14 +216,15 @@ class AlertNotifier:
     @staticmethod
     def fcm_message(token: str, payload: dict[str, Any]) -> dict[str, Any]:
         notice = payload.get("notice")
-        if notice:  # A message from Flipus itself, not an advert.
-            return {
-                "message": {
-                    "token": token,
-                    "notification": {"title": notice["title"][:120], "body": notice["body"][:240]},
-                    "android": {"priority": "high"},
-                }
+        if notice:  # A message from Flipus itself, about an advert when it has a url.
+            message = {
+                "token": token,
+                "notification": {"title": notice["title"][:120], "body": notice["body"][:240]},
+                "android": {"priority": "high"},
             }
+            if notice.get("url"):
+                message["data"] = {"url": notice["url"]}
+            return {"message": message}
         alert = payload.get("alert") or {}
         listing = payload.get("listing") or {}
         words = PUSH_WORDS.get(alert.get("language") or "fr", PUSH_WORDS["fr"])

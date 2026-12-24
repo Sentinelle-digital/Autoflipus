@@ -100,6 +100,7 @@ def create_app(
         if runtime.billing.live:
             background.append(asyncio.create_task(_announce_opening(runtime), name="announce-opening"))
         if app_settings.scheduler_enabled:
+            background.append(asyncio.create_task(runtime.followed.run(), name="followed-adverts"))
             scheduler = ScrapeScheduler(runtime.service, app_settings)
             background.append(asyncio.create_task(scheduler.run(), name="autoflip-scraper-scheduler"))
             logger.info(
@@ -217,6 +218,7 @@ def create_app(
             "billing": "off" if not runtime.billing.configured else ("live" if runtime.billing.live else "test"),
             # Names only. Empty = sales can be opened with AUTOFLIP_SALES_OPEN.
             "sales_missing": runtime.billing.missing_to_open,
+            "followed_adverts": runtime.followed.count if runtime.followed.ready else "loading",
             "sources_total": len(runtime.service.adapters),
         }
         return payload, database_ok

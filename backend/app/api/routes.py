@@ -101,7 +101,7 @@ def _ensure_known_alert_sources(sources: list[str], adapters: dict[str, Any]) ->
         raise HTTPException(status_code=422, detail=f"unknown alert source(s): {', '.join(unknown)}")
 
 
-async def _require_server_alerts(runtime: Any, user_id: str) -> None:
+async def require_server_alerts(runtime: Any, user_id: str) -> None:
     entitlements = getattr(runtime, "entitlements", None)
     if entitlements is None:
         return
@@ -393,7 +393,7 @@ async def create_alert(
                 detail="user_id_mismatch: userId must match the authenticated Firebase account.",
             )
         data["user_id"] = owner_uid
-    await _require_server_alerts(runtime, owner_uid)
+    await require_server_alerts(runtime, owner_uid)
     if payload.enabled:
         await _require_alert_room(runtime, owner_uid)
     _ensure_known_alert_sources(payload.sources, runtime.service.adapters)
@@ -476,7 +476,7 @@ async def update_alert(
         validated = AlertRuleCreate(**merged)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    await _require_server_alerts(runtime, validated.user_id)
+    await require_server_alerts(runtime, validated.user_id)
     if validated.enabled and not existing.get("enabled"):
         await _require_alert_room(runtime, clean_text(validated.user_id), alert_id)
     _ensure_known_alert_sources(validated.sources, runtime.service.adapters)
