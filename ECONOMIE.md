@@ -5,7 +5,7 @@ Les montants sont des **ordres de grandeur** ; les hypothèses sont marquées **
 
 ---
 
-> **Mise à jour décembre 2026 :** les prix appliqués dans l'app sont désormais **Pro 49,99 €/mois** et **Business 99,99 €/mois**, avec un Gratuit plus limité (voir la grille dans [MONETIZATION.md](MONETIZATION.md)). Les calculs ci-dessous datent de l'ancienne grille.
+> **Mise à jour décembre 2026 :** les prix appliqués dans l'app sont désormais **Pro 19,99 €/mois** et **Business 49,99 €/mois** (affiché « Bientôt », pas encore vendu), avec un Gratuit plus limité (voir la grille dans [MONETIZATION.md](MONETIZATION.md)). Le Gratuit décrit ci-dessous (5 analyses/jour, 3 recherches) date de l'ancienne grille.
 
 ## 1. Réponse courte
 

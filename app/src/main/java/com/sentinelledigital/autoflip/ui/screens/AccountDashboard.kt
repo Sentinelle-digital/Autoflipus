@@ -199,7 +199,7 @@ private fun PlanCard(offer: PlanOffer, isCurrent: Boolean, onChoose: () -> Unit)
                 }
                 Text(offer.tier.label, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             }
-            Text(offer.price, style = MaterialTheme.typography.titleSmall, color = SignalOrange)
+            Text(offer.priceLabel, style = MaterialTheme.typography.titleSmall, color = SignalOrange)
         }
         offer.perks.forEach { perk ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -209,6 +209,8 @@ private fun PlanCard(offer: PlanOffer, isCurrent: Boolean, onChoose: () -> Unit)
         }
         if (isCurrent) {
             Text("Ton forfait actuel", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+        } else if (offer.comingSoon) {
+            Text("Pas encore disponible", style = MaterialTheme.typography.labelMedium, color = TextMuted)
         } else {
             OutlinedButton(
                 onClick = onChoose,

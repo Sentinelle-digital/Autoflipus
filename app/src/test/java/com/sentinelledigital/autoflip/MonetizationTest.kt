@@ -12,6 +12,7 @@ import com.sentinelledigital.autoflip.domain.model.Vehicle
 import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
 import com.sentinelledigital.autoflip.domain.monetization.Feature
 import com.sentinelledigital.autoflip.domain.monetization.OfferCatalog
+import com.sentinelledigital.autoflip.domain.monetization.PaywallPrompt
 import com.sentinelledigital.autoflip.domain.monetization.PlanCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PlanTier
 import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
@@ -135,8 +136,18 @@ class MonetizationTest {
         assertTrue(EntitlementsEngine.checkStock(free, 4, now).allowed)
         assertFalse(EntitlementsEngine.checkStock(free, 5, now).allowed)
         assertTrue(EntitlementsEngine.checkStock(UserEntitlement(tier = PlanTier.BUSINESS), 900, now).allowed)
-        assertTrue(OfferCatalog.plans.first { it.tier == PlanTier.PRO }.price.startsWith("49,99"))
-        assertTrue(OfferCatalog.plans.first { it.tier == PlanTier.BUSINESS }.price.startsWith("99,99"))
+    }
+
+    @Test
+    fun `pro is sold at 19,99 and business is announced as coming soon`() {
+        val pro = OfferCatalog.plans.first { it.tier == PlanTier.PRO }
+        val business = OfferCatalog.plans.first { it.tier == PlanTier.BUSINESS }
+        assertEquals("19,99 € / mois", pro.priceLabel)
+        assertFalse(pro.comingSoon)
+        assertEquals("Bientôt · 49,99 € / mois", business.priceLabel)
+        assertTrue(business.comingSoon)
+        assertTrue(PaywallPrompt.forFeature(Feature.LIVE_WATCH).message.contains("est inclus dans le forfait Pro (19,99"))
+        assertTrue(PaywallPrompt.forFeature(Feature.FACEBOOK_SOURCES).message.contains("arrivera bientôt avec le forfait Business"))
     }
 
     @Test

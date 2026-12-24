@@ -15,8 +15,8 @@ Ce document décrit la préparation technique et le modèle économique choisi, 
 | Plan | Prix | Inclus |
 | --- | --- | --- |
 | Gratuit | 0 € | 5 recherches manuelles/jour, 10 résultats visibles par recherche, 2 analyses IA/jour, 1 recherche sauvegardée, 5 véhicules en stock, agent qualité |
-| Pro | **49,99 €/mois** | Recherches, résultats, analyses IA et négociation illimités ; veille auto en arrière-plan ; alertes serveur ; filtres vraies affaires / baisses de prix ; ajout auto au stock ; import groupé ; export complet ; stock illimité |
-| Business | **99,99 €/mois** | Tout Pro + Facebook Marketplace et groupes publics (sources serveur Apify) + multi-comptes (annoncé, pas encore livré) |
+| Pro | **19,99 €/mois** | Recherches, résultats, analyses IA et négociation illimités ; veille auto en arrière-plan ; alertes serveur ; filtres vraies affaires / baisses de prix ; ajout auto au stock ; import groupé ; export complet ; stock illimité |
+| Business (« Bientôt », pas encore vendu) | **49,99 €/mois** | Tout Pro + Facebook Marketplace et groupes publics (sources serveur Apify) + multi-comptes (annoncé, pas encore livré) |
 
 Les limites vivent dans `PlanCatalog` et les fonctions payantes dans l'enum `Feature`
 (`domain/monetization/Monetization.kt`). Le ViewModel bloque chaque fonction réservée via
@@ -40,7 +40,7 @@ Billing) n'est pas encore branché : le plan est lu dans `users/{uid}/entitlemen
 - **Business** : tout Pro + multi-comptes / équipe.
 - **Crédits IA** en option pour les utilisateurs Gratuit qui veulent ponctuellement plus d'analyses, sans changer de plan.
 
-Prix affichés dans l'application : Pro 49,99 €/mois ; Business 99,99 €/mois ; packs de crédits IA 20 pour 4,99 € et 60 pour 11,99 €. L'essai gratuit est supporté par le champ `trialEndsAt` du plan.
+Prix affichés dans l'application : Pro 19,99 €/mois ; Business 49,99 €/mois, affiché « Bientôt » tant que Facebook et le multi-comptes ne sont pas livrés ; packs de crédits IA 20 pour 4,99 € et 60 pour 11,99 €. L'essai gratuit est supporté par le champ `trialEndsAt` du plan.
 
 **Analyse de rentabilité** : coûts, marges, point mort, prix recommandés (Pro 19,99 €/mois ou 149 €/an, offre de lancement 14,99 €/119 €, Business 49,99 €/mois), packs de crédits (20 pour 2,99 €, 60 pour 6,99 €, 100 pour 4,99 €) et valorisation de revente dans [ECONOMIE.md](ECONOMIE.md).
 
