@@ -353,12 +353,12 @@ class ScrapeService:
             finished_at=finished,
         )
 
-    def _watched_brands(self, adapter: SourceAdapter) -> list[str]:
+    async def _watched_brands(self, adapter: SourceAdapter) -> list[str]:
         """Pages to follow for the enabled alerts: [""] = one page for all cars, [] = nobody is waiting."""
         country = adapter.default_country
         rules = [
             rule
-            for rule in self._repository.list_enabled_alerts()
+            for rule in await self._waiting_rules()
             if (not rule.get("countries") or country in rule["countries"])
             and (not rule.get("sources") or adapter.name in rule["sources"])
         ]
@@ -369,13 +369,19 @@ class ScrapeService:
         brands = dict.fromkeys(brand for rule in rules for brand in alert_brands(rule))
         return [brand for brand in brands if (adapter.name, brand) not in self._missing_brand_pages]
 
+    async def _waiting_rules(self) -> list[dict[str, Any]]:
+        """A rule left behind by an ended trial must not keep a brand page watched."""
+        if self._alerts is None:
+            return self._repository.list_enabled_alerts()
+        return await self._alerts.active_rules()
+
     async def scan_newest(self, source: str) -> ScrapeRunSummary | None:
         """Read only the adverts published since the last scan, for the alerts that are waiting.
 
         Returns None without any request when no enabled alert concerns this source.
         """
         adapter = resolve_adapter(self._adapters, source)
-        brands = self._watched_brands(adapter)
+        brands = await self._watched_brands(adapter)
         if not brands:
             return None
         code = adapter.default_country

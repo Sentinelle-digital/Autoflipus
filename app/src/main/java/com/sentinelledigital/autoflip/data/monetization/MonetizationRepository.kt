@@ -136,7 +136,8 @@ internal class MonetizationCache(
                 tier = PlanTier.fromRaw(prefs.getString(KEY_PLAN, null)),
                 trialEndsAtMs = prefs.getLong(KEY_TRIAL_ENDS_AT, 0L),
                 updatedAtMs = prefs.getLong(KEY_ENTITLEMENT_UPDATED_AT, 0L),
-                aiCredits = prefs.getInt(KEY_AI_CREDITS, 0)
+                aiCredits = prefs.getInt(KEY_AI_CREDITS, 0),
+                trialOpenEnded = prefs.getBoolean(KEY_TRIAL_OPEN_ENDED, false)
             )
         }
     }
@@ -146,6 +147,7 @@ internal class MonetizationCache(
             prefs.edit()
                 .putString(KEY_PLAN, entitlement.tier.name)
                 .putLong(KEY_TRIAL_ENDS_AT, entitlement.trialEndsAtMs)
+                .putBoolean(KEY_TRIAL_OPEN_ENDED, entitlement.trialOpenEnded)
                 .putLong(KEY_ENTITLEMENT_UPDATED_AT, entitlement.updatedAtMs)
                 .putInt(KEY_AI_CREDITS, entitlement.aiCredits)
                 .putLong(KEY_CACHED_AT, nowMs())
@@ -159,6 +161,7 @@ internal class MonetizationCache(
             prefs.edit()
                 .remove(KEY_PLAN)
                 .remove(KEY_TRIAL_ENDS_AT)
+                .remove(KEY_TRIAL_OPEN_ENDED)
                 .remove(KEY_ENTITLEMENT_UPDATED_AT)
                 .remove(KEY_AI_CREDITS)
                 .remove(KEY_CACHED_AT)
@@ -193,6 +196,7 @@ internal class MonetizationCache(
         const val ENTITLEMENT_TTL_MS = 7L * 24 * 60 * 60 * 1000
         const val KEY_PLAN = "plan_tier"
         const val KEY_TRIAL_ENDS_AT = "trial_ends_at_ms"
+        const val KEY_TRIAL_OPEN_ENDED = "trial_open_ended"
         const val KEY_ENTITLEMENT_UPDATED_AT = "entitlement_updated_at_ms"
         const val KEY_AI_CREDITS = "entitlement_ai_credits"
         const val KEY_CACHED_AT = "entitlement_cached_at_ms"
@@ -208,14 +212,15 @@ internal class MonetizationCache(
  * - `users/{userId}/entitlements/current` : plan et essai, lecture seule pour le client.
  * - `users/{userId}/usage/{yyyy-MM-dd}` : compteurs du jour, incrémentés par transaction.
  * En cas d'erreur réseau, [MonetizationCache] (propre à ce compte) prend le relais. Un document
- * de plan absent renvoie Gratuit et efface le cache.
+ * de plan absent efface le cache ; le serveur ([TrialApi]) donne alors l'essai Pro du nouveau compte.
  */
 class FirestoreMonetizationRepository(
     private val db: FirebaseFirestore,
     private val userId: String,
     context: Context,
     private val nowMs: () -> Long = System::currentTimeMillis,
-    private val billing: BillingApi = BillingApi()
+    private val billing: BillingApi = BillingApi(),
+    private val trial: TrialApi = TrialApi()
 ) : MonetizationRepository {
     private val cache = MonetizationCache(context, userId, nowMs)
 
@@ -230,17 +235,21 @@ class FirestoreMonetizationRepository(
             val doc = db.collection("users").document(userId)
                 .collection("entitlements").document(ENTITLEMENT_DOC)
                 .get().await()
-            if (!doc.exists()) {
-                cache.clearEntitlement()
-                return UserEntitlement()
-            }
-            val entitlement = UserEntitlement(
+            // No document means a new account (or a removed plan): the old cached plan is worth nothing.
+            if (!doc.exists()) cache.clearEntitlement()
+            val stored = UserEntitlement(
                 tier = PlanTier.fromRaw(doc.getString("plan")),
                 trialEndsAtMs = doc.getTimestamp("trialEndsAt")?.toDate()?.time ?: 0L,
                 updatedAtMs = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
                 aiCredits = (doc.getLong("aiCredits") ?: 0L).toInt().coerceAtLeast(0),
                 paidWithStripe = doc.getString("billingProvider") == "stripe"
             )
+            // The server starts the trial of a new account, and knows whether it goes on.
+            val entitlement = if (stored.tier == PlanTier.FREE) {
+                stored.withTrial(trial.startOrRead(), cache.readEntitlement())
+            } else {
+                stored
+            }
             cache.storeEntitlement(entitlement)
             entitlement
         } catch (cancel: CancellationException) {

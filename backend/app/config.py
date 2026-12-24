@@ -1,5 +1,7 @@
 import re
+from datetime import date
 from functools import lru_cache
+from typing import Any
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -111,6 +113,15 @@ class Settings(BaseSettings):
     # Secure by default: alert routes need a Firebase token unless explicitly disabled.
     plan_enforcement_enabled: bool = True
     entitlement_cache_seconds: int = Field(default=60, ge=0, le=3600)
+    # Free Pro days given once to each new account. 0 = no trial.
+    trial_days: int = Field(default=14, ge=0, le=90)
+    # No trial stops before this date (YYYY-MM-DD). Empty while Pro cannot be bought: no trial stops.
+    # When sales open, pick a date a week ahead, so that everybody sees the end coming in the app.
+    trials_run_until: date | None = None
+    # Enabled alert rules one account may keep on the server, whatever its plan.
+    alert_rules_per_user: int = Field(default=20, ge=1, le=1000)
+    # When all accounts together reach this number, trial accounts cannot add rules. Paid ones can.
+    alert_rules_trial_cap: int = Field(default=300, ge=0, le=100_000)
 
     # Stripe payments. Empty key = the app says that payment is not open yet.
     stripe_secret_key: SecretStr = SecretStr("")
@@ -123,6 +134,11 @@ class Settings(BaseSettings):
     stripe_credits_enabled: bool = False
     # Public address of this server, for the pages shown after a payment.
     public_base_url: str = ""
+
+    @field_validator("trials_run_until", mode="before")
+    @classmethod
+    def _empty_date(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("api_key")
     @classmethod

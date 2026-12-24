@@ -18,6 +18,7 @@ from .services.entitlements import EntitlementService
 from .services.firestore_sync import FirestoreSyncService
 from .services.rule_store import FirestoreRuleStore
 from .services.scraper_service import ScrapeService
+from .services.trial import TrialService
 from .sources.registry import build_adapters
 from .storage.repository import Repository
 
@@ -38,6 +39,7 @@ class Runtime:
     rule_store: FirestoreRuleStore | None = None
     billing: BillingService | None = None
     account_deletion: AccountDeletionService | None = None
+    trial: TrialService | None = None
 
     async def aclose(self) -> None:
         close = getattr(self.fetcher, "aclose", None)
@@ -58,6 +60,8 @@ class Runtime:
             await self.billing.aclose()
         if self.account_deletion is not None:
             await self.account_deletion.aclose()
+        if self.trial is not None:
+            await self.trial.aclose()
         close_entitlements = getattr(self.entitlements, "aclose", None)
         if close_entitlements is not None:
             result = close_entitlements()
@@ -87,6 +91,7 @@ def build_runtime(
     rule_store: FirestoreRuleStore | None = None,
     billing: BillingService | None = None,
     account_deletion: AccountDeletionService | None = None,
+    trial: TrialService | None = None,
 ) -> Runtime:
     settings = settings or get_settings()
     repository = repository or Repository(settings.database_path)
@@ -166,4 +171,5 @@ def build_runtime(
         billing=billing,
         account_deletion=account_deletion
         or AccountDeletionService(settings, repository, entitlements, billing, rule_store),
+        trial=trial or TrialService(settings, entitlements, billing),
     )

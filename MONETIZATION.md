@@ -40,7 +40,7 @@ Stripe (section 5) : le plan est lu dans `users/{uid}/entitlements/current`, qui
 - **Business** : tout Pro + multi-comptes / équipe.
 - **Crédits IA** en option pour les utilisateurs Gratuit qui veulent ponctuellement plus d'analyses, sans changer de plan.
 
-Prix affichés dans l'application : Pro 19,99 €/mois ; Business 49,99 €/mois, affiché « Bientôt » tant que Facebook et le multi-comptes ne sont pas livrés ; packs de crédits IA 20 pour 4,99 € et 60 pour 11,99 €. L'essai gratuit est supporté par le champ `trialEndsAt` du plan.
+Prix affichés dans l'application : Pro 19,99 €/mois ; Business 49,99 €/mois, affiché « Bientôt » tant que Facebook et le multi-comptes ne sont pas livrés ; packs de crédits IA 20 pour 4,99 € et 60 pour 11,99 €. **Essai offert** : 14 jours de Pro par compte, sans carte, donnés par le serveur (`POST /v1/account/trial`, `backend/app/services/trial.py`) une seule fois par adresse e-mail confirmée. Tant que Pro n'est pas en vente (`AUTOFLIP_TRIALS_RUN_UNTIL` vide), aucun essai ne s'arrête. Le jour de l'ouverture, y mettre une date à au moins 7 jours : l'appli l'annonce à chacun, puis repasse en Gratuit. Rien n'est jamais débité sans abonnement.
 
 **En pause depuis le 24/12/2026** : l'appli ouvre sans IA, donc le serveur ne vend pas les packs de crédits (`AUTOFLIP_STRIPE_CREDITS_ENABLED`, voir `backend/README.md`).
 

@@ -182,9 +182,14 @@ data class UserEntitlement(
     /** Crédits IA achetés (analyses en plus du quota du jour), ajoutés et décomptés par le serveur. */
     val aiCredits: Int = 0,
     /** Plan payé avec Stripe : le client peut le gérer et le résilier depuis l'application. */
-    val paidWithStripe: Boolean = false
+    val paidWithStripe: Boolean = false,
+    /** Pro n'est pas encore en vente : l'essai continue après [trialEndsAtMs]. */
+    val trialOpenEnded: Boolean = false,
+    /** L'essai attend que la personne confirme son adresse e-mail. */
+    val trialNeedsEmail: Boolean = false
 ) {
-    fun isTrialActive(nowMs: Long): Boolean = tier == PlanTier.FREE && trialEndsAtMs > nowMs
+    fun isTrialActive(nowMs: Long): Boolean =
+        tier == PlanTier.FREE && trialEndsAtMs > 0L && (trialOpenEnded || trialEndsAtMs > nowMs)
 
     fun effectiveTier(nowMs: Long): PlanTier = if (isTrialActive(nowMs)) PlanTier.PRO else tier
 }

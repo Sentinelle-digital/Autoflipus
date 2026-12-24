@@ -70,6 +70,7 @@ class QuickAlertTest {
         assertEquals(QuickAlertOutcome.SERVER_ACTIVE, outcome(201))
         assertEquals(QuickAlertOutcome.PHONE_ONLY_SIGN_IN, outcome(401))
         assertEquals(QuickAlertOutcome.PHONE_ONLY_PLAN, outcome(403))
+        assertEquals(QuickAlertOutcome.PHONE_ONLY_FULL, outcome(409))
         assertEquals(QuickAlertOutcome.PHONE_ONLY_UNREACHABLE, outcome(503))
         assertEquals(QuickAlertOutcome.PHONE_ONLY_UNREACHABLE, outcome(null))
         assertEquals(QuickAlertOutcome.PHONE_ONLY_NOT_CONFIGURED, QuickAlertOutcome.from(true, false, null))

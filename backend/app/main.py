@@ -53,6 +53,7 @@ def create_app(
     rule_store: FirestoreRuleStore | None = None,
     billing=None,
     account_deletion=None,
+    trial=None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -77,6 +78,7 @@ def create_app(
             rule_store=rule_store,
             billing=billing,
             account_deletion=account_deletion,
+            trial=trial,
         )
         app.state.runtime = runtime
         background: list[asyncio.Task] = []
