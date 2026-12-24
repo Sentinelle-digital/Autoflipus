@@ -7,7 +7,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
     title: 'Contact',
     sections: [
       {
-        text: 'L’adresse de contact de Flipus sera publiée ici avant la sortie de l’application. En attendant, vous trouverez les réponses les plus demandées dans la page Questions.',
+        text: 'Écrivez-nous à contact@flipus.be. Pour les réponses les plus demandées, voyez aussi la page Questions.',
       },
     ],
   },
@@ -23,12 +23,28 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
         text: 'Le site est hébergé par Cloudflare, qui traite des données techniques comme l’adresse IP pour afficher les pages et les protéger.',
       },
       {
+        title: 'L’application : votre compte',
+        text: 'Pour créer un compte, Flipus utilise votre adresse e-mail, et votre nom si vous passez par Google. Votre stock, vos notes, vos frais et vos recherches enregistrées sont liés à ce compte. Ils sont conservés avec Firebase, un service de Google, dans un centre de données en Europe.',
+      },
+      {
+        title: 'L’application : l’assistant IA',
+        text: 'Quand vous lancez une analyse, le texte ou la capture de l’annonce est envoyé à Google, dont l’IA prépare la réponse. Des annonces trouvées par vos recherches lui sont aussi envoyées pour écarter les fausses. N’y ajoutez pas d’informations privées.',
+      },
+      {
+        title: 'L’application : recherches et alertes',
+        text: 'Votre téléphone consulte directement les sites d’annonces, qui voient donc votre adresse IP. Si vous utilisez les alertes rapides, votre recherche et l’identifiant de notification de votre téléphone sont envoyés à notre serveur, hébergé par Fly.io à Francfort.',
+      },
+      {
+        title: 'Pourquoi ces données',
+        text: 'Elles servent à faire fonctionner l’application et à la protéger contre les abus. Elles ne sont ni vendues, ni utilisées pour la publicité. Elles sont gardées tant que votre compte existe.',
+      },
+      {
         title: 'Vos messages privés',
-        text: 'Dans l’application, vous choisissez les annonces à partager ou à coller. Flipus ne lit pas vos conversations WhatsApp ou Facebook.',
+        text: 'Vous choisissez les annonces à partager ou à coller. Flipus ne lit pas vos conversations WhatsApp ou Facebook.',
       },
       {
         title: 'Vos droits',
-        text: 'Le RGPD vous donne un droit d’accès, de rectification, d’effacement et d’opposition sur vos données. Une politique propre à l’application et une adresse de contact seront publiées avant sa sortie.',
+        text: 'Vous pouvez demander à voir, corriger, récupérer ou effacer vos données, ou supprimer votre compte, en écrivant à contact@flipus.be depuis l’adresse de votre compte. Nous répondons dans un délai d’un mois. Vous pouvez aussi vous adresser à l’Autorité de protection des données, en Belgique.',
       },
     ],
   },
@@ -37,7 +53,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
     sections: [
       {
         title: 'Le site',
-        text: 'Flipus est un projet d’application en développement. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.',
+        text: 'Flipus est un projet d’application en développement. Contact : contact@flipus.be. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.',
       },
       {
         title: 'Hébergement',
