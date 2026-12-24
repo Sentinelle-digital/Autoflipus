@@ -128,6 +128,7 @@ class TextCatalogue(val entries: List<Pair<String, String>>) {
             return join(listOf(text.substring(0, bracket), text.substring(bracket + 2, text.length - 1)), " (", depth)
                 ?.plus(")")
         }
+        if (text.endsWith("…")) return find(text.dropLast(1), depth + 1)?.plus("…")
         val list = text.split(", ")
         if (list.size > 1) {
             return list.map { whole(it.trim(), depth + 1) ?: return null }.joinToString(", ")

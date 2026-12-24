@@ -114,7 +114,7 @@ class StoreScreenshots {
         Triple("2-annonces", 2) { Page(1) { Search() } },
         Triple("3-accueil", 0) { Page(0) { Dashboard() } },
         Triple("4-stock", 0) { Page(2) { Stock(stock) } },
-        Triple("5-marge", 1) { Page(-1) { Market(stock) } },
+        Triple("5-marge", 0) { Page(-1) { Market(stock) } },
         Triple("6-radar", 1) { Page(-1) { Radar(stock) } }
     )
 

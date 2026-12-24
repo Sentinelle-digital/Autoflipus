@@ -41,7 +41,9 @@ class DutchTranslationTest {
             "« Alertes même app fermée » est inclus dans le forfait Pro (19,99 € / mois)." to
                 "“Meldingen, ook als de app dicht is” zit in Pro (19,99 € / maand).",
             "Nouvelle annonce — Golf 7" to "Nieuwe advertentie — Golf 7",
-            "\n Sourcing : trouve les bonnes affaires " to "\n Sourcing: vind goede deals "
+            "\n Sourcing : trouve les bonnes affaires " to "\n Sourcing: vind goede deals ",
+            "Contrôles encore à faire (9/9) : Voiture vue en vrai, Numéro de châssis vérifié sur la voiture…" to
+                "Nog te doen controles (9/9): Auto in het echt gezien, Chassisnummer op de auto gecontroleerd…"
         ).forEach { (french, dutch) -> assertEquals(dutch, tr(french)) }
     }
 
