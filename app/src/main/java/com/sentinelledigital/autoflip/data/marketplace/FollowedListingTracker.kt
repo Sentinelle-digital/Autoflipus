@@ -51,6 +51,15 @@ object FollowedListingTracker {
             .putString(KEY_STATES, json.encodeToString(serializer, states)).apply()
     }
 
+    /** The next [run] checks these adverts again, even if they were checked today. */
+    fun markDue(context: Context, urls: Set<String>) {
+        if (urls.isEmpty()) return
+        val keys = urls.map(ListingDedupEngine::canonicalUrl).toSet()
+        saveStates(context, loadStates(context).mapValues { (key, state) ->
+            if (key in keys) state.copy(lastCheckedAtMs = 0L) else state
+        })
+    }
+
     fun trackable(vehicles: List<Vehicle>): List<Vehicle> = vehicles.filter {
         it.listingUrl.startsWith("http") && it.statusEnum in trackedStatuses
     }

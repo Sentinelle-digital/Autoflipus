@@ -96,20 +96,8 @@ internal class MonetizationController(
         }.getOrNull()
     }
 
-    /**
-     * Compte un appel IA réussi (analyse ou brouillon de négociation) : sur le quota du jour, ou
-     * sur les crédits achetés quand ce quota est épuisé.
-     */
-    suspend fun recordAiAnalysis(negotiationDraft: Boolean) {
-        val repo = repository ?: return
-        if (EntitlementsEngine.paysWithCredit(_entitlementState.value, _usageTodayState.value, nowMs())) {
-            val remaining = runCatching { repo.consumeAiCredit() }.getOrNull() ?: return
-            _entitlementState.value = _entitlementState.value.copy(aiCredits = remaining)
-            return
-        }
-        runCatching {
-            _usageTodayState.value =
-                EntitlementsEngine.usageToday(repo.recordAiAnalysis(negotiationDraft), nowMs())
-        }
+    /** The server counted the analysis: show what is left of the day's allowance and the credits. */
+    suspend fun refreshAfterAiAnalysis() {
+        runCatching { refreshState() }
     }
 }

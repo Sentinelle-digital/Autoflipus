@@ -10,8 +10,7 @@ import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 
 /**
  * Contrat des cas d'usage IA utilisés par l'UI : extraction d'annonce, messages de négociation
- * et recherche live. [AutoFlipAiService] l'implémente ; les tests ou un futur service IA
- * alternatif peuvent fournir une autre implémentation sans dépendre de Firebase AI.
+ * et recherche live. [AutoFlipAiService] l'implémente ; les tests peuvent fournir la leur.
  */
 interface AiGateway {
     /** False: no call leaves the phone, and the app must not offer AI. */

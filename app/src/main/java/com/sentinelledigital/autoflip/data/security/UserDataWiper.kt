@@ -19,7 +19,8 @@ object UserDataWiper {
         "autoflip_live_search_cache",
         "autoflip_listing_history",
         "autoflip_followed_listings",
-        "autoflip_server_alerts"
+        "autoflip_server_alerts",
+        "autoflip_followed_server"
     )
 
     private val BACKGROUND_WORK = listOf("autoflip_background_live_watch", "autoflip_followed_listings_check")

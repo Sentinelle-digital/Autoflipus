@@ -2,7 +2,6 @@ package com.sentinelledigital.autoflip.data.monetization
 
 import android.content.Context
 import android.util.Log
-import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.sentinelledigital.autoflip.domain.monetization.EntitlementsEngine
 import com.sentinelledigital.autoflip.domain.monetization.PlanTier
@@ -20,10 +19,6 @@ import kotlinx.coroutines.tasks.await
 interface MonetizationRepository {
     suspend fun currentEntitlement(): UserEntitlement
     suspend fun todayUsage(): UsageCounters
-    suspend fun recordAiAnalysis(negotiationDraft: Boolean = false): UsageCounters
-
-    /** Retire un crédit IA côté serveur et renvoie le solde, ou null si ce n'est pas possible. */
-    suspend fun consumeAiCredit(): Int? = null
 
     /** Recherches manuelles du jour (compteur local à l'appareil et au compte). */
     suspend fun liveSearchesToday(): Int = 0
@@ -73,41 +68,11 @@ class LocalMonetizationRepository(
 
     override suspend fun recordLiveSearch(): Int = liveSearches.increment()
 
-    override suspend fun todayUsage(): UsageCounters = synchronized(prefs) { readUsage() }
-
-    override suspend fun recordAiAnalysis(negotiationDraft: Boolean): UsageCounters =
-        synchronized(prefs) {
-            val updated = EntitlementsEngine.recordAiAnalysis(readUsage(), negotiationDraft, nowMs())
-            writeUsage(updated)
-            updated
-        }
-
-    private fun readUsage(): UsageCounters {
-        val day = EntitlementsEngine.todayKey(nowMs())
-        if (prefs.getString(KEY_USAGE_DAY, null) != day) return UsageCounters(dayKey = day)
-        return UsageCounters(
-            dayKey = day,
-            aiAnalyses = prefs.getInt(KEY_AI_COUNT, 0),
-            negotiationDrafts = prefs.getInt(KEY_NEGOTIATION_COUNT, 0),
-            alertChecks = prefs.getInt(KEY_ALERT_COUNT, 0)
-        )
-    }
-
-    private fun writeUsage(usage: UsageCounters) {
-        prefs.edit()
-            .putString(KEY_USAGE_DAY, usage.dayKey)
-            .putInt(KEY_AI_COUNT, usage.aiAnalyses)
-            .putInt(KEY_NEGOTIATION_COUNT, usage.negotiationDrafts)
-            .putInt(KEY_ALERT_COUNT, usage.alertChecks)
-            .apply()
-    }
+    /** AI analyses need an account, whose server counts them. */
+    override suspend fun todayUsage(): UsageCounters = UsageCounters(dayKey = EntitlementsEngine.todayKey(nowMs()))
 
     private companion object {
         const val PREFS_NAME = "autoflip_monetization"
-        const val KEY_USAGE_DAY = "usage_day"
-        const val KEY_AI_COUNT = "usage_ai_count"
-        const val KEY_NEGOTIATION_COUNT = "usage_negotiation_count"
-        const val KEY_ALERT_COUNT = "usage_alert_count"
     }
 }
 
@@ -210,7 +175,7 @@ internal class MonetizationCache(
 /**
  * Stockage Firestore quand un compte Google est connecté.
  * - `users/{userId}/entitlements/current` : plan et essai, lecture seule pour le client.
- * - `users/{userId}/usage/{yyyy-MM-dd}` : compteurs du jour, incrémentés par transaction.
+ * - `users/{userId}/usage/{yyyy-MM-dd}` : compteurs du jour, tenus par le serveur.
  * En cas d'erreur réseau, [MonetizationCache] (propre à ce compte) prend le relais. Un document
  * de plan absent efface le cache ; le serveur ([TrialApi]) donne alors l'essai Pro du nouveau compte.
  */
@@ -219,7 +184,6 @@ class FirestoreMonetizationRepository(
     private val userId: String,
     context: Context,
     private val nowMs: () -> Long = System::currentTimeMillis,
-    private val billing: BillingApi = BillingApi(),
     private val trial: TrialApi = TrialApi()
 ) : MonetizationRepository {
     private val cache = MonetizationCache(context, userId, nowMs)
@@ -227,8 +191,6 @@ class FirestoreMonetizationRepository(
     override suspend fun liveSearchesToday(): Int = cache.liveSearches.read()
 
     override suspend fun recordLiveSearch(): Int = cache.liveSearches.increment()
-
-    override suspend fun consumeAiCredit(): Int? = billing.consumeCredit()
 
     override suspend fun currentEntitlement(): UserEntitlement {
         return try {
@@ -285,54 +247,6 @@ class FirestoreMonetizationRepository(
         } catch (t: Throwable) {
             Log.w(TAG, "Usage read failed: ${t.javaClass.simpleName}")
             cache.readUsage(dayKey)
-        }
-    }
-
-    override suspend fun recordAiAnalysis(negotiationDraft: Boolean): UsageCounters {
-        val dayKey = EntitlementsEngine.todayKey(nowMs())
-        return try {
-            val usageRef = db.collection("users").document(userId)
-                .collection("usage").document(dayKey)
-            val counters = db.runTransaction { txn ->
-                val snapshot = txn.get(usageRef)
-                val now = Timestamp.now()
-                val aiAnalyses = (snapshot.getLong("aiAnalyses") ?: 0L) + 1L
-                val negotiationDrafts = (snapshot.getLong("negotiationDrafts") ?: 0L) +
-                    (if (negotiationDraft) 1L else 0L)
-                val alertChecks = snapshot.getLong("alertChecks") ?: 0L
-                val createdAt = snapshot.getTimestamp("createdAt") ?: now
-                txn.set(
-                    usageRef,
-                    mapOf(
-                        "userId" to userId,
-                        "dayKey" to dayKey,
-                        "aiAnalyses" to aiAnalyses,
-                        "negotiationDrafts" to negotiationDrafts,
-                        "alertChecks" to alertChecks,
-                        "createdAt" to createdAt,
-                        "updatedAt" to now
-                    )
-                )
-                UsageCounters(
-                    dayKey = dayKey,
-                    aiAnalyses = aiAnalyses.toInt(),
-                    negotiationDrafts = negotiationDrafts.toInt(),
-                    alertChecks = alertChecks.toInt()
-                )
-            }.await()
-            cache.storeUsage(counters)
-            counters
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (t: Throwable) {
-            Log.w(TAG, "Usage write failed: ${t.javaClass.simpleName}")
-            val updated = EntitlementsEngine.recordAiAnalysis(
-                cache.readUsage(dayKey),
-                negotiationDraft,
-                nowMs()
-            )
-            cache.storeUsage(updated)
-            updated
         }
     }
 

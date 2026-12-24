@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import com.sentinelledigital.autoflip.data.alerts.FollowedAdvertSync
 import com.sentinelledigital.autoflip.data.marketplace.FollowedListingTracker
 import com.sentinelledigital.autoflip.data.repository.AutoFlipDataSource
 import com.sentinelledigital.autoflip.data.repository.AutoFlipRepository
@@ -46,6 +47,9 @@ class FollowedListingsWorker(appContext: Context, params: WorkerParameters) : Co
         if (!FollowedListingTracker.isEnabled(applicationContext)) return Result.success()
         val (dataSource, userId) = resolveDataSource(applicationContext)
         val vehicles = runCatching { dataSource.observeVehicles(userId).first() }.getOrElse { return Result.retry() }
+        // First what the server saw, so that the prices it found are in the stock too.
+        runCatching { FollowedAdvertSync.refresh(applicationContext, vehicles) }
+            .onSuccess { FollowedListingTracker.markDue(applicationContext, it) }
         val events = runCatching { FollowedListingTracker.run(applicationContext, dataSource, vehicles) }.getOrElse { return Result.retry() }
         notify(applicationContext, events)
         return Result.success()
@@ -65,7 +69,7 @@ class FollowedListingsWorker(appContext: Context, params: WorkerParameters) : Co
         fun notify(context: Context, events: List<FollowedListingEvent>) {
             if (events.isEmpty()) return
             // Price drops and removals matter; a price going up is only logged in the stock.
-            val important = events.filter { it.type != FollowedEventType.PRICE_UP }
+            val important = FollowedAdvertSync.notToldByServer(context, events).filter { it.type != FollowedEventType.PRICE_UP }
             val top = important.firstOrNull() ?: return
             val dateLabel = SimpleDateFormat("dd/MM", Locale.FRANCE).format(Date())
             val title = when {
