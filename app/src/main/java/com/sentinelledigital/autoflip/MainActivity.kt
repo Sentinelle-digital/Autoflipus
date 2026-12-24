@@ -12,6 +12,7 @@ import androidx.core.content.IntentCompat
 import com.sentinelledigital.autoflip.data.catalog.VehicleCatalogLoader
 import com.sentinelledigital.autoflip.data.groups.CommunityGroupStore
 import com.sentinelledigital.autoflip.data.firebase.configureAppCheck
+import com.sentinelledigital.autoflip.data.security.SafeLinks
 import com.sentinelledigital.autoflip.domain.engine.SharedListingIntake
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
 import com.sentinelledigital.autoflip.ui.AutoFlipApp
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
 
         // Shared ad text from WhatsApp / Facebook / other apps
         handleShareIntent(intent)
+        if (savedInstanceState == null) openTappedAdvert(intent)
 
         // STEP 2: Enable Edge-to-Edge and render AutoFlip Pro BE/DE terminal
         enableEdgeToEdge(
@@ -51,6 +53,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
+        openTappedAdvert(intent)
+    }
+
+    /** Tap on a server alert received while the app was closed: show the advert, Flipus stays behind. */
+    private fun openTappedAdvert(intent: Intent?) {
+        OfferNotificationManager.takeTappedAdvert(intent)?.let { SafeLinks.open(this, it) }
     }
 
     private fun handleShareIntent(intent: Intent?) {
