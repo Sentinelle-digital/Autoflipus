@@ -20,8 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
@@ -104,12 +108,14 @@ class StoreScreenshots {
     }
     private val found = AiTaskState.Success(LiveWebSearchResult("golf", cars, listOf("example.com"), listOf("golf")))
 
-    private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
-        "1-recherche" to { Page(1) { Search() } },
-        "2-accueil" to { Page(0) { Dashboard() } },
-        "3-stock" to { Page(2) { Stock(stock) } },
-        "4-marge" to { Page(-1) { Market(stock) } },
-        "5-radar" to { Page(-1) { Radar(stock) } }
+    /** File name, number of swipes up before the picture, screen. */
+    private val screens: List<Triple<String, Int, @Composable () -> Unit>> = listOf(
+        Triple("1-recherche", 0) { Page(1) { Search() } },
+        Triple("2-annonces", 2) { Page(1) { Search() } },
+        Triple("3-accueil", 0) { Page(0) { Dashboard() } },
+        Triple("4-stock", 0) { Page(2) { Stock(stock) } },
+        Triple("5-marge", 1) { Page(-1) { Market(stock) } },
+        Triple("6-radar", 1) { Page(-1) { Radar(stock) } }
     )
 
     private fun draw(language: String, locale: Locale) {
@@ -117,10 +123,18 @@ class StoreScreenshots {
         val shown = mutableIntStateOf(0)
         // Some screens hold endless animations: the clock moves by hand.
         compose.mainClock.autoAdvance = false
-        compose.setContent { AutoFlipTheme { key(shown.intValue) { screens[shown.intValue].second() } } }
-        screens.forEachIndexed { index, (name, _) ->
-            shown.intValue = index
+        compose.setContent { AutoFlipTheme { key(shown.intValue) { screens[shown.intValue].third() } } }
+        screens.forEachIndexed { index, (name, swipes) ->
+            compose.runOnUiThread {
+                shown.intValue = index
+                Snapshot.sendApplyNotifications()
+            }
             compose.mainClock.advanceTimeBy(3_000)
+            repeat(swipes) {
+                compose.onRoot().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.25f, durationMillis = 600) }
+                compose.mainClock.advanceTimeBy(2_000)
+            }
+            compose.waitForIdle()
             val view = compose.activity.window.decorView
             val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             compose.runOnUiThread { view.draw(Canvas(image)) }

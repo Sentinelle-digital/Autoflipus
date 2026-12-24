@@ -1123,7 +1123,7 @@ Geen nieuwe advertentie opgehaald uit “{}”.
 Te contacteren
 
 En négociation
-In onderhandeling
+Onderhandeling
 
 Acheté
 Gekocht
@@ -1222,13 +1222,13 @@ Notes & docs
 Notities & docs
 
 Argent investi
-Geïnvesteerd geld
+Geïnvesteerd
 
 Marge prévue
-Verwachte marge
+Marge verwacht
 
 Marge réalisée
-Gerealiseerde marge
+Marge behaald
 
 {} véhicule(s) en stock, suivi(s) depuis plus de {} jours
 {} voertuig(en) in voorraad al langer dan {} dagen gevolgd
