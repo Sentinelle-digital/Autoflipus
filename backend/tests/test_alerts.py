@@ -173,7 +173,7 @@ def test_scrape_triggers_webhook_fcm_and_stored_events_once(tmp_path, fixture_ht
         webhook_url, payload = notifier.webhooks[0]
         assert webhook_url == "https://hooks.example/ford"
         assert payload["event"] == "new_listing"
-        assert payload["alert"] == {"id": webhook_alert["id"], "name": "Ford BE"}
+        assert payload["alert"] == {"id": webhook_alert["id"], "name": "Ford BE", "language": "fr"}
         assert payload["listing"]["sourceId"] == "m2478674161"
         assert payload["listing"]["price"] == 4600.0
         assert payload["listing"]["url"].startswith("https://www.2dehands.be/v/")
@@ -440,3 +440,19 @@ def test_second_search_retries_the_push_when_the_first_failed(tmp_path):
     events = asyncio.run(service.on_listing_created(listing))
 
     assert [event["status"] for event in events] == ["failed", "sent"]
+
+
+def test_push_follows_the_language_of_the_phone(tmp_path):
+    repository = Repository(tmp_path / "language.db")
+    dutch = repository.create_alert(alert_rule_row({"name": "Golf", "fcm_token": "a", "language": "nl"}))
+    # A rule saved before the Dutch app has no language: it must load, and stay in French.
+    repository.put_alert(99, {"name": "Golf", "query": "", "brand": "", "model": "", "fuel": "", "gearbox": "",
+                              "body_type": "", "webhook_url": "", "fcm_token": "b", "enabled": True})
+    titles = {}
+    for alert_id in (dutch, 99):
+        alert = repository.get_alert(alert_id)
+        payload = {"alert": alert, "listing": {"title": "VW Golf"}}
+        titles[alert_id] = AlertNotifier.fcm_message("t", payload)["message"]["notification"]
+    assert titles[dutch] == {"title": "Nieuwe advertentie — Golf", "body": "VW Golf • Prijs te controleren"}
+    assert titles[99] == {"title": "Nouvelle annonce — Golf", "body": "VW Golf • Prix à vérifier"}
+    repository.close()

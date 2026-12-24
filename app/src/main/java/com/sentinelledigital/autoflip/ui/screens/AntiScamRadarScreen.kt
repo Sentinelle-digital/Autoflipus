@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +51,7 @@ import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
 import com.sentinelledigital.autoflip.ui.components.VehicleSelectorBar
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen

@@ -1,6 +1,8 @@
 package com.sentinelledigital.autoflip.ui.screens
 
 import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
+import com.sentinelledigital.autoflip.i18n.tr
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +49,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -159,7 +160,7 @@ fun SettingsScreen(
                 }
                 Toast.makeText(
                     context,
-                    if (written.isSuccess) "Sauvegarde exportée." else "Export impossible : ${written.exceptionOrNull()?.localizedMessage}",
+                    tr(if (written.isSuccess) "Sauvegarde exportée." else "Export impossible : ${written.exceptionOrNull()?.localizedMessage}"),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -181,7 +182,7 @@ fun SettingsScreen(
                     }.getOrNull()
                 }
                 if (text.isNullOrBlank()) {
-                    Toast.makeText(context, "Fichier vide, illisible ou trop volumineux (max 10 Mo).", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, tr("Fichier vide, illisible ou trop volumineux (max 10 Mo)."), Toast.LENGTH_LONG).show()
                 } else {
                     pendingImportJson = text
                 }

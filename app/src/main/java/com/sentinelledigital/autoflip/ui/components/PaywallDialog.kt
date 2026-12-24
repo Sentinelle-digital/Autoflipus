@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.sentinelledigital.autoflip.domain.monetization.OfferCatalog
 import com.sentinelledigital.autoflip.domain.monetization.PaywallPrompt
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.SignalOrange
 import com.sentinelledigital.autoflip.ui.theme.TerminalCard
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary

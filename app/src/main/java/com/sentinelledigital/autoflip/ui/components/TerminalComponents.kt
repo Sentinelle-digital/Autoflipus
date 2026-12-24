@@ -41,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,6 +77,7 @@ import com.sentinelledigital.autoflip.domain.model.CrmStatus
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.RiskLevel
 import com.sentinelledigital.autoflip.domain.model.Vehicle
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen

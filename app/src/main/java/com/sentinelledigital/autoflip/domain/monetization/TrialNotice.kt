@@ -1,8 +1,8 @@
 package com.sentinelledigital.autoflip.domain.monetization
 
+import com.sentinelledigital.autoflip.i18n.Translations
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /** Ce que l'appli dit de l'essai Pro offert : dates, suite, et jamais de prélèvement caché. */
 object TrialTexts {
@@ -49,7 +49,7 @@ object TrialTexts {
 
     fun date(entitlement: UserEntitlement): String = date(entitlement.trialEndsAtMs)
 
-    private fun date(atMs: Long): String = SimpleDateFormat("d MMMM", Locale.FRENCH).format(Date(atMs))
+    private fun date(atMs: Long): String = SimpleDateFormat("d MMMM", Translations.dateLocale).format(Date(atMs))
 
     private val PRO_PRICE = OfferCatalog.plans.first { it.tier == PlanTier.PRO }.amount
 

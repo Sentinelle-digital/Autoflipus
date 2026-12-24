@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.ui
 
+import com.sentinelledigital.autoflip.i18n.tr
 import com.sentinelledigital.autoflip.ui.components.glassSurface
 import com.sentinelledigital.autoflip.ui.components.FlipusAnimatedLogo
 import com.sentinelledigital.autoflip.ui.components.FlipusIntro
@@ -16,6 +17,7 @@ import android.Manifest
 import android.app.ActivityManager
 import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import kotlinx.coroutines.launch
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -64,7 +66,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -610,7 +611,7 @@ private fun TerminalShell(
     LaunchedEffect(feedbackMessage) {
         val msg = feedbackMessage
         if (!msg.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(msg)
+            snackbarHostState.showSnackbar(tr(msg))
             viewModel.clearFeedback()
         }
     }
@@ -724,7 +725,7 @@ private fun TerminalShell(
                             ) {
                                 Icon(
                                     imageVector = if (isDiscreetClientMode) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = if (isDiscreetClientMode) "Afficher mes marges" else "Cacher mes marges (écran montré à un client)",
+                                    contentDescription = tr(if (isDiscreetClientMode) "Afficher mes marges" else "Cacher mes marges (écran montré à un client)"),
                                     modifier = Modifier.size(14.dp),
                                     tint = if (isDiscreetClientMode) TextSecondary else SignalOrange
                                 )
@@ -753,7 +754,7 @@ private fun TerminalShell(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Shield,
-                                        contentDescription = "Radar anti-arnaque",
+                                        contentDescription = tr("Radar anti-arnaque"),
                                         tint = if (currentDestinationRoute.contains("Radar")) SignalOrange else TextPrimary
                                     )
                                 }
@@ -787,10 +788,10 @@ private fun TerminalShell(
                                         BadgedBox(badge = {
                                             if (unreadCount > 0) Badge(containerColor = SignalOrange) { Text(unreadCount.toString()) }
                                         }) {
-                                            Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(22.dp))
+                                            Icon(item.icon, contentDescription = tr(item.label), modifier = Modifier.size(22.dp))
                                         }
                                     } else {
-                                        Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(22.dp))
+                                        Icon(item.icon, contentDescription = tr(item.label), modifier = Modifier.size(22.dp))
                                     }
                                 },
                                 label = {
@@ -829,7 +830,7 @@ private fun TerminalShell(
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateSingleTop(item.route) },
-                                icon = { Icon(item.icon, contentDescription = item.label) },
+                                icon = { Icon(item.icon, contentDescription = tr(item.label)) },
                                 label = { Text(item.label) },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = SignalOrange,

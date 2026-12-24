@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessaging
 import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.SavedSearch
+import com.sentinelledigital.autoflip.i18n.Translations
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -315,6 +316,7 @@ object ServerAlertSync {
         put("name", search.name.ifBlank { search.query.ifBlank { "Recherche Flipus" } }.take(120))
         if (userId.isNotBlank()) put("userId", userId)
         put("query", search.query.take(300))
+        put("language", Translations.languageCode)
         putJsonArray("countries") {
             alertCountries(search.countryFilter).forEach { add(it) }
         }

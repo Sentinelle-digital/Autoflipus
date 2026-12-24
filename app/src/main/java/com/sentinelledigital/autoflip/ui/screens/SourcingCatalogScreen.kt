@@ -29,7 +29,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,8 +47,10 @@ import com.sentinelledigital.autoflip.domain.marketplace.SourcingCatalogEngine
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingLanguage
 import com.sentinelledigital.autoflip.domain.marketplace.SourcingMarkets
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
+import com.sentinelledigital.autoflip.i18n.tr
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
 import com.sentinelledigital.autoflip.ui.theme.BullishGreenContainer
 import com.sentinelledigital.autoflip.ui.theme.MarketCyan
@@ -98,7 +99,7 @@ fun SourcingCatalogScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Retour", tint = TextPrimary)
+                    Icon(Icons.Filled.ArrowBack, contentDescription = tr("Retour"), tint = TextPrimary)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Catalogue de sourcing", style = MaterialTheme.typography.titleLarge, color = TextPrimary)

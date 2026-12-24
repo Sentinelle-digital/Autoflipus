@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sentinelledigital.autoflip.i18n.tr
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AutoFlipRadius
 import com.sentinelledigital.autoflip.ui.theme.AutoFlipSize
 import com.sentinelledigital.autoflip.ui.theme.Background
@@ -237,7 +238,7 @@ fun AutoFlipIconButton(
         modifier = modifier.size(size)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = tr(description), tint = tint, modifier = Modifier.size(18.dp))
         }
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,7 @@ import com.sentinelledigital.autoflip.domain.engine.PlateFindingLevel
 import com.sentinelledigital.autoflip.ui.components.AutoFlipPrimaryButton
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
 import com.sentinelledigital.autoflip.ui.components.autoFlipFieldColors
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
 import com.sentinelledigital.autoflip.ui.theme.CautionAmber

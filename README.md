@@ -48,6 +48,7 @@ Flipus cherche sur 23 sites en une fois, calcule ta marge, signale les annonces 
 - Marge nette, prix cible, plafond d'achat et frais d'import.
 - Formalités d'import et zones à faibles émissions.
 - Message prêt à envoyer au vendeur, en français, néerlandais, allemand ou espagnol.
+- Appli en français, ou en néerlandais si le téléphone est en néerlandais (réglable aussi dans Android > Applications > Flipus > Langue, à partir d'Android 13).
 
 **Gérer**
 - Stock, dépenses, documents, notes et étapes de vente, avec registre exportable en CSV.
@@ -131,7 +132,7 @@ app/src/main/java/com/sentinelledigital/autoflip/
 
 L'interface observe `AutoFlipViewModel`, qui appelle les moteurs de `domain/` et enregistre via `AutoFlipDataSource` : fichier local chiffré sans compte, Firestore avec un compte. Les recherches partent du téléphone vers les sites. Le serveur ne sert qu'aux alertes, à l'essai, aux paiements et à la suppression de compte.
 
-Conventions : code en anglais, textes affichés en français, règles chiffrées dans `domain/` et jamais dans les écrans.
+Conventions : code en anglais, textes affichés en français, traduction néerlandaise dans `app/src/main/resources/i18n/nl.txt` (un test échoue s'il manque un texte d'écran), règles chiffrées dans `domain/` et jamais dans les écrans.
 
 ## Démarrer
 

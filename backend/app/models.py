@@ -206,6 +206,8 @@ class AlertRuleFields(BaseModel):
     webhook_url: str = Field(default="", max_length=500)
     fcm_token: str = Field(default="", max_length=4096)
     enabled: bool = True
+    # Language of the phone, for the text of the notification.
+    language: Literal["fr", "nl"] = "fr"
     # Firebase uid that owns the rule; required for server-side plan checks (empty = legacy rule).
     # Accepts both snake_case (API) and camelCase (Android) keys; sending both is rejected.
     user_id: str = Field(
@@ -279,6 +281,7 @@ class AlertRuleUpdate(BaseModel):
     webhook_url: str | None = Field(default=None, max_length=500)
     fcm_token: str | None = Field(default=None, max_length=4096)
     enabled: bool | None = None
+    language: Literal["fr", "nl"] | None = None
     # Accepted so the API can explicitly refuse owner changes (403) instead of a generic 422.
     user_id: str | None = Field(
         default=None,

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +31,7 @@ import com.sentinelledigital.autoflip.domain.engine.SavedSearchAlertEngine
 import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
 import com.sentinelledigital.autoflip.ui.components.AutoFlipPrimaryButton
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary

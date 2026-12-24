@@ -24,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,6 +46,7 @@ import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.GroupReaderEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingParserEngine
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.Background
 import com.sentinelledigital.autoflip.ui.theme.Primary
 import com.sentinelledigital.autoflip.ui.theme.Surface
