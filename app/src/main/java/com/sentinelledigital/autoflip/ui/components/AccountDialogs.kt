@@ -12,7 +12,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +27,8 @@ import com.sentinelledigital.autoflip.data.account.AccountApi
 import com.sentinelledigital.autoflip.data.update.AppUpdate
 import com.sentinelledigital.autoflip.domain.monetization.PlanTier
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
+import com.sentinelledigital.autoflip.i18n.tr
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.SignalOrange
 import com.sentinelledigital.autoflip.ui.theme.TerminalCard
@@ -39,7 +40,7 @@ import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 const val DELETE_ACCOUNT_WORD = "SUPPRIMER"
 
 internal fun confirmsDeletion(typed: String): Boolean =
-    typed.trim().equals(DELETE_ACCOUNT_WORD, ignoreCase = true)
+    listOf(DELETE_ACCOUNT_WORD, tr(DELETE_ACCOUNT_WORD)).any { typed.trim().equals(it, ignoreCase = true) }
 
 /** Ce que la personne perd, selon son compte. */
 internal fun deletionConsequences(entitlement: UserEntitlement): List<String> = buildList {

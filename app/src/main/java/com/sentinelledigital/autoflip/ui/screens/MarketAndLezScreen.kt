@@ -55,7 +55,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,6 +77,7 @@ import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
 import com.sentinelledigital.autoflip.domain.engine.LiveListingStockBuilder
 import com.sentinelledigital.autoflip.domain.engine.ScenarioResult
 import com.sentinelledigital.autoflip.domain.engine.VatRegime
+import com.sentinelledigital.autoflip.i18n.tr
 import com.sentinelledigital.autoflip.ui.components.VehicleThumbnail
 import com.sentinelledigital.autoflip.domain.model.Expense
 import com.sentinelledigital.autoflip.domain.model.MarketComparable
@@ -88,6 +88,7 @@ import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
 import com.sentinelledigital.autoflip.ui.components.VehicleSelectorBar
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
@@ -322,7 +323,7 @@ fun MarketAndLezScreen(
                                         color = BullishGreen
                                     )
                                     IconButton(onClick = { onDeleteComparable(comp.id) }) {
-                                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer l'annonce", tint = AlertRed)
+                                        Icon(Icons.Filled.Delete, contentDescription = tr("Supprimer l'annonce"), tint = AlertRed)
                                     }
                                 }
                             }
@@ -338,8 +339,8 @@ fun MarketAndLezScreen(
                                 targetMarginPercent = targetMarginPercent,
                                 onCopyClientPitch = { text ->
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("Fiche Véhicule", text))
-                                    Toast.makeText(context, "Fiche client copiée", Toast.LENGTH_SHORT).show()
+                                    clipboard.setPrimaryClip(ClipData.newPlainText(tr("Fiche Véhicule"), tr(text)))
+                                    Toast.makeText(context, tr("Fiche client copiée"), Toast.LENGTH_SHORT).show()
                                 }
                             )
                         } else {
@@ -917,8 +918,8 @@ private fun ProfitabilityCalculatorCard(
                             originCountry = vehicle.originCountry
                         )
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Argumentaire vendeur", txt))
-                        Toast.makeText(context, "Argumentaire vendeur copié (sans mention de marge)", Toast.LENGTH_SHORT).show()
+                        clipboard.setPrimaryClip(ClipData.newPlainText(tr("Argumentaire vendeur"), tr(txt)))
+                        Toast.makeText(context, tr("Argumentaire vendeur copié (sans mention de marge)"), Toast.LENGTH_SHORT).show()
                     },
                     border = BorderStroke(1.dp, SignalOrange.copy(alpha = 0.55f)),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
@@ -936,8 +937,8 @@ private fun ProfitabilityCalculatorCard(
                             clientPrice = currentResaleTarget
                         )
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Annonce client", txt))
-                        Toast.makeText(context, "Fiche client copiée (clé en main)", Toast.LENGTH_SHORT).show()
+                        clipboard.setPrimaryClip(ClipData.newPlainText(tr("Annonce client"), tr(txt)))
+                        Toast.makeText(context, tr("Fiche client copiée (clé en main)"), Toast.LENGTH_SHORT).show()
                     },
                     border = BorderStroke(1.dp, MarketCyan.copy(alpha = 0.55f)),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),

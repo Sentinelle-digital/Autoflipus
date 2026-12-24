@@ -1,0 +1,5234 @@
+## ui/AutoFlipApp.kt
+
+Accueil
+Home
+
+Stock
+Voorraad
+
+Compte
+Account
+
+Marché
+Markt
+
+Prix à voir
+Prijs te bekijken
+
+{} % sous le marché
+{} % onder de markt
+
+Vraie bonne affaire {}
+Echt koopje {}
+
+{} vraies bonnes affaires
+{} echte koopjes
+
+Nouvelle offre {}
+Nieuw aanbod {}
+
+{} nouvelles offres trouvées
+{} nieuwe advertenties gevonden
+
+Tél: {}
+Tel: {}
+
+Baisse de prix sur une annonce suivie
+Prijsdaling bij een gevolgde advertentie
+
+{} annonces suivies moins chères
+{} gevolgde advertenties goedkoper
+
+Annonce Facebook partagée
+Gedeelde Facebook-advertentie
+
+Alerte test Flipus
+Testmelding van Flipus
+
+C'est parti ! Dès qu'une nouvelle voiture ou un utilitaire sort, tu es prévenu direct.
+Je bent klaar! Zodra er een nieuwe auto of bestelwagen verschijnt, krijg je meteen bericht.
+
+Autorisez les notifications Android pour recevoir les pop-ups.
+Sta Android-meldingen toe om pop-ups te krijgen.
+
+Notification pop-up de test envoyée !
+Testmelding verstuurd!
+
+Permission notifications refusée — alertes affichées dans l'app uniquement.
+Meldingen geweigerd: je ziet de meldingen alleen in de app.
+
+Afficher mes marges
+Mijn marges tonen
+
+Cacher mes marges (écran montré à un client)
+Mijn marges verbergen (als een klant meekijkt)
+
+Marges cachées
+Marges verborgen
+
+Radar anti-arnaque
+Radar tegen oplichting
+
+Accès Ouvert
+Open toegang
+
+Le forfait Gratuit montre {} résultats par recherche. Avec Pro, tu vois toutes les annonces trouvées.
+Met Gratis zie je {} resultaten per zoekopdracht. Met Pro zie je alle gevonden advertenties.
+
+Aucun navigateur trouvé pour télécharger la mise à jour.
+Geen browser gevonden om de update te downloaden.
+
+## ui/SharedListingAlertDialog.kt
+
+Prix détecté : {} €
+Gevonden prijs: {} €
+
+Prix non détecté dans le texte partagé
+Geen prijs gevonden in de gedeelde tekst
+
+Pépite à moins de 1 000 € ! Vérifie bien l'annonce et le vendeur avant de payer quoi que ce soit.
+Topvondst onder 1.000 €! Controleer de advertentie en de verkoper goed voordat je iets betaalt.
+
+Anti-arnaque : {}/100 — {}
+Tegen oplichting: {}/100 — {}
+
+Ajouter au stock
+Aan voorraad toevoegen
+
+Analyser avec l'IA
+Analyseren met AI
+
+Analyser l'annonce
+Advertentie analyseren
+
+Fermer
+Sluiten
+
+## ui/auth/AuthScreen.kt
+
+Connexion Google impossible pour le moment. Réessaie dans un instant.
+Inloggen met Google lukt nu niet. Probeer het zo opnieuw.
+
+Connexion Google non disponible sur cette version de l'app. Tu peux continuer sans compte.
+Inloggen met Google kan niet in deze versie van de app. Je kunt verder zonder account.
+
+Échec de la connexion Google.
+Inloggen met Google is mislukt.
+
+Mot de passe trop court : 6 caractères minimum.
+Wachtwoord te kort: minstens 6 tekens.
+
+Un compte existe déjà avec cet e-mail. Connecte-toi.
+Er bestaat al een account met dit e-mailadres. Log in.
+
+Aucun compte avec cet e-mail.
+Geen account met dit e-mailadres.
+
+E-mail ou mot de passe incorrect.
+E-mailadres of wachtwoord klopt niet.
+
+Pas de connexion internet. Réessaie.
+Geen internetverbinding. Probeer opnieuw.
+
+Connexion impossible pour le moment. Réessaie.
+Inloggen lukt nu niet. Probeer opnieuw.
+
+Entre une adresse e-mail valide.
+Vul een geldig e-mailadres in.
+
+Mot de passe : 6 caractères minimum.
+Wachtwoord: minstens 6 tekens.
+
+Entre ton e-mail ci-dessus, puis appuie à nouveau sur « Mot de passe oublié ».
+Vul hierboven je e-mailadres in en tik dan opnieuw op “Wachtwoord vergeten”.
+
+E-mail envoyé à {} pour choisir un nouveau mot de passe.
+E-mail verstuurd naar {} om een nieuw wachtwoord te kiezen.
+
+Trouve les bonnes affaires auto en Europe
+Vind goede autodeals in Europa
+
+Cherche partout d'un coup
+Zoek overal tegelijk
+
+23 sites, 6 pays, en une recherche
+23 sites, 6 landen, in één zoekopdracht
+
+Évite les arnaques
+Vermijd oplichting
+
+On te signale les annonces douteuses
+We wijzen je op verdachte advertenties
+
+Suis ton stock
+Volg je voorraad
+
+Achats, frais et marges au même endroit
+Aankopen, kosten en marges op één plek
+
+La connexion n'est pas encore activée sur cette version. Tu peux utiliser l'app sans compte en attendant : tout reste sur ton téléphone.
+Inloggen is in deze versie nog niet actief. Je kunt de app intussen zonder account gebruiken: alles blijft op je telefoon.
+
+Continuer sans compte
+Verder zonder account
+
+Connexion
+Inloggen
+
+Créer un compte
+Account aanmaken
+
+Mot de passe
+Wachtwoord
+
+Créer mon compte
+Mijn account aanmaken
+
+Me connecter
+Inloggen
+
+Mot de passe oublié ?
+Wachtwoord vergeten?
+
+Continuer avec Google
+Doorgaan met Google
+
+Tes données sont privées : toi seul y as accès
+Je gegevens zijn privé: alleen jij kunt erbij
+
+Politique de confidentialité
+Privacybeleid
+
+## ui/components/AccountDialogs.kt
+
+Ton stock, tes notes, tes frais et tes recherches enregistrées sont effacés, sur le serveur et sur ce téléphone.
+Je voorraad, notities, kosten en bewaarde zoekopdrachten worden gewist, op de server en op deze telefoon.
+
+Tes alertes s'arrêtent.
+Je meldingen stoppen.
+
+Ton abonnement {} est résilié tout de suite : plus aucun paiement. Les jours restants ne sont pas remboursés automatiquement, écris à {} si besoin.
+Je abonnement {} wordt meteen opgezegd: geen betalingen meer. De resterende dagen worden niet automatisch terugbetaald, mail indien nodig naar {}.
+
+Ton essai Pro ne recommence pas avec un nouveau compte : on garde seulement une empreinte illisible de ton adresse et la date de fin.
+Je Pro-proefperiode begint niet opnieuw met een nieuw account: we bewaren alleen een onleesbare afdruk van je adres en de einddatum.
+
+Tes {} crédits IA sont perdus.
+Je {} AI-credits gaan verloren.
+
+Supprimer ton compte ?
+Je account verwijderen?
+
+C'est définitif, on ne peut pas revenir en arrière.
+Dit is definitief, je kunt het niet ongedaan maken.
+
+Tape {} pour confirmer
+Typ {} om te bevestigen
+
+Suppression en cours, laisse l'appli ouverte…
+Bezig met verwijderen, laat de app open…
+
+Supprimer mon compte
+Mijn account verwijderen
+
+Annuler
+Annuleren
+
+Compte supprimé
+Account verwijderd
+
+Ton compte et tes données sont effacés. Flipus va se fermer. Merci de l'avoir essayé !
+Je account en je gegevens zijn gewist. Flipus gaat nu dicht. Bedankt voor het uitproberen!
+
+Nouvelle version de Flipus
+Nieuwe versie van Flipus
+
+La version {} est prête. Télécharge-la et installe-la par-dessus celle-ci : ton compte et ton stock restent en place.
+Versie {} is klaar. Download ze en installeer ze over deze heen: je account en je voorraad blijven staan.
+
+Mettre à jour
+Bijwerken
+
+Plus tard
+Later
+
+## ui/components/AuroraGlass.kt
+
+Trouve. Calcule. Revends.
+Vind. Bereken. Verkoop.
+
+## ui/components/DesignSystem.kt
+
+Belgique
+België
+
+Pays-Bas
+Nederland
+
+Luxembourg
+Luxemburg
+
+France
+Frankrijk
+
+Allemagne
+Duitsland
+
+Espagne
+Spanje
+
+International
+Internationaal
+
+## ui/components/GroupReaderDialog.kt
+
+Connecte-toi si besoin : Flipus lit l'annonce affichée
+Log in als dat nodig is: Flipus leest de advertentie op het scherm
+
+{} annonce(s) captée(s) • fais défiler le groupe
+{} advertentie(s) gelezen • scrol door de groep
+
+Terminer
+Klaar
+
+Partage Facebook
+Gedeeld via Facebook
+
+Annonce trouvée :
+Advertentie gevonden:
+
+À préciser
+Nog in te vullen
+
+## ui/components/InfoTooltip.kt
+
+Informations sur {}
+Uitleg over {}
+
+Compris
+Begrepen
+
+## ui/components/ListingFlipCard.kt
+
+Prix sur l'annonce
+Prijs in de advertentie
+
+À vérifier
+Te controleren
+
+Données partielles — vérifie sur l'annonce
+Onvolledige gegevens — kijk in de advertentie
+
+Nouveau
+Nieuw
+
+Vraie bonne affaire
+Echt koopje
+
+Pépite < 1 000 €
+Topvondst < 1.000 €
+
+Garder
+Bewaren
+
+Suivre
+Volgen
+
+Ouvrir l'annonce
+Advertentie openen
+
+Partager l'annonce
+Advertentie delen
+
+Voir la fiche complète
+Volledige fiche bekijken
+
+Revenir au recto
+Terug naar de voorkant
+
+En bref
+In het kort
+
+{#} ch
+{} pk
+
+Pas de description ici. Ouvre l'annonce pour la lire en entier.
+Geen beschrijving hier. Open de advertentie om alles te lezen.
+
+Réduire
+Inklappen
+
+Lire la suite
+Verder lezen
+
+D'où ça vient
+Waar het vandaan komt
+
+Source inconnue
+Onbekende bron
+
+vue sur {} sites
+gezien op {} sites
+
+Plus vue au dernier scan : vérifie qu'elle est encore en ligne.
+Niet meer gezien bij de laatste scan: controleer of ze nog online staat.
+
+Attention, ça sent l'arnaque
+Opgepast, dit ruikt naar oplichting
+
+Points à vérifier
+Te controleren punten
+
+Demande le VIN et vois le véhicule avant tout paiement.
+Vraag het chassisnummer en bekijk de auto voordat je iets betaalt.
+
+Bénéfice estimé
+Geschatte winst
+
+{} % sous le marché (sur {} annonces similaires, prix courant {})
+{} % onder de markt (op {} vergelijkbare advertenties, gangbare prijs {})
+
+Prudent
+Voorzichtig
+
+Réaliste
+Realistisch
+
+Optimiste
+Optimistisch
+
+Pas encore compté : {}
+Nog niet meegerekend: {}
+
+Bénéfice
+Winst
+
+Rentabilité
+Rendement
+
+Prix max
+Max. prijs
+
+Bénéfice non calculé : il faut au moins 3 annonces similaires en {} pour estimer la revente. Lance une recherche plus large sur ce modèle.
+Winst niet berekend: er zijn minstens 3 vergelijkbare advertenties in {} nodig om de verkoopprijs te schatten. Zoek ruimer op dit model.
+
+Contacter le vendeur
+Contact met verkoper
+
+Voir la fiche complète • prix du marché & message au vendeur
+Volledige fiche • marktprijs & bericht aan de verkoper
+
+Offre de départ
+Eerste bod
+
+pour négocier
+om te onderhandelen
+
+Revente
+Verkoopprijs
+
+Pas assez d'annonces similaires pour l'estimer
+Te weinig vergelijkbare advertenties om te schatten
+
+À proposer
+Voorstel
+
+ton offre
+je bod
+
+conseillé
+aanbevolen
+
+estimée
+geschat
+
+D'après {} annonces similaires (prix affichés, pas des ventes). Pas un bénéfice garanti.
+Op basis van {} vergelijkbare advertenties (vraagprijzen, geen verkopen). Geen gegarandeerde winst.
+
+Prix indicatifs : à confirmer sur l'annonce.
+Richtprijzen: te bevestigen in de advertentie.
+
+Estimations indicatives, pas un bénéfice garanti.
+Ruwe schattingen, geen gegarandeerde winst.
+
+Aucune application pour ce contact.
+Geen app voor dit contact.
+
+Appeler
+Bellen
+
+Pas de numéro affiché : contacter via l'annonce
+Geen nummer zichtbaar: neem contact op via de advertentie
+
+Photos sur {}
+Foto's op {}
+
+l'annonce
+de advertentie
+
+Groupe FB
+FB-groep
+
+Très bon plan
+Topdeal
+
+Bon plan
+Goede deal
+
+À négocier
+Te onderhandelen
+
+Pas rentable
+Niet rendabel
+
+En ligne aujourd'hui
+Vandaag online gezet
+
+En ligne depuis {} j
+Sinds {} d online
+
+Vue depuis {} j
+Sinds {} d gezien
+
+depuis le {}
+sinds {}
+
+Depuis quand et à quel prix
+Sinds wanneer en voor welke prijs
+
+Publiée aujourd'hui.
+Vandaag geplaatst.
+
+En ligne depuis {} jour(s) d'après le site.
+Sinds {} dag(en) online volgens de site.
+
+Repérée aujourd'hui par l'app (date de publication inconnue).
+Vandaag door de app gevonden (plaatsingsdatum onbekend).
+
+Repérée par l'app il y a {} jour(s) (date de publication inconnue, elle peut être plus ancienne).
+{} dag(en) geleden door de app gevonden (plaatsingsdatum onbekend, kan ouder zijn).
+
+Prix baissé de {} ({} %) : {} → {}
+Prijs gedaald met {} ({} %): {} → {}
+
+Prix remonté (avant : {}).
+Prijs gestegen (eerst: {}).
+
+Frais d'import estimés {} → {} : ~{}
+Geschatte invoerkosten {} → {}: ~{}
+
+{} à chiffrer
+{} nog te berekenen
+
+à chiffrer
+nog te berekenen
+
+Ces frais sont déjà déduits du bénéfice. Ce sont des ordres de grandeur : demande un devis transport.
+Deze kosten zijn al van de winst afgetrokken. Het zijn ruwe bedragen: vraag een offerte voor transport.
+
+Pas compté dans ton bénéfice :
+Niet meegerekend in je winst:
+
+CO₂ indiqué dans l'annonce : {} g/km (à saisir dans le calculateur officiel).
+CO₂ in de advertentie: {} g/km (in te vullen in de officiële rekentool).
+
+CO₂ non indiqué dans l'annonce : demande-le au vendeur (certificat de conformité) avant de calculer la taxe.
+Geen CO₂ in de advertentie: vraag het aan de verkoper (certificaat van overeenstemming) voordat je de belasting berekent.
+
+Calculer « {} » sur le site officiel ↗
+“{}” berekenen op de officiële site ↗
+
+VIN copié : colle-le sur le site
+Chassisnummer gekopieerd: plak het op de site
+
+Vérifier le VIN
+Chassisnummer controleren
+
+VIN trouvé dans l'annonce : {}
+Chassisnummer in de advertentie: {}
+
+Pas de VIN dans l'annonce : demande-le au vendeur (17 caractères, sur la carte grise).
+Geen chassisnummer in de advertentie: vraag het aan de verkoper (17 tekens, op het kentekenbewijs).
+
+VIN du vendeur
+Chassisnummer van de verkoper
+
+année {}
+jaar {}
+
+Lu dans le VIN : {}
+Gelezen in het chassisnummer: {}
+
+Chaque bouton copie le VIN : colle-le sur le site (rapport payant : km, accidents, vol). Belgique : exige le Car-Pass. France : rapport HistoVec gratuit à demander au vendeur.
+Elke knop kopieert het chassisnummer: plak het op de site (betaald rapport: km, ongevallen, diefstal). België: eis de Car-Pass. Frankrijk: vraag de verkoper om het gratis HistoVec-rapport.
+
+## ui/components/OnboardingOverlay.kt
+
+Bienvenue sur Flipus
+Welkom bij Flipus
+
+Trouve une annonce, calcule ton bénéfice et revends plus cher. Tout se fait en 4 onglets en bas de l'écran.
+Vind een advertentie, bereken je winst en verkoop duurder. Alles gebeurt in 4 tabbladen onderaan het scherm.
+
+Sourcing : trouve les bonnes affaires
+Sourcing: vind goede deals
+
+Cherche des voitures en Belgique, France, Allemagne… Suis une annonce d'un tap pour l'ajouter à ton stock.
+Zoek auto's in België, Frankrijk, Duitsland… Volg een advertentie met één tik om ze aan je voorraad toe te voegen.
+
+Stock : suis tes voitures
+Voorraad: volg je auto's
+
+Prix d'achat, frais, dépenses, documents : tout est regroupé par voiture. Tu vois la marge prévue en un coup d'œil.
+Aankoopprijs, kosten, uitgaven, documenten: alles staat per auto bij elkaar. Je ziet meteen de verwachte marge.
+
+Radar et Marché : vérifie et calcule
+Radar en Markt: controleer en bereken
+
+Le Radar donne un score de vigilance sur 100 et la liste des contrôles à faire. Le Marché compare les prix et calcule ton bénéfice sur 3 scénarios.
+De Radar geeft een waakzaamheidsscore op 100 en de lijst met controles. De Markt vergelijkt prijzen en berekent je winst in 3 scenario's.
+
+Passer
+Overslaan
+
+Précédent
+Vorige
+
+Commencer
+Beginnen
+
+Suivant
+Volgende
+
+## ui/components/OpportunityDossierDialog.kt
+
+Fiche complète
+Volledige fiche
+
+Prix demandé : {} € • {} • {}
+Vraagprijs: {} € • {} • {}
+
+année inconnue
+jaar onbekend
+
+kilométrage inconnu
+kilometerstand onbekend
+
+Opportunité {}/100 • {}
+Kans {}/100 • {}
+
+à vérifier
+te controleren
+
+élevée
+hoog
+
+à évaluer
+te beoordelen
+
+Alerte arnaque : {}
+Oplichtingsalarm: {}
+
+À vérifier : {}
+Te controleren: {}
+
+Annonces similaires trouvées (prix affichés)
+Vergelijkbare advertenties gevonden (vraagprijzen)
+
+année ?
+jaar ?
+
+Touche une annonce pour vérifier qu'elle est vraiment comparable (état, options, finition).
+Tik op een advertentie om te controleren of ze echt vergelijkbaar is (staat, opties, uitvoering).
+
+Historique de l'annonce
+Geschiedenis van de advertentie
+
+En ligne depuis {} jour(s)
+Sinds {} dag(en) online
+
+Repérée par l'app il y a {} jour(s)
+{} dag(en) geleden door de app gevonden
+
+Prix baissé de {} € ({} € → {} €)
+Prijs gedaald met {} € ({} € → {} €)
+
+Vitesse du marché
+Snelheid van de markt
+
+Frais d'import {} → {} estimés à ~{} €
+Invoerkosten {} → {} geschat op ~{} €
+
+Bénéfice estimé selon le prix de revente (pays {})
+Geschatte winst volgens de verkoopprijs (land {})
+
+{} : revente {} € • frais {} € • bénéfice estimé {} € • rentabilité {} %
+{}: verkoop {} € • kosten {} € • geschatte winst {} € • rendement {} %
+
+À prévoir : {}
+Nog te voorzien: {}
+
+Repère de négociation
+Richtpunt om te onderhandelen
+
+Prix cible indicatif : {} • Maximum d'achat : {}
+Richtprijs: {} • Maximale aankoopprijs: {}
+
+non calculé
+niet berekend
+
+Pour être au bon prix, négocie environ {} € de moins ({} % du prix affiché). Ta marge visée : {} %.
+Voor een goede prijs onderhandel je ongeveer {} € minder ({} % van de vraagprijs). Je beoogde marge: {} %.
+
+Le prix affiché est déjà au niveau ou sous ton prix cible. Ta marge visée : {} %.
+De vraagprijs ligt al op of onder je richtprijs. Je beoogde marge: {} %.
+
+Ne dépasse pas ce plafond : il tient compte des frais estimés. Vérifie TVA, transport, réparations et papiers avant ton offre.
+Ga niet boven dit plafond: het houdt rekening met de geschatte kosten. Controleer btw, transport, herstellingen en papieren voordat je een bod doet.
+
+Arguments et questions
+Argumenten en vragen
+
+Avant achat
+Voor de aankoop
+
+Points favorables : {}
+Pluspunten: {}
+
+Points de vigilance : {}
+Aandachtspunten: {}
+
+Source : {} • {}
+Bron: {} • {}
+
+Message au vendeur (modifiable, non envoyé)
+Bericht aan de verkoper (aanpasbaar, niet verstuurd)
+
+Message de négociation
+Onderhandelingsbericht
+
+Copier le message • tu l'envoies toi-même
+Bericht kopiëren • je verstuurt het zelf
+
+Ajouter à mon stock
+Aan mijn voorraad toevoegen
+
+## ui/components/PaywallDialog.kt
+
+Forfait {} — {}
+{}-abonnement — {}
+
+Voir les offres
+Aanbod bekijken
+
+## ui/components/SourcesSheet.kt
+
+Sources actives
+Actieve bronnen
+
+En cours…
+Bezig…
+
+Actualiser
+Vernieuwen
+
+Dernière synchronisation · {}
+Laatst bijgewerkt · {}
+
+Actives
+Actief
+
+Annonces
+Advertenties
+
+En échec
+Mislukt
+
+Aucune source interrogée pour le moment
+Nog geen enkele bron doorzocht
+
+Lance une recherche pour voir l'état, le nombre d'annonces et la latence de chaque site.
+Start een zoekopdracht om per site de status, het aantal advertenties en de snelheid te zien.
+
+EN ÉCHEC
+MISLUKT
+
+Désactiver une source masque ses annonces pour cette recherche. Les autres sources continuent normalement.
+Als je een bron uitzet, verdwijnen haar advertenties uit deze zoekopdracht. De andere bronnen gaan gewoon door.
+
+Aucun résultat{}
+Geen resultaat{}
+
+Erreur HTTP {}{}
+HTTP-fout {}{}
+
+## ui/components/TrialNoticeDialog.kt
+
+E-mail envoyé. Touche le lien qu'il contient, puis reviens dans l'appli.
+E-mail verstuurd. Tik op de link erin en kom dan terug naar de app.
+
+L'e-mail n'est pas parti. Attends quelques minutes et réessaie.
+De e-mail is niet verstuurd. Wacht een paar minuten en probeer opnieuw.
+
+Renvoyer l'e-mail
+E-mail opnieuw versturen
+
+## ui/components/VehiclePickerDialog.kt
+
+Retour
+Terug
+
+Choisir une marque
+Kies een merk
+
+Choisis la génération (années, carburant, norme Euro)
+Kies de generatie (jaren, brandstof, euronorm)
+
+{} modèles
+{} modellen
+
+{} marques • {} modèles
+{} merken • {} modellen
+
+Marque ou modèle (ex. Golf, TMAX)…
+Merk of model (bv. Golf, TMAX)…
+
+Modèle…
+Model…
+
+Modèles
+Modellen
+
+Marques
+Merken
+
+Aucune marque trouvée
+Geen merk gevonden
+
+Tous les modèles {}
+Alle modellen {}
+
+Chercher toute la marque
+Zoek op het hele merk
+
+Aucun modèle trouvé
+Geen model gevonden
+
+Toutes les générations
+Alle generaties
+
+{} générations
+{} generaties
+
+## ui/screens/AccountDashboard.kt
+
+Aucun navigateur trouvé pour ouvrir la page de paiement.
+Geen browser gevonden om de betaalpagina te openen.
+
+Connecte-toi d'abord avec ton compte Google (plus bas sur cette page) : ton achat sera lié à ce compte.
+Log eerst in met je Google-account (verderop op deze pagina): je aankoop wordt aan dat account gekoppeld.
+
+Connecte-toi d'abord avec ton compte Google (plus bas sur cette page) pour réserver Pro.
+Log eerst in met je Google-account (verderop op deze pagina) om Pro te reserveren.
+
+C'est réservé ! On te prévient en premier à l'ouverture. Tu n'as rien à payer et tu n'es pas engagé.
+Je reservering staat! Je hoort het als eerste zodra Pro opengaat. Je betaalt niets en zit nergens aan vast.
+
+La réservation n'est pas passée. Vérifie ta connexion et réessaie.
+De reservering is niet gelukt. Controleer je verbinding en probeer opnieuw.
+
+Mon forfait
+Mijn abonnement
+
+Confirme ton adresse e-mail pour recevoir tes 14 jours de Pro offerts : touche le lien dans l'e-mail reçu.
+Bevestig je e-mailadres om je 14 gratis dagen Pro te krijgen: tik op de link in de e-mail.
+
+Analyses IA aujourd'hui
+AI-analyses vandaag
+
+Recherches aujourd'hui
+Zoekopdrachten vandaag
+
+Recherches sauvegardées
+Bewaarde zoekopdrachten
+
+Véhicules en stock
+Voertuigen in voorraad
+
+{} crédits IA
+{} AI-credits
+
+1 crédit = 1 analyse IA en plus quand ta limite du jour est atteinte.
+1 credit = 1 extra AI-analyse als je daglimiet bereikt is.
+
+Gérer ou résilier mon abonnement, mes factures
+Mijn abonnement beheren of opzeggen, mijn facturen
+
+Renoncer au contrat ici (14 jours)
+Hier afzien van de overeenkomst (14 dagen)
+
+Changer de forfait
+Abonnement wijzigen
+
+Conditions de vente
+Verkoopvoorwaarden
+
+Acheter des crédits
+Credits kopen
+
+Acheter
+Kopen
+
+Paiement
+Betaling
+
+Commande en mode test
+Bestelling in testmodus
+
+Ta commande
+Je bestelling
+
+Aucun argent ne sera débité. N'utilise pas ta vraie carte : tape 4242 4242 4242 4242, une date future et n'importe quel code.
+Er wordt geen geld afgeschreven. Gebruik je echte kaart niet: typ 4242 4242 4242 4242, een datum in de toekomst en een willekeurige code.
+
+Tu as 14 jours pour changer d'avis et être remboursé.
+Je hebt 14 dagen om je te bedenken en je geld terug te krijgen.
+
+Commander avec obligation de paiement
+Bestellen met betalingsverplichting
+
+{} · illimité
+{} · onbeperkt
+
+Offert pendant ton essai
+Gratis tijdens je proefperiode
+
+Ton forfait actuel
+Je huidige abonnement
+
+Pas encore disponible
+Nog niet beschikbaar
+
+Choisir {}
+{} kiezen
+
+Réservé : on te prévient en premier à l'ouverture
+Gereserveerd: je hoort het als eerste bij de opening
+
+Réserver Pro
+Pro reserveren
+
+Pas encore en vente. Sans carte et sans engagement.
+Nog niet te koop. Zonder kaart en zonder verplichting.
+
+## ui/screens/AntiScamRadarScreen.kt
+
+Contrôle & Conformité
+Controle & Conformiteit
+
+Radar Anti-Arnaque
+Radar tegen oplichting
+
+Liste des contrôles du véhicule
+Controlelijst van het voertuig
+
+Un score de vigilance sur 100 et la liste des contrôles à faire
+Een waakzaamheidsscore op 100 en de lijst met controles
+
+Aucun véhicule à auditer
+Geen voertuig om te controleren
+
+Analyse d'abord une annonce pour lancer le radar anti-arnaque et la checklist.
+Analyseer eerst een advertentie om de radar en de controlelijst te starten.
+
+Ouvrir l'Analyseur
+Analyse openen
+
+Score de vigilance
+Waakzaamheidsscore
+
+Un score sur 100 qui résume les signes repérés dans l'annonce. Plus il est haut, plus l'annonce semble fiable. Ce n'est ni une preuve de fraude ni une garantie : vérifie toujours les documents et le véhicule sur place.
+Een score op 100 die de signalen in de advertentie samenvat. Hoe hoger, hoe betrouwbaarder de advertentie lijkt. Het is geen bewijs van fraude en geen garantie: controleer altijd de documenten en de auto ter plaatse.
+
+Recommandation : {}
+Advies: {}
+
+Ce qui a déclenché l'alerte :
+Wat het alarm heeft veroorzaakt:
+
+Contrôles encore à faire ({}/{}) : {}{}
+Nog te doen controles ({}/{}): {}{}
+
+Ce score t'aide à rester vigilant. Il s'appuie sur des éléments vérifiables (prix, numéro de châssis, documents, paiements). Ce n'est ni une preuve de fraude ni une garantie de fiabilité.
+Deze score helpt je waakzaam te blijven. Ze steunt op controleerbare elementen (prijs, chassisnummer, documenten, betalingen). Het is geen bewijs van fraude en geen garantie van betrouwbaarheid.
+
+Détail des points à vérifier
+Details van de te controleren punten
+
+Problème • élément trouvé • niveau • contrôle à faire • état
+Probleem • wat is gevonden • niveau • te doen controle • status
+
+Élément trouvé : {}
+Gevonden: {}
+
+Niveau : {} • À faire : {}
+Niveau: {} • Te doen: {}
+
+Contrôles à faire sur place
+Controles ter plaatse
+
+{}/{} contrôles effectués
+{}/{} controles gedaan
+
+Signes à vérifier dans l'annonce
+Signalen om in de advertentie na te gaan
+
+Active chaque signe repéré dans l'annonce ou chez le vendeur
+Zet elk signaal aan dat je in de advertentie of bij de verkoper ziet
+
+{} (-{} points)
+{} (-{} punten)
+
+## ui/screens/CommunityGroupsSection.kt
+
+Donnez un nom au groupe.
+Geef de groep een naam.
+
+Le lien doit commencer par https://
+De link moet beginnen met https://
+
+Collé dans l'app
+Geplakt in de app
+
+Doublon ignoré : aucune nouvelle annonce à ajouter.
+Dubbel genegeerd: geen nieuwe advertentie om toe te voegen.
+
+Ajout auto : {} annonce(s) envoyée(s) dans ton stock.
+Automatisch toegevoegd: {} advertentie(s) naar je voorraad gestuurd.
+
+{} annonce(s) envoyée(s) dans ton stock.
+{} advertentie(s) naar je voorraad gestuurd.
+
+Groupes Facebook, Telegram & WhatsApp ({})
+Facebook-, Telegram- & WhatsApp-groepen ({})
+
+Ajoute tes groupes (même privés) et capte leurs annonces dans Flipus avec 🔍.
+Voeg je groepen toe (ook privé) en haal hun advertenties in Flipus met 🔍.
+
+Afficher les groupes
+Groepen tonen
+
+Chercher groupes FB publics
+Openbare FB-groepen zoeken
+
+Canaux WhatsApp publics
+Openbare WhatsApp-kanalen
+
+Agent de veille groupes
+Groepsbewaking
+
+{} annonce(s) capturée(s) • colle ou partage depuis WhatsApp / Facebook
+{} advertentie(s) opgeslagen • plak of deel vanuit WhatsApp / Facebook
+
+Ajout auto au stock
+Automatisch aan voorraad toevoegen
+
+Actif • une annonce partagée ou collée part directement dans ton stock
+Aan • een gedeelde of geplakte advertentie gaat meteen naar je voorraad
+
+Off • chaque annonce reste dans la boîte de veille
+Uit • elke advertentie blijft in de bewakingslijst
+
+Colle une ou plusieurs annonces ici
+Plak hier een of meer advertenties
+
+Sépare chaque annonce par une ligne vide
+Zet een lege regel tussen de advertenties
+
+Aucune annonce reconnue. Vérifie le prix et sépare les annonces par une ligne vide.
+Geen advertentie herkend. Controleer de prijs en zet een lege regel tussen de advertenties.
+
+Effacer
+Wissen
+
+Dernières annonces captées
+Laatst opgeslagen advertenties
+
+anti-arnaque
+tegen oplichting
+
+ajoutée au stock
+toegevoegd aan voorraad
+
+en attente
+in afwachting
+
+{} autre(s) annonce(s) captée(s)
+{} andere opgeslagen advertentie(s)
+
+Fermer le formulaire
+Formulier sluiten
+
+Ajouter un groupe / une page
+Groep / pagina toevoegen
+
+Nom du groupe
+Naam van de groep
+
+Lien https:// (groupe Facebook, canal t.me, WhatsApp…)
+https://-link (Facebook-groep, t.me-kanaal, WhatsApp…)
+
+Pays d'origine des annonces
+Land van de advertenties
+
+Tous
+Alle
+
+Catégorie dominante
+Hoofdcategorie
+
+Enregistrer le groupe
+Groep opslaan
+
+Aucun groupe pour l'instant. Ajoute tes groupes Facebook/WhatsApp avec leur pays pour retrouver leurs annonces.
+Nog geen groep. Voeg je Facebook-/WhatsApp-groepen toe met hun land om hun advertenties terug te vinden.
+
+Lu à chaque recherche si le canal est public
+Wordt bij elke zoekopdracht gelezen als het kanaal openbaar is
+
+Lien privé : utilise 🔍 pour capter ses annonces
+Privélink: gebruik 🔍 om de advertenties op te halen
+
+Capter les annonces du groupe dans Flipus
+Advertenties van de groep in Flipus halen
+
+Ouvrir le groupe
+Groep openen
+
+Supprimer le groupe
+Groep verwijderen
+
+Capter un groupe Facebook ou Telegram (même privé) : ajoute-le puis appuie sur 🔍. Il s'ouvre dans Flipus : connecte-toi une fois avec ton compte, fais défiler, et chaque annonce affichée est captée. Flipus ne publie rien, ne like rien et ne fait pas défiler à ta place. WhatsApp : appuie sur l'annonce → Partager → Flipus, ou colle-la ci-dessus.
+Advertenties uit een Facebook- of Telegram-groep halen (ook privé): voeg de groep toe en tik op 🔍. Ze opent in Flipus: log één keer in met je account, scrol, en elke getoonde advertentie wordt opgeslagen. Flipus plaatst niets, liket niets en scrolt niet voor jou. WhatsApp: houd de advertentie ingedrukt → Delen → Flipus, of plak ze hierboven.
+
+{} annonce(s) captée(s) dans « {} »
+{} advertentie(s) opgehaald uit “{}”
+
+Aucune nouvelle annonce captée dans « {} ».
+Geen nieuwe advertentie opgehaald uit “{}”.
+
+## ui/screens/CrmPipelineScreen.kt
+
+À contacter
+Te contacteren
+
+En négociation
+In onderhandeling
+
+Acheté
+Gekocht
+
+Archivé
+Gearchiveerd
+
+Fichier inaccessible
+Bestand niet bereikbaar
+
+Stock exporté ({} véhicule(s)).
+Voorraad geëxporteerd ({} voertuig(en)).
+
+Export impossible.
+Exporteren niet gelukt.
+
+Supprimer ce dossier ?
+Dit dossier verwijderen?
+
+{} et son suivi (frais, notes, documents) seront supprimés.
+{} en de opvolging (kosten, notities, documenten) worden verwijderd.
+
+Supprimer
+Verwijderen
+
+Ton stock
+Je voorraad
+
+Du premier appel à la vente
+Van het eerste telefoontje tot de verkoop
+
+Aucune voiture suivie
+Geen auto gevolgd
+
+Suis une annonce depuis Sourcing ou analyse-en une pour ouvrir un dossier.
+Volg een advertentie vanuit Sourcing of analyseer er een om een dossier te openen.
+
+Analyser une annonce
+Een advertentie analyseren
+
+Exporter mon stock (Excel/CSV)
+Mijn voorraad exporteren (Excel/CSV)
+
+Voir tout le stock ({})
+Hele voorraad bekijken ({})
+
+Supprimer véhicule
+Voertuig verwijderen
+
+Vue Client • Clé en main
+Klantweergave • Sleutel-op-de-deur
+
+Réalisée : {}
+Gerealiseerd: {}
+
+Marge est. : {}
+Gesch. marge: {}
+
+Autre statut
+Andere status
+
+Infos client de la voiture
+Klantinfo van de auto
+
+Prix clé en main : {} €
+Prijs alles inbegrepen: {} €
+
+Numéro de châssis : {} • Norme Euro : {}
+Chassisnummer: {} • Euronorm: {}
+
+En cours de vérification
+Wordt gecontroleerd
+
+Flipus Message
+Flipus-bericht
+
+Résumé
+Overzicht
+
+Chiffres
+Cijfers
+
+Frais ({})
+Kosten ({})
+
+Frais
+Kosten
+
+Négociation
+Onderhandeling
+
+Notes & docs ({})
+Notities & docs ({})
+
+Notes & docs
+Notities & docs
+
+Argent investi
+Geïnvesteerd geld
+
+Marge prévue
+Verwachte marge
+
+Marge réalisée
+Gerealiseerde marge
+
+{} véhicule(s) en stock, suivi(s) depuis plus de {} jours
+{} voertuig(en) in voorraad al langer dan {} dagen gevolgd
+
+Stock moyen : {} jour(s) depuis l'ajout
+Gemiddeld in voorraad: {} dag(en) sinds toevoeging
+
+Bilan de la voiture
+Balans van de auto
+
+Prix d'achat
+Aankoopprijs
+
+Frais & remise en état
+Kosten & opknappen
+
+dont {} € saisis
+waarvan {} € ingevuld
+
+Coût total
+Totale kosten
+
+Vente
+Verkoop
+
+Revente réaliste
+Realistische verkoopprijs
+
+Revente estimée
+Geschatte verkoopprijs
+
+estimation indicative, sans annonces similaires
+ruwe schatting, zonder vergelijkbare advertenties
+
+Marge nette
+Nettomarge
+
+{} • Rentabilité {} %
+{} • Rendement {} %
+
+Acomptes et achat payés : {} €
+Betaalde voorschotten en aankoop: {} €
+
+Rappel : {}
+Herinnering: {}
+
+numéro de châssis
+chassisnummer
+
+prix d'achat final
+uiteindelijke aankoopprijs
+
+prix de revente
+verkoopprijs
+
+À compléter : {}
+Nog in te vullen: {}
+
+Modifier les chiffres
+Cijfers aanpassen
+
+Aucun suivi enregistré pour l'instant.
+Nog geen opvolging bewaard.
+
+Prix du marché & import →
+Marktprijs & invoer →
+
+Vérifier l'annonce →
+Advertentie controleren →
+
+Vendeur : {}
+Verkoper: {}
+
+Annonce
+Advertentie
+
+Prix, contact du vendeur & rappel
+Prijs, contact van de verkoper & herinnering
+
+Prix proposé (€)
+Voorgestelde prijs (€)
+
+Achat final (€)
+Uiteindelijke aankoop (€)
+
+Vente (€)
+Verkoop (€)
+
+Nom vendeur / Garage
+Naam verkoper / garage
+
+Téléphone (+32 / +33...)
+Telefoon (+32 / +31...)
+
+Numéro de châssis (VIN)
+Chassisnummer (VIN)
+
+Norme Euro
+Euronorm
+
+Rappel (ex: Relancer le vendeur vendredi 10h)
+Herinnering (bv. verkoper vrijdag om 10 u bellen)
+
+Enregistrer la fiche
+Fiche opslaan
+
+Messages de négociation FR & NL
+Onderhandelingsberichten FR & NL
+
+Offre cible (€)
+Beoogd bod (€)
+
+Arguments (pneus, entretien...)
+Argumenten (banden, onderhoud...)
+
+Rédaction FR / NL en cours...
+Bezig met schrijven FR / NL...
+
+Générer messages FR & NL
+Berichten FR & NL maken
+
+Conseil : {}
+Tip: {}
+
+Version Français (FR)
+Franse versie (FR)
+
+Version Nederlands (NL)
+Nederlandse versie (NL)
+
+Copier
+Kopiëren
+
+Enregistrer
+Opslaan
+
+RÉPARATIONS
+HERSTELLINGEN
+
+Dépenses ({}) & Paiements ({})
+Uitgaven ({}) & Betalingen ({})
+
+CT / CAR-PASS
+KEURING / CAR-PASS
+
+Description de la dépense
+Omschrijving van de uitgave
+
+Ajouter une dépense
+Uitgave toevoegen
+
+Ajouter un paiement (acompte, achat, vente)
+Betaling toevoegen (voorschot, aankoop, verkoop)
+
+Qui / à qui
+Wie / aan wie
+
+Montant €
+Bedrag €
+
+Ajouter ce paiement
+Deze betaling toevoegen
+
+Photos & Documents ({})
+Foto's & Documenten ({})
+
+Ajouter photo
+Foto toevoegen
+
+Ajouter doc
+Document toevoegen
+
+Notes & historique des échanges ({})
+Notities & contactgeschiedenis ({})
+
+Ajouter une note ou un compte-rendu d'appel
+Notitie of gespreksverslag toevoegen
+
+Enregistrer dans l'historique
+Opslaan in de geschiedenis
+
+## ui/screens/DutchPlateCard.kt
+
+Vérifier une plaque néerlandaise
+Een Nederlands kenteken controleren
+
+Kilométrage, contrôle technique et rappels, d'après le registre officiel (RDW). Gratuit. La plaque est envoyée au RDW, rien d'autre.
+Kilometerstand, APK en terugroepacties, volgens het officiële register (RDW). Gratis. Het kenteken gaat naar de RDW, verder niets.
+
+Plaque, par exemple AB-123-C
+Kenteken, bijvoorbeeld AB-123-C
+
+Vérification…
+Controleren…
+
+Vérifier la plaque
+Kenteken controleren
+
+Ce n'est pas une plaque néerlandaise : il faut 6 lettres et chiffres.
+Dit is geen Nederlands kenteken: er zijn 6 letters en cijfers nodig.
+
+Plaque inconnue au registre néerlandais. Vérifie que tu l'as bien recopiée.
+Kenteken niet bekend in het Nederlandse register. Controleer of je het goed hebt overgenomen.
+
+Le registre néerlandais ne répond pas. Vérifie ta connexion et réessaie.
+Het Nederlandse register antwoordt niet. Controleer je verbinding en probeer opnieuw.
+
+Compare la marque, le modèle et l'année avec l'annonce : une plaque peut être recopiée d'une autre voiture.
+Vergelijk merk, model en jaar met de advertentie: een kenteken kan van een andere auto zijn overgenomen.
+
+## ui/screens/ListingAnalyzerScreen.kt
+
+Tout scanner
+Alles scannen
+
+Bonnes affaires < 15k
+Koopjes < 15k
+
+Pépites < 1000
+Topvondsten < 1000
+
+Utilitaires / Pro
+Bestelwagens / Pro
+
+Analyse IA
+AI-analyse
+
+Analyse IA terminée
+AI-analyse klaar
+
+Annonce lue
+Advertentie gelezen
+
+Vérifie la fiche remplie plus bas, puis touche « Enregistrer ce véhicule ».
+Controleer de ingevulde fiche hieronder en tik dan op “Dit voertuig opslaan”.
+
+Annonce collée
+Geplakte advertentie
+
+Essence
+Benzine
+
+Automatique
+Automaat
+
+Saisie manuelle
+Handmatig ingevoerd
+
+Photo annonce #{}
+Foto advertentie #{}
+
+Document véhicule
+Voertuigdocument
+
+Analyse tous sites
+Analyse van alle sites
+
+Un clic : les offres réelles des portails BE · NL · LU · FR · DE · ES
+Eén klik: het echte aanbod van de portalen BE · NL · LU · FR · DE · ES
+
+Analyse IA d'une annonce
+AI-analyse van een advertentie
+
+Colle un lien, ou envoie une capture d'écran
+Plak een link of stuur een schermafbeelding
+
+Colle son lien ou son texte
+Plak de link of de tekst
+
+Replier l'analyse
+Analyse inklappen
+
+Ouvrir l'analyse
+Analyse openen
+
+Lien ou texte de l'annonce
+Link of tekst van de advertentie
+
+Je lis l'annonce...
+Ik lees de advertentie...
+
+Analyser
+Analyseren
+
+Envoyer une capture d'écran
+Schermafbeelding sturen
+
+Lien / texte
+Link / tekst
+
+Manuel
+Handmatig
+
+Remplir à la main ou importer un fichier
+Zelf invullen of een bestand importeren
+
+Choisir un fichier CSV / JSON
+CSV-/JSON-bestand kiezen
+
+Ou coller le contenu CSV / JSON ici
+Of plak de CSV-/JSON-inhoud hier
+
+Importer les véhicules
+Voertuigen importeren
+
+Données manquantes ({})
+Ontbrekende gegevens ({})
+
+Marque *
+Merk *
+
+Modèle *
+Model *
+
+Année
+Jaar
+
+Prix (€)
+Prijs (€)
+
+Carburant
+Brandstof
+
+Boîte
+Versnellingsbak
+
+Ville
+Plaats
+
+VIN (optionnel)
+Chassisnummer (optioneel)
+
+Photos ({})
+Foto's ({})
+
+Modèle
+Model
+
+Inconnue
+Onbekend
+
+Enregistrement...
+Bezig met opslaan...
+
+Enregistrer ce véhicule
+Dit voertuig opslaan
+
+Optionnel : ex. Golf, BMW 320d, utilitaire...
+Optioneel: bv. Golf, BMW 320d, bestelwagen...
+
+Analyse de tous les sites en cours...
+Alle sites worden geanalyseerd...
+
+Scanner tous les sites
+Alle sites scannen
+
+Collecte des offres réelles en cours sur tous les portails BE / FR / DE / NL...
+Het echte aanbod wordt opgehaald op alle portalen BE / FR / DE / NL...
+
+Analyse web indisponible
+Webanalyse niet beschikbaar
+
+Réessayer le scan
+Scan opnieuw proberen
+
+{} offres analysées sur {} sites
+{} advertenties geanalyseerd op {} sites
+
+Temps réel
+Live
+
+Tous ({})
+Alle ({})
+
+Aucune offre retournée
+Geen aanbod gevonden
+
+Appuyez sur « Analyser tous les sites automatiquement » pour relancer le scan.
+Tik op “Alle sites automatisch analyseren” om de scan opnieuw te starten.
+
+Réessayer
+Opnieuw proberen
+
+## ui/screens/MarketAndLezScreen.kt
+
+Prix du marché, bénéfice & import
+Marktprijs, winst & invoer
+
+Annonces similaires, 3 estimations de bénéfice et démarches par pays
+Vergelijkbare advertenties, 3 winstschattingen en stappen per land
+
+Aucun véhicule sélectionné
+Geen voertuig gekozen
+
+Ajoute d'abord une voiture via l'analyse pour comparer son marché, simuler ta marge et vérifier la zone basses émissions.
+Voeg eerst een auto toe via de analyse om de markt te vergelijken, je marge te simuleren en de lage-emissiezone te controleren.
+
+Prix du marché
+Marktprijs
+
+Fiche Client
+Klantfiche
+
+Villes & import
+Steden & invoer
+
+Pays où tu veux vendre
+Land waar je wilt verkopen
+
+Estimation indicative • {} annonce(s) similaire(s) • Date : {}
+Ruwe schatting • {} vergelijkbare advertentie(s) • Datum: {}
+
+Prix bas
+Lage prijs
+
+Prix courant
+Gangbare prijs
+
+Prix haut
+Hoge prijs
+
+Vente prudente
+Voorzichtige verkoop
+
+Vente conseillée
+Aanbevolen verkoop
+
+Vente ambitieuse
+Ambitieuze verkoop
+
+Utiliser ces prix dans le calcul
+Deze prijzen in de berekening gebruiken
+
+Supprimer l'annonce
+Advertentie verwijderen
+
+Fiche Véhicule
+Voertuigfiche
+
+Fiche client copiée
+Klantfiche gekopieerd
+
+Accès aux centres-villes (Belgique)
+Toegang tot de stadscentra (België)
+
+Vérifié le {} • {} • {}
+Gecontroleerd op {} • {} • {}
+
+Importation {} → {}
+Invoer {} → {}
+
+Repères à confirmer sur la source officielle
+Richtpunten, te bevestigen bij de officiële bron
+
+Source officielle • Vérifié le {}
+Officiële bron • Gecontroleerd op {}
+
+1ère immatriculation : {}
+1e inschrijving: {}
+
+Frais estimés : {}
+Geschatte kosten: {}
+
+Consulter la source administrative officielle
+Officiële administratieve bron bekijken
+
+Ajouter des annonces similaires ({})
+Vergelijkbare advertenties toevoegen ({})
+
+Importer
+Importeren
+
+Titre de l'annonce
+Titel van de advertentie
+
+Site trouvé (ex: AutoScout24 DE, mobile.de)
+Gevonden site (bv. AutoScout24 DE, mobile.de)
+
+Ajouter cette annonce
+Deze advertentie toevoegen
+
+PRIX CLIENT TOUT COMPRIS
+KLANTPRIJS ALLES INBEGREPEN
+
+Préparation complète, contrôle mécanique & dossier administratif inclus
+Volledige voorbereiding, mechanische controle & papierwerk inbegrepen
+
+Historique et kilométrage vérifiés ({})
+Geschiedenis en kilometerstand gecontroleerd ({})
+
+Contrôle technique et documents prêts pour immatriculation
+Keuring en documenten klaar voor inschrijving
+
+Essai routier et présentation sur rendez-vous
+Proefrit en bezichtiging op afspraak
+
+Copier la fiche client
+Klantfiche kopiëren
+
+Objectif de bénéfice & prix de vente
+Winstdoel & verkoopprijs
+
+Calcule le prix d'achat max et le prix à afficher au client
+Bereken de maximale aankoopprijs en de prijs voor de klant
+
+Bénéfice souhaité (€)
+Gewenste winst (€)
+
+Prix d'achat max
+Max. aankoopprijs
+
+Conseillé : {} €
+Aanbevolen: {} €
+
+Prix de vente client
+Verkoopprijs voor de klant
+
+Arrondi discret (490/900 €)
+Mooi afronden (490/900 €)
+
+Utiliser ce prix d'achat & ce prix de vente
+Deze aankoop- en verkoopprijs gebruiken
+
+Argumentaire vendeur
+Verkoopargumenten
+
+Argumentaire vendeur copié (sans mention de marge)
+Verkoopargumenten gekopieerd (zonder je marge)
+
+Message vendeur
+Bericht aan verkoper
+
+Annonce client
+Advertentie voor klant
+
+Fiche client copiée (clé en main)
+Klantfiche gekopieerd (alles inbegrepen)
+
+Bénéfice estimé (3 hypothèses)
+Geschatte winst (3 scenario's)
+
+Trois scénarios de revente (prudent, conseillé, ambitieux) à partir du coût total engagé. Le bénéfice réel dépend du prix de vente final, des frais imprévus et du temps de vente.
+Drie verkoopscenario's (voorzichtig, aanbevolen, ambitieus) op basis van de totale kosten. De echte winst hangt af van de uiteindelijke verkoopprijs, onverwachte kosten en de verkooptijd.
+
+Coût total engagé
+Totale kosten
+
+Frais & réparations
+Kosten & herstellingen
+
+Tous les frais sont modifiables manuellement selon le pays ({}).
+Alle kosten kun je zelf aanpassen per land ({}).
+
+Options avancées : TVA, argent bloqué & coûts confirmés / estimés / inconnus
+Geavanceerde opties: btw, vastzittend geld & bevestigde / geschatte / onbekende kosten
+
+Régime marge
+Margeregeling
+
+TVA standard
+Gewone btw
+
+Hors TVA
+Zonder btw
+
+À confirmer
+Te bevestigen
+
+Jours bloqués
+Dagen vast
+
+Taux d'intérêt/an %
+Rente/jaar %
+
+Réserve garantie €
+Garantiereserve €
+
+Frais import €
+Invoerkosten €
+
+Les frais d'import estimés par l'app sont déjà dans Transport / Contrôle (et TVA dans Autres). Laisse « Frais import » à 0 sauf pour un coût en plus, sinon tu les comptes deux fois.
+De door de app geschatte invoerkosten zitten al in Transport / Keuring (en btw in Overige). Laat “Invoerkosten” op 0, behalve voor een extra kost, anders tel je ze dubbel.
+
+Coûts confirmés
+Bevestigde kosten
+
+Coûts estimés
+Geschatte kosten
+
+Coûts inconnus (non chiffrés) : {}
+Onbekende kosten (niet becijferd): {}
+
+Argent bloqué : {} j → {} € • Bénéfice réaliste hors TVA : {} € (rentabilité {})
+Vastzittend geld: {} d → {} € • Realistische winst zonder btw: {} € (rendement {})
+
+Prix d'achat visé : {} € • Achat max conseillé : {} €
+Beoogde aankoopprijs: {} € • Aanbevolen max. aankoop: {} €
+
+Montants achat, frais & revente (€)
+Bedragen aankoop, kosten & verkoop (€)
+
+Prix demandé
+Vraagprijs
+
+Achat négocié
+Onderhandelde aankoop
+
+Déplacement
+Verplaatsing
+
+Immatriculation
+Inschrijving
+
+Contrôle technique
+Keuring
+
+Réparations
+Herstellingen
+
+Nettoyage
+Schoonmaak
+
+Frais admin
+Administratiekosten
+
+Frais de vente
+Verkoopkosten
+
+Autres dépenses
+Andere uitgaven
+
+Prix de revente visés (3 hypothèses)
+Beoogde verkoopprijzen (3 scenario's)
+
+Ambitieux
+Ambitieus
+
+Enregistrer le calcul
+Berekening opslaan
+
+Hypothèse {}
+Scenario {}
+
+Revente {} €
+Verkoop {} €
+
+## ui/screens/MarketplaceSearchScreen.kt
+
+Bonnes affaires
+Koopjes
+
+Pépites < 1k
+Topvondsten < 1k
+
+Citadines < 10k
+Stadsauto's < 10k
+
+Électriques / hybrides
+Elektrisch / hybride
+
+Groupes Facebook
+Facebook-groepen
+
+WhatsApp public
+WhatsApp openbaar
+
+En attente
+In afwachting
+
+Toutes
+Alle
+
+Recherche en direct sur 23 sites • 6 pays
+Live zoeken op 23 sites • 6 landen
+
+Catalogue
+Catalogus
+
+Marque ou modèle : Audi, RS3, Golf…
+Merk of model: Audi, RS3, Golf…
+
+Trouver
+Zoeken
+
+Marques & modèles (liste complète)
+Merken & modellen (volledige lijst)
+
+Prix · ≤ {} €
+Prijs · ≤ {} €
+
+Prix
+Prijs
+
+Année · dès {}
+Jaar · vanaf {}
+
+Pays · {}
+Land · {}
+
+Options
+Opties
+
+Groupes
+Groepen
+
+Langue de recherche
+Zoektaal
+
+Année & kilométrage
+Jaar & kilometerstand
+
+Année min
+Min. jaar
+
+Km max
+Max. km
+
+Électrique
+Elektrisch
+
+Boîte de vitesses
+Versnellingsbak
+
+Manuelle
+Handgeschakeld
+
+Vendeur
+Verkoper
+
+Professionnel
+Handelaar
+
+Norme Euro (filtre pro)
+Euronorm (pro-filter)
+
+Provenance
+Herkomst
+
+Tri des résultats
+Resultaten sorteren
+
+Inclure utilitaires & commerce
+Ook bestelwagens & bedrijfsvoertuigen
+
+Alertes en direct
+Live meldingen
+
+Actif • {}
+Aan • {}
+
+Off • Dernière vérif : {}
+Uit • Laatste controle: {}
+
+Seulement les vraies bonnes affaires
+Alleen echte koopjes
+
+Alerte si 10 % sous le prix courant, import compris, avec au moins 3 annonces comparables
+Melding vanaf 10 % onder de gangbare prijs, invoer inbegrepen, met minstens 3 vergelijkbare advertenties
+
+Veille auto → Stock
+Automatisch volgen → Voorraad
+
+Actif • chaque nouvelle annonce part dans ton stock
+Aan • elke nieuwe advertentie gaat naar je voorraad
+
+Off • les nouvelles annonces restent dans Sourcing
+Uit • nieuwe advertenties blijven in Sourcing
+
+Masquer les options
+Opties verbergen
+
+Recherche en cours sur les sites partenaires…
+Bezig met zoeken op de partnersites…
+
+Recherche web indisponible
+Zoeken op het web niet beschikbaar
+
+Scan en cours… {} annonce(s) déjà reçue(s) sur {} site(s)
+Bezig met scannen… al {} advertentie(s) ontvangen van {} site(s)
+
+Scan en cours sur les sites partenaires…
+Bezig met scannen van de partnersites…
+
+{} annonces • {} sites
+{} advertenties • {} sites
+
+Actualiser les annonces
+Advertenties vernieuwen
+
+{} source(s) désactivée(s) : {}
+{} uitgezette bron(nen): {}
+
+Agent qualité : {} annonce(s) hors sujet retirée(s) — voir
+Kwaliteitscontrole: {} advertentie(s) buiten onderwerp verwijderd — bekijken
+
+Retirées par l'agent qualité
+Verwijderd door de kwaliteitscontrole
+
+(sans titre)
+(zonder titel)
+
+vérifié par l'IA
+gecontroleerd door AI
+
+{} doublon(s) fusionné(s) entre sources (même annonce ou véhicule similaire)
+{} dubbele samengevoegd tussen bronnen (zelfde advertentie of vergelijkbaar voertuig)
+
+Tri : {}
+Sorteren: {}
+
+Vraies affaires ({})
+Echte koopjes ({})
+
+Prix en baisse ({})
+Prijs gedaald ({})
+
+Aucune annonce trouvée
+Geen advertentie gevonden
+
+Toutes les sources sont désactivées
+Alle bronnen staan uit
+
+Pas de vraie bonne affaire dans ce scan
+Geen echt koopje in deze scan
+
+Aucune annonce pour ce filtre
+Geen advertentie voor dit filter
+
+Essaie un mot-clé plus large ou change de marché.
+Probeer een ruimer zoekwoord of een andere markt.
+
+Réactive une source dans « Sources actives » ou relance la recherche.
+Zet een bron weer aan bij “Actieve bronnen” of zoek opnieuw.
+
+Aucune annonce n'est 10 % sous le prix courant, import compris. Active les alertes pour être prévenu.
+Geen enkele advertentie is 10 % onder de gangbare prijs, invoer inbegrepen. Zet meldingen aan om bericht te krijgen.
+
+Sélectionne « Tous » les sites ou relance la recherche.
+Kies “Alle” sites of zoek opnieuw.
+
+Relancer la recherche
+Opnieuw zoeken
+
+{} autre(s) annonce(s) trouvée(s)
+{} andere advertentie(s) gevonden
+
+Le forfait Gratuit montre {} résultats par recherche. Passe à Pro pour tout voir.
+Met Gratis zie je {} resultaten per zoekopdracht. Neem Pro om alles te zien.
+
+Voir les offres →
+Aanbod bekijken →
+
+Ouvrir un site directement ({})
+Een site rechtstreeks openen ({})
+
+Afficher les sites
+Sites tonen
+
+Réseaux & Europe
+Netwerken & Europa
+
+Hybride rechargeable
+Plug-inhybride
+
+## ui/screens/QuickAlertCard.kt
+
+Tape d'abord une marque ou un modèle, par exemple « volkswagen ».
+Typ eerst een merk of model, bijvoorbeeld “volkswagen”.
+
+Limite du forfait Gratuit atteinte : {} recherches. Supprime une alerte ou passe à Pro.
+Limiet van Gratis bereikt: {} zoekopdrachten. Verwijder een melding of neem Pro.
+
+Activation…
+Wordt aangezet…
+
+Alerte active ✓
+Melding actief ✓
+
+M'alerter
+Waarschuw mij
+
+Tu surveilles déjà cette recherche. Touche le bouton pour la renvoyer au serveur.
+Je volgt deze zoekopdracht al. Tik op de knop om ze opnieuw naar de server te sturen.
+
+Reçois une notification dès qu'une nouvelle annonce sort pour cette recherche.
+Krijg een melding zodra er een nieuwe advertentie voor deze zoekopdracht verschijnt.
+
+L'alerte garde la recherche, le pays, le prix, l'année, les km, le carburant et la boîte. Le type de vendeur, le type de véhicule et la norme Euro ne comptent pas.
+De melding onthoudt je zoekwoord, land, prijs, jaar, km, brandstof en versnellingsbak. Soort verkoper, soort voertuig en euronorm tellen niet mee.
+
+Les notifications sont bloquées : autorise-les dans Paramètres Android > Applications > Flipus.
+Meldingen zijn geblokkeerd: sta ze toe in Android-instellingen > Apps > Flipus.
+
+Fermer mes alertes
+Mijn meldingen sluiten
+
+Voir et régler mes alertes
+Mijn meldingen bekijken en instellen
+
+## ui/screens/SavedSearchesSection.kt
+
+Notifications Android autorisées : les alertes arriveront en arrière-plan.
+Android-meldingen toegestaan: ze komen ook binnen op de achtergrond.
+
+Notifications refusées : les alertes restent visibles dans l'historique de l'app.
+Meldingen geweigerd: je vindt ze wel in de geschiedenis van de app.
+
+Recherches sauvegardées & alertes
+Bewaarde zoekopdrachten & meldingen
+
+{}/{} recherche(s) (Gratuit)
+{}/{} zoekopdracht(en) (Gratis)
+
+{} recherche(s)
+{} zoekopdracht(en)
+
+{} alerte(s) non lue(s)
+{} ongelezen melding(en)
+
+Notifications Android désactivées : les alertes seront seulement enregistrées dans l'historique.
+Android-meldingen staan uit: ze worden alleen in de geschiedenis bewaard.
+
+Autoriser
+Toestaan
+
+Sauvegarder la recherche actuelle
+Huidige zoekopdracht bewaren
+
+Astuce : saisissez une marque, un modèle ou un budget avant de sauvegarder.
+Tip: vul een merk, model of budget in voordat je bewaart.
+
+Nouvelle recherche surveillée
+Nieuwe gevolgde zoekopdracht
+
+Modifier la recherche
+Zoekopdracht aanpassen
+
+Requête : {} • Pays : {}
+Zoekwoord: {} • Land: {}
+
+Toutes opportunités auto
+Alle autokansen
+
+Filtre max : {} €
+Max. filter: {} €
+
+Les filtres enregistrés de cette recherche sont conservés. Seuls son nom et ses règles d'alerte changent ici.
+De bewaarde filters van deze zoekopdracht blijven staan. Alleen de naam en de meldingsregels veranderen hier.
+
+Nom de la recherche
+Naam van de zoekopdracht
+
+Ex: Golf 7 diesel < 12k
+Bv. Golf 7 diesel < 12k
+
+Fréquence de vérification
+Hoe vaak controleren
+
+Android groupe les vérifications en arrière-plan (minimum 15 min) et peut les décaler pour économiser la batterie.
+Android bundelt controles op de achtergrond (minstens 15 min) en kan ze uitstellen om de batterij te sparen.
+
+Tu ne reçois une alerte que si l'annonce est au moins 10 % sous le prix d'au moins 3 annonces similaires de ton pays de revente, frais d'import compris, avec un bénéfice estimé positif et sans signal d'arnaque. Les nouvelles annonces et baisses de prix seules ne déclenchent rien.
+Je krijgt alleen een melding als de advertentie minstens 10 % onder de prijs van minstens 3 vergelijkbare advertenties in je verkoopland ligt, invoerkosten inbegrepen, met een positieve geschatte winst en zonder teken van oplichting. Alleen een nieuwe advertentie of een prijsdaling is niet genoeg.
+
+Nouvelle annonce détectée
+Nieuwe advertentie gevonden
+
+Baisse de prix
+Prijsdaling
+
+Baisse minimale (%)
+Minimale daling (%)
+
+Opportunité sous le prix du marché
+Kans onder de marktprijs
+
+Écart minimal sous le marché (%)
+Minimaal verschil met de markt (%)
+
+Compare l'annonce aux véhicules similaires (marque, modèle, année et kilométrage proches) trouvés dans la même recherche. Il faut au moins 3 comparables, sinon aucune alerte marché n'est envoyée.
+Vergelijkt de advertentie met soortgelijke voertuigen (merk, model, jaar en kilometerstand in de buurt) uit dezelfde zoekopdracht. Er zijn minstens 3 vergelijkbare nodig, anders komt er geen marktmelding.
+
+Prix dans un budget cible
+Prijs binnen een doelbudget
+
+Budget cible (€)
+Doelbudget (€)
+
+Objectif de marge pour l'estimation (%)
+Beoogde marge voor de schatting (%)
+
+Limite du plan Gratuit atteinte : {} recherches sauvegardées. Passe à Pro pour en ajouter plus.
+Limiet van Gratis bereikt: {} bewaarde zoekopdrachten. Neem Pro om er meer toe te voegen.
+
+Recherche « {} » enregistrée. Active les notifs pour recevoir les alertes.
+Zoekopdracht “{}” bewaard. Zet meldingen aan om ze te krijgen.
+
+Sauvegarder
+Bewaren
+
+Toutes opportunités
+Alle kansen
+
+VRAIES AFFAIRES
+ECHTE KOOPJES
+
+BAISSE ≥ {} %
+DALING ≥ {} %
+
+MARCHÉ ≥ {} %
+MARKT ≥ {} %
+
+Surveillance en pause.
+Volgen gepauzeerd.
+
+Fréquence désactivée.
+Frequentie uitgeschakeld.
+
+Dernier essai en échec : {}
+Laatste poging mislukt: {}
+
+Dernière vérification : {} • {}
+Laatste controle: {} • {}
+
+Pas encore lancée. Lance-la une première fois pour démarrer le suivi.
+Nog niet gestart. Start ze één keer om het volgen te beginnen.
+
+La vérification sera retentée automatiquement au prochain passage.
+De controle wordt bij de volgende ronde automatisch opnieuw geprobeerd.
+
+Vérification...
+Controleren...
+
+Recherche introuvable.
+Zoekopdracht niet gevonden.
+
+Lancer
+Starten
+
+Modifier
+Aanpassen
+
+Recherche « {} » supprimée.
+Zoekopdracht “{}” verwijderd.
+
+Aucune recherche sauvegardée. Sauvegardez la recherche actuelle pour recevoir des alertes en arrière-plan : nouvelle annonce, baisse de prix, opportunité sous le marché ou budget cible.
+Geen bewaarde zoekopdracht. Bewaar de huidige zoekopdracht om meldingen op de achtergrond te krijgen: nieuwe advertentie, prijsdaling, kans onder de markt of doelbudget.
+
+Historique des alertes ({})
+Geschiedenis van meldingen ({})
+
+Tout lu
+Alles gelezen
+
+Les {} alertes plus anciennes sont aussi conservées dans l'historique local.
+De {} oudere meldingen worden ook in de lokale geschiedenis bewaard.
+
+Marquer lu
+Als gelezen markeren
+
+## ui/screens/SettingsScreen.kt
+
+Sauvegarde exportée.
+Back-up geëxporteerd.
+
+Export impossible : {}
+Exporteren niet gelukt: {}
+
+Fichier vide, illisible ou trop volumineux (max 10 Mo).
+Bestand leeg, onleesbaar of te groot (max. 10 MB).
+
+Importer cette sauvegarde ?
+Deze back-up importeren?
+
+Les véhicules déjà présents sont ignorés. Les dates d'ajout repartent du jour de l'import.
+Voertuigen die er al zijn, worden overgeslagen. De datum van toevoeging wordt de dag van de import.
+
+Mon espace
+Mijn ruimte
+
+Ton forfait, tes crédits et ton compte
+Je abonnement, je credits en je account
+
+Ton forfait et ton compte
+Je abonnement en je account
+
+Compte Google
+Google-account
+
+Sans compte
+Zonder account
+
+Synchronisation cloud active
+Cloudsynchronisatie actief
+
+Sans compte · tout reste sur ton téléphone
+Zonder account · alles blijft op je telefoon
+
+Synchro cloud
+Cloudsynchronisatie
+
+Ton nom ou ta société
+Je naam of je bedrijf
+
+Où tu revends
+Waar je verkoopt
+
+Ça guide tes prix de revente.
+Dit bepaalt je verkoopprijzen.
+
+Ta région en Belgique
+Je gewest in België
+
+Pour la taxe d'immatriculation affichée sur les cartes (info, payée par celui qui immatricule).
+Voor de inschrijvingstaks op de kaarten (ter info, betaald door wie de auto inschrijft).
+
+Marge visée (%)
+Beoogde marge (%)
+
+Déconnecter ce compte
+Dit account uitloggen
+
+Connexion...
+Inloggen...
+
+Se connecter
+Inloggen
+
+Connecte-toi pour garder ton stock et ton forfait sur tous tes appareils.
+Log in om je voorraad en je abonnement op al je toestellen te houden.
+
+Sites de recherche
+Zoeksites
+
+On cherche les annonces sur 23 sites dans 6 pays : AutoScout24, 2ememain, Autohero, Kleinanzeigen, Marktplaats, ParuVendu…
+We zoeken advertenties op 23 sites in 6 landen: AutoScout24, 2dehands, Autohero, Kleinanzeigen, Marktplaats, ParuVendu…
+
+Choisir mes sites dans Sourcing
+Mijn sites kiezen in Sourcing
+
+Alertes actives • {}
+Meldingen aan • {}
+
+Alertes en pause • {}
+Meldingen gepauzeerd • {}
+
+Nouvelles annonces · {}
+Nieuwe advertenties · {}
+
+Masquer
+Verbergen
+
+Comment marchent les alertes
+Hoe de meldingen werken
+
+Quand l'app est ouverte, elle vérifie environ toutes les minutes. Quand elle est fermée, Android vérifie moins souvent (souvent toutes les 15 minutes). Les groupes privés ne sont pas lus automatiquement.
+Als de app open is, controleert ze ongeveer elke minuut. Als ze dicht is, controleert Android minder vaak (meestal om de 15 minuten). Privégroepen worden niet automatisch gelezen.
+
+Tester une alerte
+Een melding testen
+
+Suivi des annonces de ton stock
+Advertenties van je voorraad volgen
+
+Désactivé
+Uitgeschakeld
+
+Aucune annonce à suivre pour l'instant
+Nog geen advertentie om te volgen
+
+{} annonce(s) suivie(s) • vérif. chaque jour
+{} gevolgde advertentie(s) • elke dag gecontroleerd
+
+L'app rouvre les annonces des voitures de ton stock pas encore achetées (à contacter, visite, négo) et te prévient si le prix baisse ou si l'annonce disparaît. Certains sites bloquent cette vérification : dans ce cas rien ne change.
+De app opent opnieuw de advertenties van de auto's in je voorraad die je nog niet hebt gekocht (te contacteren, bezoek, onderhandeling) en waarschuwt je als de prijs daalt of de advertentie verdwijnt. Sommige sites blokkeren deze controle: dan verandert er niets.
+
+Vérification en cours…
+Bezig met controleren…
+
+Vérifier maintenant
+Nu controleren
+
+Compte & sauvegarde
+Account & back-up
+
+Tes données sont synchronisées sur ton compte. Tu peux te déconnecter depuis ton profil.
+Je gegevens zijn gesynchroniseerd met je account. Je kunt uitloggen via je profiel.
+
+Tes données restent sur ce téléphone tant que tu n'actives pas la synchro Google.
+Je gegevens blijven op deze telefoon zolang je de Google-synchronisatie niet aanzet.
+
+Exporter ma sauvegarde
+Mijn back-up exporteren
+
+Importer une sauvegarde
+Een back-up importeren
+
+Astuce : exporte en local, connecte-toi avec Google, puis importe pour passer ton stock sur ton compte.
+Tip: exporteer lokaal, log in met Google en importeer dan om je voorraad naar je account te brengen.
+
+Installer la version {}
+Versie {} installeren
+
+Masquer les alertes
+Meldingen verbergen
+
+Alertes et historique ({})
+Meldingen en geschiedenis ({})
+
+Aucune notification enregistrée.
+Geen melding bewaard.
+
+Lu
+Gelezen
+
+## ui/screens/SourcingCatalogScreen.kt
+
+Catalogue de sourcing
+Sourcingcatalogus
+
+Tous les marchés, catégories et filtres en pages prêtes à ouvrir
+Alle markten, categorieën en filters als kant-en-klare pagina's
+
+{} pages
+{} pagina's
+
+1. Marché
+1. Markt
+
+2. Langue
+2. Taal
+
+3. Catégorie
+3. Categorie
+
+Les filtres de la recherche (prix, année, km, carburant, boîte, vendeur, tri, provenance) sont repris dans chaque lien. Les annonces affichées dans l'app sont aussi filtrées localement, y compris sur la norme Euro.
+De zoekfilters (prijs, jaar, km, brandstof, versnellingsbak, verkoper, sortering, herkomst) zitten in elke link. De advertenties in de app worden ook lokaal gefilterd, ook op euronorm.
+
+Aucun site pour ce marché. Choisis « Tous » ou « Benelux ».
+Geen site voor deze markt. Kies “Alle” of “Benelux”.
+
+Réseaux sociaux & Europe
+Sociale netwerken & Europa
+
+Belgique / België
+België
+
+Pays-Bas / Nederland
+Nederland
+
+Luxembourg / Lëtzebuerg
+Luxemburg
+
+Allemagne / Deutschland
+Duitsland
+
+Espagne / España
+Spanje
+
+Ouvrir
+Openen
+
+## ui/screens/TerminalDashboardScreen.kt
+
+Catalogue Véhicules
+Voertuigcatalogus
+
+Mon activité Achat-Revente
+Mijn aan- en verkoop
+
+Vue client : tes marges et prix d'achat sont cachés
+Klantweergave: je marges en aankoopprijzen zijn verborgen
+
+Appuie sur « Suivre » sur une annonce pour suivre ta marge
+Tik op “Volgen” bij een advertentie om je marge te volgen
+
+Ton stock et tes bénéfices, en temps réel
+Je voorraad en je winst, live
+
+DOSSIERS EN COURS
+LOPENDE DOSSIERS
+
+BÉNÉFICE RÉALISÉ (VENTES TERMINÉES)
+GEREALISEERDE WINST (AFGERONDE VERKOPEN)
+
+(Vue Client)
+(Klantweergave)
+
+Suivis
+Gevolgd
+
+En négo
+In onderh.
+
+Vendus
+Verkocht
+
+Si tout se vend : +{} € — une estimation, pas un bénéfice garanti
+Als alles verkocht raakt: +{} € — een schatting, geen gegarandeerde winst
+
+Visites prévues : {} • En préparation : {} • En vente : {}
+Geplande bezoeken: {} • In voorbereiding: {} • Te koop: {}
+
+Ouvrir mon stock →
+Mijn voorraad openen →
+
+Configure ton espace
+Stel je ruimte in
+
+Ton nom, ton marché de revente et ta marge visée.
+Je naam, je verkoopmarkt en je beoogde marge.
+
+Configurer
+Instellen
+
+Bénéfice réalisé
+Gerealiseerde winst
+
+6 PAYS
+6 LANDEN
+
+Ta prochaine bonne affaire t'attend.
+Je volgende goede deal wacht op je.
+
+On fouille les annonces de 6 pays, on calcule tes frais et on te sort les meilleurs plans.
+We doorzoeken advertenties in 6 landen, berekenen je kosten en tonen je de beste deals.
+
+Colle le lien d'une annonce ou envoie une capture d'écran : l'IA lit le véhicule, le prix et les signes d'arnaque.
+Plak de link van een advertentie of stuur een schermafbeelding: de AI leest het voertuig, de prijs en tekenen van oplichting.
+
+Colle le lien ou le texte d'une annonce : Flipus remplit la fiche avec ce qu'il y trouve.
+Plak de link of de tekst van een advertentie: Flipus vult de fiche in met wat het vindt.
+
+Coller une annonce
+Een advertentie plakken
+
+{} nouv.
+{} nieuw
+
+Actif · {}
+Aan · {}
+
+Je te préviens dès qu'une annonce sort · {}
+Ik waarschuw je zodra er een advertentie verschijnt · {}
+
+Opportunités du jour ({})
+Kansen van vandaag ({})
+
+Opportunités du jour
+Kansen van vandaag
+
+Annonces en direct des sites partenaires
+Live advertenties van de partnersites
+
+Tout voir
+Alles bekijken
+
+Analyse automatique des sites en cours…
+De sites worden automatisch geanalyseerd…
+
+Le scan ne répond pas pour l'instant
+De scan antwoordt nu niet
+
+Rien trouvé pour l'instant
+Nog niets gevonden
+
+Lance un scan pour dénicher des voitures.
+Start een scan om auto's te vinden.
+
+Lancer un scan
+Een scan starten
+
+{} annonce(s) trouvée(s), aucune affaire nette
+{} advertentie(s) gevonden, geen duidelijk koopje
+
+Rien d'exceptionnel pour l'instant. Jette un œil dans Sourcing.
+Nog niets bijzonders. Neem een kijkje in Sourcing.
+
+Voir dans Sourcing
+Bekijken in Sourcing
+
+Les meilleurs plans du jour
+De beste deals van vandaag
+
+{} vraie(s) bonne(s) affaire(s) : 10 % sous le prix courant, import compris
+{} echt(e) koopje(s): 10 % onder de gangbare prijs, invoer inbegrepen
+
+À garder à l'œil
+In de gaten te houden
+
+Prix en baisse, nouveautés ou bons plans à confirmer
+Gedaalde prijzen, nieuwe of goede deals om te bevestigen
+
+Sélection disponible
+Beschikbare selectie
+
+Mes meilleures opportunités
+Mijn beste kansen
+
+Fiches véhicules prêtes à présenter
+Voertuigfiches klaar om te tonen
+
+Dossiers suivis classés par marge nette estimée
+Gevolgde dossiers gesorteerd op geschatte nettomarge
+
+Achat {} € • marge {}
+Aankoop {} € • marge {}
+
+Mes véhicules suivis ({})
+Mijn gevolgde voertuigen ({})
+
+Voir le détail, vérifier l'annonce ou suivre la vente
+Details bekijken, advertentie controleren of verkoop volgen
+
+Vérifier
+Controleren
+
+Alertes récentes
+Recente meldingen
+
+Est-ce que ça vaut le coup ?
+Is het de moeite waard?
+
+Calcule le temps que l'app te fait gagner
+Bereken hoeveel tijd de app je bespaart
+
+Ce que l'app t'apporte
+Wat de app je oplevert
+
+Repérer les bonnes annonces dans plusieurs pays • comparer les prix • voir ton prix max d'achat • préparer ta négociation • suivre ton dossier dans ton stock.
+Goede advertenties in meerdere landen vinden • prijzen vergelijken • je max. aankoopprijs zien • je onderhandeling voorbereiden • je dossier in je voorraad volgen.
+
+Ton activité : {} voitures suivies · {} vendues · {} en négo
+Je activiteit: {} gevolgde auto's · {} verkocht · {} in onderhandeling
+
+Ces chiffres viennent de tes vrais dossiers. Les estimations dépendent des annonces trouvées : ce n'est ni une marge ni une vente garantie.
+Deze cijfers komen uit je echte dossiers. De schattingen hangen af van de gevonden advertenties: het is geen gegarandeerde marge of verkoop.
+
+Calcule ton seuil de rentabilité
+Bereken vanaf wanneer het rendeert
+
+Mets tes propres chiffres. Le temps gagné, c'est toi qui l'estimes, l'app ne le mesure pas.
+Vul je eigen cijfers in. De bespaarde tijd schat je zelf, de app meet die niet.
+
+Tarif €/mois
+Prijs €/maand
+
+Coût €/h
+Kosten €/u
+
+Temps gagné estimé : {} €/mois • rentable dès {} dossiers/mois • reste indicatif après abonnement : {} €
+Geschatte tijdwinst: {} €/maand • rendabel vanaf {} dossiers/maand • blijft indicatief na abonnement: {} €
+
+Remplis les quatre champs pour voir ton seuil. On n'invente aucun prix d'abonnement.
+Vul de vier velden in om je drempel te zien. We verzinnen geen abonnementsprijs.
+
+Vendus {}
+Verkocht {}
+
+Bons plans {}
+Goede deals {}
+
+En négo {}
+In onderh. {}
+
+À vérifier {}
+Te controleren {}
+
+## ui/viewmodel/AutoFlipViewModel.kt
+
+Fais une capture d'écran de l'annonce et envoie-la avec le bouton juste en dessous.
+Maak een schermafbeelding van de advertentie en stuur ze met de knop hieronder.
+
+Copie le texte de l'annonce et colle-le ici.
+Kopieer de tekst van de advertentie en plak hem hier.
+
+Erreur de chargement Firestore
+Laadfout Firestore
+
+Suivi activé : l'app revérifie chaque jour les annonces de ton stock (prix, annonce retirée).
+Volgen staat aan: de app controleert elke dag de advertenties van je voorraad (prijs, advertentie verwijderd).
+
+Suivi des annonces du stock désactivé.
+Volgen van de advertenties in je voorraad staat uit.
+
+{} changement(s) sur tes annonces suivies : regarde les rappels dans ton stock.
+{} wijziging(en) bij je gevolgde advertenties: bekijk de herinneringen in je voorraad.
+
+Aucune annonce à suivre : ajoute des annonces à ton stock (avant achat).
+Geen advertentie om te volgen: voeg advertenties toe aan je voorraad (voor aankoop).
+
+{} annonce(s) vérifiée(s) : pas de changement (certains sites bloquent la vérification).
+{} advertentie(s) gecontroleerd: geen verandering (sommige sites blokkeren de controle).
+
+Baisse de prix sur {} annonce(s) suivie(s) : {} passe à {} €.
+Prijsdaling bij {} gevolgde advertentie(s): {} kost nu {} €.
+
+Alertes uniquement pour les vraies bonnes affaires (au moins 10 % sous le marché, import compris).
+Alleen meldingen voor echte koopjes (minstens 10 % onder de markt, invoer inbegrepen).
+
+Alertes pour toutes les nouvelles annonces.
+Meldingen voor alle nieuwe advertenties.
+
+Marges cachées : tu peux montrer ton écran à un vendeur ou un acheteur, tes prix d'achat et marges sont masqués.
+Marges verborgen: je kunt je scherm aan een verkoper of koper tonen, je aankoopprijzen en marges zijn verborgen.
+
+Marges visibles : prix d'achat, marges et seuils de négociation affichés.
+Marges zichtbaar: aankoopprijzen, marges en onderhandelingsgrenzen worden getoond.
+
+Veille auto activée : chaque nouvelle annonce trouvée part directement dans ton stock.
+Automatisch volgen aan: elke nieuwe advertentie gaat meteen naar je voorraad.
+
+Veille auto désactivée : les nouvelles annonces restent dans les résultats.
+Automatisch volgen uit: nieuwe advertenties blijven in de resultaten.
+
+Impossible d'ajouter ces annonces au stock ({} erreur(s)).
+Deze advertenties konden niet aan de voorraad worden toegevoegd ({} fout(en)).
+
+Aucune nouvelle annonce à ajouter (doublon ou texte sans prix).
+Geen nieuwe advertentie om toe te voegen (dubbel of tekst zonder prijs).
+
+1 annonce ajoutée au stock depuis le groupe.
+1 advertentie uit de groep aan de voorraad toegevoegd.
+
+{} annonces ajoutées au stock depuis les groupes.
+{} advertenties uit de groepen aan de voorraad toegevoegd.
+
+1 nouvelle annonce ajoutée au stock automatiquement.
+1 nieuwe advertentie automatisch aan de voorraad toegevoegd.
+
+{} nouvelles annonces ajoutées au stock automatiquement.
+{} nieuwe advertenties automatisch aan de voorraad toegevoegd.
+
+Colle d'abord le texte de l'annonce, puis lance l'analyse.
+Plak eerst de tekst van de advertentie en start dan de analyse.
+
+Analyse locale — l'IA n'a pas répondu : {}
+Lokale analyse — de AI heeft niet geantwoord: {}
+
+Colle d'abord le lien ou le texte de l'annonce.
+Plak eerst de link of de tekst van de advertentie.
+
+Facebook ne montre ses annonces qu'aux membres connectés. {}
+Facebook toont advertenties alleen aan ingelogde leden. {}
+
+Analyse locale — Telegram interdit d'envoyer ses annonces à une IA
+Lokale analyse — Telegram verbiedt om advertenties naar een AI te sturen
+
+Flipus ne lit pas les images. {}
+Flipus leest geen afbeeldingen. {}
+
+Impossible d'ouvrir cette image. Essaie avec une autre capture.
+Deze afbeelding kan niet worden geopend. Probeer een andere schermafbeelding.
+
+L'IA n'a pas pu lire la capture : {}.
+De AI kon de schermafbeelding niet lezen: {}.
+
+Je n'ai pas trouvé d'annonce de véhicule ici. {}
+Ik heb hier geen voertuigadvertentie gevonden. {}
+
+Véhicule enregistré dans le terminal ({}).
+Voertuig opgeslagen ({}).
+
+Erreur lors de la sauvegarde.
+Fout bij het opslaan.
+
+Aucun véhicule valide détecté dans le fichier importé.
+Geen geldig voertuig gevonden in het geïmporteerde bestand.
+
+{} véhicule(s) importé(s) et analysé(s).
+{} voertuig(en) geïmporteerd en geanalyseerd.
+
+Format CSV/JSON invalide : {}
+Ongeldig CSV-/JSON-formaat: {}
+
+Paramètres de rentabilité enregistrés.
+Rendementsinstellingen opgeslagen.
+
+Échec de la mise à jour.
+Bijwerken mislukt.
+
+Prix de revente (Prudent / Conseillé / Ambitieux) appliqués au calculateur.
+Verkoopprijzen (Voorzichtig / Aanbevolen / Ambitieus) overgenomen in de berekening.
+
+Erreur lors de l'application.
+Fout bij het toepassen.
+
+Annonce similaire ajoutée pour le marché {}.
+Vergelijkbare advertentie toegevoegd voor de markt {}.
+
+Impossible d'ajouter l'annonce.
+De advertentie kon niet worden toegevoegd.
+
+Aucune annonce valide trouvée dans le fichier.
+Geen geldige advertentie gevonden in het bestand.
+
+{} annonce(s) importée(s) pour {}.
+{} advertentie(s) geïmporteerd voor {}.
+
+Impossible d'importer le fichier.
+Het bestand kon niet worden geïmporteerd.
+
+Impossible de lire le fichier : {}
+Het bestand kan niet worden gelezen: {}
+
+Erreur mise à jour radar.
+Fout bij het bijwerken van de radar.
+
+Erreur checklist.
+Fout bij de controlelijst.
+
+Impossible de changer le statut.
+De status kan niet worden gewijzigd.
+
+Fiche mise à jour.
+Fiche bijgewerkt.
+
+Erreur mise à jour fiche.
+Fout bij het bijwerken van de fiche.
+
+Dépense ajoutée ({} €).
+Uitgave toegevoegd ({} €).
+
+Erreur ajout dépense.
+Fout bij het toevoegen van de uitgave.
+
+Transaction {} enregistrée.
+Transactie {} opgeslagen.
+
+Erreur transaction.
+Fout bij de transactie.
+
+{} ajouté(e) au dossier.
+{} toegevoegd aan het dossier.
+
+Erreur ajout pièce.
+Fout bij het toevoegen van het stuk.
+
+Note enregistrée.
+Notitie opgeslagen.
+
+Erreur enregistrement note.
+Fout bij het opslaan van de notitie.
+
+Échec génération messages FR/NL.
+Berichten FR/NL maken is mislukt.
+
+Véhicule supprimé.
+Voertuig verwijderd.
+
+Erreur suppression.
+Fout bij het verwijderen.
+
+Paramètres enregistrés.
+Instellingen opgeslagen.
+
+Erreur paramètres.
+Fout bij de instellingen.
+
+Stock pas encore chargé : réessayez dans quelques secondes.
+Voorraad nog niet geladen: probeer over enkele seconden opnieuw.
+
+Import terminé : {}.
+Import klaar: {}.
+
+Sauvegarde invalide.
+Ongeldige back-up.
+
+Import impossible : {}
+Importeren niet gelukt: {}
+
+erreur inconnue
+onbekende fout
+
+## ui/viewmodel/LiveMarketplaceController.kt
+
+Dernier scan : {}
+Laatste scan: {}
+
+Dernier scan
+Laatste scan
+
+Alertes activées : je regarde chaque minute et je te préviens dès qu'une annonce sort.
+Meldingen aan: ik kijk elke minuut en waarschuw je zodra er een advertentie verschijnt.
+
+Alertes en pause.
+Meldingen gepauzeerd.
+
+Serveur Flipus
+Flipus-server
+
+Impossible de charger les annonces web en direct.
+De live webadvertenties kunnen niet worden geladen.
+
+Recherche web en direct indisponible pour le moment.
+Live zoeken op het web is nu niet beschikbaar.
+
+Prix de revente {} ajouté pour {} annonce(s) étrangère(s).
+Verkoopprijs {} toegevoegd voor {} buitenlandse advertentie(s).
+
+à l'instant
+zojuist
+
+Mis à jour à {}
+Bijgewerkt om {}
+
+{} nouvelle(s) offre(s) détectée(s) !
+{} nieuwe advertentie(s) gevonden!
+
+## data/account/AccountApi.kt
+
+Pas de réponse du serveur. Vérifie ta connexion et réessaie.
+Geen antwoord van de server. Controleer je verbinding en probeer opnieuw.
+
+Ta connexion a expiré. Déconnecte-toi, reconnecte-toi, puis réessaie.
+Je sessie is verlopen. Log uit, log weer in en probeer opnieuw.
+
+La suppression n'a pas pu se terminer. Réessaie dans quelques minutes : elle reprendra où elle s'est arrêtée. Si ça continue, écris à {}.
+Het verwijderen is niet afgerond. Probeer over enkele minuten opnieuw: het gaat verder waar het gestopt is. Blijft het misgaan, mail dan naar {}.
+
+La suppression n'est pas disponible dans cette version. Écris à {} depuis l'adresse de ton compte et on le supprime pour toi.
+Verwijderen kan niet in deze versie. Mail naar {} vanaf het adres van je account en wij verwijderen het voor je.
+
+## data/ai/AiCallSupport.kt
+
+délai
+time-out
+
+Service IA lent
+AI-dienst traag
+
+Service IA indisponible
+AI-dienst niet beschikbaar
+
+## data/ai/AiGateway.kt
+
+Lecture de capture indisponible
+Schermafbeelding lezen niet beschikbaar
+
+## data/ai/AutoFlipAiService.kt
+
+L'IA est coupée dans cette version.
+De AI staat uit in deze versie.
+
+## data/ai/LiveSearchUseCase.kt
+
+Aucune annonce trouvée sur les portails web.
+Geen advertentie gevonden op de webportalen.
+
+Recherche web indisponible.
+Zoeken op het web niet beschikbaar.
+
+## data/alerts/SavedSearchAlertRunner.kt
+
+Erreur inattendue pendant la vérification.
+Onverwachte fout tijdens de controle.
+
+Échec de la vérification : {}
+Controle mislukt: {}
+
+({} source(s) en échec)
+({} bron(nen) mislukt)
+
+Recherche indisponible (réseau ou sources).
+Zoeken niet mogelijk (netwerk of bronnen).
+
+## data/alerts/ServerAlertSync.kt
+
+Recherche Flipus
+Flipus-zoekopdracht
+
+## data/groups/CommunityGroupStore.kt
+
+Groupe Facebook
+Facebook-groep
+
+Groupe / canal WhatsApp
+WhatsApp-groep / -kanaal
+
+Groupe / canal Telegram
+Telegram-groep / -kanaal
+
+Toutes catégories
+Alle categorieën
+
+## data/groups/GroupWatchShareRouter.kt
+
+Partage Android
+Gedeeld via Android
+
+## data/marketplace/AdvertPageReader.kt
+
+Impossible d'ouvrir ce lien. Vérifie ta connexion et réessaie.
+Deze link kan niet worden geopend. Controleer je verbinding en probeer opnieuw.
+
+Cette annonce n'existe plus sur le site.
+Deze advertentie bestaat niet meer op de site.
+
+Ce site ne laisse pas Flipus lire l'annonce.
+Deze site laat Flipus de advertentie niet lezen.
+
+## data/marketplace/FollowedListingTracker.kt
+
+Suivi de l'annonce : {}
+Advertentie volgen: {}
+
+## data/marketplace/LiveMarketplaceEmbeddedAdParsers.kt
+
+Annonce trouvée sur {}, sans description récupérée : ouvre-la pour tout lire.
+Advertentie gevonden op {}, zonder beschrijving: open ze om alles te lezen.
+
+## data/marketplace/LiveMarketplaceFetcher.kt
+
+réponse vide
+leeg antwoord
+
+{} : page vide
+{}: lege pagina
+
+Annonce trouvée sur {} ({}).
+Advertentie gevonden op {} ({}).
+
+WhatsApp (canal public)
+WhatsApp (openbaar kanaal)
+
+Groupe Facebook Auto
+Facebook-autogroep
+
+## data/marketplace/LiveMarketplaceJsonLdParsers.kt
+
+Annonce en direct sur {} ({}).
+Live advertentie op {} ({}).
+
+## data/marketplace/LiveMarketplaceSourcePlanner.kt
+
+Toutes opportunités auto & utilitaires
+Alle kansen auto's & bestelwagens
+
+Connexion Internet indisponible sur l'appareil/émulateur. Activez le réseau et réessayez.
+Geen internetverbinding op het toestel. Zet het netwerk aan en probeer opnieuw.
+
+Aucune annonce ne correspond aux critères pour « {} »{}.
+Geen advertentie voldoet aan de criteria voor “{}”{}.
+
+(filtres structurés actifs : marque, année, km, prix, carburant ou boîte)
+(actieve filters: merk, jaar, km, prijs, brandstof of versnellingsbak)
+
+Aucune offre récupérée pour « {} ». Sources en échec : {}
+Geen aanbod opgehaald voor “{}”. Mislukte bronnen: {}
+
+Aucune offre récupérée sur les portails web pour « {} ». Essayez un mot-clé plus large (ex: Golf, BMW, Renault).
+Geen aanbod opgehaald op de webportalen voor “{}”. Probeer een ruimer zoekwoord (bv. Golf, BMW, Renault).
+
+Aucune annonce extraite (page protégée, vide ou structure modifiée).
+Geen advertentie gevonden (pagina beveiligd, leeg of gewijzigd).
+
+## data/marketplace/OpenPortalSources.kt
+
+Annonce trouvée sur {} : ouvre-la pour tout lire.
+Advertentie gevonden op {}: open ze om alles te lezen.
+
+## data/monetization/BillingApi.kt
+
+Connecte-toi avec ton compte Google pour continuer.
+Log in met je Google-account om verder te gaan.
+
+Confirme d'abord ton adresse e-mail : touche le lien dans l'e-mail de Flipus, puis réessaie.
+Bevestig eerst je e-mailadres: tik op de link in de e-mail van Flipus en probeer opnieuw.
+
+Aucun abonnement trouvé pour ce compte.
+Geen abonnement gevonden voor dit account.
+
+Tu as déjà un forfait payant actif : rien à acheter.
+Je hebt al een betaald abonnement: je hoeft niets te kopen.
+
+Le paiement est indisponible pour le moment. Rien ne t'a été facturé.
+Betalen kan nu niet. Er is je niets aangerekend.
+
+Le paiement en ligne n'est pas encore ouvert. Rien ne t'a été facturé.
+Online betalen is nog niet open. Er is je niets aangerekend.
+
+## domain/engine/AdvancedProfitabilityEngine.kt
+
+Régime marge (TVA sur marge, véhicule d'occasion)
+Margeregeling (btw op de marge, tweedehandsvoertuig)
+
+TVA standard déductible (assujetti)
+Gewone aftrekbare btw (btw-plichtig)
+
+Sans TVA (particulier / exonéré)
+Zonder btw (particulier / vrijgesteld)
+
+Régime TVA à confirmer
+Btw-regeling te bevestigen
+
+Confirmé
+Bevestigd
+
+Estimé
+Geschat
+
+Inconnu
+Onbekend
+
+Non renseigné
+Niet ingevuld
+
+Déplacement / trajet
+Verplaatsing / rit
+
+Transport / rapatriement
+Transport / ophalen
+
+Frais administratifs / immatriculation
+Administratie / inschrijving
+
+Réparations mécaniques
+Mechanische herstellingen
+
+Aucun montant saisi : risque non chiffré
+Geen bedrag ingevuld: risico niet becijferd
+
+Préparation esthétique
+Poetsen en opfrissen
+
+Hypothèse utilisateur
+Eigen aanname
+
+Provision par défaut : à confirmer selon l'état réel
+Standaardbedrag: te bevestigen volgens de echte staat
+
+Garantie / provision SAV
+Garantie / reserve naservice
+
+Vendeur pro : garantie légale éventuelle à chiffrer
+Handelaar: eventuele wettelijke garantie te becijferen
+
+Frais d'importation / TVA import
+Invoerkosten / btw bij invoer
+
+Transport, contrôle et immatriculation estimés
+Transport, keuring en inschrijving geschat
+
+Frais d'importation / formalités
+Invoerkosten / formaliteiten
+
+Import {} → {} : montant à confirmer (immatriculation, conformité, taxes)
+Invoer {} → {}: bedrag te bevestigen (inschrijving, conformiteit, belastingen)
+
+Frais de vente / annonce
+Verkoopkosten / advertentie
+
+Dépenses saisies ({})
+Ingevulde uitgaven ({})
+
+Autres frais
+Andere kosten
+
+Provision 2 % du prix de revente (minimum 120 €) : à confirmer
+Reserve van 2 % van de verkoopprijs (minstens 120 €): te bevestigen
+
+Pessimiste
+Pessimistisch
+
+TVA sur marge ({} %) : la TVA est calculée sur la marge uniquement, comme pour un véhicule d'occasion vendu par un assujetti en BELGIQUE. À confirmer avec votre comptable.
+Btw op de marge ({} %): de btw wordt alleen op de marge berekend, zoals bij een tweedehandsvoertuig dat een btw-plichtige in BELGIË verkoopt. Te bevestigen met je boekhouder.
+
+TVA standard ({} %) : achat et vente calculés hors TVA. Les autres coûts sont supposés TVA non récupérable dans ce calcul.
+Gewone btw ({} %): aankoop en verkoop zonder btw berekend. Voor de andere kosten wordt in deze berekening aangenomen dat de btw niet terug te krijgen is.
+
+Opération hors TVA (particulier / exonéré).
+Verrichting zonder btw (particulier / vrijgesteld).
+
+Régime TVA NON RENSEIGNÉ : calcul présenté hors TVA. Vérifiez le régime applicable avant toute décision.
+Btw-regeling NIET INGEVULD: berekening zonder btw. Controleer de juiste regeling voordat je beslist.
+
+Hypothèses : {} j d'immobilisation à {} %/an, frais de vente provisionnés {} €, objectif ROI {} %. Marge estimée ≠ bénéfice garanti.
+Aannames: {} d stilstand aan {} %/jaar, verkoopkosten {} €, ROI-doel {} %. Geschatte marge ≠ gegarandeerde winst.
+
+## domain/engine/AntiScamRadarEngine.kt
+
+Prix beaucoup plus bas que les autres annonces
+Prijs veel lager dan de andere advertenties
+
+Prix demandé bien plus bas (>25 %) que le prix courant des annonces similaires.
+Vraagprijs veel lager (>25 %) dan de gangbare prijs van vergelijkbare advertenties.
+
+Demande d'acompte avant visite
+Voorschot gevraagd voor de bezichtiging
+
+Le vendeur réclame un versement ou acompte avant toute inspection physique.
+De verkoper vraagt een betaling of voorschot voordat je de auto hebt gezien.
+
+Paiement hors circuit traçable
+Betaling die niet te traceren is
+
+Demande de paiement en espèces non justifié, crypto ou virement tiers non vérifié.
+Onverklaarde vraag naar cash, crypto of een overschrijving naar een onbekende derde.
+
+Refus de visite physique
+Bezichtiging geweigerd
+
+Impossible d'examiner le véhicule sur place avant engagement.
+De auto kan niet ter plaatse worden bekeken voordat je beslist.
+
+Refus d'essai routier
+Proefrit geweigerd
+
+Le vendeur refuse un essai sur route (risque mécanique ou administratif).
+De verkoper weigert een proefrit (mechanisch of administratief risico).
+
+Numéro de châssis (VIN) absent ou incohérent
+Chassisnummer (VIN) ontbreekt of klopt niet
+
+Numéro de châssis (VIN) non communiqué ou au mauvais format (17 caractères).
+Chassisnummer (VIN) niet meegedeeld of in de verkeerde vorm (17 tekens).
+
+Documents de bord manquants
+Documenten van de auto ontbreken
+
+Certificat d'immatriculation, conformité COC ou factures absents.
+Inschrijvingsbewijs, COC of facturen ontbreken.
+
+Identité vendeur incohérente avec les documents
+Identiteit van de verkoper klopt niet met de documenten
+
+Le nom sur la carte grise / facture ne correspond pas au vendeur sans mandat clair.
+De naam op het kentekenbewijs / de factuur is niet die van de verkoper, zonder duidelijke volmacht.
+
+Car-Pass absent ou douteux (BE)
+Car-Pass ontbreekt of is twijfelachtig (BE)
+
+Absence de Car-Pass valide ou rupture suspecte dans le relevé kilométrique.
+Geen geldige Car-Pass of een verdachte breuk in de kilometerstanden.
+
+Photos génériques ou dupliquées
+Algemene of gekopieerde foto's
+
+Visuels catalogue, filigranes tiers ou photos issues d'autres annonces.
+Catalogusbeelden, watermerken van anderen of foto's uit andere advertenties.
+
+Pression excessive pour conclure vite
+Overdreven druk om snel te beslissen
+
+Urgence artificielle invoquée pour court-circuiter les vérifications.
+Kunstmatige haast om controles te vermijden.
+
+Transporteur ou livraison à distance douteuse
+Verdachte vervoerder of levering op afstand
+
+Proposition d'envoi par transporteur tiers contre paiement préalable.
+Voorstel om de auto via een vervoerder te sturen tegen betaling vooraf.
+
+Historique du véhicule incohérent
+Geschiedenis van de auto klopt niet
+
+Kilométrage, entretiens, date de mise en circulation ou équipements contradictoires.
+Kilometerstand, onderhoud, eerste inschrijving of uitrusting spreken elkaar tegen.
+
+Véhicule à l'étranger avec paiement douteux
+Auto in het buitenland met verdachte betaling
+
+Le véhicule est présenté à l'étranger avec transport ou paiement à distance avant inspection.
+De auto staat zogezegd in het buitenland, met transport of betaling op afstand voor je hem ziet.
+
+Kilométrage suspect ou non garanti
+Kilometerstand verdacht of niet gegarandeerd
+
+L'annonce signale un kilométrage non garanti, un compteur douteux ou incohérent.
+De advertentie vermeldt een niet-gegarandeerde, twijfelachtige of onlogische kilometerstand.
+
+Informations contradictoires dans l'annonce
+Tegenstrijdige informatie in de advertentie
+
+Plusieurs informations de l'annonce se contredisent (année, carburant, boîte, prix).
+Meerdere gegevens in de advertentie spreken elkaar tegen (jaar, brandstof, versnellingsbak, prijs).
+
+Incohérence possible entre photos et description
+Foto's en beschrijving kloppen misschien niet met elkaar
+
+La cohérence entre les photos et la description doit être contrôlée manuellement.
+Of de foto's en de beschrijving overeenkomen, moet je zelf nakijken.
+
+Vérifié
+Gecontroleerd
+
+Problème repéré
+Probleem gevonden
+
+Voiture vue en vrai
+Auto in het echt gezien
+
+Numéro de châssis vérifié sur la voiture
+Chassisnummer op de auto gecontroleerd
+
+Numéro de châssis comparé aux documents
+Chassisnummer met de documenten vergeleken
+
+Car-Pass contrôlé
+Car-Pass gecontroleerd
+
+Carte grise vérifiée
+Kentekenbewijs gecontroleerd
+
+Identité du vendeur contrôlée
+Identiteit van de verkoper gecontroleerd
+
+Historique et factures consultés
+Geschiedenis en facturen bekeken
+
+Essai sur route réalisé
+Proefrit gemaakt
+
+Contrôle par un tiers effectué
+Controle door een derde gedaan
+
+VIN fourni au format valide ({})
+Chassisnummer in geldige vorm gekregen ({})
+
+Format du numéro de châssis (VIN)
+Vorm van het chassisnummer (VIN)
+
+VIN {} : format 17 caractères conforme
+VIN {}: geldige vorm van 17 tekens
+
+Comparer le numéro de châssis à la voiture et aux documents
+Vergelijk het chassisnummer met de auto en de documenten
+
+Aucun numéro de châssis valide disponible
+Geen geldig chassisnummer beschikbaar
+
+Prix comparé à un prix courant de {} €
+Prijs vergeleken met een gangbare prijs van {} €
+
+Aucun prix courant de comparaison disponible
+Geen gangbare prijs om mee te vergelijken
+
+Mention Car-Pass présente dans l'annonce (non contrôlée)
+Car-Pass vermeld in de advertentie (niet gecontroleerd)
+
+Car-Pass mentionné dans l'annonce
+Car-Pass vermeld in de advertentie
+
+Le texte de l'annonce mentionne le Car-Pass
+De tekst van de advertentie vermeldt de Car-Pass
+
+Demander le Car-Pass original et vérifier la cohérence du kilométrage
+Vraag de originele Car-Pass en controleer of de kilometerstand klopt
+
+Contact vendeur fourni (identité non vérifiée)
+Contact van de verkoper gekregen (identiteit niet gecontroleerd)
+
+Identité du vendeur
+Identiteit van de verkoper
+
+Comparer le nom du vendeur avec la carte grise et une pièce d'identité
+Vergelijk de naam van de verkoper met het kentekenbewijs en een identiteitsbewijs
+
+Photos et description se correspondent-elles ?
+Komen foto's en beschrijving overeen?
+
+Une photo est disponible mais n'est pas analysée automatiquement
+Er is een foto, maar ze wordt niet automatisch geanalyseerd
+
+Aucune photo vérifiable
+Geen controleerbare foto
+
+Comparer les photos à la description et demander des photos datées (plaque, compteur, VIN)
+Vergelijk de foto's met de beschrijving en vraag gedateerde foto's (nummerplaat, teller, chassisnummer)
+
+Contrôlé sur place (coché par toi)
+Ter plaatse gecontroleerd (door jou aangevinkt)
+
+Pas encore vérifié
+Nog niet gecontroleerd
+
+Analyse automatique à partir des seuls éléments disponibles. Elle ne certifie ni la voiture ni le vendeur : l'achat reste sous ta responsabilité.
+Automatische analyse op basis van de beschikbare gegevens. Ze garandeert noch de auto, noch de verkoper: de aankoop blijft jouw verantwoordelijkheid.
+
+Prix demandé {} € contre une médiane de {} €
+Vraagprijs {} € tegenover een mediaan van {} €
+
+Prix demandé {} € très bas
+Vraagprijs {} € erg laag
+
+Aucun VIN dans l'annonce
+Geen chassisnummer in de advertentie
+
+VIN fourni invalide : {}
+Ongeldig chassisnummer: {}
+
+Aucune mention Car-Pass dans une annonce belge
+Geen vermelding van de Car-Pass in een Belgische advertentie
+
+Vendeur déclaré : {}
+Opgegeven verkoper: {}
+
+non renseigné
+niet ingevuld
+
+Kilométrage annoncé : {} km
+Vermelde kilometerstand: {} km
+
+Termes relevés dans l'annonce : {}
+Woorden in de advertentie: {}
+
+Signal déclaré manuellement
+Signaal door jou aangeduid
+
+Comparer à des annonces comparables et vérifier l'état réel avant toute offre
+Vergelijk met soortgelijke advertenties en controleer de echte staat voor je een bod doet
+
+Refuser tout versement avant visite physique et essai
+Betaal niets voor je de auto hebt gezien en getest
+
+Payer uniquement par virement bancaire traçable après livraison des documents
+Betaal alleen met een traceerbare overschrijving na ontvangst van de documenten
+
+Exiger une visite sur place ou faire inspecter le véhicule par un tiers
+Eis een bezichtiging ter plaatse of laat de auto door een derde nakijken
+
+Exiger un essai routier avec assurance avant achat
+Eis een proefrit met verzekering voor de aankoop
+
+Demander le VIN 17 caractères et le comparer aux documents
+Vraag het VIN van 17 tekens en vergelijk het met de documenten
+
+Demander carte grise, facture, COC et Car-Pass
+Vraag kentekenbewijs, factuur, COC en Car-Pass
+
+Vérifier pièce d'identité et mandat de vente
+Controleer identiteitsbewijs en verkoopvolmacht
+
+Demander le Car-Pass pour un véhicule belge
+Vraag de Car-Pass voor een Belgische auto
+
+Demander des photos datées et une preuve de présence du véhicule
+Vraag gedateerde foto's en een bewijs dat de auto er staat
+
+Prendre le temps des vérifications, ignorer l'urgence annoncée
+Neem je tijd voor de controles en negeer de haast
+
+Refuser la livraison payée d'avance par transporteur
+Weiger een vooraf betaalde levering per vervoerder
+
+Croiser kilométrage, entretien et historique administratif
+Vergelijk kilometerstand, onderhoud en administratieve geschiedenis
+
+Se déplacer ou mandater un inspecteur avant tout paiement
+Ga zelf kijken of stuur een inspecteur voor je iets betaalt
+
+Vérifier le kilométrage via Car-Pass, contrôle technique et factures
+Controleer de kilometerstand via Car-Pass, keuring en facturen
+
+Demander copies des documents et clarifier les contradictions
+Vraag kopieën van de documenten en laat tegenstrijdigheden uitleggen
+
+Comparer chaque photo à la description écrite
+Vergelijk elke foto met de beschrijving
+
+## domain/engine/CommercialOpportunityEngine.kt
+
+Prix {} % sous le prix courant de {} annonces similaires
+Prijs {} % onder de gangbare prijs van {} vergelijkbare advertenties
+
+Trop peu d'annonces similaires pour comparer le prix
+Te weinig vergelijkbare advertenties om de prijs te vergelijken
+
+Alerte arnaque : vérifie bien avant de contacter ou payer
+Oplichtingsalarm: controleer goed voor je contact opneemt of betaalt
+
+Quelques points à vérifier avant de payer
+Enkele punten te controleren voor je betaalt
+
+Année manquante
+Jaar ontbreekt
+
+Kilométrage manquant
+Kilometerstand ontbreekt
+
+Pas de données de ventes réelles : la revente reste une estimation
+Geen echte verkoopcijfers: de verkoopprijs blijft een schatting
+
+Frais d'import vers {} estimés ~{} € (comptés dans le score)
+Invoerkosten naar {} geschat op ~{} € (meegerekend in de score)
+
+Après import : {} % sous le prix courant
+Na invoer: {} % onder de gangbare prijs
+
+Qualité des données {}/{}
+Kwaliteit van de gegevens {}/{}
+
+Informations véhicule {}/{}
+Voertuiggegevens {}/{}
+
+Fraîcheur {}/{}
+Hoe recent {}/{}
+
+Sources {}/{}
+Bronnen {}/{}
+
+Absence de signaux anti-arnaque {}/{}
+Geen tekenen van oplichting {}/{}
+
+Import vers {} estimé, pas devisé : plafond appliqué
+Invoer naar {} geschat, geen offerte: plafond toegepast
+
+À vérifier — risque élevé
+Te controleren — hoog risico
+
+Excellente opportunité
+Uitstekende kans
+
+Intéressante
+Interessant
+
+À analyser
+Te analyseren
+
+Peu intéressante
+Weinig interessant
+
+## domain/engine/DescriptionHighlights.kt
+
+Carnet d'entretien
+Onderhoudsboekje
+
+1er propriétaire
+1e eigenaar
+
+Contrôle technique OK
+Keuring OK
+
+Non fumeur
+Niet-roker
+
+Distribution faite
+Distributie vervangen
+
+Jamais accidentée
+Nooit schade gehad
+
+Accidentée
+Schadeauto
+
+À réparer
+Te herstellen
+
+Export uniquement
+Alleen export
+
+Sans contrôle technique
+Zonder keuring
+
+## domain/engine/DutchPlateReport.kt
+
+1re mise en circulation {}
+1e toelating {}
+
+prix neuf {} €
+nieuwprijs {} €
+
+Rappel constructeur pas encore réparé. Demande la preuve de réparation.
+Terugroepactie nog niet uitgevoerd. Vraag het bewijs van herstel.
+
+Aucun rappel constructeur en attente.
+Geen openstaande terugroepactie.
+
+Changement de propriétaire bloqué au registre. Fais régler ça avant de payer.
+Tenaamstelling geblokkeerd in het register. Laat dit oplossen voor je betaalt.
+
+Déclarée exportée : elle n'est plus censée rouler avec cette plaque.
+Gemeld als geëxporteerd: de auto mag niet meer met dit kenteken rijden.
+
+Enregistrée comme taxi : usure et kilométrage souvent élevés.
+Geregistreerd als taxi: vaak veel slijtage en kilometers.
+
+Pas d'assurance obligatoire active. C'est courant chez un marchand, mais pas d'essai sur route sans assurance.
+Geen actieve verplichte verzekering. Normaal bij een handelaar, maar geen proefrit zonder verzekering.
+
+Dernier relevé : {}.
+Laatste registratie: {}.
+
+Kilométrage logique : chaque relevé est plus haut que le précédent.{}
+Kilometerstand logisch: elke registratie is hoger dan de vorige.{}
+
+Kilométrage illogique : un relevé est plus bas que le précédent. Compteur peut-être trafiqué, ou erreur de saisie.{}
+Kilometerstand onlogisch: een registratie is lager dan de vorige. Misschien is de teller teruggedraaid, of is het een invoerfout.{}
+
+Le registre ne se prononce pas sur le kilométrage. Demande les factures d'entretien.{}
+Het register geeft geen oordeel over de kilometerstand. Vraag de onderhoudsfacturen.{}
+
+Aucune date de contrôle technique (APK) au registre.
+Geen APK-datum in het register.
+
+Contrôle technique (APK) expiré depuis le {}.
+APK verlopen sinds {}.
+
+Contrôle technique (APK) valable jusqu'au {}.
+APK geldig tot {}.
+
+Sans doute importée : aux Pays-Bas depuis le {} seulement. Son passé à l'étranger peut manquer ici.
+Waarschijnlijk ingevoerd: pas sinds {} in Nederland. Het verleden in het buitenland kan hier ontbreken.
+
+Hydrogène
+Waterstof
+
+Éthanol
+Ethanol
+
+## domain/engine/FollowedListingEngine.kt
+
+Prix baissé le {} : {} € → {} € (−{} €). Relance le vendeur.
+Prijs gedaald op {}: {} € → {} € (−{} €). Neem opnieuw contact op met de verkoper.
+
+Prix remonté le {} : {} € → {} €.
+Prijs gestegen op {}: {} € → {} €.
+
+Annonce retirée le {} (vendue ou supprimée) : appelle le vendeur avant de te déplacer.
+Advertentie verdwenen op {} (verkocht of verwijderd): bel de verkoper voor je vertrekt.
+
+Annonce de nouveau en ligne le {}{}.
+Advertentie weer online op {}{}.
+
+## domain/engine/ImportCostEstimator.kt
+
+Non précisée
+Niet opgegeven
+
+Wallonie
+Wallonië
+
+Bruxelles
+Brussel
+
+Flandre
+Vlaanderen
+
+Achat dans ton pays : pas de frais d'import
+Aankoop in je eigen land: geen invoerkosten
+
+Import {} → {} : ~{} €
+Invoer {} → {}: ~{} €
+
+payée par celui qui immatricule (ton acheteur si tu revends sans l'immatriculer à ton nom)
+betaald door wie de auto inschrijft (je koper, als je doorverkoopt zonder hem op jouw naam te zetten)
+
+BIV (Flandre)
+BIV (Vlaanderen)
+
+Calculée selon le CO₂, la norme Euro et l'âge, {}
+Berekend op CO₂, euronorm en leeftijd, {}
+
+Taxe de mise en circulation
+Belasting op de inverkeerstelling
+
+Barème Wallonie/Bruxelles, {}
+Tarief Wallonië/Brussel, {}
+
+Wallonie : éco-malus possible selon le CO₂
+Wallonië: ecomalus mogelijk volgens de CO₂
+
+Puissance inconnue : entre 62 € et {} € pour ce millésime, {}
+Vermogen onbekend: tussen 62 € en {} € voor dit bouwjaar, {}
+
+Dépend de la puissance (kW) et de l'âge, {}
+Hangt af van het vermogen (kW) en de leeftijd, {}
+
+Achat dans ton pays : pas de TVA en plus.
+Aankoop in je eigen land: geen extra btw.
+
+Transport camion
+Transport per vrachtwagen
+
+Le chercher toi-même : plaques de transit + carburant, souvent moins cher
+Zelf ophalen: transitplaten + brandstof, vaak goedkoper
+
+Contrôle technique d'importation
+Keuring bij invoer
+
+Formulaire 705 de la douane (gratuit) puis visite d'immatriculation et Car-Pass
+Douaneformulier 705 (gratis), daarna keuring voor inschrijving en Car-Pass
+
+Plaque DIV
+DIV-nummerplaat
+
+Payée par celui qui immatricule
+Betaald door wie de auto inschrijft
+
+Obligatoire si plus de 4 ans
+Verplicht als de auto ouder is dan 4 jaar
+
+Malus écologique (import)
+Ecologische malus (invoer)
+
+Dû à la 1re immatriculation en France d'un véhicule importé, selon le CO₂, réduit de 10 % par année d'âge
+Verschuldigd bij de 1e inschrijving in Frankrijk van een ingevoerd voertuig, volgens de CO₂, 10 % minder per jaar ouderdom
+
+Carte grise
+Kentekenbewijs
+
+CV fiscaux × tarif de la région, payée par celui qui immatricule
+Fiscale pk × tarief van de regio, betaald door wie de auto inschrijft
+
+Contrôle RDW + plaques
+RDW-keuring + kentekenplaten
+
+Plus de BPM après 17 ans et 10 mois
+Geen bpm meer na 17 jaar en 10 maanden
+
+Selon le CO₂ et l'âge, souvent le plus gros poste : calcule-la avant d'acheter
+Volgens CO₂ en leeftijd, vaak de grootste kost: bereken ze voor je koopt
+
+Zulassung + plaques
+Zulassung + nummerplaten
+
+Vollabnahme TÜV en plus sans COC
+Extra Vollabnahme TÜV zonder COC
+
+Contrôle SNCT + immatriculation
+SNCT-keuring + inschrijving
+
+0 à 14,75 % selon le CO₂
+0 tot 14,75 % volgens de CO₂
+
+TVA véhicule neuf ({} %)
+Btw nieuw voertuig ({} %)
+
+Moins de 6 mois ou 6 000 km : TVA due dans le pays d'arrivée
+Jonger dan 6 maanden of minder dan 6.000 km: btw verschuldigd in het land van aankomst
+
+Véhicule presque neuf : TVA de {} % à payer en {}.
+Bijna nieuw voertuig: {} % btw te betalen in {}.
+
+Occasion dans l'UE : pas de TVA à payer à l'arrivée. Si tu es pro et que le vendeur facture hors TVA, tu l'autoliquides.
+Tweedehands binnen de EU: geen btw te betalen bij aankomst. Ben je handelaar en factureert de verkoper zonder btw, dan geef je de btw zelf aan.
+
+## domain/engine/LezAndImportEngine.kt
+
+Autorisé
+Toegelaten
+
+Restreint / Interdit
+Beperkt / Verboden
+
+électrique
+elektrisch
+
+Véhicule zéro émission autorisé sans restriction.
+Emissievrij voertuig zonder beperking toegelaten.
+
+Véhicule zéro émission autorisé.
+Emissievrij voertuig toegelaten.
+
+Norme Euro non renseignée ou incertaine — vérifier sur le certificat de conformité (COC) et le simulateur officiel.
+Euronorm ontbreekt of is onzeker — controleer het COC en de officiële simulator.
+
+Norme Euro manquante — contrôle requis via plaque/VIN.
+Euronorm ontbreekt — controle nodig via nummerplaat/VIN.
+
+Norme Euro manquante — contrôle requis avant achat.
+Euronorm ontbreekt — controle nodig voor de aankoop.
+
+Diesel Euro {} soumis aux restrictions LEZ Bruxelles (interdiction/transition 2025-2026) — vérifier dérogation ou échéance exacte.
+Diesel Euro {} valt onder de LEZ-beperkingen van Brussel (verbod/overgang 2025-2026) — controleer afwijking of exacte datum.
+
+Diesel Euro {} : calendrier d'interdiction/pass payant évolutif — vérifier sur le portail officiel d'Anvers.
+Diesel Euro {}: de kalender voor verbod/betalende pas verandert — controleer het officiële portaal van Antwerpen.
+
+Diesel Euro {} : vérifier l'accès journalier / calendrier Gand.
+Diesel Euro {}: controleer de dagtoegang / kalender van Gent.
+
+Diesel Euro 6d/6e autorisé en 2026 (vérifier calendrier 2028+).
+Diesel Euro 6d/6e toegelaten in 2026 (controleer de kalender vanaf 2028).
+
+Diesel Euro 6 (sous-norme non précisée : 6b/6c vs 6d) — vérifier code V.9 sur la carte grise.
+Diesel Euro 6 (subnorm niet bekend: 6b/6c of 6d) — controleer code V.9 op het inschrijvingsbewijs.
+
+Diesel Euro 6d autorisé.
+Diesel Euro 6d toegelaten.
+
+Préciser la sous-norme Euro 6 sur le certificat d'immatriculation.
+Zoek de subnorm van Euro 6 op het inschrijvingsbewijs op.
+
+Préciser la sous-norme Euro 6 avant immatriculation.
+Zoek de subnorm van Euro 6 op voor de inschrijving.
+
+Essence Euro {} interdite en LEZ Bruxelles.
+Benzine Euro {} verboden in de LEZ van Brussel.
+
+Essence Euro {} restreinte en LEZ Anvers.
+Benzine Euro {} beperkt in de LEZ van Antwerpen.
+
+Essence Euro {} restreinte en LEZ Gand.
+Benzine Euro {} beperkt in de LEZ van Gent.
+
+Essence Euro 3 : restrictions actives depuis 2025/2026 — vérifier échéance exacte sur lez.brussels.
+Benzine Euro 3: beperkingen sinds 2025/2026 — controleer de exacte datum op lez.brussels.
+
+Essence Euro 3 : vérifier conditions d'accès 2026 à Anvers.
+Benzine Euro 3: controleer de toegangsvoorwaarden 2026 in Antwerpen.
+
+Essence Euro 3 : vérifier conditions d'accès 2026 à Gand.
+Benzine Euro 3: controleer de toegangsvoorwaarden 2026 in Gent.
+
+Motorisation ou carburant à vérifier.
+Motor of brandstof te controleren.
+
+Bruxelles (LEZ)
+Brussel (LEZ)
+
+Bruxelles Environnement (lez.brussels)
+Leefmilieu Brussel (lez.brussels)
+
+Anvers (LEZ)
+Antwerpen (LEZ)
+
+Gand (LEZ)
+Gent (LEZ)
+
+0 € (achat domestique, hors contrôle technique / Car-Pass)
+0 € (aankoop in eigen land, zonder keuring / Car-Pass)
+
+Vérifier le certificat d'immatriculation complet
+Controleer het volledige inschrijvingsbewijs
+
+Car-Pass + contrôle technique occasion (si revente à particulier)
+Car-Pass + tweedehandskeuring (bij verkoop aan een particulier)
+
+Contrôle technique valide < 6 mois
+Geldige keuring < 6 maanden
+
+Facture d'achat ou contrat de vente horodaté
+Aankoopfactuur of verkoopcontract met datum
+
+À vérifier selon puissance/CO₂ (vignette E705 ~0 €, CT import ~80-120 €, plaques transit DE/FR ~120-250 €, COC éventuel 150-300 €, TMC/taxe régionale)
+Te controleren volgens vermogen/CO₂ (vignet E705 ~0 €, invoerkeuring ~80-120 €, transitplaten DE/FR ~120-250 €, eventueel COC 150-300 €, BIV/gewestbelasting)
+
+1. Obtenir la facture originale + mention TVA (véhicule d'occasion > 6 mois et > 6 000 km pour régime marge/occasion)
+1. Originele factuur met btw-vermelding vragen (tweedehandsvoertuig > 6 maanden en > 6.000 km voor de margeregeling)
+
+2. Récupérer les 2 volets du certificat d'immatriculation étranger (ex: Teil I & Teil II en Allemagne) + COC européen
+2. Beide delen van het buitenlandse inschrijvingsbewijs krijgen (bv. Teil I & Teil II in Duitsland) + Europees COC
+
+3. Dédouanement E705 via MyMinfin (SPF Finances) avant contrôle technique
+3. Inklaring E705 via MyMinfin (FOD Financiën) voor de keuring
+
+4. Contrôle technique d'importation / occasion + demande Car-Pass si kilométrage étranger
+4. Invoer- / tweedehandskeuring + Car-Pass aanvragen bij buitenlandse kilometers
+
+5. Pré-enregistrement WebDIV / assureur puis immatriculation DIV
+5. Vooraf registreren via WebDIV / verzekeraar, daarna inschrijving bij de DIV
+
+À vérifier selon CV fiscaux et CO₂ (quitus fiscal 0 €, COC 150-300 €, CT ~80 €, carte grise + malus CO₂ éventuel)
+Te controleren volgens fiscale pk en CO₂ (quitus fiscal 0 €, COC 150-300 €, keuring ~80 €, carte grise + eventuele CO₂-malus)
+
+1. Facture ou certificat de cession + carte grise étrangère complète (Teil I + II / volets BE)
+1. Factuur of overdrachtsbewijs + volledig buitenlands inschrijvingsbewijs (Teil I + II / Belgische delen)
+
+2. Quitus fiscal gratuit auprès du SIE (Service des Impôts des Entreprises)
+2. Gratis quitus fiscal bij de SIE (Franse belastingdienst voor bedrijven)
+
+3. Certificat de conformité européen (COC)
+3. Europees certificaat van overeenstemming (COC)
+
+4. Contrôle technique valide (< 6 mois) si véhicule > 4 ans
+4. Geldige keuring (< 6 maanden) als de auto ouder is dan 4 jaar
+
+5. Demande d'immatriculation import sur ANTS
+5. Inschrijving van de invoer aanvragen bij ANTS
+
+À vérifier : BPM selon CO₂ et âge (souvent le poste principal), contrôle d'identification RDW, plaques
+Te controleren: bpm volgens CO₂ en leeftijd (vaak de grootste kost), RDW-identificatiekeuring, kentekenplaten
+
+1. Facture + certificat d'immatriculation étranger complet + COC
+1. Factuur + volledig buitenlands kentekenbewijs + COC
+
+2. Contrôle d'identification (keuring) dans une station RDW
+2. Identificatiekeuring bij een RDW-keuringsstation
+
+3. Déclaration et paiement de la BPM auprès de la Belastingdienst (forfait ou rapport d'expertise)
+3. Bpm aangeven en betalen bij de Belastingdienst (forfaitaire tabel of taxatierapport)
+
+4. Immatriculation RDW puis assurance avant de rouler
+4. RDW-registratie en daarna verzekering voor je gaat rijden
+
+À vérifier : contrôle technique SNCT, vignette 705 (douanes), taxe d'immatriculation
+Te controleren: SNCT-keuring, vignet 705 (douane), inschrijvingstaks
+
+1. Facture + certificat d'immatriculation étranger + COC
+1. Factuur + buitenlands inschrijvingsbewijs + COC
+
+2. Vignette 705 auprès de l'Administration des douanes et accises
+2. Vignet 705 bij de administratie van douane en accijnzen
+
+3. Contrôle technique du véhicule importé (SNCT)
+3. Keuring van het ingevoerde voertuig (SNCT)
+
+4. Immatriculation auprès de la SNCA avec attestation d'assurance
+4. Inschrijving bij de SNCA met verzekeringsattest
+
+À vérifier : impôt d'immatriculation (modelo 576) selon CO₂, ITV, taxe DGT, impôt de circulation municipal
+Te controleren: inschrijvingstaks (modelo 576) volgens CO₂, ITV, DGT-taks, gemeentelijke verkeersbelasting
+
+2. Inspection ITV pour obtenir la fiche technique espagnole
+2. ITV-keuring om de Spaanse technische fiche te krijgen
+
+3. Modelo 576 (impuesto de matriculación) auprès de l'AEAT
+3. Modelo 576 (impuesto de matriculación) bij de AEAT
+
+4. Impuesto de circulación (IVTM) à la mairie
+4. Impuesto de circulación (IVTM) bij de gemeente
+
+5. Demande d'immatriculation à la DGT
+5. Inschrijving aanvragen bij de DGT
+
+À vérifier auprès du Zulassungsstelle / administration locale
+Te controleren bij de Zulassungsstelle / lokale administratie
+
+1. Facture / contrat de vente + documents d'origine complets
+1. Factuur / verkoopcontract + volledige originele documenten
+
+2. Certificat de conformité européen (COC) et contrôle TÜV/HU
+2. Europees certificaat van overeenstemming (COC) en TÜV/HU-keuring
+
+3. Plaques export ou transport plateau assuré
+3. Exportplaten of verzekerd transport op een oplegger
+
+0. Si le véhicule vient d'un pays hors UE (Suisse, Royaume-Uni…) : dédouanement, droits ~10 % et TVA à l'importation avant immatriculation
+0. Als de auto van buiten de EU komt (Zwitserland, Verenigd Koninkrijk…): inklaring, rechten ~10 % en btw bij invoer voor de inschrijving
+
+Hors UE : droits de douane (~10 % pour une voiture) + TVA à l'importation du pays d'arrivée, en plus de :
+Buiten de EU: douanerechten (~10 % voor een auto) + btw bij invoer in het land van aankomst, bovenop:
+
+0. Véhicule hors UE : dédouanement obligatoire (déclaration en douane, droits ~10 % et TVA à l'importation) avant toute immatriculation
+0. Auto van buiten de EU: verplichte inklaring (douaneaangifte, rechten ~10 % en btw bij invoer) voor elke inschrijving
+
+0. Conserver la quittance douanière (ex. formulaire 705 en Belgique, 846 A en France) : elle est exigée par l'administration
+0. Bewaar het douanebewijs (bv. formulier 705 in België, 846 A in Frankrijk): de administratie vraagt ernaar
+
+## domain/engine/ListingHistoryEngine.kt
+
+se vend vite
+verkoopt snel
+
+rythme normal
+normaal tempo
+
+se vend lentement
+verkoopt traag
+
+Ce modèle {} : les annonces vues par l'app restent ~{} j en ligne (médiane de {} annonces disparues ; disparue ≠ forcément vendue).
+Dit model {}: advertenties die de app zag, blijven ~{} d online (mediaan van {} verdwenen advertenties; verdwenen ≠ altijd verkocht).
+
+Déjà baissée et en ligne depuis {} jours : le vendeur veut vendre, négocie franchement.
+Al gedaald en sinds {} dagen online: de verkoper wil verkopen, onderhandel stevig.
+
+Le vendeur a déjà baissé son prix : il est ouvert à la négociation.
+De verkoper heeft zijn prijs al verlaagd: hij staat open voor onderhandeling.
+
+En ligne depuis {} jours : peu de demande, propose plus bas.
+Sinds {} dagen online: weinig vraag, bied lager.
+
+En ligne depuis {} jours : une offre un peu sous le prix passe souvent.
+Sinds {} dagen online: een bod iets onder de prijs lukt vaak.
+
+## domain/engine/ListingQualityGuard.kt
+
+Demande d'achat, pas une annonce de vente
+Zoekt om te kopen, geen verkoopadvertentie
+
+Hors sujet (« {} »), pas un véhicule
+Buiten onderwerp (“{}”), geen voertuig
+
+Mot hors sujet « {} » dans une annonce de véhicule
+Woord buiten onderwerp “{}” in een voertuigadvertentie
+
+Pièce ou accessoire (« {} »), pas un véhicule entier
+Onderdeel of accessoire (“{}”), geen volledig voertuig
+
+Location, pas une vente
+Verhuur, geen verkoop
+
+Mensualité de leasing / crédit, pas un prix de vente
+Maandbedrag van leasing / krediet, geen verkoopprijs
+
+Aucun véhicule reconnu dans ce message
+Geen voertuig herkend in dit bericht
+
+Aucun véhicule reconnu
+Geen voertuig herkend
+
+Prix anormalement bas ({} €)
+Abnormaal lage prijs ({} €)
+
+Kilométrage incohérent pour l'année
+Kilometerstand klopt niet met het jaar
+
+Kilométrage incohérent ({} km pour {})
+Kilometerstand klopt niet ({} km voor {})
+
+## domain/engine/ListingScamGuard.kt
+
+Acompte ou paiement demandé avant visite
+Voorschot of betaling gevraagd voor de bezichtiging
+
+Livraison ou transport payé d'avance
+Levering of transport vooraf te betalen
+
+Refus de visite ou d'essai
+Bezichtiging of proefrit geweigerd
+
+Urgence ou pression pour conclure
+Haast of druk om te beslissen
+
+Kilométrage douteux ou non garanti
+Kilometerstand twijfelachtig of niet gegarandeerd
+
+Contact imposé hors plateforme
+Contact buiten het platform opgelegd
+
+Prix anormalement bas (-{} % vs médiane comparable)
+Abnormaal lage prijs (-{} % t.o.v. vergelijkbare mediaan)
+
+Prix nettement sous la médiane comparable
+Prijs duidelijk onder de vergelijkbare mediaan
+
+Aucun contact vendeur public
+Geen openbaar contact van de verkoper
+
+Source web non identifiable
+Webbron niet te identificeren
+
+Année du véhicule manquante ou non reconnue
+Jaar van de auto ontbreekt of is niet herkend
+
+Kilométrage non communiqué
+Kilometerstand niet meegedeeld
+
+Description très courte : état et historique non documentés
+Erg korte beschrijving: staat en geschiedenis niet gedocumenteerd
+
+Téléphone affiché au format incohérent
+Telefoonnummer heeft een vreemde vorm
+
+Indicatif téléphone différent du pays annoncé (à confirmer)
+Landcode van de telefoon past niet bij het land in de advertentie (te bevestigen)
+
+Puissance annoncée inhabituelle : vérifier la fiche technique
+Ongewoon vermogen: controleer de technische fiche
+
+Année du champ véhicule en contradiction avec le texte de l'annonce
+Het jaar spreekt de tekst van de advertentie tegen
+
+Kilométrage du champ véhicule en contradiction avec le texte de l'annonce
+De kilometerstand spreekt de tekst van de advertentie tegen
+
+Carburant du champ véhicule en contradiction avec la description
+De brandstof spreekt de beschrijving tegen
+
+Boîte du champ véhicule en contradiction avec la description
+De versnellingsbak spreekt de beschrijving tegen
+
+Aucun signal d'arnaque visible dans l'annonce. Vérifications sur place restent obligatoires.
+Geen teken van oplichting zichtbaar in de advertentie. Controles ter plaatse blijven nodig.
+
+Signaux à vérifier avant tout engagement : {}
+Signalen om te controleren voor je iets toezegt: {}
+
+## domain/engine/LiveListingStockBuilder.kt
+
+Frais d'import estimés par l'app
+Door de app geschatte invoerkosten
+
+Contrôle
+Controle
+
+Prix de revente fiable : comparables insuffisants
+Betrouwbare verkoopprijs: te weinig vergelijkbare
+
+Vigilance : {}
+Waakzaamheid: {}
+
+{} ({}) : remplace-les par tes devis
+{} ({}): vervang ze door je offertes
+
+{} : à calculer avant d'acheter
+{}: te berekenen voor je koopt
+
+Vérifier avant contact : {}
+Controleren voor contact: {}
+
+Prix déjà baissé de {} € : le vendeur est ouvert à la négociation
+Prijs al gedaald met {} €: de verkoper staat open voor onderhandeling
+
+Voir plus d'annonces similaires avant de fixer l'offre
+Meer vergelijkbare advertenties bekijken voor je een bod bepaalt
+
+## domain/engine/OpportunityDossierEngine.kt
+
+Alerte arnaque : vérifie bien avant de payer
+Oplichtingsalarm: controleer goed voor je betaalt
+
+Pas assez d'annonces similaires : bénéfice non chiffré
+Te weinig vergelijkbare advertenties: winst niet berekend
+
+Année non confirmée
+Jaar niet bevestigd
+
+Kilométrage non confirmé
+Kilometerstand niet bevestigd
+
+Frais d'import vers {} estimés (~{} €), à confirmer par un devis
+Invoerkosten naar {} geschat (~{} €), te bevestigen met een offerte
+
+Frais d'importation et papiers vers {} à prévoir
+Invoerkosten en papieren naar {} te voorzien
+
+Annonce absente du dernier scan : disponibilité à confirmer
+Advertentie niet in de laatste scan: beschikbaarheid te bevestigen
+
+Annonce bien remplie
+Advertentie goed ingevuld
+
+Photo disponible sur l'annonce (à vérifier)
+Foto beschikbaar in de advertentie (te controleren)
+
+Coordonnées du vendeur affichées
+Gegevens van de verkoper zichtbaar
+
+{} annonces similaires trouvées
+{} vergelijkbare advertenties gevonden
+
+Nouvelle annonce
+Nieuwe advertentie
+
+Prix cible calculé à partir de {} annonces similaires, avec des frais estimés, sans TVA renseignée et 5 % de négociation de ton acheteur. Ce sont des prix affichés, pas des ventes conclues.
+Richtprijs berekend op {} vergelijkbare advertenties, met geschatte kosten, zonder btw en met 5 % onderhandeling door je koper. Dit zijn vraagprijzen, geen echte verkopen.
+
+Pas assez d'annonces similaires : les prix cible et plafond ne sont pas calculables.
+Te weinig vergelijkbare advertenties: richtprijs en plafond zijn niet te berekenen.
+
+Prix du marché : bien connu (annonces similaires trouvées)
+Marktprijs: goed bekend (vergelijkbare advertenties gevonden)
+
+Prix du marché : estimé sur {} annonces similaires
+Marktprijs: geschat op {} vergelijkbare advertenties
+
+Estimation peu fiable : pas assez d'annonces similaires
+Onzekere schatting: te weinig vergelijkbare advertenties
+
+Vérifier la carte grise, le numéro de châssis (VIN) et l'identité du vendeur
+Controleer kentekenbewijs, chassisnummer (VIN) en identiteit van de verkoper
+
+Voir et essayer le véhicule avant tout acompte
+Bekijk en test de auto voor je een voorschot betaalt
+
+Faire contrôler l'état mécanique et les témoins au tableau de bord
+Laat de mechanische staat en de controlelampjes nakijken
+
+Vérifier kilométrage, entretien, contrôle technique et conformité des documents
+Controleer kilometerstand, onderhoud, keuring en documenten
+
+## domain/engine/OpportunityRadarEngine.kt
+
+EXCELLENTE OPPORTUNITÉ
+UITSTEKENDE KANS
+
+OPPORTUNITÉ INTÉRESSANTE
+INTERESSANTE KANS
+
+À NÉGOCIER
+TE ONDERHANDELEN
+
+RISQUE ÉLEVÉ
+HOOG RISICO
+
+NON RENTABLE
+NIET RENDABEL
+
+Aucun prix du marché vérifié : estimation par formule (reviens avec de vraies annonces similaires).
+Geen gecontroleerde marktprijs: schatting met een formule (kom terug met echte vergelijkbare advertenties).
+
+Prix anormalement bas : à vérifier avant tout engagement.
+Abnormaal lage prijs: te controleren voor je iets toezegt.
+
+Kilométrage
+Kilometerstand
+
+Véhicule hors marché local : frais et formalités d'import à confirmer.
+Auto buiten de lokale markt: invoerkosten en formaliteiten te bevestigen.
+
+Radar anti-arnaque : risque élevé, ne pas engager de paiement sans vérifications.
+Radar tegen oplichting: hoog risico, betaal niets zonder controles.
+
+Prix demandé nettement sous la référence marché avec ROI estimé ≥ objectif.
+Vraagprijs duidelijk onder de marktreferentie met geschatte ROI ≥ doel.
+
+Écart favorable par rapport à la référence marché et ROI estimé ≥ objectif.
+Gunstig verschil met de marktreferentie en geschatte ROI ≥ doel.
+
+Marge insuffisante au prix demandé : cibler le prix d'achat conseillé.
+Te weinig marge aan de vraagprijs: mik op de aanbevolen aankoopprijs.
+
+Risque anti-arnaque élevé : vérifications obligatoires avant toute offre.
+Hoog risico op oplichting: controles verplicht voor je een bod doet.
+
+Aucune marge estimée au prix demandé avec les hypothèses actuelles.
+Geen geschatte marge aan de vraagprijs met de huidige aannames.
+
+Référence marché {} € ({}).
+Marktreferentie {} € ({}).
+
+médiane de {} comparables
+mediaan van {} vergelijkbare
+
+formule indicative
+ruwe formule
+
+Marge nette estimée {} €, ROI estimé {} %.
+Geschatte nettomarge {} €, geschatte ROI {} %.
+
+Estimation hypothétique, pas un bénéfice garanti.
+Hypothetische schatting, geen gegarandeerde winst.
+
+VIN (17 caractères)
+VIN (17 tekens)
+
+Annonce absente du dernier scan : vérifier qu'elle est toujours en ligne.
+Advertentie niet in de laatste scan: controleer of ze nog online staat.
+
+Données extraites d'un extrait de recherche : à confirmer sur l'annonce d'origine.
+Gegevens uit een zoekresultaat: te bevestigen in de originele advertentie.
+
+Frais d'import vers {} estimés à ~{} € (inclus) : à confirmer par un devis
+Invoerkosten naar {} geschat op ~{} € (inbegrepen): te bevestigen met een offerte
+
+Transport, immatriculation et fiscalité vers {} à chiffrer
+Transport, inschrijving en belastingen naar {} te berekenen
+
+Pas assez d'annonces similaires pour estimer la revente : seule une offre de départ (remise habituelle) est proposée. Estimation hypothétique, pas un bénéfice garanti.
+Te weinig vergelijkbare advertenties om de verkoopprijs te schatten: alleen een eerste bod (gebruikelijke korting) wordt voorgesteld. Hypothetische schatting, geen gegarandeerde winst.
+
+## domain/engine/ProfitabilityEngine.kt
+
+contrôle technique de vente, Car-Pass et remise en état
+keuring voor verkoop, Car-Pass en opknappen
+
+plaques de transit, formalités d'importation (E705 / quitus) et contrôle technique
+transitplaten, invoerformaliteiten (E705 / quitus) en keuring
+
+contrôle technique, carte grise et révision d'entretien
+keuring, inschrijvingsbewijs en onderhoudsbeurt
+
+Bonjour, votre {} m'intéresse sérieusement.
+Goedendag, ik heb serieuze interesse in uw {}.
+
+En tenant compte des frais à prévoir ({}, consommables/révision et préparation complète),
+Rekening houdend met de verwachte kosten ({}, verbruiksdelen/onderhoud en volledige voorbereiding),
+
+je peux me positionner immédiatement à {} € avec paiement rapide et enlèvement sans contrainte.
+kan ik meteen {} € bieden, met snelle betaling en ophaling zonder gedoe.
+
+Dites-moi si cette base vous convient pour planifier une visite.
+Laat me weten of dit voor u past, dan plannen we een bezoek.
+
+kilométrage certifié
+gecertificeerde kilometerstand
+
+{} — {} € tout compris
+{} — {} € alles inbegrepen
+
+Inclus clé en main :
+Alles inbegrepen:
+
+Véhicule contrôlé et historique kilométrique vérifié
+Auto gecontroleerd en kilometergeschiedenis nagekeken
+
+Préparation esthétique complète & révision avant livraison
+Volledig gepoetst & onderhoud voor levering
+
+Contrôle technique et dossier administratif complet prêts pour immatriculation
+Keuring en volledig dossier klaar voor inschrijving
+
+Disponible sur rendez-vous. Contactez-moi pour planifier un essai.
+Beschikbaar op afspraak. Neem contact op om een proefrit te plannen.
+
+Aucune annonce similaire ajoutée pour ce pays
+Geen vergelijkbare advertentie toegevoegd voor dit land
+
+Pas encore assez d'annonces pour estimer le prix : ajoute des annonces réelles (fichier ou saisie manuelle) pour calculer le prix courant du marché {}.
+Nog te weinig advertenties om de prijs te schatten: voeg echte advertenties toe (bestand of handmatig) om de gangbare prijs van de markt {} te berekenen.
+
+Aujourd'hui
+Vandaag
+
+D'après les annonces similaires disponibles, cette voiture pourrait être revendue entre {} € et {} €. Un prix de vente conseillé serait de {} €, selon son état réel et la demande locale.
+Volgens de vergelijkbare advertenties kan deze auto worden verkocht tussen {} € en {} €. Een aanbevolen verkoopprijs is {} €, afhankelijk van de echte staat en de lokale vraag.
+
+Estimation indicative — Sites : {}
+Ruwe schatting — Sites: {}
+
+## domain/engine/QuickAlert.kt
+
+Alerte activée, le serveur a bien reçu ta recherche. Laisse-lui environ 5 minutes pour démarrer.
+Melding aan, de server heeft je zoekopdracht ontvangen. Geef hem ongeveer 5 minuten om te starten.
+
+Alerte activée sur ton téléphone seulement. Les alertes rapides du serveur sont réservées au forfait Pro.
+Melding alleen op je telefoon aan. De snelle meldingen van de server zijn voor Pro.
+
+Alerte activée sur ton téléphone seulement. Connecte-toi avec Google dans « Mon espace » pour les alertes rapides.
+Melding alleen op je telefoon aan. Log in met Google bij “Mijn ruimte” voor snelle meldingen.
+
+Alerte activée sur ton téléphone seulement : il n'y a plus de place pour une alerte rapide. Supprime une ancienne alerte ou réessaie plus tard.
+Melding alleen op je telefoon aan: er is geen plaats meer voor een snelle melding. Verwijder een oude melding of probeer later opnieuw.
+
+Alerte activée sur ton téléphone seulement : cette version de l'appli n'est pas reliée au serveur.
+Melding alleen op je telefoon aan: deze versie van de app is niet met de server verbonden.
+
+Alerte activée sur ton téléphone. Le serveur rapide n'a pas répondu, touche « M'alerter » pour réessayer.
+Melding op je telefoon aan. De snelle server antwoordde niet, tik op “Waarschuw mij” om opnieuw te proberen.
+
+## domain/engine/SavedSearchAlertEngine.kt
+
+Sous le prix du marché
+Onder de marktprijs
+
+SOUS MARCHÉ
+ONDER MARKT
+
+Dans le budget cible
+Binnen het doelbudget
+
+Recherche sauvegardée
+Bewaarde zoekopdracht
+
+{} annonce(s) enregistrée(s) comme base. Les prochaines alertes détecteront les nouveautés et baisses.
+{} advertentie(s) als basis bewaard. De volgende meldingen tonen nieuwe advertenties en prijsdalingen.
+
+{} annonce(s) vérifiée(s), aucune nouvelle alerte.
+{} advertentie(s) gecontroleerd, geen nieuwe melding.
+
+{} alerte(s) : {} nouvelle(s), {} baisse(s) de prix.
+{} melding(en): {} nieuwe, {} prijsdaling(en).
+
+Baisse de prix : {} → {} ({}).
+Prijsdaling: {} → {} ({}).
+
+frais d'import (~{}) compris
+invoerkosten (~{}) inbegrepen
+
+Vraie bonne affaire : {} vs le prix courant de {} annonces similaires à {}{}.
+Echt koopje: {} tegenover de gangbare prijs van {} vergelijkbare advertenties van {}{}.
+
+Sous le prix du marché : {} vs médiane de {} annonce(s) similaire(s) à {} (à vérifier : état, options, historique).
+Onder de marktprijs: {} tegenover de mediaan van {} vergelijkbare advertentie(s) van {} (te controleren: staat, opties, geschiedenis).
+
+Prix {} dans votre budget cible {}.
+Prijs {} binnen je doelbudget {}.
+
+Nouvelle annonce détectée.
+Nieuwe advertentie gevonden.
+
+Mise à jour détectée.
+Wijziging gevonden.
+
+Prix actuel : {}.
+Huidige prijs: {}.
+
+Prix non extrait : à vérifier sur l'annonce.
+Prijs niet gevonden: kijk in de advertentie.
+
+Annonce {}
+Advertentie {}
+
+## domain/engine/SharedListingAnalyzer.kt
+
+Alerte pépite < 1 000 €
+Melding topvondst < 1.000 €
+
+Annonce partagée analysée
+Gedeelde advertentie geanalyseerd
+
+Risque faible
+Laag risico
+
+Risque moyen
+Gemiddeld risico
+
+Risque élevé
+Hoog risico
+
+Partage WhatsApp
+Gedeeld via WhatsApp
+
+Partage Telegram
+Gedeeld via Telegram
+
+Annonce partagée
+Gedeelde advertentie
+
+## domain/engine/StockPortfolioEngine.kt
+
+Pistes
+Leads
+
+En stock
+In voorraad
+
+Abandonnés
+Opgegeven
+
+Planifier la visite
+Bezoek plannen
+
+Passer en négociation
+Naar onderhandeling
+
+Marquer comme acheté
+Als gekocht markeren
+
+Lancer la préparation
+Voorbereiding starten
+
+Mettre en vente
+Te koop zetten
+
+Marquer comme vendu
+Als verkocht markeren
+
+## domain/engine/VehicleFilters.kt
+
+dès {}
+vanaf {}
+
+jusqu'à {}
+tot {}
+
+## domain/engine/VinDecoder.kt
+
+Un VIN fait 17 caractères (ici {}).
+Een VIN heeft 17 tekens (hier {}).
+
+Un VIN ne contient jamais les lettres I, O ou Q.
+Een VIN bevat nooit de letters I, O of Q.
+
+Caractères invalides.
+Ongeldige tekens.
+
+VIN invalide : {} Redemande-le au vendeur.
+Ongeldig VIN: {} Vraag het opnieuw aan de verkoper.
+
+Ce VIN est celui d'une {}, pas d'une {} : erreur ou fraude, ne paie rien.
+Dit VIN hoort bij een {}, niet bij een {}: fout of fraude, betaal niets.
+
+Constructeur non reconnu par l'app : vérifie avec un rapport d'historique.
+Bouwer niet herkend door de app: controleer met een geschiedenisrapport.
+
+Le VIN indique plutôt {} (annonce : {}). Certaines marques européennes n'encodent pas l'année : demande la carte grise.
+Het VIN wijst eerder op {} (advertentie: {}). Sommige Europese merken coderen het jaar niet: vraag het kentekenbewijs.
+
+Pour l'historique (km, accidents, vol), utilise un rapport carVertical ou autoDNA, et le Car-Pass en Belgique.
+Voor de geschiedenis (km, ongevallen, diefstal): gebruik een rapport van carVertical of autoDNA, en de Car-Pass in België.
+
+## domain/marketplace/MarketplaceProvider.kt
+
+Tous (BE/FR/DE/NL)
+Alle (BE/FR/DE/NL)
+
+Référence Belgique (particuliers & pros)
+Referentie België (particulieren & handelaars)
+
+Petites annonces belges locales
+Lokale Belgische zoekertjes
+
+Annonces auto & utilitaires Belgique
+Auto's & bestelwagens België
+
+Occasions vérifiées en Belgique
+Gecontroleerde occasions in België
+
+Marché belge particuliers & concessions
+Belgische markt particulieren & garages
+
+Plus grand volume particuliers & utilitaires FR
+Grootste volume particulieren & bestelwagens FR
+
+Référence cote & annonces France
+Referentie voor prijzen & advertenties Frankrijk
+
+Comparables et sourcing France
+Vergelijkbare advertenties en sourcing Frankrijk
+
+Stock concessions & reprise pro France
+Voorraad garages & inruil Frankrijk
+
+Petites annonces auto & utilitaires FR
+Zoekertjes auto's & bestelwagens FR
+
+Premier portail allemand (voitures & utilitaires)
+Grootste Duitse portaal (auto's & bestelwagens)
+
+Particuliers allemands & bonnes affaires frontalières
+Duitse particulieren & koopjes aan de grens
+
+Marché allemand complet
+Volledige Duitse markt
+
+Occasions & commerce Pays-Bas
+Occasions & handel Nederland
+
+Marché néerlandais voitures & utilitaires
+Nederlandse markt auto's & bestelwagens
+
+Marché luxembourgeois voitures & pros
+Luxemburgse markt auto's & handelaars
+
+Annonces auto & utilitaires Luxembourg
+Auto's & bestelwagens Luxemburg
+
+Marché espagnol complet
+Volledige Spaanse markt
+
+Particuliers & pros Espagne
+Particulieren & handelaars Spanje
+
+Petites annonces auto Espagne
+Autozoekertjes Spanje
+
+Référence occasions & pros Espagne
+Referentie occasions & handelaars Spanje
+
+Annonces moto, scooter & quad Belgique / Luxembourg
+Motoren, scooters & quads België / Luxemburg
+
+Stock occasions moto, reprise & achat (Belgique)
+Voorraad tweedehandsmotoren, inruil & aankoop (België)
+
+Occasions moto BMW, Ducati, Honda… (Wavre, Belgique)
+Tweedehandsmotoren BMW, Ducati, Honda… (Waver, België)
+
+Occasions des concessionnaires belges
+Occasions van Belgische garages
+
+Occasions BOVAG auto & moto (Pays-Bas)
+BOVAG-occasions auto & motor (Nederland)
+
+Agrégateur d'occasions auto (Pays-Bas)
+Verzamelsite voor occasions (Nederland)
+
+Utilitaires, fourgons et véhicules de commerce
+Bestelwagens en bedrijfsvoertuigen
+
+Opportunités locales rapides entre particuliers
+Snelle lokale kansen tussen particulieren
+
+Groupes Facebook Auto
+Facebook-autogroepen
+
+Groupes publics d'achat-vente automobile
+Openbare groepen voor koop en verkoop van auto's
+
+WhatsApp (canaux publics)
+WhatsApp (openbare kanalen)
+
+Canaux publics indexés sur le web (pas les groupes privés)
+Openbare kanalen die op het web te vinden zijn (geen privégroepen)
+
+AutoScout24 Belgique
+AutoScout24 België
+
+Leboncoin France
+Leboncoin Frankrijk
+
+AutoScout24 France
+AutoScout24 Frankrijk
+
+Autosphere France
+Autosphere Frankrijk
+
+AutoScout24 Allemagne
+AutoScout24 Duitsland
+
+Marktplaats Pays-Bas
+Marktplaats Nederland
+
+AutoScout24 Pays-Bas
+AutoScout24 Nederland
+
+AutoScout24 Luxembourg
+AutoScout24 Luxemburg
+
+Luxauto Luxembourg
+Luxauto Luxemburg
+
+AutoScout24 Espagne
+AutoScout24 Spanje
+
+Wallapop Espagne
+Wallapop Spanje
+
+Milanuncios Espagne
+Milanuncios Spanje
+
+Coches.net Espagne
+Coches.net Spanje
+
+Utilitaires & véhicules de commerce EU
+Bestelwagens & bedrijfsvoertuigen EU
+
+Moto-Occasion.be (Belgique / Luxembourg)
+Moto-Occasion.be (België / Luxemburg)
+
+Occasions Motos (Belgique)
+Occasions Motos (België)
+
+Motodoc (Wavre, Belgique)
+Motodoc (Waver, België)
+
+BeAutos (Belgique)
+BeAutos (België)
+
+viaBOVAG.nl (Pays-Bas)
+viaBOVAG.nl (Nederland)
+
+Gaspedaal.nl (Pays-Bas)
+Gaspedaal.nl (Nederland)
+
+Canaux WhatsApp publics seulement (les groupes privés ne sont pas lisibles automatiquement)
+Alleen openbare WhatsApp-kanalen (privégroepen kunnen niet automatisch worden gelezen)
+
+## domain/marketplace/SourcingCatalog.kt
+
+Tous les marchés
+Alle markten
+
+Tous marchés
+Alle markten
+
+Citadine
+Stadsauto
+
+Berline
+Sedan
+
+Break / Familiale
+Break / Gezinswagen
+
+Cabriolet
+Cabrio
+
+Utilitaire / Fourgon
+Bestelwagen
+
+Camion / Poids lourd
+Vrachtwagen
+
+Camping-car / Mobilhome
+Camper / Mobilhome
+
+Remorque / Porte-voiture
+Aanhanger / Autotransporter
+
+Engins / Chantier / Agri
+Machines / Bouw / Landbouw
+
+Électrique / Hybride
+Elektrisch / Hybride
+
+Youngtimer / Collection
+Youngtimer / Oldtimer
+
+Flotte pro / Société
+Vloot / Bedrijf
+
+Norme Euro inconnue
+Euronorm onbekend
+
+Zéro émission (électrique)
+Emissievrij (elektrisch)
+
+{} (estimé)
+{} (geschat)
+
+Toutes les normes
+Alle normen
+
+Euro 5 et plus
+Euro 5 en hoger
+
+Euro 6 et plus
+Euro 6 en hoger
+
+Zéro émission
+Emissievrij
+
+Avant Euro 5
+Voor Euro 5
+
+Toutes sources
+Alle bronnen
+
+Plateformes & portails
+Platformen & portalen
+
+WhatsApp / canaux publics
+WhatsApp / openbare kanalen
+
+Canaux Telegram
+Telegram-kanalen
+
+Autres web
+Andere websites
+
+Invitation WhatsApp
+WhatsApp-uitnodiging
+
+Pertinence
+Relevantie
+
+Prix croissant
+Prijs oplopend
+
+Prix ↑
+Prijs ↑
+
+Prix décroissant
+Prijs aflopend
+
+Prix ↓
+Prijs ↓
+
+Meilleures affaires
+Beste deals
+
+Meilleures
+Beste
+
+Prix sous le marché
+Prijs onder de markt
+
+Sous marché
+Onder markt
+
+Marge nette estimée
+Geschatte nettomarge
+
+ROI estimé (indicatif)
+Geschatte ROI (indicatief)
+
+Risque anti-arnaque le plus faible
+Laagste risico op oplichting
+
+Annonces les plus récentes
+Nieuwste advertenties
+
+Nouveautés
+Nieuwste
+
+Année la plus récente
+Nieuwste bouwjaar
+
+Année ↓
+Jaar ↓
+
+Kilométrage croissant
+Kilometerstand oplopend
+
+Puissance décroissante
+Vermogen aflopend
+
+Puissance ↓
+Vermogen ↓
+
+## domain/model/AutoFlipModels.kt
+
+Autre
+Andere
+
+Visite prévue
+Bezoek gepland
+
+En préparation
+In voorbereiding
+
+En vente
+Te koop
+
+Vendu
+Verkocht
+
+Abandonné
+Opgegeven
+
+Vigilance modérée
+Matige waakzaamheid
+
+Poursuivre
+Doorgaan
+
+Vérifier avant engagement
+Controleren voor je toezegt
+
+Suspendre l'achat
+Aankoop uitstellen
+
+Acompte
+Voorschot
+
+Achat
+Aankoop
+
+Remboursement
+Terugbetaling
+
+Photo
+Foto
+
+Note interne
+Interne notitie
+
+Échange vendeur
+Contact met verkoper
+
+Négo FR
+Onderhandeling FR
+
+Négo NL
+Onderhandeling NL
+
+Confiance élevée
+Hoge betrouwbaarheid
+
+Confiance moyenne
+Gemiddelde betrouwbaarheid
+
+Confiance faible
+Lage betrouwbaarheid
+
+Aucun résultat
+Geen resultaat
+
+Erreur HTTP
+HTTP-fout
+
+Réseau indisponible
+Netwerk niet beschikbaar
+
+Extraction impossible
+Uitlezen niet mogelijk
+
+Véhicule sans titre
+Voertuig zonder titel
+
+Import utilisateur
+Geïmporteerd door gebruiker
+
+Véhicule
+Voertuig
+
+Données à confirmer sur l'annonce d'origine
+Gegevens te bevestigen in de originele advertentie
+
+## domain/monetization/Monetization.kt
+
+Gratuit
+Gratis
+
+Analyse IA d'annonce
+AI-analyse van een advertentie
+
+Recherche multi-sites
+Zoeken op meerdere sites
+
+Messages de négociation IA
+AI-onderhandelingsberichten
+
+Veille automatique en arrière-plan
+Automatisch volgen op de achtergrond
+
+Alertes vraies bonnes affaires
+Meldingen van echte koopjes
+
+Ajout automatique au stock
+Automatisch aan voorraad toevoegen
+
+Import groupé d'annonces (groupes, fichiers)
+Advertenties in één keer importeren (groepen, bestanden)
+
+Sauvegarde et export complets
+Volledige back-up en export
+
+Alertes même app fermée
+Meldingen, ook als de app dicht is
+
+Recherches sauvegardées illimitées
+Onbeperkt bewaarde zoekopdrachten
+
+Facebook Marketplace et groupes publics
+Facebook Marketplace en openbare groepen
+
+Multi-comptes / équipe
+Meerdere accounts / team
+
+Bientôt · {}
+Binnenkort · {}
+
+{} recherches par jour, {} résultats visibles
+{} zoekopdrachten per dag, {} zichtbare resultaten
+
+{} analyses IA par jour
+{} AI-analyses per dag
+
+{} recherche sauvegardée, {} véhicules en stock
+{} bewaarde zoekopdracht, {} voertuigen in voorraad
+
+Agent qualité anti-annonces hors sujet
+Kwaliteitscontrole tegen advertenties buiten onderwerp
+
+19,99 € / mois
+19,99 € / maand
+
+Recherches et résultats illimités
+Onbeperkt zoeken en resultaten
+
+Analyses IA et messages de négociation illimités
+Onbeperkt AI-analyses en onderhandelingsberichten
+
+Veille auto, alertes même app fermée, vraies bonnes affaires
+Automatisch volgen, meldingen ook als de app dicht is, echte koopjes
+
+Stock illimité, import groupé, export complet
+Onbeperkte voorraad, import in één keer, volledige export
+
+49,99 € / mois
+49,99 € / maand
+
+Tout le forfait Pro
+Alles van Pro
+
+Jusqu'à 3 comptes, travail en équipe
+Tot 3 accounts, werken in team
+
+{} : forfait {}
+{}: {}-abonnement
+
+Limite du forfait Gratuit
+Limiet van Gratis
+
+L'analyse IA est réservée aux offres payantes.
+De AI-analyse is alleen voor betaalde abonnementen.
+
+Limite du plan {} atteinte : {} analyses IA aujourd'hui. Passe à Pro, achète des crédits ou réessaie demain.
+Limiet van {} bereikt: {} AI-analyses vandaag. Neem Pro, koop credits of probeer morgen opnieuw.
+
+Limite du plan {} atteinte : {} recherches sauvegardées. Passe à Pro pour en ajouter plus.
+Limiet van {} bereikt: {} bewaarde zoekopdrachten. Neem Pro om er meer toe te voegen.
+
+Tu as fait tes {} recherches gratuites du jour. Passe à Pro pour chercher sans limite, ou reviens demain.
+Je {} gratis zoekopdrachten van vandaag zijn op. Neem Pro om onbeperkt te zoeken, of kom morgen terug.
+
+Ton stock gratuit est plein ({} véhicules). Supprime un véhicule ou passe à Pro pour un stock illimité.
+Je gratis voorraad is vol ({} voertuigen). Verwijder een voertuig of neem Pro voor een onbeperkte voorraad.
+
+## domain/monetization/TrialNotice.kt
+
+Abonnement résilié. Tu gardes Pro jusqu'au {}, plus rien ne sera débité.
+Abonnement opgezegd. Je houdt Pro tot {}, er wordt niets meer afgeschreven.
+
+Gratuit jusqu'au {}. Ce jour-là, {} seront débités, puis chaque mois. Résilie avant sur cette page et tu ne paies rien.
+Gratis tot {}. Op die dag wordt {} afgeschreven, en daarna elke maand. Zeg voor die datum op via deze pagina en je betaalt niets.
+
+{}, payés une seule fois.
+{}, één keer te betalen.
+
+Gratuit jusqu'au {}. Ensuite {} par mois, débités automatiquement à partir de cette date. Annule avant, sur cette page, et tu ne paies rien. Un rappel t'est envoyé avant.
+Gratis tot {}. Daarna {} per maand, automatisch afgeschreven vanaf die datum. Annuleer vooraf op deze pagina en je betaalt niets. Je krijgt vooraf een herinnering.
+
+{} aujourd'hui, puis chaque mois, débités automatiquement. Tu résilies quand tu veux, sur cette page.
+{} vandaag, en daarna elke maand automatisch afgeschreven. Je zegt op wanneer je wilt, op deze pagina.
+
+Ton essai Pro continue gratuitement. {}
+Je Pro-proefperiode loopt gratis door. {}
+
+Pro offert jusqu'au {}, encore {}. {}
+Pro gratis tot {}, nog {}. {}
+
+1 jour
+1 dag
+
+{} jours
+{} dagen
+
+Ensuite tu repasses en Gratuit et tes données restent. Rien n'est débité : tu n'as donné aucune carte.
+Daarna ga je terug naar Gratis en blijven je gegevens staan. Er wordt niets afgeschreven: je hebt geen kaart opgegeven.
+
+Pro n'est pas encore en vente, donc ton essai ne s'arrête pas à cette date. La vraie fin sera affichée ici au moins {} jours avant. Rien n'est débité sans abonnement.
+Pro is nog niet te koop, dus je proefperiode stopt niet op die datum. De echte einddatum verschijnt hier minstens {} dagen vooraf. Zonder abonnement wordt er niets afgeschreven.
+
+14 jours de Pro t'attendent
+Er liggen 14 dagen Pro voor je klaar
+
+Confirme ton adresse : touche le lien dans l'e-mail de Flipus, puis reviens ici. Pas reçu ? Regarde dans les indésirables, ou renvoie-le.
+Bevestig je adres: tik op de link in de e-mail van Flipus en kom dan terug. Niets gekregen? Kijk bij de spam of verstuur hem opnieuw.
+
+Ton essai Pro est terminé
+Je Pro-proefperiode is afgelopen
+
+Tu es maintenant en Gratuit. Tes données restent et rien n'a été débité. Les alertes rapides sont arrêtées.
+Je zit nu in Gratis. Je gegevens blijven staan en er is niets afgeschreven. De snelle meldingen zijn gestopt.
+
+Ton essai Pro finit le {}
+Je Pro-proefperiode eindigt op {}
+
+Il te reste {}. {}
+Je hebt nog {}. {}
+
+Pro est offert, profite !
+Pro is gratis, geniet ervan!
+
+Recherches illimitées et alertes rapides, même appli fermée.
+Onbeperkt zoeken en snelle meldingen, ook als de app dicht is.
+
+Ton essai gratuit se termine bientôt
+Je gratis proefperiode loopt bijna af
+
+sur cette page
+op deze pagina
+
+sur la page Compte
+op de pagina Account
+
+## notifications/AutoFlipMessagingService.kt
+
+Nouvelle annonce Flipus
+Nieuwe Flipus-advertentie
+
+## notifications/OfferNotificationManager.kt
+
+Nouvelles offres Flipus (Pop-up)
+Nieuw aanbod Flipus (pop-up)
+
+Alertes temps réel dès qu'une nouvelle voiture ou utilitaire apparaît
+Meteen een melding als er een nieuwe auto of bestelwagen verschijnt
+
+Alertes recherches sauvegardées
+Meldingen van bewaarde zoekopdrachten
+
+Nouvelles annonces, baisses de prix, opportunités sous le marché et budget cible
+Nieuwe advertenties, prijsdalingen, kansen onder de markt en doelbudget
+
+{} autre(s)
+{} andere
+
+Alerte
+Melding
+
+{} alertes sur vos recherches sauvegardées
+{} meldingen voor je bewaarde zoekopdrachten
+
+Recherche : {}.
+Zoekopdracht: {}.
+
+Source : {}.
+Bron: {}.
+
+Estimation indicative, à vérifier sur l'annonce.
+Ruwe schatting, te controleren in de advertentie.
+
+Ouvrir Flipus
+Flipus openen
+
+## worker/FollowedListingsWorker.kt
+
+{} annonces suivies ont changé
+{} gevolgde advertenties zijn gewijzigd
+
+Annonce suivie retirée
+Gevolgde advertentie verdwenen
+
+Annonce suivie de nouveau en ligne
+Gevolgde advertentie weer online
+
+## worker/LiveOffersWorker.kt
+
+{} nouvelles offres auto
+{} nieuwe advertenties
+
+{} ajoutée(s) au stock
+{} toegevoegd aan voorraad
+
+{} ({}) • {}{}{} — appuie pour voir si ça vaut le coup.
+{} ({}) • {}{}{} — tik om te zien of het de moeite is.
+
+## Assembled sentences and short labels
+
+{#} annonce
+{} advertentie
+
+{#} annonces
+{} advertenties
+
+Rentabilité {#} %
+Rendement {} %
+
+faible
+laag
+
+modéré
+matig
+
+indisponible
+niet beschikbaar
+
+Prix cible indicatif : indisponible
+Richtprijs: niet beschikbaar
+
+revente
+verkoop
+
+IMMAT
+INSCHRIJVING
+
+NETTOYAGE
+SCHOONMAAK
+
+AUTRE
+ANDERE
+
+Autres
+Overige
+
+Prix/marché {}/{}
+Prijs/markt {}/{}
+
+Demande/vitesse de revente non notées
+Vraag/verkoopsnelheid niet beoordeeld
+
+GPL
+LPG
+
+SUPPRIMER
+VERWIJDEREN
+
+NOUVEAU
+NIEUW
+
+auj.
+nu
+
+Nouvelle annonce — {}
+Nieuwe advertentie — {}
+
+Prix à vérifier
+Prijs te controleren
+
+{} annonce(s) captée(s) dans « {} » et envoyée(s) dans ton stock.
+{} advertentie(s) opgehaald uit “{}” en naar je voorraad gestuurd.
+
+{} annonce(s) captée(s) dans « {} » : retrouve-les ci-dessus.
+{} advertentie(s) opgehaald uit “{}”: je vindt ze hierboven.
+
+Les véhicules et tout leur suivi (dépenses, notes, ventes) seront ajoutés à ton compte cloud.
+De voertuigen en hun hele opvolging (uitgaven, notities, verkopen) worden toegevoegd aan je cloudaccount.
+
+Les véhicules et tout leur suivi (dépenses, notes, ventes) seront ajoutés à cet appareil.
+De voertuigen en hun hele opvolging (uitgaven, notities, verkopen) worden toegevoegd aan dit toestel.
+
+Frais d'import {} → {} estimés à ~{} €, déjà comptés dans les bénéfices ci-dessous (détail au dos de la carte).
+Invoerkosten {} → {} geschat op ~{} €, al meegerekend in de winst hieronder (details op de achterkant van de kaart).
+
+Frais d'import {} → {} estimés à ~{} €, ils seront déduits du bénéfice dès qu'il y aura assez d'annonces similaires (détail au dos de la carte).
+Invoerkosten {} → {} geschat op ~{} €, ze worden van de winst afgetrokken zodra er genoeg vergelijkbare advertenties zijn (details op de achterkant van de kaart).
+
+{} depuis le {}
+{} sinds {}
+
+« {} » est inclus dans le forfait {} ({}).
+“{}” zit in {} ({}).
+
+« {} » arrivera bientôt avec le forfait {} ({}).
+“{}” komt binnenkort in {} ({}).
+
+par mois
+per maand
+
+Statut
+Status
+
+Vraie bonne affaire : {} vs le prix courant de {} annonces similaires à {}, frais d'import (~{}) compris.
+Echt koopje: {} tegenover de gangbare prijs van {} vergelijkbare advertenties van {}, invoerkosten (~{}) inbegrepen.
+
+Belgique Car-Pass
+België Car-Pass
+
+Dossiers/mois
+Dossiers/maand
+
+Heures/dossier
+Uren/dossier
+
+{#} crédits
+{} credits

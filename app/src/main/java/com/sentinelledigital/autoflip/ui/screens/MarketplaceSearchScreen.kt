@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import com.sentinelledigital.autoflip.domain.engine.QualityRemoval
 import androidx.compose.material.icons.automirrored.filled.List
+import com.sentinelledigital.autoflip.i18n.tr
 import com.sentinelledigital.autoflip.ui.components.VehiclePickerDialog
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
 import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
@@ -59,7 +60,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -102,6 +102,7 @@ import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
 import com.sentinelledigital.autoflip.ui.components.VehicleCardSkeleton
 import com.sentinelledigital.autoflip.ui.components.autoFlipFieldColors
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.Background
 import com.sentinelledigital.autoflip.ui.theme.Border
 import com.sentinelledigital.autoflip.ui.theme.Primary
@@ -1044,7 +1045,7 @@ fun MarketplaceSearchScreen(
                     IconButton(onClick = { showDirectPortals = !showDirectPortals }) {
                         Icon(
                             if (showDirectPortals) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = "Afficher les sites",
+                            contentDescription = tr("Afficher les sites"),
                             tint = Primary
                         )
                     }

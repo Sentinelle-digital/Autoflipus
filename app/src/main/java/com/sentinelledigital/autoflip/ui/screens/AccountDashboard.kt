@@ -19,7 +19,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +51,7 @@ import com.sentinelledigital.autoflip.domain.monetization.UsageCounters
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
 import com.sentinelledigital.autoflip.ui.theme.SignalOrange
 import com.sentinelledigital.autoflip.ui.theme.SignalOrangeContainer

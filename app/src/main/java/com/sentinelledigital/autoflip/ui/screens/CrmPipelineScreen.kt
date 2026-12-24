@@ -3,6 +3,8 @@ package com.sentinelledigital.autoflip.ui.screens
 import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.data.security.SafeLinks
 
+import com.sentinelledigital.autoflip.i18n.tr
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.Text as AdvertText
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,7 +59,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -190,7 +192,7 @@ fun CrmPipelineScreen(
                 }
                 Toast.makeText(
                     context,
-                    if (written.isSuccess) "Stock exporté (${snapshotVehicles.size} véhicule(s))." else "Export impossible.",
+                    tr(if (written.isSuccess) "Stock exporté (${snapshotVehicles.size} véhicule(s))." else "Export impossible."),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -344,7 +346,7 @@ fun CrmPipelineScreen(
                         )
                     }
                     IconButton(onClick = { pendingDelete = selectedVehicle }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer véhicule", tint = AlertRed.copy(alpha = 0.8f))
+                        Icon(Icons.Filled.Delete, contentDescription = tr("Supprimer véhicule"), tint = AlertRed.copy(alpha = 0.8f))
                     }
                 }
 
@@ -1203,7 +1205,7 @@ private fun NotesAndExchangesCard(
             ) {
                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(nt.label, style = MaterialTheme.typography.labelSmall, color = SignalOrange)
-                    Text(note.content, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                    AdvertText(note.content, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                 }
             }
         }

@@ -54,7 +54,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,11 +79,13 @@ import com.sentinelledigital.autoflip.domain.model.ListingSourceFormat
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.Vehicle
+import com.sentinelledigital.autoflip.i18n.tr
 import com.sentinelledigital.autoflip.ui.components.EmptyTerminalState
 import com.sentinelledigital.autoflip.ui.components.LiveWebListingCard
 import com.sentinelledigital.autoflip.ui.components.SectionHeader
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.AlertRedContainer
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
@@ -338,7 +339,7 @@ fun ListingAnalyzerScreen(
                     IconButton(onClick = { showManualTools = !showManualTools }) {
                         Icon(
                             if (showManualTools) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = if (showManualTools) "Replier l'analyse" else "Ouvrir l'analyse",
+                            contentDescription = tr(if (showManualTools) "Replier l'analyse" else "Ouvrir l'analyse"),
                             tint = SignalOrange
                         )
                     }

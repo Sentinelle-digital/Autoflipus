@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.TravelExplore
 import com.sentinelledigital.autoflip.data.groups.publicTelegramHandle
 import com.sentinelledigital.autoflip.data.groups.readerUrl
+import com.sentinelledigital.autoflip.i18n.tr
 import com.sentinelledigital.autoflip.ui.components.GroupReaderDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -39,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +62,7 @@ import com.sentinelledigital.autoflip.domain.marketplace.SourcingMarkets
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.MarketCyan
 import com.sentinelledigital.autoflip.ui.theme.MarketCyanContainer
 import com.sentinelledigital.autoflip.ui.theme.MojitoGreen
@@ -177,7 +178,7 @@ fun CommunityGroupsSection(
             IconButton(onClick = { expanded = !expanded }) {
                 Icon(
                     if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = "Afficher les groupes",
+                    contentDescription = tr("Afficher les groupes"),
                     tint = MarketCyan
                 )
             }
@@ -446,14 +447,14 @@ fun CommunityGroupsSection(
                                 }
                                 if (group.network.canBeRead) {
                                     IconButton(onClick = { readingGroup = group }, modifier = Modifier.testTag("group_read_${group.id}")) {
-                                        Icon(Icons.Filled.TravelExplore, contentDescription = "Capter les annonces du groupe dans Flipus", tint = com.sentinelledigital.autoflip.ui.theme.Primary)
+                                        Icon(Icons.Filled.TravelExplore, contentDescription = tr("Capter les annonces du groupe dans Flipus"), tint = com.sentinelledigital.autoflip.ui.theme.Primary)
                                     }
                                 }
                                 IconButton(onClick = { openUrl(group.url) }) {
-                                    Icon(Icons.Filled.OpenInNew, contentDescription = "Ouvrir le groupe", tint = MarketCyan)
+                                    Icon(Icons.Filled.OpenInNew, contentDescription = tr("Ouvrir le groupe"), tint = MarketCyan)
                                 }
                                 IconButton(onClick = { groups = CommunityGroupStore.delete(context, group.id) }) {
-                                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer le groupe", tint = com.sentinelledigital.autoflip.ui.theme.AlertRed)
+                                    Icon(Icons.Filled.Delete, contentDescription = tr("Supprimer le groupe"), tint = com.sentinelledigital.autoflip.ui.theme.AlertRed)
                                 }
                             }
                         }

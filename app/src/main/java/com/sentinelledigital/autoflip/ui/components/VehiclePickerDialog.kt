@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +47,8 @@ import com.sentinelledigital.autoflip.domain.catalog.CatalogGeneration
 import com.sentinelledigital.autoflip.domain.catalog.CatalogModel
 import com.sentinelledigital.autoflip.domain.catalog.VehicleCatalog
 import com.sentinelledigital.autoflip.domain.catalog.VehiclePick
+import com.sentinelledigital.autoflip.i18n.tr
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.Background
 import com.sentinelledigital.autoflip.ui.theme.Border
 import com.sentinelledigital.autoflip.ui.theme.Primary
@@ -101,7 +102,7 @@ fun VehiclePickerDialog(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
                 IconButton(onClick = ::back) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Retour"), tint = TextPrimary)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -126,7 +127,7 @@ fun VehiclePickerDialog(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Fermer", tint = TextSecondary)
+                    Icon(Icons.Filled.Close, contentDescription = tr("Fermer"), tint = TextSecondary)
                 }
             }
 

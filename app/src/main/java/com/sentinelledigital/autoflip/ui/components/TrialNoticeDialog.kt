@@ -3,7 +3,6 @@ package com.sentinelledigital.autoflip.ui.components
 import android.content.Context
 import android.util.Log
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.sentinelledigital.autoflip.domain.monetization.TrialNotice
 import com.sentinelledigital.autoflip.domain.monetization.UserEntitlement
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.SignalOrange
 import com.sentinelledigital.autoflip.ui.theme.TerminalCard
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary

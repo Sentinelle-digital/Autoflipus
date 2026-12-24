@@ -18,6 +18,11 @@ logger = logging.getLogger(__name__)
 
 FCM_ENDPOINT = "https://fcm.googleapis.com/v1/projects/{project_id}/messages:send"
 
+PUSH_WORDS = {
+    "fr": {"new": "Nouvelle annonce", "price": "Prix à vérifier", "advert": "Annonce"},
+    "nl": {"new": "Nieuwe advertentie", "price": "Prijs te controleren", "advert": "Advertentie"},
+}
+
 
 class AlertDeliveryError(RuntimeError):
     """A notification could not be delivered. The alert event records the failure."""
@@ -95,6 +100,7 @@ def alert_public(alert: dict[str, Any]) -> dict[str, Any]:
         "webhook_url": alert.get("webhook_url", ""),
         "fcm_token_configured": bool(alert.get("fcm_token")),
         "enabled": bool(alert.get("enabled")),
+        "language": alert.get("language") or "fr",
         "created_at": alert.get("created_at"),
         "updated_at": alert.get("updated_at"),
         "last_triggered_at": alert.get("last_triggered_at"),
@@ -122,6 +128,7 @@ def alert_rule_row(data: dict[str, Any]) -> dict[str, Any]:
         "webhook_url": data.get("webhook_url", ""),
         "fcm_token": data.get("fcm_token", ""),
         "enabled": bool(data.get("enabled", True)),
+        "language": data.get("language") or "fr",
         "user_id": data.get("user_id", ""),
     }
 
@@ -219,10 +226,11 @@ class AlertNotifier:
             }
         alert = payload.get("alert") or {}
         listing = payload.get("listing") or {}
+        words = PUSH_WORDS.get(alert.get("language") or "fr", PUSH_WORDS["fr"])
         price = listing.get("price")
-        price_label = f"{float(price):.0f} €" if isinstance(price, (int, float)) else "Prix à vérifier"
-        title = f"Nouvelle annonce — {alert.get('name') or 'Flipus'}"[:120]
-        body = f"{listing.get('title') or 'Annonce'} • {price_label}"[:240]
+        price_label = f"{float(price):.0f} €" if isinstance(price, (int, float)) else words["price"]
+        title = f"{words['new']} — {alert.get('name') or 'Flipus'}"[:120]
+        body = f"{listing.get('title') or words['advert']} • {price_label}"[:240]
         return {
             "message": {
                 "token": token,
@@ -385,7 +393,7 @@ class AlertService:
                 "event": "new_listing",
                 "eventId": event_id,
                 "createdAt": timestamp,
-                "alert": {"id": int(rule["id"]), "name": rule["name"]},
+                "alert": {"id": int(rule["id"]), "name": rule["name"], "language": rule.get("language") or "fr"},
                 "listing": summary,
             }
             try:

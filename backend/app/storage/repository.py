@@ -177,6 +177,7 @@ CREATE TABLE IF NOT EXISTS alert_rules (
     webhook_url TEXT NOT NULL DEFAULT '',
     fcm_token TEXT NOT NULL DEFAULT '',
     enabled INTEGER NOT NULL DEFAULT 1,
+    language TEXT NOT NULL DEFAULT 'fr',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     last_triggered_at TEXT
@@ -223,6 +224,7 @@ _ALERT_COLUMNS = (
     "webhook_url",
     "fcm_token",
     "enabled",
+    "language",
 )
 _ALERT_JSON_COLUMNS = {"sources": list, "countries": list}
 
@@ -294,6 +296,8 @@ class Repository:
             self._conn.execute(
                 "ALTER TABLE alert_rules ADD COLUMN user_id TEXT NOT NULL DEFAULT ''"
             )
+        if "language" not in alert_columns:
+            self._conn.execute("ALTER TABLE alert_rules ADD COLUMN language TEXT NOT NULL DEFAULT 'fr'")
 
         for index_sql in (
             "CREATE INDEX IF NOT EXISTS idx_listings_country ON listings(country)",
@@ -871,6 +875,8 @@ class Repository:
             value = data.get(column)
             if column == "user_id":
                 value = str(value or "").strip()
+            elif column == "language":  # Rules saved before the Dutch app have none.
+                value = str(value or "fr").strip()
             elif column in _ALERT_JSON_COLUMNS:
                 value = _dump_json(value, _ALERT_JSON_COLUMNS[column]())
             elif column == "enabled":

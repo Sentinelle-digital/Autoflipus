@@ -16,6 +16,7 @@ import com.sentinelledigital.autoflip.R
 import com.sentinelledigital.autoflip.data.security.SafeLinks
 import com.sentinelledigital.autoflip.domain.engine.AlertEvent
 import com.sentinelledigital.autoflip.domain.engine.AlertType
+import com.sentinelledigital.autoflip.i18n.tr
 
 object OfferNotificationManager {
 
@@ -48,10 +49,10 @@ object OfferNotificationManager {
             if (manager.getNotificationChannel(ALERTS_CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     ALERTS_CHANNEL_ID,
-                    ALERTS_CHANNEL_NAME,
+                    tr(ALERTS_CHANNEL_NAME),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = ALERTS_CHANNEL_DESC
+                    description = tr(ALERTS_CHANNEL_DESC)
                     enableVibration(true)
                     enableLights(true)
                     setShowBadge(true)
@@ -82,13 +83,13 @@ object OfferNotificationManager {
             runCatching {
                 val style = NotificationCompat.InboxStyle()
                 events.take(5).forEach { ev ->
-                    style.addLine("${ev.listingTitle.take(40)} — ${ev.types.firstOrNull()?.label.orEmpty()}")
+                    style.addLine("${ev.listingTitle.take(40)} — ${tr(ev.types.firstOrNull()?.label.orEmpty())}")
                 }
-                if (events.size > 5) style.setSummaryText("+${events.size - 5} autre(s)")
-                val summaryText = events.take(2).joinToString(" • ") { it.types.firstOrNull()?.label ?: "Alerte" }
+                if (events.size > 5) style.setSummaryText(tr("+${events.size - 5} autre(s)"))
+                val summaryText = events.take(2).joinToString(" • ") { tr(it.types.firstOrNull()?.label ?: "Alerte") }
                 val summary = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_notif_flipus)
-                    .setContentTitle("${events.size} alertes sur vos recherches sauvegardées")
+                    .setContentTitle(tr("${events.size} alertes sur vos recherches sauvegardées"))
                     .setContentText(summaryText)
                     .setStyle(style)
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -128,9 +129,9 @@ object OfferNotificationManager {
         }
         val builder = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_flipus)
-            .setContentTitle(title.take(90))
-            .setContentText(message.take(180))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message.take(600)))
+            .setContentTitle(tr(title).take(90))
+            .setContentText(tr(message).take(180))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(tr(message).take(600)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setGroup(ALERTS_GROUP)
@@ -145,18 +146,18 @@ object OfferNotificationManager {
 
     private fun buildSavedSearchNotification(context: Context, event: AlertEvent): android.app.Notification {
         val id = alertNotificationId(event)
-        val typeLabel = event.types.joinToString(" + ") { it.label }
+        val typeLabel = event.types.joinToString(" + ") { tr(it.label) }
         val title = "$typeLabel — ${event.listingTitle}"
         val details = buildString {
-            append(event.message)
-            append(" Recherche : ${event.searchName}.")
-            if (event.sourcePlatform.isNotBlank()) append(" Source : ${event.sourcePlatform}.")
-            append(" Estimation indicative, à vérifier sur l'annonce.")
+            append(tr(event.message))
+            append(tr(" Recherche : ${event.searchName}."))
+            if (event.sourcePlatform.isNotBlank()) append(tr(" Source : ${event.sourcePlatform}."))
+            append(tr(" Estimation indicative, à vérifier sur l'annonce."))
         }
         val builder = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_flipus)
             .setContentTitle(title.take(90))
-            .setContentText(event.message.take(180))
+            .setContentText(tr(event.message).take(180))
             .setStyle(NotificationCompat.BigTextStyle().bigText(details.take(600)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
@@ -187,7 +188,7 @@ object OfferNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         builder.setContentIntent(openAdvert)
-            .addAction(R.drawable.ic_notif_flipus, "Ouvrir Flipus", openApp)
+            .addAction(R.drawable.ic_notif_flipus, tr("Ouvrir Flipus"), openApp)
     }
 
     /**
@@ -222,10 +223,10 @@ object OfferNotificationManager {
             if (existing == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    CHANNEL_NAME,
+                    tr(CHANNEL_NAME),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = CHANNEL_DESC
+                    description = tr(CHANNEL_DESC)
                     enableVibration(true)
                     enableLights(true)
                     setShowBadge(true)
@@ -247,9 +248,9 @@ object OfferNotificationManager {
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_flipus)
-            .setContentTitle(title.take(90))
-            .setContentText(message.take(180))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message.take(400)))
+            .setContentTitle(tr(title).take(90))
+            .setContentText(tr(message).take(180))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(tr(message).take(400)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setDefaults(NotificationCompat.DEFAULT_ALL)

@@ -40,12 +40,12 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Text as AdvertText
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,6 +92,8 @@ import com.sentinelledigital.autoflip.domain.marketplace.EuroNormEngine
 import com.sentinelledigital.autoflip.domain.marketplace.SourceKind
 import com.sentinelledigital.autoflip.domain.marketplace.VehicleCategory
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
+import com.sentinelledigital.autoflip.i18n.tr
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AutoFlipRadius
 import com.sentinelledigital.autoflip.ui.theme.BadgeTextStyle
 import com.sentinelledigital.autoflip.ui.theme.Border
@@ -452,7 +454,7 @@ private fun ListingFront(
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareText)
                             }
-                            runCatching { context.startActivity(Intent.createChooser(send, "Partager l'annonce")) }
+                            runCatching { context.startActivity(Intent.createChooser(send, tr("Partager l'annonce"))) }
                         }
                     )
                 }
@@ -580,7 +582,7 @@ private fun ColumnScope.ListingBack(
                     color = TextTertiary
                 )
             } else {
-                Text(
+                AdvertText(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextPrimary,
@@ -837,7 +839,7 @@ private fun SellerContactBar(listing: LiveWebListing, message: String, modifier:
     }
     fun launch(intent: Intent) {
         runCatching { context.startActivity(intent) }.onFailure {
-            android.widget.Toast.makeText(context, "Aucune application pour ce contact.", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, tr("Aucune application pour ce contact."), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     val actions = buildList {
@@ -894,7 +896,7 @@ private fun SellerContactBar(listing: LiveWebListing, message: String, modifier:
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(icon, contentDescription = label, tint = Primary, modifier = Modifier.size(18.dp))
+                    Icon(icon, contentDescription = tr(label), tint = Primary, modifier = Modifier.size(18.dp))
                     Text(label, style = MaterialTheme.typography.labelSmall, color = Primary, maxLines = 1)
                 }
             }
@@ -1149,7 +1151,7 @@ private fun VinSection(listing: LiveWebListing) {
     val report = remember(vin, listing.brand, listing.year) { vin?.let { VinDecoder.check(it, listing.brand, listing.year) } }
     fun open(url: String) {
         vin?.let { clipboard.setText(AnnotatedString(it)) }
-        android.widget.Toast.makeText(context, "VIN copié : colle-le sur le site", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, tr("VIN copié : colle-le sur le site"), android.widget.Toast.LENGTH_SHORT).show()
         runCatching { SafeLinks.open(context, url) }
     }
     BackSection("Vérifier le VIN") {

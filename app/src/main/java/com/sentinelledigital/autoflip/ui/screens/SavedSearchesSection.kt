@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,9 +66,11 @@ import com.sentinelledigital.autoflip.domain.engine.SavedSearch
 import com.sentinelledigital.autoflip.domain.engine.SavedSearchAlertEngine
 import com.sentinelledigital.autoflip.domain.engine.SearchAlertState
 import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
+import com.sentinelledigital.autoflip.i18n.tr
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
 import com.sentinelledigital.autoflip.ui.components.StatusPill
 import com.sentinelledigital.autoflip.ui.components.TerminalCardContainer
+import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.AlertRed
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
 import com.sentinelledigital.autoflip.ui.theme.BullishGreenContainer
@@ -211,7 +212,7 @@ fun SavedSearchesSection(
                 )
             }
             IconButton(onClick = { reload() }, modifier = Modifier.testTag("saved_searches_refresh")) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Actualiser", tint = SignalOrange)
+                Icon(Icons.Filled.Refresh, contentDescription = tr("Actualiser"), tint = SignalOrange)
             }
         }
 
@@ -599,7 +600,7 @@ fun SavedSearchesSection(
                             },
                             enabled = runningSearchId == null
                         ) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Supprimer", tint = AlertRed, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.Delete, contentDescription = tr("Supprimer"), tint = AlertRed, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
