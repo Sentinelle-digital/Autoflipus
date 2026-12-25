@@ -6,7 +6,7 @@ import { HomeHero } from './components/home/HomeHero';
 import { HomeFile } from './components/home/HomeFile';
 import { HomeWork } from './components/home/HomeWork';
 import { HomeWeb } from './components/home/HomeWeb';
-import { HomeSources } from './components/home/HomeSources';
+import { HomeCompare } from './components/home/HomeCompare';
 import { HomeChecks } from './components/home/HomeChecks';
 import { HomeRoutes } from './components/home/HomeRoutes';
 import { HomeQuestions } from './components/home/HomeQuestions';
@@ -132,7 +132,7 @@ export default function App() {
             <HomeFile />
             <HomeWork />
             <HomeWeb />
-            <HomeSources />
+            <HomeCompare />
             <HomeChecks />
             <HomeRoutes onNavigate={handleNavigate} />
             <DownloadBanner onOpenModal={openModal} />

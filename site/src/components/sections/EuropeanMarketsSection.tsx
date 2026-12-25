@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { EUROPEAN_MARKETS, type MarketCode } from '../../data/markets';
-import { SOURCES_BY_COUNTRY } from '../../data/sources';
 import { LANG, t } from '../../lib/i18n';
 import { TextTabs } from '../ui/TextTabs';
 
@@ -9,13 +8,11 @@ const TABS = EUROPEAN_MARKETS.map((m) => ({ key: m.code, label: m.name }));
 export function EuropeanMarketsSection() {
   const [code, setCode] = useState<MarketCode>(LANG === 'nl' ? 'NL' : 'BE');
   const market = EUROPEAN_MARKETS.find((m) => m.code === code) ?? EUROPEAN_MARKETS[0];
-  const sites = SOURCES_BY_COUNTRY.find((s) => s.country === market.name)?.sites ?? [];
 
   const facts = [
     [t('Papiers à vérifier'), market.importNote],
     [t('Zones basses émissions'), market.lezNote],
     [t('On y trouve surtout'), market.typicalCategories],
-    [t('Sites lus par l’application'), sites.join(', ')],
   ];
 
   return (

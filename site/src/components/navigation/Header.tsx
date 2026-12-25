@@ -68,7 +68,6 @@ function LanguageSwitch({ route, className = '' }: { route: AppRoute; className?
 export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setOpen] = useState(false);
-  const [scene, setScene] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -95,7 +94,6 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
       document.documentElement.style.overflow = '';
       setMenuOpen(false);
       resumeScroll();
-      setScene(false);
     };
   }, [menuOpen]);
 
@@ -218,12 +216,9 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
             </div>
             <div className="relative mx-[calc(50%-50vw)] mt-auto h-[200px] shrink-0 lg:h-[240px]">
               <Lazy3D
-                className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
-                  scene ? 'opacity-100' : 'opacity-0'
-                }`}
-              >
-                <FooterScene3D inMenu onReady={setScene} />
-              </Lazy3D>
+                className="pointer-events-none absolute inset-0"
+                scene={(onReady) => <FooterScene3D inMenu onReady={onReady} />}
+              />
             </div>
           </div>
         </div>

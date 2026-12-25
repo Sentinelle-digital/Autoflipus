@@ -1,5 +1,5 @@
 import { localPath, t } from '../../lib/i18n';
-import { lazy, useState } from 'react';
+import { lazy } from 'react';
 import { WORDMARK, WORDMARK_DESCENT, WORDMARK_HEIGHT, WORDMARK_WIDTH } from '../../data/wordmark';
 import type { AppRoute } from '../navigation/Header';
 import { Lazy3D } from '../three/Lazy3D';
@@ -27,8 +27,29 @@ const LINKS: { title: string; items: { label: string; route: AppRoute }[] }[] = 
   },
 ];
 
+/** Le nom à plat, pour les appareils sans 3D. */
+function FlatWordmark() {
+  return (
+    <svg
+      viewBox={`0 0 ${WORDMARK_WIDTH} ${WORDMARK_HEIGHT + WORDMARK_DESCENT}`}
+      className="fade-in absolute inset-x-0 top-1/2 mx-auto w-[62%] max-w-[460px] -translate-y-1/2"
+    >
+      <defs>
+        <linearGradient id="af-wordmark" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#3FE0A3" stopOpacity="0.15" />
+          <stop offset="1" stopColor="#3FE0A3" stopOpacity="0.75" />
+        </linearGradient>
+      </defs>
+      <g transform={`translate(0 ${WORDMARK_HEIGHT}) scale(1 -1)`} fill="url(#af-wordmark)">
+        {WORDMARK.map(({ id, path }) => (
+          <path key={id} d={path} fill={id === 'leaf' ? '#3FE0A3' : undefined} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }) {
-  const [scene, setScene] = useState(false);
   const go = (e: React.MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
     e.preventDefault();
     onNavigate(route);
@@ -68,33 +89,11 @@ export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }
       </div>
 
       <div className="relative mt-8 h-[180px] sm:h-[250px] lg:h-[310px]">
-        {/* Le nom reste affiché quand la 3D ne démarre pas. */}
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 ${WORDMARK_WIDTH} ${WORDMARK_HEIGHT + WORDMARK_DESCENT}`}
-          className={`absolute inset-x-0 top-1/2 mx-auto w-[62%] max-w-[460px] -translate-y-1/2 transition-opacity duration-1000 ${
-            scene ? 'opacity-0' : ''
-          }`}
-        >
-          <defs>
-            <linearGradient id="af-wordmark" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" stopColor="#3FE0A3" stopOpacity="0.15" />
-              <stop offset="1" stopColor="#3FE0A3" stopOpacity="0.75" />
-            </linearGradient>
-          </defs>
-          <g transform={`translate(0 ${WORDMARK_HEIGHT}) scale(1 -1)`} fill="url(#af-wordmark)">
-            {WORDMARK.map(({ id, path }) => (
-              <path key={id} d={path} fill={id === 'leaf' ? '#3FE0A3' : undefined} />
-            ))}
-          </g>
-        </svg>
         <Lazy3D
-          className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${
-            scene ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <FooterScene3D onReady={setScene} />
-        </Lazy3D>
+          className="pointer-events-none absolute inset-0"
+          scene={(onReady) => <FooterScene3D onReady={onReady} />}
+          fallback={<FlatWordmark />}
+        />
       </div>
 
       <div className="mx-auto flex max-w-[1380px] flex-col gap-2 px-5 pb-8 pt-4 text-sm text-[#A3AEA8] sm:flex-row sm:justify-between sm:px-8 lg:px-10">

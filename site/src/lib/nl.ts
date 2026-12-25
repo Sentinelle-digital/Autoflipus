@@ -48,8 +48,6 @@ export const NL: Record<string, string | undefined> = {
   'Espagne': 'Spanje',
   'Coupé de sport noir dans un garage en béton': 'Zwarte sportcoupé in een betonnen garage',
   'Connaissez votre marge avant d’acheter.': 'Ken je marge voor je koopt.',
-  'Flipus trouve les voitures dans six pays, compte tous les frais et vous dit ce qu’il vous restera vraiment.':
-    'Flipus vindt auto’s in zes landen, telt alle kosten mee en zegt je wat je echt overhoudt.',
   'Télécharger l’application': 'Download de app',
   'Comment ça marche': 'Hoe het werkt',
   'À ce prix, vous perdez de l’argent.': 'Voor deze prijs verlies je geld.',
@@ -773,7 +771,6 @@ export const NL: Record<string, string | undefined> = {
   'Faites varier le prix d’achat': 'Verander de aankoopprijs',
   'Selon la revente': 'Afhankelijk van de verkoop',
   'Avant de payer': 'Voor je betaalt',
-  'sites d’annonces lus par l’application Android': 'advertentiesites in de Android-app',
   'pays, de la Belgique à l’Espagne': 'landen, van België tot Spanje',
   'langues pour écrire au vendeur': 'talen om de verkoper te schrijven',
   'pour commencer, sans carte': 'om te beginnen, zonder kaart',
@@ -781,10 +778,6 @@ export const NL: Record<string, string | undefined> = {
   'Toutes les questions': 'Alle vragen',
   'Acheter à l’étranger, sans improviser.': 'In het buitenland kopen, zonder te improviseren.',
   'Pour chaque trajet : les papiers à réunir, les frais à prévoir et le délai habituel.': 'Voor elk traject: de nodige papieren, de verwachte kosten en de gebruikelijke termijn.',
-  '23 sites d’annonces, une seule recherche.': '23 advertentiesites, één zoekopdracht.',
-  'Voici où l’application Android va chercher. Chaque annonce s’ouvre sur son site d’origine.': 'Hier zoekt de Android-app. Elke advertentie opent op de oorspronkelijke site.',
-  'Flipus n’est lié à aucun de ces sites. Un site peut changer et cesser de répondre : l’application vous montre l’état de chacun. La version web cherche en Belgique et aux Pays-Bas.': 'Flipus is met geen van deze sites verbonden. Een site kan veranderen en niet meer antwoorden: de app toont de status van elke site. De webversie zoekt in België en Nederland.',
-  'Vous tapez un modèle une fois. Flipus lit les sites d’annonces et affiche la marge estimée à côté du prix demandé.': 'Je typt één keer een model. Flipus leest de advertentiesites en toont de geschatte marge naast de vraagprijs.',
   'Prix, année, kilométrage, carburant et boîte': 'Prijs, bouwjaar, kilometerstand, brandstof en versnellingsbak',
   'Voitures, motos, utilitaires et camping-cars': 'Auto’s, motoren, bestelwagens en campers',
   'Distance depuis votre ville avec « Près de moi »': 'Afstand vanaf je stad met ‘In de buurt’',
@@ -807,7 +800,6 @@ export const NL: Record<string, string | undefined> = {
   'Le même stock sur le téléphone et sur le web': 'Dezelfde voorraad op je telefoon en op het web',
   'Tout le travail, de l’annonce à la revente.': 'Al het werk, van advertentie tot verkoop.',
   'Fini les onglets, le tableur et les calculs sur un coin de papier.': 'Gedaan met tabbladen, spreadsheets en rekenen op een stukje papier.',
-  'Sites lus par l’application': 'Sites in de app',
   'L’application': 'De app',
   'Recherche et marge': 'Zoeken en marge',
   'Sécurité': 'Veiligheid',
@@ -822,4 +814,42 @@ export const NL: Record<string, string | undefined> = {
   'Vos affaires d’un coup d’œil.': 'Je zaken in één oogopslag.',
   'La meilleure marge à saisir, ce qu’il reste à faire et l’argent investi. Sur ordinateur, iPhone ou Android, avec le même compte.': 'De beste kans op marge, wat je nog moet doen en het geïnvesteerde geld. Op computer, iPhone of Android, met hetzelfde account.',
   'Écrans réels, voitures et montants donnés en exemple.': 'Echte schermen, auto’s en bedragen als voorbeeld.',
+  'Chercher':
+    'Zoeken',
+  'Trier':
+    'Sorteren',
+  'Décider':
+    'Beslissen',
+  'Un onglet par site, un site par pays, et tout à refaire demain.':
+    'Een tabblad per site, een site per land, en morgen alles opnieuw.',
+  'Vous tapez le modèle une fois. Six pays répondent au même endroit.':
+    'Je typt het model één keer. Zes landen antwoorden op één plek.',
+  'Des prix à la suite, sans savoir lesquels laissent de la marge.':
+    'Prijzen op een rij, zonder te weten waar marge op zit.',
+  'La marge estimée s’affiche à côté du prix demandé.':
+    'De geschatte marge staat naast de vraagprijs.',
+  'Revenir voir chaque jour, et passer après les autres.':
+    'Elke dag opnieuw kijken, en na de anderen komen.',
+  'Avec Pro, vos recherches continuent sans vous et votre téléphone vous prévient.':
+    'Met Pro lopen je zoekopdrachten door zonder jou en verwittigt je telefoon je.',
+  'Le transport, les taxes et les réparations découverts après l’achat.':
+    'Transport, taksen en herstellingen die je pas na de aankoop ontdekt.',
+  'Les frais sont comptés avant. Vous partez avec un prix à ne pas dépasser.':
+    'De kosten zijn vooraf berekend. Je vertrekt met een prijs die je niet overschrijdt.',
+  'Une seule recherche. Six pays.':
+    'Eén zoekopdracht. Zes landen.',
+  'Gardez votre temps pour les voitures qui en valent la peine.':
+    'Hou je tijd voor de auto’s die het waard zijn.',
+  'Sans Flipus':
+    'Zonder Flipus',
+  'Avec Flipus':
+    'Met Flipus',
+  'Six pays dans l’application Android, Belgique et Pays-Bas dans la version web. Flipus est indépendant des sites d’annonces.':
+    'Zes landen in de Android-app, België en Nederland in de webversie. Flipus staat los van de advertentiesites.',
+  'seule recherche à taper, pas une par site':
+    'zoekopdracht typen, niet één per site',
+  'Cherchez dans six pays d’un coup. Flipus compte les frais et vous montre ce qu’il devrait vous rester, avant le premier appel.':
+    'Zoek in zes landen tegelijk. Flipus telt de kosten en toont wat je zou moeten overhouden, nog vóór je eerste telefoontje.',
+  'Vous tapez un modèle une fois. Flipus cherche dans six pays et affiche la marge estimée à côté du prix demandé.':
+    'Je typt één keer een model. Flipus zoekt in zes landen en toont de geschatte marge naast de vraagprijs.',
 };
