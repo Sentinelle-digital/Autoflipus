@@ -258,7 +258,7 @@ fun TerminalDashboardScreen(
                     color = TextPrimary
                 )
                 Text(
-                    text = "23 sites dans 6 pays, frais compris, les meilleurs plans d'abord.",
+                    text = "L'Europe auto en une recherche, frais compris, les meilleurs plans d'abord.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )

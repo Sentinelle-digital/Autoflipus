@@ -518,6 +518,10 @@ object LiveMarketplaceFetcher {
         "mobile.de", "kleinanzeigen.de", "truckscout24.de",
         "marktplaats.nl", "luxauto.lu", "beautos.be", "dex.be", "viabovag.nl", "autotrack.nl", "autohero.com",
         "annonces-automobile.com", "capcar.fr", "clicars.com", "flexicar.es", "ocasionplus.com",
+        "autogids.be", "autotrends.be", "soco.be", "autokopen.nl", "autotrader.nl", "ad.fr", "elite-auto.fr",
+        "bymycar.fr", "watchmycar.fr", "motoplanete.com", "lerepairedesmotards.com", "autobild.de", "autohaus24.de",
+        "dasweltauto.at", "carnovo.com", "rmotion.es", "quattroruote.it", "brumbrum.it", "automobile.it",
+        "autosupermarket.it", "motorionline.com", "moto.it", "dueruote.it", "standvirtual.com", "moto.pt",
         "wallapop.com", "milanuncios.com", "coches.net", "coches.com",
         "facebook.com", "whatsapp.com", "wa.me", "t.me", "telegram.me"
     )
@@ -595,6 +599,9 @@ object LiveMarketplaceFetcher {
         domain.endsWith(".nl") || "marktplaats" in domain || "autotrack" in domain -> "NL"
         domain.endsWith(".lu") || "luxauto" in domain -> "LU"
         domain.endsWith(".es") || "wallapop" in domain || "milanuncios" in domain || "coches.net" in domain || "coches.com" in domain -> "ES"
+        domain.endsWith(".it") -> "IT"
+        domain.endsWith(".at") -> "AT"
+        domain.endsWith(".pt") -> "PT"
         else -> fallback
     }
 

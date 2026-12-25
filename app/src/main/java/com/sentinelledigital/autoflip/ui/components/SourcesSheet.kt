@@ -51,7 +51,7 @@ import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 import com.sentinelledigital.autoflip.ui.theme.TextTertiary
 
 private const val FAILED_KEY = "FAILED"
-private val countryOrder = listOf("BE", "NL", "LU", "FR", "DE", "ES")
+private val countryOrder = listOf("BE", "NL", "LU", "FR", "DE", "ES", "IT", "AT", "PT")
 
 /**
  * Clean "Sources actives" panel: grouped by country, one row per source with status dot,

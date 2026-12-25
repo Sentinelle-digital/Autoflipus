@@ -406,7 +406,7 @@ fun SettingsScreen(
                     Text("Sites de recherche", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 }
                 Text(
-                    "On cherche les annonces sur 23 sites dans 6 pays : AutoScout24, 2ememain, Autohero, Kleinanzeigen, Marktplaats, ParuVendu…",
+                    "On cherche pour toi dans 9 pays : particuliers, garages et réseaux de concessionnaires.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )

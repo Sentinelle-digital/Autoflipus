@@ -433,7 +433,7 @@ fun AuthScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    FeatureRow(Icons.Filled.Search, "Cherche partout d'un coup", "23 sites, 6 pays, en une recherche")
+                    FeatureRow(Icons.Filled.Search, "Cherche partout d'un coup", "Des centaines de milliers d'annonces, 9 pays, une recherche")
                     FeatureRow(Icons.Filled.Shield, "Évite les arnaques", "On te signale les annonces douteuses")
                     FeatureRow(Icons.Filled.DirectionsCar, "Suis ton stock", "Achats, frais et marges au même endroit")
                 }

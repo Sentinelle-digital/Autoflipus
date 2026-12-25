@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * Portals whose robots.txt leaves the used-vehicle pages open and whose ads are readable
- * without an account (checked on 2026-12-24). Only paths and parameters their robots.txt
+ * without an account (checked on 2026-12-24 and 2026-12-25). Only paths and parameters their robots.txt
  * allows are requested: brand/model pages and page numbers, never filter or sort parameters.
  */
 internal object OpenPortalSources {
@@ -32,10 +32,19 @@ internal object OpenPortalSources {
         val detailUrl: Regex,
         val moto: Boolean = false,
         val sellerType: String = "DEALER",
+        /** The site's model pages show the version without the model ("Volkswagen 1.5 TSI Life"). */
+        val titleOmitsModel: Boolean = false,
         val urls: (Target) -> List<String>
     )
 
-    data class PageRequest(val portal: Portal, val url: String)
+    data class PageRequest(
+        val portal: Portal,
+        val url: String,
+        /** Page of one brand or model: "not found" then means the site has none, not a failure. */
+        val isTargeted: Boolean = false,
+        /** Model every ad of the page is about, blank when the page mixes several. */
+        val model: String = ""
+    )
 
     private fun autohero(country: String, path: String) = Portal(
         id = "autohero_${country.lowercase(Locale.ROOT)}",
@@ -66,6 +75,27 @@ internal object OpenPortalSources {
         }
         return main + (2..pages).map { "${main.first()}?page=$it" }
     }
+
+    /** One page per search: the model's, else the brand's, else the newest ads. */
+    private fun onePage(target: Target, browse: String?, brand: (String) -> String, model: ((String, String) -> String)? = null): List<String> =
+        listOfNotNull(
+            when {
+                target.isBrowse -> browse
+                target.model.isBlank() || model == null -> brand(target.brand)
+                else -> model(target.brand, target.model)
+            }
+        )
+
+    /** Several sites write "vw" and "mercedes". */
+    private fun shortBrand(brand: String): String = when (brand) {
+        "volkswagen" -> "vw"
+        "mercedes-benz" -> "mercedes"
+        else -> brand
+    }
+
+    private val socoBrandPages = mapOf(
+        "bmw" to "bmw-4", "peugeot" to "peugeot-22", "renault" to "renault-23", "volkswagen" to "volkswagen-28"
+    )
 
     val portals: List<Portal> = listOf(
         Portal(
@@ -164,6 +194,244 @@ internal object OpenPortalSources {
             id = "ocasionplus_es", label = "OcasionPlus", country = "ES", domain = "ocasionplus.com",
             detailUrl = Regex("""/coches-segunda-mano/[a-z0-9\-]+-con-\d+km-\d{4}-[a-z0-9]+""", RegexOption.IGNORE_CASE),
             urls = { target -> brandModelPages("https://www.ocasionplus.com/coches-segunda-mano", target, pages = 1) }
+        ),
+        // Added on 2026-12-25. One page per search each, so that a search stays short.
+        Portal(
+            id = "autogids_be", label = "AutoGids", country = "BE", domain = "autogids.be",
+            detailUrl = Regex("""/detail-id--\d+--[^/]*/tweedehands\.html"""),
+            sellerType = "UNKNOWN", titleOmitsModel = true,
+            urls = { target ->
+                val base = "https://www.autogids.be"
+                onePage(
+                    target, "$base/tweedehands/auto-kopen.html",
+                    { "$base/merk--$it/auto-kopen/tweedehands.html" },
+                    { b, m -> "$base/model--$b--$m/auto-kopen/tweedehands.html" }
+                )
+            }
+        ),
+        Portal(
+            id = "autotrends_be", label = "AutoTrends", country = "BE", domain = "autotrends.be",
+            detailUrl = Regex("""/voiture-occasion-belgique/auto/.*-vente-\d+"""),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.autotrends.be/fr/occasions/voiture-occasion-belgique/auto"
+                onePage(target, "$base/", { "$base/$it" })
+            }
+        ),
+        Portal(
+            id = "soco_be", label = "Soco", country = "BE", domain = "soco.be",
+            detailUrl = Regex("""/fr/voiture/(?!modele/)[a-z0-9\-]+/[a-z0-9\-]+/[a-z0-9]+$""", RegexOption.IGNORE_CASE),
+            urls = { target ->
+                val page = socoBrandPages[target.brand]
+                listOf("https://soco.be/fr/voiture" + if (page == null) "" else "/modele/$page")
+            }
+        ),
+        Portal(
+            id = "autokopen_nl", label = "Autokopen.nl", country = "NL", domain = "autokopen.nl",
+            detailUrl = Regex("""/auto/detail/[a-z0-9\-]+-\d{5,}""", RegexOption.IGNORE_CASE),
+            urls = { target ->
+                val base = "https://autokopen.nl/auto"
+                onePage(target, base, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "autotrader_nl", label = "AutoTrader", country = "NL", domain = "autotrader.nl",
+            detailUrl = Regex("""/voertuig/[^/]+/[0-9a-f\-]{36}"""),
+            urls = { target ->
+                val base = "https://www.autotrader.nl/auto"
+                onePage(target, null, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "ad_fr", label = "AD Occasions", country = "FR", domain = "ad.fr",
+            detailUrl = Regex("""/annonces-vehicules/[a-z0-9\-]+/[a-z0-9\-]+$""", RegexOption.IGNORE_CASE),
+            // robots.txt leaves only the page number open.
+            urls = { listOf("https://www.ad.fr/annonces-vehicules") }
+        ),
+        Portal(
+            id = "elite_auto_fr", label = "Elite Auto", country = "FR", domain = "elite-auto.fr",
+            detailUrl = Regex("""/occasion/[^/?#]+/[^/?#]+/[^/?#]+/\d{4,}"""),
+            urls = { target ->
+                val base = "https://www.elite-auto.fr/occasion"
+                onePage(
+                    target, "$base/type-particulier",
+                    { "$base/type-particulier/marque-${if (it == "mercedes-benz") "mercedes" else it}" },
+                    { b, m -> "$base/${if (b == "mercedes-benz") "mercedes" else b}/$m" }
+                )
+            }
+        ),
+        Portal(
+            id = "bymycar_fr", label = "ByMyCar", country = "FR", domain = "bymycar.fr",
+            detailUrl = Regex("""/[a-z0-9\-]+-occasion-\d{4}-[a-z0-9\-]+-\d{5,}""", RegexOption.IGNORE_CASE),
+            urls = { target ->
+                val base = "https://www.bymycar.fr/voiture-occasion"
+                onePage(target, base, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "watchmycar_fr", label = "WatchMyCar", country = "FR", domain = "watchmycar.fr",
+            detailUrl = Regex("""/annonce-voitures-occasion/[^/]+/[^/]+/\d{4}/[^/?#]+-\d+"""),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.watchmycar.fr/annonce-voitures-occasion"
+                onePage(target, base, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "motoplanete_fr", label = "Motoplanète", country = "FR", domain = "motoplanete.com", moto = true,
+            detailUrl = Regex("""/occasion-moto/\d+/[^/]*/fiche\.html"""),
+            sellerType = "UNKNOWN",
+            urls = { listOf("https://www.motoplanete.com/occasion-moto.html") }
+        ),
+        Portal(
+            id = "repaire_motards_fr", label = "Le Repaire des Motards", country = "FR", domain = "lerepairedesmotards.com", moto = true,
+            detailUrl = Regex("""/annonces/occasion-moto-[a-z0-9\-]+-\d+\.php""", RegexOption.IGNORE_CASE),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.lerepairedesmotards.com/annonces"
+                onePage(target, "$base/index.php", { "$base/occasions-moto-$it.php" })
+            }
+        ),
+        Portal(
+            id = "autobild_de", label = "AUTO BILD", country = "DE", domain = "autobild.de",
+            // The ads of this market open on mobile.de.
+            detailUrl = Regex("""suchen\.mobile\.de/auto-inserat/.+/\d+\.html"""),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://gebrauchtwagen.autobild.de/a-z"
+                onePage(target, null, { "$base/${shortBrand(it)}/" }, { b, m ->
+                    val brand = shortBrand(b)
+                    "$base/$brand/$brand-$m/"
+                })
+            }
+        ),
+        Portal(
+            id = "autohaus24_de", label = "Autohaus24", country = "DE", domain = "autohaus24.de",
+            detailUrl = Regex("""/gebrauchtwagen/cars/\d+"""),
+            urls = { target ->
+                val base = "https://www.autohaus24.de/gebrauchtwagen"
+                onePage(target, base, { "$base/lst/${shortBrand(it)}" }, { b, m -> "$base/lst/${shortBrand(b)}/$m" })
+            }
+        ),
+        Portal(
+            id = "dasweltauto_at", label = "Das WeltAuto", country = "AT", domain = "dasweltauto.at",
+            detailUrl = Regex("""dasweltauto\.at/vehicle/\d+"""),
+            urls = { target ->
+                val base = "https://www.dasweltauto.at/s"
+                onePage(target, "$base/vw", { "$base/${shortBrand(it)}" }, { b, m ->
+                    val brand = shortBrand(b)
+                    "$base/$brand/$brand-$m"
+                })
+            }
+        ),
+        Portal(
+            id = "carnovo_es", label = "Carnovo", country = "ES", domain = "carnovo.com",
+            detailUrl = Regex("""/es/stock/[^/]+/[^/]+/[0-9a-f\-]{36}"""),
+            urls = { target ->
+                val base = "https://carnovo.com/es/stock"
+                onePage(target, base, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "rmotion_es", label = "R Motion", country = "ES", domain = "rmotion.es",
+            detailUrl = Regex("""/coches-ocasion/[^/]+/[^/]+/[^/?#]+-\d{8,}"""),
+            urls = { target ->
+                val base = "https://www.rmotion.es/coches-ocasion"
+                onePage(target, "$base/", { "$base/$it/" }, { b, m -> "$base/$b/$m/" })
+            }
+        ),
+        Portal(
+            id = "quattroruote_it", label = "Quattroruote", country = "IT", domain = "quattroruote.it",
+            detailUrl = Regex("""/auto-usate/annuncio/[a-z0-9\-]+-\d{6,}""", RegexOption.IGNORE_CASE),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.quattroruote.it/auto-usate/annunci"
+                onePage(target, null, { "$base/marca-${if (it == "mercedes-benz") "mercedes" else it}" }, { b, m ->
+                    "$base/marca-${if (b == "mercedes-benz") "mercedes" else b}/modello-$m"
+                })
+            }
+        ),
+        Portal(
+            id = "brumbrum_it", label = "BrumBrum", country = "IT", domain = "brumbrum.it",
+            detailUrl = Regex("""/auto/usata/[^/]+/[^/]+/BR\d+""", RegexOption.IGNORE_CASE),
+            urls = { target ->
+                val base = "https://www.brumbrum.it/auto/usata"
+                onePage(target, base, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "automobile_it", label = "Automobile.it", country = "IT", domain = "automobile.it",
+            detailUrl = Regex("""automobile\.it/[a-z0-9\-]+/\d{8,}""", RegexOption.IGNORE_CASE),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.automobile.it"
+                onePage(target, "$base/usate", { "$base/${shortBrand(it)}" }, { b, m -> "$base/${shortBrand(b)}-$m" })
+            }
+        ),
+        Portal(
+            id = "autosupermarket_it", label = "AutoSuperMarket", country = "IT", domain = "autosupermarket.it",
+            detailUrl = Regex("""/annunci/[a-z0-9\-]+-[0-9a-f]{16}$"""),
+            urls = { target ->
+                val base = "https://autosupermarket.it/auto-usate"
+                onePage(target, base, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "motorionline_it", label = "Motorionline", country = "IT", domain = "motorionline.com",
+            detailUrl = Regex("""annunci\.motorionline\.com/scheda/\d+/"""),
+            urls = { target ->
+                val base = "https://annunci.motorionline.com"
+                onePage(target, "$base/auto-usate/", { "$base/$it.html" })
+            }
+        ),
+        Portal(
+            id = "moto_it", label = "Moto.it", country = "IT", domain = "moto.it", moto = true,
+            detailUrl = Regex("""/moto-usate/[^/]+/[^/]+/[^/]+/\d{6,}"""),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.moto.it/moto-usate"
+                onePage(target, base, { "$base/$it" }, { b, m -> "$base/$b/$m" })
+            }
+        ),
+        Portal(
+            id = "dueruote_it", label = "Dueruote", country = "IT", domain = "dueruote.it", moto = true,
+            detailUrl = Regex("""/moto-usate/annuncio/[a-z0-9\-]+-\d+""", RegexOption.IGNORE_CASE),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.dueruote.it/moto-usate/annunci"
+                onePage(target, base, { "$base/marca-$it" }, { b, m -> "$base/marca-$b/modello-$m" })
+            }
+        ),
+        Portal(
+            id = "standvirtual_pt", label = "Standvirtual", country = "PT", domain = "standvirtual.com",
+            detailUrl = Regex("""/carros/anuncio/[^/?#]+-ID[0-9A-Za-z]+\.html"""),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://www.standvirtual.com/carros"
+                onePage(target, base, { "$base/${if (it == "volkswagen") "vw" else it}" }, { b, m ->
+                    "$base/${if (b == "volkswagen") "vw" else b}/$m"
+                })
+            }
+        ),
+        Portal(
+            id = "automoto_pt", label = "Auto Moto", country = "PT", domain = "auto.moto.pt",
+            detailUrl = Regex("""auto\.moto\.pt/carros/.+/\d{6,}$"""),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://auto.moto.pt/carros"
+                onePage(target, base, { "$base/${if (it == "volkswagen") "vw" else it}" }, { b, m ->
+                    "$base/${if (b == "volkswagen") "vw" else b}/$m"
+                })
+            }
+        ),
+        Portal(
+            id = "automoto_moto_pt", label = "Auto Moto motos", country = "PT", domain = "auto.moto.pt", moto = true,
+            detailUrl = Regex("""auto\.moto\.pt/motos/.+/\d{6,}$"""),
+            sellerType = "UNKNOWN",
+            urls = { target ->
+                val base = "https://auto.moto.pt/motos"
+                onePage(target, base, { "$base/$it" })
+            }
         )
     )
 
@@ -174,12 +442,15 @@ internal object OpenPortalSources {
             .trim('-')
 
     /** "golf 7 tdi" → volkswagen / golf. */
-    fun targetOf(query: String): Target {
+    fun targetOf(query: String): Target =
+        brandAndModelOf(query)?.let { (brand, model) -> Target(slug(brand), slug(model)) } ?: Target()
+
+    private fun brandAndModelOf(query: String): Pair<String, String>? {
         val criteria = SourcingCriteriaParser.parse(query)
         val named = VehicleModelCatalog.brandOfModel(query)
-        val brand = criteria.brand ?: named?.first?.name ?: return Target()
+        val brand = criteria.brand ?: named?.first?.name ?: return null
         val model = criteria.models.firstOrNull() ?: named?.takeIf { it.first.name.equals(brand, ignoreCase = true) }?.second
-        return Target(slug(brand), slug(model.orEmpty()))
+        return brand to model.orEmpty()
     }
 
     /**
@@ -188,18 +459,38 @@ internal object OpenPortalSources {
      */
     fun plan(query: String, countries: Set<String>, isMoto: Boolean, thorough: Boolean): List<PageRequest> {
         val target = targetOf(query)
+        val named = brandAndModelOf(query)
         return portals
             .filter { it.moto == isMoto && it.country in countries }
             .flatMap { portal ->
                 val urls = portal.urls(target).distinct()
-                (if (thorough) urls else urls.take(1)).map { PageRequest(portal, it) }
+                (if (thorough) urls else urls.take(1)).mapIndexed { index, url ->
+                    PageRequest(
+                        portal, url,
+                        isTargeted = !target.isBrowse,
+                        model = if (portal.titleOmitsModel && index == 0) named?.second.orEmpty() else ""
+                    )
+                }
             }
     }
 
     fun fetchOrThrow(request: PageRequest, budgetInt: Int?): List<LiveWebListing> {
-        val html = LiveMarketplaceFetcher.requireBody(request.url, request.portal.label)
+        val html = try {
+            LiveMarketplaceFetcher.requireBody(request.url, request.portal.label)
+        } catch (e: LiveMarketplaceFetcher.SourceFetchException) {
+            if (request.isTargeted && e.httpCode == 404) return emptyList()
+            throw e
+        }
         return parse(html, request.url, request.portal)
+            .map { if (request.model.isBlank()) it else withModel(it, request.model) }
             .filter { budgetInt == null || it.askingPrice <= 0.0 || it.askingPrice <= budgetInt }
+    }
+
+    /** "Volkswagen 1.5 TSI Life" on the Golf page → "Volkswagen Golf 1.5 TSI Life". */
+    fun withModel(ad: LiveWebListing, model: String): LiveWebListing {
+        if (ad.title.contains(model, ignoreCase = true)) return ad.copy(model = ad.model.ifBlank { model })
+        val rest = ad.title.removePrefix(ad.brand).trim()
+        return ad.copy(title = "${ad.brand} $model $rest".trim().take(100), model = model)
     }
 
     fun parse(html: String, pageUrl: String, portal: Portal): List<LiveWebListing> {
@@ -355,13 +646,13 @@ internal object OpenPortalSources {
     private const val AMOUNT = """\d{1,3}(?:[ .,']\d{3})+|\d{3,7}"""
     /** "11.499 €", "€11.499", "€ 18.950,-" or "18.950,-". */
     private val PRICE = Regex("""(?<![\d.,])(?:€\s*($AMOUNT)(?![\d])|($AMOUNT)(?:,\d{2})?\s*(?:€|EUR\b|euros?\b|,-))""", RegexOption.IGNORE_CASE)
-    private val MONTHLY_AFTER = Regex("""^(?:,-|,\d{2})?\s*\*?\s*(?:€\s*)?(?:/|par|per|pro|al|im)?\s*(?:mois|mes\b|mtl|monat|maand|mnd|p\.?\s?m\b)""")
-    private val CASH_BEFORE = Regex("""contado|comptant|cash|contant""")
-    private val NOT_THE_PRICE_BEFORE = Regex("""financ|était|etait|ancien|au lieu|antes|statt|\bwas\b|\buvp\b|\bpvp\b|nieuwprijs|acompte|entrada""")
+    private val MONTHLY_AFTER = Regex("""^(?:,-|,\d{2})?\s*\*?\s*(?:€\s*)?(?:/|par|per|por|pro|al|im)?\s*(?:mois|mes\b|mês|mese\b|mtl|monat|maand|mnd|p\.?\s?m\b)""")
+    private val CASH_BEFORE = Regex("""contado|comptant|cash|contant|pronto pagamento""")
+    private val NOT_THE_PRICE_BEFORE = Regex("""financ|était|etait|ancien|au lieu|antes|statt|\bwas\b|\buvp\b|\bpvp\b|nieuwprijs|acompte|entrada|anticipo|\brata\b|listino""")
     private val KM = Regex("""(?<![\d.,])(\d{1,3}(?:[ .,']\d{3})+|\d{1,7})\s*km\b(?!\s*/)""", RegexOption.IGNORE_CASE)
     private const val YEAR_VALUE = """(19[5-9]\d|20[0-3]\d)"""
     private val YEAR = Regex("""(?<![\d.,])$YEAR_VALUE(?![\d.,]*\d|\s*km)""")
     private val YEAR_ONLY = Regex("""(?:\d{1,2}\s?[-/.]\s?)?$YEAR_VALUE""")
-    private val UNAVAILABLE = Regex("""(?:vendue?|verkocht|vendido|verkauft|réservée?|reservado|gereserveerd|reserviert)\s*!?""", RegexOption.IGNORE_CASE)
+    private val UNAVAILABLE = Regex("""(?:vendue?|verkocht|vendid[oa]|vendut[oa]|verkauft|réservée?|reservado|gereserveerd|reserviert|prenotat[oa])\s*!?""", RegexOption.IGNORE_CASE)
     private val PLATE_SUFFIX = Regex("""\s*\[[A-Z0-9\-]+]\s*$""")
 }
