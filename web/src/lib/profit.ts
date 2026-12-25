@@ -1,0 +1,90 @@
+import { COST_FIELDS, type Expense, type Vehicle } from './vehicle';
+
+// Same rules as ProfitabilityEngine and ImportCostEstimator in the Android app: a car must show the
+// same margin on the phone and here.
+
+export function retailPrice(raw: number): number {
+  if (raw <= 0) return 0;
+  if (raw < 3000) return Math.max(500, Math.max(6, Math.round(raw / 100)) * 100 - 10);
+  const step = Math.max(6, Math.round(raw / 500));
+  return Math.max(1000, step * 500 - (step % 2 === 0 ? 100 : 10));
+}
+
+export function prepReserve(askingPrice: number, country = 'BE'): number {
+  if (askingPrice <= 0) return 0;
+  const base = askingPrice < 5000 ? 350 : askingPrice < 12000 ? 500 : askingPrice <= 25000 ? 650 : 850;
+  return base + (country === 'DE' || country === 'NL' ? 150 : 0);
+}
+
+/** Price to offer first: 6 to 8 % below the asking price, never above it. */
+export function firstOffer(askingPrice: number): number {
+  if (askingPrice <= 0) return 0;
+  const factor = askingPrice < 5000 ? 0.92 : askingPrice <= 15000 ? 0.93 : 0.94;
+  return Math.min(askingPrice, Math.max(300, Math.round((askingPrice * factor) / 50) * 50));
+}
+
+export function suggestDeal(askingPrice: number, marginPercent = 15, country = 'BE') {
+  const offer = firstOffer(askingPrice);
+  const fees = prepReserve(askingPrice, country);
+  if (askingPrice <= 0) return { offer: 0, fees: 0, resale: 0, ceiling: 0 };
+  const wanted = Math.max(800, (offer + fees) * (Math.min(50, Math.max(5, marginPercent)) / 100));
+  const raw = offer + fees + wanted;
+  let resale = retailPrice(raw);
+  if (resale < raw - 150) resale = retailPrice(raw + 450);
+  const ceiling = Math.min(askingPrice, Math.floor(Math.max(0, resale - fees - wanted) / 50) * 50);
+  return { offer, fees, resale, ceiling };
+}
+
+export interface Report {
+  purchase: number;
+  costs: number;
+  total: number;
+  prudent: { price: number; margin: number };
+  realistic: { price: number; margin: number };
+  ambitious: { price: number; margin: number };
+  /** Real margin once the car is sold at a known price. */
+  sold?: number;
+  roiPercent: number;
+}
+
+export function report(vehicle: Vehicle, expenses: Expense[] = []): Report {
+  const purchase = vehicle.finalPurchasePrice || vehicle.negotiatedPrice || vehicle.askingPrice;
+  const costs =
+    COST_FIELDS.reduce((sum, [field]) => sum + (vehicle[field] ?? 0), 0) +
+    expenses.reduce((sum, expense) => sum + Math.max(0, expense.amount), 0);
+  const total = purchase + costs;
+  const realistic =
+    vehicle.resaleRealistic ||
+    (vehicle.askingPrice > 0 ? suggestDeal(vehicle.askingPrice, 15, vehicle.originCountry).resale : total);
+  const scenario = (price: number) => ({ price, margin: price - total - (vehicle.sellingFees ?? 0) });
+  const result = {
+    purchase,
+    costs,
+    total,
+    prudent: scenario(vehicle.resalePrudent || retailPrice(realistic * 0.94)),
+    realistic: scenario(realistic),
+    ambitious: scenario(vehicle.resaleAmbitious || retailPrice(realistic * 1.06)),
+    sold: vehicle.crmStatus === 'SOLD' && vehicle.salePrice ? scenario(vehicle.salePrice).margin : undefined,
+  };
+  const margin = result.sold ?? result.realistic.margin;
+  return { ...result, roiPercent: total > 0 ? (margin / total) * 100 : 0 };
+}
+
+// Kilometres by road between the main car markets, and the paperwork on arrival.
+const ROAD_KM: Record<string, Record<string, number>> = {
+  BE: { NL: 200, LU: 220, FR: 320, DE: 450, ES: 1500 },
+  NL: { BE: 200, LU: 400, FR: 500, DE: 400, ES: 1800 },
+};
+const ARRIVAL: Record<string, number> = { BE: 130, NL: 110, LU: 150, FR: 80, DE: 110, ES: 250 };
+
+/** Truck and inspection for a car bought in Belgium or the Netherlands, without the local taxes. */
+export function importCosts(from: string, to: string): { transport: number; inspection: number } {
+  const road = ROAD_KM[from]?.[to];
+  if (from === to || !road) return { transport: 0, inspection: 0 };
+  return { transport: Math.round(Math.max(250, road * 0.8) / 10) * 10, inspection: ARRIVAL[to] ?? 0 };
+}
+
+export function importCost(from: string, to: string): number {
+  const { transport, inspection } = importCosts(from, to);
+  return transport + inspection;
+}
