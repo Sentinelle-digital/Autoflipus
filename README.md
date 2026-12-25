@@ -6,7 +6,7 @@
 
 **L'application Android pour acheter et revendre des véhicules d'occasion** en Belgique, aux Pays-Bas, au Luxembourg, en France, en Allemagne et en Espagne.
 
-Flipus cherche sur 23 sites en une fois, calcule ta marge, signale les annonces louches et te prévient quand une nouvelle annonce correspond à ta recherche.
+Une seule recherche, six pays. Flipus calcule ta marge, signale les annonces louches et te prévient quand une nouvelle annonce correspond à ta recherche.
 
 **[Site web](https://flipus.be)** · **[Télécharger pour Android](https://flipus.be/telecharger)** · [Dernier APK](https://github.com/Sentinelle-digital/Autoflipus/releases/tag/latest-apk) · [Confidentialité](https://flipus.be/confidentialite)
 
@@ -28,7 +28,7 @@ Flipus cherche sur 23 sites en une fois, calcule ta marge, signale les annonces 
 ## Ce que fait l'application
 
 **Trouver**
-- Recherche sur 23 sites dans 6 pays : voitures, motos, utilitaires, camions, camping-cars et autres.
+- Une seule recherche pour six pays : voitures, motos, utilitaires, camions, camping-cars et autres.
 - Filtres de prix, année, kilométrage, carburant et boîte.
 - Chaînes Telegram publiques ajoutées par l'utilisateur, et annonces partagées ou collées depuis WhatsApp et Facebook.
 - Catalogue intégré : 164 marques, 2 459 modèles, 3 937 générations.
@@ -71,20 +71,9 @@ Flipus cherche sur 23 sites en une fois, calcule ta marge, signale les annonces 
 
 Détails : [MONETIZATION.md](MONETIZATION.md).
 
-## Sites consultés
+## D'où viennent les annonces
 
-| Pays | Sites |
-|---|---|
-| Belgique | AutoScout24, 2ememain, Gocar, BeAutos, Vroom, Dex, Autohero, Moto-occasion, Occasions-motos |
-| Pays-Bas | AutoScout24, Marktplaats, viaBOVAG, AutoTrack |
-| France | AutoScout24, ParuVendu, Autosphere, Aramisauto, Annonces-Automobile, CapCar, Autohero |
-| Allemagne | AutoScout24, Kleinanzeigen, Autohero |
-| Luxembourg | AutoScout24, Luxauto |
-| Espagne | AutoScout24, Coches.com, Clicars, Flexicar, OcasionPlus, Autohero |
-
-Les sites qui refusent l'application (Leboncoin, La Centrale, Milanuncios…) ont été retirés, sans contourner leur refus. Un site peut changer ses pages et cesser de répondre : l'état de chacun se voit dans « Sources actives ».
-
-Le serveur suit, pour les alertes : 2ememain, Marktplaats, Vroom, viaBOVAG et AutoTrack. Ses limites sont décrites dans [backend/README.md](backend/README.md).
+De sites d'annonces publics, dans les six pays. Un site qui refuse l'application est retiré, sans contourner son refus. Un site peut changer ses pages et cesser de répondre : l'état de chacun se voit dans « Sources actives », dans l'application. Flipus est indépendant de ces sites.
 
 ---
 
