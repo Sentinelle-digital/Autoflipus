@@ -663,7 +663,8 @@ fun MarketplaceSearchScreen(
                                 color = TextTertiary
                             )
                         }
-                        Text(
+                        // Nearest first replaces the chosen order.
+                        if (near == null) Text(
                             text = listOfNotNull(
                                 SourcingMarkets.labelFor(countryFilter),
                                 category.label,
@@ -679,7 +680,7 @@ fun MarketplaceSearchScreen(
                         if (near != null && km != null) {
                             val closeCount = visibleListings.count { km[it.id] != null }
                             Text(
-                                text = "$closeCount annonce(s) à moins de ${near.radiusKm} km, à vol d'oiseau",
+                                text = "$closeCount annonce(s) à moins de ${near.radiusKm} km",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = TextPrimary,
                                 modifier = Modifier.testTag("near_me_count")

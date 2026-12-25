@@ -5265,8 +5265,8 @@ In mijn buurt
 Ma position
 Mijn locatie
 
-Vois d'abord les voitures les plus proches, avec la distance sur chaque annonce.
-Zie eerst de dichtstbijzijnde auto's, met de afstand bij elke advertentie.
+Vois d'abord les voitures les plus proches, avec la distance à vol d'oiseau.
+Zie eerst de dichtstbijzijnde auto's, met de afstand in vogelvlucht.
 
 Ta ville
 Je stad
@@ -5307,8 +5307,8 @@ Filters
 Marques et modèles
 Merken en modellen
 
-{#} annonce(s) à moins de {#} km, à vol d'oiseau
-{#} advertentie(s) binnen {#} km, in vogelvlucht
+{#} annonce(s) à moins de {#} km
+{#} advertentie(s) binnen {#} km
 
 Cacher les {#} annonce(s) sans ville connue
 {#} advertentie(s) zonder bekende stad verbergen

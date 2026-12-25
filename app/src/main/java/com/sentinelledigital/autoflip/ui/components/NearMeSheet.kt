@@ -102,7 +102,7 @@ fun NearMeSheet(current: NearMe?, onDismiss: () -> Unit) {
         ) {
             Text("Près de moi", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
             Text(
-                "Vois d'abord les voitures les plus proches, avec la distance sur chaque annonce.",
+                "Vois d'abord les voitures les plus proches, avec la distance à vol d'oiseau.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
             )

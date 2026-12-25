@@ -149,7 +149,12 @@ class StoreScreenshots {
             }
             opened[name]?.let {
                 compose.onNodeWithTag(it).performClick()
-                compose.mainClock.advanceTimeBy(3_000)
+                // The panel first gets its window, then its size, then slides up.
+                repeat(6) {
+                    compose.runOnUiThread { Snapshot.sendApplyNotifications() }
+                    compose.mainClock.advanceTimeBy(500)
+                    compose.waitForIdle()
+                }
             }
             compose.waitForIdle()
             val view = compose.activity.window.decorView
