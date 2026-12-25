@@ -5405,3 +5405,6 @@ Welke auto zoek je?
 
 Calculer
 Berekenen
+
+Liste des villes : GeoNames.org (CC BY 4.0)
+Stedenlijst: GeoNames.org (CC BY 4.0)

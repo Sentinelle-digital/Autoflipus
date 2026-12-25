@@ -44,6 +44,7 @@ import com.sentinelledigital.autoflip.ui.theme.Primary
 import com.sentinelledigital.autoflip.ui.theme.Surface
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
+import com.sentinelledigital.autoflip.ui.theme.TextTertiary
 import com.sentinelledigital.autoflip.ui.theme.Warning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -181,6 +182,11 @@ fun NearMeSheet(current: NearMe?, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().testTag("near_me_clear")
                 ) { Text("Ne plus filtrer par distance", color = TextSecondary) }
             }
+            Text(
+                "Liste des villes : GeoNames.org (CC BY 4.0)",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextTertiary
+            )
         }
     }
 }
