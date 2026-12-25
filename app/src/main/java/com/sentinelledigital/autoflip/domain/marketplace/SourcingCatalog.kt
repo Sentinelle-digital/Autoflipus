@@ -35,7 +35,11 @@ object SourcingMarkets {
         MarketOption("LU", "Luxembourg / Lëtzebuerg", "LU", listOf(SourcingLanguage.FR, SourcingLanguage.DE, SourcingLanguage.NL)),
         MarketOption("FR", "France", "FR", listOf(SourcingLanguage.FR)),
         MarketOption("DE", "Allemagne / Deutschland", "DE", listOf(SourcingLanguage.DE)),
-        MarketOption("ES", "Espagne / España", "ES", listOf(SourcingLanguage.ES))
+        MarketOption("ES", "Espagne / España", "ES", listOf(SourcingLanguage.ES)),
+        // Countries to buy from only.
+        MarketOption("IT", "Italie / Italia", "IT", listOf(SourcingLanguage.FR)),
+        MarketOption("AT", "Autriche / Österreich", "AT", listOf(SourcingLanguage.DE)),
+        MarketOption("PT", "Portugal", "PT", listOf(SourcingLanguage.FR))
     )
 
     fun option(code: String): MarketOption =

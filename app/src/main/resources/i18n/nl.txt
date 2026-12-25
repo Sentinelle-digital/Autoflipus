@@ -151,8 +151,8 @@ Vind goede autodeals in Europa
 Cherche partout d'un coup
 Zoek overal tegelijk
 
-23 sites, 6 pays, en une recherche
-23 sites, 6 landen, in één zoekopdracht
+Des centaines de milliers d'annonces, 9 pays, une recherche
+Honderdduizenden advertenties, 9 landen, één zoekopdracht
 
 Évite les arnaques
 Vermijd oplichting
@@ -1901,9 +1901,6 @@ In afwachting
 Toutes
 Alle
 
-Recherche en direct sur 23 sites • 6 pays
-Live zoeken op 23 sites • 6 landen
-
 Catalogue
 Catalogus
 
@@ -2345,8 +2342,8 @@ Log in om je voorraad en je abonnement op al je toestellen te houden.
 Sites de recherche
 Zoeksites
 
-On cherche les annonces sur 23 sites dans 6 pays : AutoScout24, 2ememain, Autohero, Kleinanzeigen, Marktplaats, ParuVendu…
-We zoeken advertenties op 23 sites in 6 landen: AutoScout24, 2dehands, Autohero, Kleinanzeigen, Marktplaats, ParuVendu…
+On cherche pour toi dans 9 pays : particuliers, garages et réseaux de concessionnaires.
+We zoeken voor jou in 9 landen: particulieren, garages en dealernetwerken.
 
 Choisir mes sites dans Sourcing
 Mijn sites kiezen in Sourcing
@@ -5295,8 +5292,8 @@ Niet meer op afstand filteren
 Trouver une voiture
 Een auto vinden
 
-23 sites, 6 pays, en direct
-23 sites, 6 landen, live
+9 pays, en direct
+9 landen, live
 
 Filtres · {#}
 Filters · {#}
@@ -5400,11 +5397,26 @@ Lopende dossiers
 Quelle voiture cherches-tu ?
 Welke auto zoek je?
 
-23 sites dans 6 pays, frais compris, les meilleurs plans d'abord.
-23 sites in 6 landen, kosten inbegrepen, de beste deals eerst.
+L'Europe auto en une recherche, frais compris, les meilleurs plans d'abord.
+Auto's uit heel Europa in één zoekopdracht, kosten inbegrepen, de beste deals eerst.
 
 Calculer
 Berekenen
 
 Liste des villes : GeoNames.org (CC BY 4.0)
 Stedenlijst: GeoNames.org (CC BY 4.0)
+
+Groupes Facebook conseillés
+Aanbevolen Facebookgroepen
+
+De gros groupes publics, actifs tous les jours. Ajoute-les, puis lis leurs annonces dans Flipus avec 🔍.
+Grote openbare groepen, elke dag actief. Voeg ze toe en lees hun advertenties in Flipus met 🔍.
+
+Tout ajouter
+Alles toevoegen
+
+Italie
+Italië
+
+Autriche
+Oostenrijk

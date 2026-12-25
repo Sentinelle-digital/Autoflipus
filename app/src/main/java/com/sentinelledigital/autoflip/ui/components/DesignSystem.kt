@@ -327,6 +327,9 @@ fun countryFlag(code: String): String = when (code.trim().uppercase()) {
     "FR" -> "🇫🇷"
     "DE" -> "🇩🇪"
     "ES" -> "🇪🇸"
+    "IT" -> "🇮🇹"
+    "AT" -> "🇦🇹"
+    "PT" -> "🇵🇹"
     "EU" -> "🇪🇺"
     else -> "🌍"
 }
@@ -339,5 +342,8 @@ fun countryName(code: String): String = when (code.trim().uppercase()) {
     "FR" -> "France"
     "DE" -> "Allemagne"
     "ES" -> "Espagne"
+    "IT" -> "Italie"
+    "AT" -> "Autriche"
+    "PT" -> "Portugal"
     else -> "International"
 }

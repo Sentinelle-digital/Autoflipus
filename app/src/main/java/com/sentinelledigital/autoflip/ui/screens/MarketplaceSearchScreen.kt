@@ -345,7 +345,7 @@ fun MarketplaceSearchScreen(
         // Search first: title, box, one row of choices.
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionHeader(title = "Trouver une voiture", subtitle = "23 sites, 6 pays, en direct")
+                SectionHeader(title = "Trouver une voiture", subtitle = "9 pays, en direct")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
