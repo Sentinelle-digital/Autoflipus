@@ -173,7 +173,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
 
       {/* Menu plein écran, avec le nom et la voiture en 3D dans le bas */}
       {menuOpen ? (
-        <div id="af-mobile-nav" className="fade-in fixed inset-0 -z-10 overflow-y-auto bg-[#070908]">
+        <div id="af-mobile-nav" className="fade-in fixed inset-0 -z-10 overflow-x-hidden overflow-y-auto bg-[#070908]">
           <div className="mx-auto flex min-h-full max-w-[1380px] flex-col px-5 pt-24 sm:px-8 lg:px-10 lg:pt-24">
             <nav aria-label={t('Navigation mobile')} className="menu-list flex flex-col items-start">
               {MENU_ITEMS.map((item, i) => {
@@ -204,7 +204,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
             >
               {ANDROID_OPEN ? t('Télécharger') : t('Application')}
             </button>
-            <div className="relative -mx-5 mt-auto h-[200px] shrink-0 sm:-mx-8 lg:-mx-10 lg:h-[240px]">
+            <div className="relative mx-[calc(50%-50vw)] mt-auto h-[200px] shrink-0 lg:h-[240px]">
               <Lazy3D
                 className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
                   scene ? 'opacity-100' : 'opacity-0'
