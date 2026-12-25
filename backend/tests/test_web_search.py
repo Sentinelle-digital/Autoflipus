@@ -60,7 +60,10 @@ def test_a_signed_in_browser_needs_no_key(tmp_path, fixture_html):
         assert answer.status_code == 200
         assert answer.headers["access-control-allow-origin"] == ORIGIN
         # The operator route keeps its own secret.
-        assert client.post("/v1/scrape", json={}, headers=bearer("pro")).status_code == 403
+        # Nothing opens beyond the routes of the web app.
+        assert client.post("/v1/scrape", json={}, headers=bearer("pro")).status_code == 401
+        assert client.get("/v1/listings", headers=bearer("pro")).status_code == 401
+        assert client.get("/v1/alerts", headers=bearer("pro")).status_code == 200
 
 
 def test_the_preflight_of_the_browser_is_accepted_for_the_web_app_only(tmp_path):
