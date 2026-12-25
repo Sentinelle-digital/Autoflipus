@@ -13,7 +13,7 @@ Mise à jour : 25 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 
 ## Application
 
-- [x] Recherche sur 23 sites et 6 pays, liste « Sources actives » avec l'état de chaque site.
+- [x] Recherche dans 6 pays, liste « Sources actives » avec l'état de chaque site.
 - [x] « M'alerter » en un geste, avec prix, année, kilométrage, carburant et boîte.
 - [x] Analyse d'une annonce collée, partagée ou depuis son lien, sans IA.
 - [x] Marge, prix cible, frais d'import, formalités et zones à faibles émissions.
