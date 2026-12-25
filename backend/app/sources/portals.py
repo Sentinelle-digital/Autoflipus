@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup, Tag
 
 from ..core.normalize import absolute_url, clean_text, derive_version, strip_accents
-from ..core.vehicle_brands import brands_in, model_in, page_target
+from ..core.vehicle_brands import brands_in, model_of, page_target
 from ..models import Listing, ParseResult
 from .base import SourceAdapter
 
@@ -45,6 +45,8 @@ _GONE = re.compile(
     r"(?:vendue?|verkocht|vendid[oa]|vendut[oa]|verkauft|réservée?|reservado|gereserveerd|reserviert|prenotat[oa])\s*!?",
     re.I,
 )
+_PICTURE_OF = re.compile(r"^Bild des Angebotes\s+", re.I)
+_YEAR_IN_TITLE = re.compile(rf"\s+{_YEAR_VALUE}\s*\|.*$")
 _POWER = re.compile(r"\b(\d{2,3})\s*(?:ch|cv|hp|pk|ps)\b", re.I)
 # First match wins: "Hybride essence" is a hybrid.
 _FUELS = (
@@ -147,8 +149,8 @@ class PortalAdapter(SourceAdapter):
     def _model_of_page(self, url: str) -> str:
         if not self._title_omits_model:
             return ""
-        model = model_in(url)
-        return model.title() if model and brands_in(url) else ""
+        path = urlsplit(url).path
+        return model_of(next(iter(brands_in(path)), ""), path).title()
 
     def _cards(self, soup: BeautifulSoup, page_url: str) -> list[tuple[str, Tag]]:
         """One element per advert: the largest one around its link that holds no other advert."""
@@ -187,6 +189,11 @@ class PortalAdapter(SourceAdapter):
             named = [clean_text(link.get("title")) for link in card.find_all("a", title=True)]
             named += [alt for image in card.find_all("img", alt=True) if len(alt := clean_text(image["alt"])) >= 6]
             raw_title = next((name for name in named if len(name) >= 4), _title_from_url(url))
+        raw_title = _PICTURE_OF.sub("", raw_title)
+        # "Audi A3 1.4 TFSI 2016 | 74.263km | 125CV"
+        tail = _YEAR_IN_TITLE.search(raw_title)
+        if tail:
+            raw_title = raw_title[: tail.start()]
         sibling = heading.find_next_sibling() if heading is not None else None
         subtitle = clean_text(sibling.get_text(" ", strip=True)) if sibling is not None else ""
         if not 3 <= len(subtitle) <= 140 or "€" in subtitle or _KM.search(subtitle):
@@ -213,7 +220,7 @@ class PortalAdapter(SourceAdapter):
             else absolute_url(url, image.get("data-src") or "")
             for image in card.find_all("img")
         )
-        model = model_in(f"{title} {subtitle}")
+        model = model_of(slug, f"{title} {subtitle}")
         return Listing(
             source=self.name,
             source_listing_id=hashlib.sha256(url.encode()).hexdigest()[:16],
@@ -223,7 +230,7 @@ class PortalAdapter(SourceAdapter):
             brand=brand,
             model=model.title(),
             version=derive_version(title, brand, model, explicit=subtitle),
-            year=_year_of(leaves, text, [raw_title, subtitle]),
+            year=int(tail.group(1)) if tail else _year_of(leaves, text, [raw_title, subtitle]),
             mileage_km=next((km for km in distances if 1 <= km <= 1_500_000), None),
             price=price,
             currency="EUR",
@@ -258,20 +265,18 @@ _MERCEDES = (("mercedes-benz", "mercedes"),)
 _SOCO = {"bmw": "bmw-4", "peugeot": "peugeot-22", "renault": "renault-23", "volkswagen": "volkswagen-28"}
 
 
-def _tree(base: str, names: tuple[tuple[str, str], ...] = (), end: str = "") -> _Pages:
-    return _Pages(f"{base}/{{b}}{end}", f"{base}/{{b}}/{{m}}{end}", names)
+def _tree(base: str, names: tuple[tuple[str, str], ...] = ()) -> _Pages:
+    return _Pages(f"{base}/{{b}}", f"{base}/{{b}}/{{m}}", names)
 
 
 def build_portals() -> dict[str, PortalAdapter]:
+    # Tried from the server on 2026-12-25 and left out: Dex and Autokopen refuse it; AutoTrader NL, Autohaus24,
+    # R Motion and Motorionline give no readable advert.
     unknown = {"seller_type": "UNKNOWN"}
     portals = [
         PortalAdapter(
             "beautos", "BeAutos", "BE", "https://beautos.be", r"/(?:fr|nl)/(?:offre|aanbod)/[a-z0-9\-]+-\d+",
             _tree("https://beautos.be/fr/voitures", (("ds", "ds-automobiles"),)),
-        ),
-        PortalAdapter(
-            "dex", "Dex", "BE", "https://www.dex.be", r"/fr/voiture/[^?#]+/\d{4,}(?:/|$)",
-            lambda brand, _: f"https://www.dex.be/fr/voitures/merk/{brand.upper()}",
         ),
         PortalAdapter(
             "autogids", "AutoGids", "BE", "https://www.autogids.be", r"/detail-id--\d+--[^/]*/tweedehands\.html",
@@ -289,14 +294,6 @@ def build_portals() -> dict[str, PortalAdapter]:
         PortalAdapter(
             "soco", "Soco", "BE", "https://soco.be", r"/fr/voiture/(?!modele/)[a-z0-9\-]+/[a-z0-9\-]+/[a-z0-9]+$",
             lambda brand, _: f"https://soco.be/fr/voiture/modele/{_SOCO[brand]}" if brand in _SOCO else "",
-        ),
-        PortalAdapter(
-            "autokopen", "Autokopen.nl", "NL", "https://autokopen.nl", r"/auto/detail/[a-z0-9\-]+-\d{5,}",
-            _tree("https://autokopen.nl/auto"),
-        ),
-        PortalAdapter(
-            "autotrader_nl", "AutoTrader", "NL", "https://www.autotrader.nl", r"/voertuig/[^/]+/[0-9a-f\-]{36}",
-            _tree("https://www.autotrader.nl/auto"),
         ),
         PortalAdapter(
             "annonces_automobile", "Annonces-Automobile", "FR", "https://www.annonces-automobile.com",
@@ -341,10 +338,6 @@ def build_portals() -> dict[str, PortalAdapter]:
             **unknown,
         ),
         PortalAdapter(
-            "autohaus24", "Autohaus24", "DE", "https://www.autohaus24.de", r"/gebrauchtwagen/cars/\d+",
-            _tree("https://www.autohaus24.de/gebrauchtwagen/lst", _SHORT),
-        ),
-        PortalAdapter(
             "dasweltauto", "Das WeltAuto", "AT", "https://www.dasweltauto.at", r"dasweltauto\.at/vehicle/\d+",
             _Pages("https://www.dasweltauto.at/s/{b}", "https://www.dasweltauto.at/s/{b}/{b}-{m}", _SHORT),
         ),
@@ -367,10 +360,6 @@ def build_portals() -> dict[str, PortalAdapter]:
             _tree("https://carnovo.com/es/stock"),
         ),
         PortalAdapter(
-            "rmotion", "R Motion", "ES", "https://www.rmotion.es", r"/coches-ocasion/[^/]+/[^/]+/[^/]+-\d{8,}",
-            _tree("https://www.rmotion.es/coches-ocasion", end="/"),
-        ),
-        PortalAdapter(
             "quattroruote", "Quattroruote", "IT", "https://www.quattroruote.it",
             r"/auto-usate/annuncio/[a-z0-9\-]+-\d{6,}",
             _Pages(
@@ -391,10 +380,6 @@ def build_portals() -> dict[str, PortalAdapter]:
         PortalAdapter(
             "autosupermarket", "AutoSuperMarket", "IT", "https://autosupermarket.it",
             r"/annunci/[a-z0-9\-]+-[0-9a-f]{16}$", _tree("https://autosupermarket.it/auto-usate"),
-        ),
-        PortalAdapter(
-            "motorionline", "Motorionline", "IT", "https://annunci.motorionline.com",
-            r"annunci\.motorionline\.com/scheda/\d+/", _Pages("https://annunci.motorionline.com/{b}.html"),
         ),
         PortalAdapter(
             "standvirtual", "Standvirtual", "PT", "https://www.standvirtual.com",

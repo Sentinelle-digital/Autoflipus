@@ -19,7 +19,7 @@ from ..core.normalize import canonical_seller_type, clean_text, matches_query, s
 from ..core.quality import QualityAction, check as quality_check
 from ..core.rate_limit import RateLimiter
 from ..core.soft_mode import SoftModeController
-from ..core.vehicle_brands import brands_in, model_in
+from ..core.vehicle_brands import brands_in, model_of
 from ..models import Listing, ListingQuery
 from ..sources.base import SourceAdapter
 from ..sources.portals import PortalAdapter
@@ -66,7 +66,8 @@ def _coordinates(extra: dict[str, Any]) -> tuple[float | None, float | None]:
 def web_listing(item: dict[str, Any], label: str = "") -> dict[str, Any]:
     """What the web app shows of one advert. No name or phone number of the seller."""
     text = f"{clean_text(item.get('brand'))} {clean_text(item.get('title'))}"
-    model = normalize_query(clean_text(item.get("model"))) or model_in(clean_text(item.get("title")))
+    brand_key = next(iter(brands_in(text)), "")
+    model = normalize_query(clean_text(item.get("model"))) or model_of(brand_key, clean_text(item.get("title")))
     lat, lon = _coordinates(item.get("extra") or {})
     price = item.get("price")
     return {
@@ -79,7 +80,7 @@ def web_listing(item: dict[str, Any], label: str = "") -> dict[str, Any]:
         "model": clean_text(item.get("model")),
         "version": clean_text(item.get("version")),
         # Adverts with the same two keys are about the same car model.
-        "brandKey": next(iter(brands_in(text)), ""),
+        "brandKey": brand_key,
         "modelKey": model,
         "year": int(item.get("year") or 0),
         "mileageKm": int(item.get("mileage_km") or 0),
