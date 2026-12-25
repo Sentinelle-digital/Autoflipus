@@ -1,13 +1,15 @@
 import { services } from '@services';
-import { Bell, CarFront, CircleUserRound, IdCard, MailWarning, Search } from 'lucide-react';
+import { Bell, CarFront, IdCard, LayoutGrid, MailWarning, Search, Settings2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Spinner, useAction } from './components/ui';
 import { SessionContext, type Page, type Session } from './lib/context';
+import { toCars, type Group } from './lib/cars';
 import { t } from './lib/i18n';
 import { NO_FILTERS, type Filters } from './lib/search';
 import type { Expense, Vehicle } from './lib/vehicle';
 import { AccountPage } from './pages/AccountPage';
 import { AlertsPage } from './pages/AlertsPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { PlatePage } from './pages/PlatePage';
 import { SearchPage } from './pages/SearchPage';
 import { SignInPage } from './pages/SignInPage';
@@ -15,11 +17,12 @@ import { StockPage } from './pages/StockPage';
 import type { Account, Entitlement, Settings } from './services/types';
 
 const NAV: { page: Page; label: string; icon: typeof Search }[] = [
-  { page: '/', label: 'Recherche', icon: Search },
+  { page: '/', label: 'Accueil', icon: LayoutGrid },
+  { page: '/recherche', label: 'Recherche', icon: Search },
   { page: '/stock', label: 'Stock', icon: CarFront },
   { page: '/alertes', label: 'Alertes', icon: Bell },
   { page: '/plaque', label: 'Plaque', icon: IdCard },
-  { page: '/compte', label: 'Compte', icon: CircleUserRound },
+  { page: '/compte', label: 'Compte', icon: Settings2 },
 ];
 
 const pageOf = (path: string): Page => NAV.find((item) => item.page === path)?.page ?? '/';
@@ -57,6 +60,13 @@ function Home({ account }: { account: Account }) {
   const [stockError, setStockError] = useState(false);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [wanted, setWanted] = useState<Filters>();
+  const [stockGroup, setStockGroup] = useState<Group>();
+  const cars = useMemo(() => vehicles && toCars(vehicles, expenses), [vehicles, expenses]);
+  const startSearch = useCallback((next: Filters) => {
+    setWanted({ ...next });
+    go('/recherche');
+  }, [go]);
 
   const reloadEntitlement = useCallback(async () => {
     try {
@@ -77,24 +87,36 @@ function Home({ account }: { account: Account }) {
 
   const session = useMemo<Session | undefined>(
     () => entitlement && {
-      account, entitlement, reloadEntitlement, settings, vehicles, stockError, expenses, filters, setFilters, go,
+      account, entitlement, reloadEntitlement, settings, vehicles, stockError, expenses, cars,
+      stockGroup, setStockGroup, filters, setFilters, wanted, startSearch, go,
     },
-    [account, entitlement, reloadEntitlement, settings, vehicles, stockError, expenses, filters, go],
+    [account, entitlement, reloadEntitlement, settings, vehicles, stockError, expenses, cars, stockGroup, filters, wanted, startSearch, go],
   );
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line px-4 py-6 md:flex">
-        <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="mb-8 ml-2 h-14 w-auto self-start" />
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line px-4 py-7 lg:flex">
+        <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="mb-9 ml-3 h-13 w-auto self-start" />
         <Navigation page={page} go={go} />
+        <button type="button" onClick={() => go('/compte')} className="mt-auto flex items-center gap-3 rounded-[0.625rem] border-t border-line px-3 pt-5 pb-1 text-left">
+          <Initial name={settings.displayName || account.name || account.email} />
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{settings.displayName || account.name || account.email}</span>
+            <span className="block text-sm text-muted">{entitlement && t(PLAN_NAMES[entitlement.plan])}</span>
+          </span>
+        </button>
       </aside>
-      <main className="mx-auto w-full max-w-6xl px-4 pt-5 pb-28 md:px-10 md:py-10">
-        <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="mb-5 h-10 w-auto md:hidden" />
+      <main className="mx-auto w-full max-w-[84rem] px-4 pt-4 pb-28 sm:px-6 lg:px-10 lg:py-9">
+        <div className="mb-6 flex items-center justify-between lg:hidden">
+          <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="h-10 w-auto" />
+          <button type="button" onClick={() => go('/compte')} aria-label={t('Compte')}><Initial name={settings.displayName || account.name || account.email} /></button>
+        </div>
         {session ? (
           <SessionContext value={session}>
             {entitlement?.needsEmail && <VerifyEmail />}
             {/* Search stays mounted: its results are still there after a look at the stock. */}
-            <div hidden={page !== '/'}><SearchPage /></div>
+            <div hidden={page !== '/recherche'}><SearchPage /></div>
+            {page === '/' && <DashboardPage />}
             {page === '/stock' && <StockPage />}
             {page === '/alertes' && <AlertsPage />}
             {page === '/plaque' && <PlatePage />}
@@ -104,16 +126,22 @@ function Home({ account }: { account: Account }) {
           <div className="grid h-60 place-items-center text-mojito" role="status" aria-label={t('Chargement')}><Spinner /></div>
         )}
       </main>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-obsidian/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-obsidian/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         <Navigation page={page} go={go} />
       </div>
     </div>
   );
 }
 
+const PLAN_NAMES = { FREE: 'Gratuit', PRO: 'Pro', BUSINESS: 'Business' } as const;
+
+function Initial({ name }: { name: string }) {
+  return <span className="grid size-10 shrink-0 place-items-center rounded-[0.625rem] bg-raised font-display font-semibold uppercase" aria-hidden>{name.trim().charAt(0)}</span>;
+}
+
 function Navigation({ page, go }: { page: Page; go: (page: Page) => void }) {
   return (
-    <nav aria-label={t('Navigation principale')} className="grid grid-cols-5 md:flex md:flex-col md:gap-1">
+    <nav aria-label={t('Navigation principale')} className="grid grid-cols-5 lg:flex lg:flex-col lg:gap-1">
       {NAV.map(({ page: target, label, icon: Icon }) => (
         <a
           key={target}
@@ -124,11 +152,12 @@ function Navigation({ page, go }: { page: Page; go: (page: Page) => void }) {
             event.preventDefault();
             go(target);
           }}
-          className={`flex flex-col items-center gap-1 py-2.5 text-xs font-semibold transition-colors md:flex-row md:gap-3 md:rounded-xl md:px-3 md:text-base ${
-            page === target ? 'text-mojito md:bg-mojito/10' : 'text-mist hover:text-ivory md:hover:bg-white/5'
-          }`}
+          className={`flex flex-col items-center gap-1 py-2.5 text-xs font-medium transition-colors lg:flex-row lg:gap-3 lg:rounded-[0.625rem] lg:px-3 lg:text-base ${
+            // On a phone the account opens from the top of the page.
+            target === '/compte' ? 'max-lg:hidden' : ''
+          } ${page === target ? 'text-ivory lg:bg-white/7' : 'text-muted hover:text-ivory'}`}
         >
-          <Icon className="size-[1.35rem]" aria-hidden />
+          <Icon className="size-[1.35rem]" strokeWidth={1.6} aria-hidden />
           {t(label)}
         </a>
       ))}

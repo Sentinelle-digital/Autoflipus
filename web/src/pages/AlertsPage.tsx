@@ -1,7 +1,7 @@
 import { services } from '@services';
 import { Bell, ExternalLink, Lock, Smartphone, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Empty, Notice, PageTitle, Spinner, useAction } from '../components/ui';
+import { CarPhoto, Empty, Notice, PageTitle, Spinner, useAction } from '../components/ui';
 import { useSession } from '../lib/context';
 import { euro, formatDate, km, safeUrl } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -55,7 +55,7 @@ export function AlertsPage() {
       {!alerts && !error && <div className="grid h-60 place-items-center text-mojito" role="status" aria-label={t('Chargement')}><Spinner /></div>}
       {alerts?.length === 0 && (
         <Empty icon={<Bell className="size-6" />} title={t('Aucune alerte')} text={t('Fais une recherche, puis touche « M’alerter ».')}>
-          <button type="button" className="btn btn-main" onClick={() => go('/')}>{t('Faire une recherche')}</button>
+          <button type="button" className="btn btn-main" onClick={() => go('/recherche')}>{t('Faire une recherche')}</button>
         </Empty>
       )}
       {!!alerts?.length && (
@@ -90,9 +90,10 @@ export function AlertsPage() {
             {events.map((event) => (
               <li key={event.id}>
                 <a href={safeUrl(event.listing_url)} target="_blank" rel="noreferrer" className="flex items-center gap-4 p-4 hover:bg-white/4">
+                  <CarPhoto url={event.image_url ?? undefined} className="h-16 w-24 shrink-0 rounded-lg" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{event.title}</span>
-                    <span className="text-sm text-muted">{formatDate(event.created_at)}</span>
+                    <span className="text-sm text-muted">{[event.year, event.mileage_km && km(event.mileage_km), formatDate(event.created_at)].filter(Boolean).join(' · ')}</span>
                   </span>
                   {event.price != null && <span className="font-bold tabular-nums">{euro(event.price)}</span>}
                   <ExternalLink className="size-4 shrink-0 text-muted" aria-hidden />

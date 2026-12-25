@@ -28,14 +28,15 @@ const listings: Listing[] = Array.from({ length: 24 }, (_, i) => {
     modelKey: model.toLowerCase(), year: 2016 + (i % 4), mileageKm: 92000 + i * 4100,
     price: i === 7 ? null : 13900 - (i % 6) * 640 + (i % 4) * 350, fuel, gearbox, powerHp: 115,
     country, location, lat: i % 7 === 6 ? null : lat, lon: i % 7 === 6 ? null : lon,
-    sellerType: i % 2 ? 'DEALER' : 'PRIVATE', imageUrl: '',
+    sellerType: i % 2 ? 'DEALER' : 'PRIVATE', imageUrl: `https://example.com/car${i % 3}.webp`,
     description: i === 3 ? 'Acompte demandé pour réserver la voiture.' : 'Carnet complet, deux clés, Car-Pass disponible.',
   };
 });
 
 let vehicles: Vehicle[] = EMPTY ? [] : [
-  { id: 'a', brand: 'BMW', model: '118d', version: 'M Sport', year: 2018, mileageKm: 121000, fuel: 'Diesel', gearbox: 'Automatique', originCountry: 'BE', sellerType: 'PRIVATE', askingPrice: 14500, negotiatedPrice: 13400, finalPurchasePrice: 13200, repairCost: 480, cleaningCost: 120, resaleRealistic: 16490, crmStatus: 'FOR_SALE', riskScore: 75, riskLevel: 'MODERATE', location: 'Liège', createdAtMs: 3 },
-  { id: 'b', brand: 'Volkswagen', model: 'Polo', version: '1.0 TSI', year: 2019, mileageKm: 64000, fuel: 'Essence', gearbox: 'Manuelle', originCountry: 'NL', sellerType: 'DEALER', askingPrice: 11900, negotiatedPrice: 11050, resaleRealistic: 13490, transportCost: 250, inspectionCost: 130, crmStatus: 'NEGOTIATING', riskScore: 75, riskLevel: 'MODERATE', location: 'Breda', listingUrl: 'https://example.com/polo', createdAtMs: 2 },
+  { id: 'a', brand: 'BMW', model: '118d', version: 'M Sport', year: 2018, mileageKm: 121000, fuel: 'Diesel', gearbox: 'Automatique', originCountry: 'BE', sellerType: 'PRIVATE', askingPrice: 14500, negotiatedPrice: 13400, finalPurchasePrice: 13200, repairCost: 480, cleaningCost: 120, resaleRealistic: 16490, crmStatus: 'FOR_SALE', riskScore: 75, riskLevel: 'MODERATE', location: 'Liège', imageUrl: 'https://example.com/car1.webp', createdAtMs: 3 },
+  { id: 'b', brand: 'Volkswagen', model: 'Golf', version: '1.0 TSI', year: 2019, mileageKm: 64000, fuel: 'Essence', gearbox: 'Manuelle', originCountry: 'NL', sellerType: 'DEALER', askingPrice: 11900, negotiatedPrice: 11050, resaleRealistic: 13490, transportCost: 250, inspectionCost: 130, crmStatus: 'NEGOTIATING', riskScore: 75, riskLevel: 'MODERATE', location: 'Breda', listingUrl: 'https://example.com/golf', imageUrl: 'https://example.com/car0.webp', createdAtMs: 5 },
+  { id: 'd', brand: 'Audi', model: 'Q8', version: '50 TDI', year: 2020, mileageKm: 88000, fuel: 'Diesel', originCountry: 'BE', sellerType: 'DEALER', askingPrice: 45900, negotiatedPrice: 43150, repairCost: 850, resaleRealistic: 50490, crmStatus: 'TO_CONTACT', riskScore: 75, riskLevel: 'MODERATE', location: 'Gent', listingUrl: 'https://example.com/q8', imageUrl: 'https://example.com/car2.webp', createdAtMs: 4 },
   { id: 'c', brand: 'Peugeot', model: '208', year: 2017, mileageKm: 98000, fuel: 'Essence', originCountry: 'BE', sellerType: 'PRIVATE', askingPrice: 7900, negotiatedPrice: 7300, finalPurchasePrice: 7200, repairCost: 310, salePrice: 8900, crmStatus: 'SOLD', riskScore: 90, riskLevel: 'LOW', createdAtMs: 1 },
 ];
 let expenses: Expense[] = EMPTY ? [] : [{ id: 'e1', vehicleId: 'a', category: 'Autre', label: 'Pneus avant', amount: 190 }];
@@ -93,7 +94,7 @@ export const services: Services = {
     settings = next;
     changed();
   },
-  watchVehicles: (onChange) => watch(() => onChange([...vehicles])),
+  watchVehicles: (onChange) => watch(() => onChange([...vehicles].sort((a, b) => b.createdAtMs - a.createdAtMs))),
   watchExpenses: (onChange) => watch(() => onChange([...expenses])),
   async addVehicle(vehicle) {
     const id = `n${vehicles.length}`;
@@ -139,7 +140,7 @@ export const services: Services = {
   },
   alerts: async () => alerts,
   alertEvents: async () =>
-    EMPTY ? [] : [{ id: 1, title: 'Volkswagen Golf 1.6 TDI', listing_url: 'https://example.com/1', price: 11200, created_at: new Date().toISOString() }],
+    EMPTY ? [] : [{ id: 1, title: 'Volkswagen Golf 1.6 TDI', listing_url: 'https://example.com/1', price: 11200, image_url: 'https://example.com/car0.webp', year: 2018, mileage_km: 98000, created_at: new Date().toISOString() }],
   async createAlert(filters, name) {
     if (FREE) throw new ServiceError('plan_upgrade_required');
     alerts = [...alerts, {

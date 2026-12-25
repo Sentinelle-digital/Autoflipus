@@ -1086,7 +1086,11 @@ class Repository:
                 f"SELECT COUNT(*) AS n FROM alert_events{join}{where_sql}", params
             ).fetchone()["n"]
             rows = self._conn.execute(
-                f"SELECT alert_events.* FROM alert_events{join}{where_sql} "
+                "SELECT alert_events.*, seen.image_url, seen.year, seen.mileage_km "
+                f"FROM alert_events{join} LEFT JOIN listings AS seen "
+                "ON seen.source = alert_events.source "
+                "AND seen.source_listing_id = alert_events.source_listing_id"
+                f"{where_sql} "
                 "ORDER BY alert_events.id DESC LIMIT ? OFFSET ?",
                 params + [limit, offset],
             ).fetchall()

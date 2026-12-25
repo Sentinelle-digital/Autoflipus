@@ -9,7 +9,7 @@ export const Spinner = () => <Loader2 className="size-5 animate-spin" aria-hidde
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <h1 className="text-3xl font-bold md:text-4xl">{title}</h1>
+      <h1 className="text-3xl font-semibold md:text-4xl">{title}</h1>
       {children}
     </header>
   );
@@ -19,7 +19,7 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error'; c
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`rounded-2xl border px-4 py-3 text-[0.95rem] ${
+      className={`rounded-[0.625rem] border px-4 py-3 text-[0.95rem] ${
         tone === 'error' ? 'border-coral/35 bg-coral/10 text-coral' : 'border-line bg-white/4 text-mist'
       }`}
     >
@@ -31,7 +31,7 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error'; c
 export function Empty({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) {
   return (
     <div className="panel flex flex-col items-center px-6 py-14 text-center">
-      <span className="mb-5 grid size-14 place-items-center rounded-full bg-mojito/12 text-mojito">{icon}</span>
+      <span className="mb-4 text-muted">{icon}</span>
       <h2 className="text-xl font-bold">{title}</h2>
       <p className="mt-2 max-w-md text-mist">{text}</p>
       {children && <div className="mt-6">{children}</div>}
@@ -159,13 +159,17 @@ export function useAction() {
   return { busy, error, run };
 }
 
-export function CarPhoto({ url, className = '' }: { url?: string; className?: string }) {
-  const [broken, setBroken] = useState(false);
-  const usable = url?.startsWith('https://') && !broken;
+/** 2ememain, 2dehands and Marktplaats serve the same photo in several sizes; 86 is the large one. */
+export const largePhoto = (url?: string) => url?.replace(/(rule=ecg_[a-z_]+(?:\$|%24)_)\d+/i, '$186');
+
+export function CarPhoto({ url, large, className = '' }: { url?: string; large?: boolean; className?: string }) {
+  const best = large ? largePhoto(url) : url;
+  const [failed, setFailed] = useState<string[]>([]);
+  const shown = [best, url].find((source) => source?.startsWith('https://') && !failed.includes(source));
   return (
     <div className={`grid place-items-center overflow-hidden bg-raised ${className}`}>
-      {usable ? (
-        <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="size-full object-cover" />
+      {shown ? (
+        <img src={shown} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed([...failed, shown])} className="size-full object-cover" />
       ) : (
         <svg viewBox="0 0 64 28" className="w-1/3 max-w-24 text-white/15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
           <path d="M4 20v-5l9-3 8-8h18l10 8 9 2 2 6h-5M20 20h22M4 20h6" />

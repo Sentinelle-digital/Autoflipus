@@ -1,14 +1,14 @@
 import { services } from '@services';
-import { CarFront, RefreshCw, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import studio from '../assets/studio.webp';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Field, Notice, Spinner, useAction } from '../components/ui';
 import { t } from '../lib/i18n';
 
 const POINTS = [
-  { icon: Search, text: 'Une seule recherche en Belgique et aux Pays-Bas' },
-  { icon: CarFront, text: 'Ta marge calculée, frais compris' },
-  { icon: RefreshCw, text: 'Le même stock que sur ton téléphone' },
+  'Une seule recherche en Belgique et aux Pays-Bas',
+  'Ta marge calculée, frais compris',
+  'Le même stock que sur ton téléphone',
 ];
 
 export function SignInPage() {
@@ -25,25 +25,21 @@ export function SignInPage() {
 
   return (
     <div className="relative grid min-h-dvh overflow-hidden lg:grid-cols-[1.1fr_1fr]">
-      <div className="pointer-events-none absolute -top-40 -left-40 size-[42rem] rounded-full bg-mojito/12 blur-[120px]" aria-hidden />
-      <section className="relative flex flex-col justify-between gap-10 px-6 pt-8 sm:px-12 lg:py-12">
+      <section className="relative isolate flex min-h-[24rem] flex-col justify-between gap-10 px-6 py-8 sm:px-12 lg:py-12">
+        <img src={studio} alt="" width={1376} height={768} className="absolute inset-0 -z-10 size-full object-cover" />
+        <div className="shade-soft absolute inset-0 -z-10" />
         <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="h-14 w-auto self-start lg:h-16" />
         <div className="max-w-xl">
-          <h1 className="text-4xl leading-[1.05] font-extrabold sm:text-5xl lg:text-6xl">{t('Sache ce que tu gagnes avant d’acheter.')}</h1>
-          <ul className="mt-8 hidden space-y-4 text-lg text-mist sm:block">
-            {POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-4">
-                <Icon className="size-5 shrink-0 text-mojito" aria-hidden />
-                {t(text)}
-              </li>
-            ))}
+          <h1 className="text-4xl leading-[1.05] font-semibold sm:text-5xl lg:text-5xl">{t('Sache ce que tu gagnes avant d’acheter.')}</h1>
+          <ul className="mt-8 hidden max-w-md space-y-3 text-lg sm:block">
+            {POINTS.map((text) => <li key={text} className="border-t border-white/15 pt-3">{t(text)}</li>)}
           </ul>
         </div>
         <div className="hidden lg:block"><LanguageSwitch /></div>
       </section>
 
       <section className="relative grid place-items-center px-4 py-10 sm:px-12">
-        <div className="panel rise w-full max-w-md p-6 sm:p-8">
+        <div className="rise w-full max-w-md">
           <h2 className="text-2xl font-bold">{mode === 'in' ? t('Connexion') : t('Créer un compte')}</h2>
           <p className="mt-1 text-mist">{t('Le même compte que dans l’appli Android.')}</p>
           <button type="button" className="btn mt-6 w-full bg-ivory text-obsidian hover:bg-white" disabled={busy} onClick={() => run(services.signInWithGoogle)}>

@@ -1,17 +1,22 @@
 import { services } from '@services';
 import { BellPlus, ExternalLink, MapPin, Search, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react';
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import audiBreak from '../assets/audi-break.webp';
+import audiSuv from '../assets/audi-suv.webp';
+import golf from '../assets/golf.webp';
 import { ListingDrawer } from '../components/ListingDrawer';
 import { CarPhoto, Empty, Field, Notice, NumberField, Spinner, useAction } from '../components/ui';
 import { useSession } from '../lib/context';
 import { euro, km, signedEuro } from '../lib/format';
 import { t } from '../lib/i18n';
-import { distanceKm, marketView, warnings, type Listing, type MarketView, type Place } from '../lib/market';
+import type { Place } from '../lib/market';
+import { recentSearches, rememberSearch } from '../lib/recent';
+import { toResults, type Result } from '../lib/results';
 import { FUELS, GEARBOXES, NO_FILTERS, activeFilters, directLinks, type Filters } from '../lib/search';
 import { errorCode, errorText } from '../lib/errors';
 import type { SearchAnswer } from '../services/types';
 
-const EXAMPLES = ['Volkswagen Golf', 'Audi A3', 'BMW 118d', 'Peugeot 208'];
+const EXAMPLES = [['Volkswagen Golf', golf], ['Audi A6', audiBreak], ['Audi Q8', audiSuv]];
 const RADII = [25, 50, 100, 200];
 const COUNTRIES: [Filters['country'], string][] = [['', 'Belgique + Pays-Bas'], ['BE', 'Belgique'], ['NL', 'Pays-Bas']];
 const SORTS = [
@@ -19,13 +24,6 @@ const SORTS = [
   ['mileage', 'Moins de kilomètres'], ['distance', 'Plus proche'],
 ] as const;
 type Sort = (typeof SORTS)[number][0];
-
-export interface Result {
-  listing: Listing;
-  market?: MarketView;
-  warnings: string[];
-  distance?: number;
-}
 
 const last = (value: number | undefined | null) => (value ? value : Infinity);
 
@@ -42,7 +40,7 @@ function sorted(results: Result[], sort: Sort): Result[] {
 }
 
 export function SearchPage() {
-  const { settings, filters, setFilters, go, entitlement } = useSession();
+  const { account, settings, filters, setFilters, wanted, go, entitlement } = useSession();
   const [answer, setAnswer] = useState<SearchAnswer & { filters: Filters }>();
   const [failure, setFailure] = useState<{ text: string; limit: boolean }>();
   const [loading, setLoading] = useState(false);
@@ -61,6 +59,7 @@ export function SearchPage() {
     const current = new AbortController();
     running.current = current;
     setFilters(wanted);
+    rememberSearch(account.uid, wanted);
     setLoading(true);
     setFailure(undefined);
     try {
@@ -75,13 +74,13 @@ export function SearchPage() {
     }
   }
 
-  const results = useMemo(() => {
-    const items = answer?.items ?? [];
-    return items.map((listing): Result => {
-      const market = marketView(listing, items, settings.defaultMarket);
-      return { listing, market, warnings: warnings(listing, market), distance: place && distanceKm(place, listing) };
-    });
-  }, [answer, settings.defaultMarket, place]);
+  const latest = useRef(search);
+  latest.current = search;
+  useEffect(() => {
+    if (wanted) void latest.current(wanted);
+  }, [wanted]);
+
+  const results = useMemo(() => toResults(answer?.items ?? [], settings.defaultMarket, place), [answer, settings.defaultMarket, place]);
   const near = place ? results.filter((result) => result.distance !== undefined && result.distance <= radius) : results;
   const unplaced = place ? results.filter((result) => result.distance === undefined).length : 0;
   const shown = sorted(near, sort);
@@ -89,7 +88,7 @@ export function SearchPage() {
 
   return (
     <>
-      <h1 className="mb-5 text-3xl font-bold md:text-4xl">{t('Trouve ta prochaine voiture')}</h1>
+      <h1 className="mb-5 text-3xl font-semibold md:text-4xl">{t('Trouve ta prochaine voiture')}</h1>
       <form
         role="search"
         className="panel p-3 md:p-4"
@@ -145,12 +144,7 @@ export function SearchPage() {
       )}
 
       {!answer && !loading && !failure && (
-        <div className="mt-8">
-          <p className="mb-3 text-mist">{t('Par exemple')}</p>
-          <div className="flex flex-wrap gap-2">
-            {EXAMPLES.map((q) => <button key={q} type="button" className="chip" onClick={() => search({ ...filters, q })}>{q}</button>)}
-          </div>
-        </div>
+        <Ideas uid={account.uid} onPick={(picked) => void search(picked)} />
       )}
 
       {loading && (
@@ -212,6 +206,46 @@ export function SearchPage() {
 
       {open && <ListingDrawer result={open} onClose={() => setOpen(undefined)} />}
     </>
+  );
+}
+
+function Ideas({ uid, onPick }: { uid: string; onPick: (filters: Filters) => void }) {
+  const [recent] = useState(() => recentSearches(uid));
+  return (
+    <div className="mt-10 space-y-10">
+      {recent.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xl font-semibold">{t('Tes dernières recherches')}</h2>
+          <ul className="panel divide-y divide-line">
+            {recent.map((filters) => (
+              <li key={filters.q}>
+                <button type="button" onClick={() => onPick(filters)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-white/4">
+                  <Search className="size-4 shrink-0 text-muted" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate font-medium">{filters.q}</span>
+                  <span className="shrink-0 text-sm text-mist">
+                    {[t(COUNTRIES.find(([code]) => code === filters.country)?.[1] ?? 'Belgique + Pays-Bas'), filters.maxPrice && t('jusqu’à {price}', { price: euro(filters.maxPrice) })].filter(Boolean).join(' · ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h2 className="mb-3 text-xl font-semibold">{t('Par exemple')}</h2>
+        <ul className="grid gap-4 sm:grid-cols-3">
+          {EXAMPLES.map(([q, photo]) => (
+            <li key={q}>
+              <button type="button" onClick={() => onPick({ ...NO_FILTERS, q })} className="group relative block w-full overflow-hidden rounded-[0.875rem] border border-line text-left">
+                <img src={photo} alt="" width={900} height={672} loading="lazy" className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:aspect-[4/5] lg:aspect-[4/3]" />
+                <span className="shade-soft absolute inset-0" />
+                <span className="absolute inset-x-5 bottom-4 font-display text-xl font-semibold">{q}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 
@@ -290,9 +324,9 @@ function ListingCard({ result: { listing, market, warnings: signs, distance }, o
     <button type="button" onClick={onOpen} className="panel group flex h-full w-full flex-col overflow-hidden text-left transition-colors hover:border-white/25">
       <div className="relative w-full">
         <CarPhoto url={listing.imageUrl} className="aspect-[16/10] w-full" />
-        <span className="absolute top-3 left-3 rounded-full bg-obsidian/80 px-3 py-1 text-xs font-semibold backdrop-blur">{listing.sourceLabel}</span>
+        <span className="absolute top-3 left-3 rounded-md bg-obsidian/85 px-2.5 py-1 text-sm font-medium">{listing.sourceLabel}</span>
         {signs.length > 0 && (
-          <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-coral px-3 py-1 text-xs font-bold text-obsidian">
+          <span className="absolute top-3 right-3 flex items-center gap-1 rounded-md bg-coral px-2.5 py-1 text-sm font-semibold text-obsidian">
             <TriangleAlert className="size-3.5" aria-hidden />{t('À vérifier')}
           </span>
         )}
@@ -306,7 +340,7 @@ function ListingCard({ result: { listing, market, warnings: signs, distance }, o
           {[listing.location, listing.country, distance !== undefined && t('à {km} km', { km: Math.round(distance) })].filter(Boolean).join(' · ')}
         </p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
-          <span className="font-display text-2xl font-extrabold tabular-nums">{listing.price ? euro(listing.price) : t('Prix à demander')}</span>
+          <span className="font-display text-2xl font-semibold tabular-nums">{listing.price ? euro(listing.price) : t('Prix à demander')}</span>
           {market && (
             <span className={`text-right text-sm leading-tight font-bold tabular-nums ${market.margin > 0 ? 'text-mojito' : 'text-muted'}`}>
               {signedEuro(market.margin)}<br /><span className="font-medium">{t('marge possible')}</span>

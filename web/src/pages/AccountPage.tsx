@@ -46,10 +46,10 @@ export function AccountPage() {
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold">{t(name)}</h3>
                   {(current || plan !== 'FREE') && (
-                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${current ? 'bg-mojito text-obsidian' : 'bg-white/10 text-mist'}`}>{current ? t('Ton forfait') : t('Bientôt')}</span>
+                    <span className={`rounded-md px-2.5 py-1 text-sm font-semibold ${current ? 'bg-mojito text-obsidian' : 'bg-white/10 text-mist'}`}>{current ? t('Ton forfait') : t('Bientôt')}</span>
                   )}
                 </div>
-                <p className="mt-3 font-display text-3xl font-extrabold">{price}<span className="font-sans text-base font-medium text-mist"> {t('/ mois')}</span></p>
+                <p className="mt-3 font-display text-3xl font-semibold">{price}<span className="font-sans text-base font-medium text-mist"> {t('/ mois')}</span></p>
                 <ul className="mt-4 space-y-2 text-mist">
                   {perks.map((perk) => <li key={perk} className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-mojito" aria-hidden />{t(perk)}</li>)}
                 </ul>
