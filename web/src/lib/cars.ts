@@ -1,5 +1,5 @@
 import { report, type Report } from './profit';
-import type { CrmStatus, Expense, Vehicle } from './vehicle';
+import { vehicleTitle, type CrmStatus, type Expense, type Vehicle } from './vehicle';
 
 export interface Car {
   vehicle: Vehicle;
@@ -28,6 +28,23 @@ export const byMargin = (a: Car, b: Car) => marginOf(b) - marginOf(a);
 
 /** The offer aimed at is not a dream: far below the asking price, the margin shown would mislead. */
 export const reachable = ({ vehicle, report: figures }: Car) => figures.purchase >= vehicle.askingPrice * 0.8;
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Every typed word must be somewhere in the car's sheet. */
+export function matching(cars: Car[], typed: string): Car[] {
+  const words = plain(typed).split(/\s+/).filter(Boolean);
+  return cars.filter(({ vehicle: v }) => {
+    const sheet = plain([vehicleTitle(v), v.year, v.fuel, v.location, v.vin, v.sellerName, v.sourcePlatform].join(' '));
+    return words.every((word) => sheet.includes(word));
+  });
+}
+
+export const STOCK_ORDERS: [string, (a: Car, b: Car) => number][] = [
+  ['Ajout récent', (a, b) => b.vehicle.createdAtMs - a.vehicle.createdAtMs],
+  ['Meilleure marge', byMargin],
+  ['Meilleur rendement', (a, b) => b.report.roiPercent - a.report.roiPercent],
+  ['Coût le plus bas', (a, b) => a.report.total - b.report.total],
+];
 
 const sum = (cars: Car[], value: (car: Car) => number) => cars.reduce((total, car) => total + value(car), 0);
 
