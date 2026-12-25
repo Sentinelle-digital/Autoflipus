@@ -29,4 +29,5 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           AUTOFLIP_API_KEY: ${{ secrets.AUTOFLIP_API_KEY }}
           AUTOFLIP_FIREBASE_CREDENTIALS_JSON: ${{ secrets.AUTOFLIP_FIREBASE_CREDENTIALS_JSON }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
         run: python scripts/check_account_deletion.py

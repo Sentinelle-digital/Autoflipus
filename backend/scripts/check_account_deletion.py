@@ -1,6 +1,7 @@
 """Checks "Tout déconnecter" and "Supprimer mon compte" on the live server, with a throwaway account made for the run.
 
-Only ever touches the account it creates (random uid, no email, no password). Started by the
+Only ever touches the account it creates (random uid, no email, no password), with a Pro subscription
+in Stripe's test mode: no real money. Started by the
 "Check account deletion" workflow, whose logs are public: never print a token, a uid or an answer body.
 """
 
@@ -21,6 +22,9 @@ from google.oauth2 import service_account
 SERVER = "https://flipus-alertes.fly.dev"
 IDENTITY = "https://identitytoolkit.googleapis.com/v1"
 FIRESTORE = "https://firestore.googleapis.com/v1"
+STRIPE = "https://api.stripe.com/v1"
+# Same price as OFFERS in app/services/billing.py.
+PRO_PRICE = "flipus_pro_monthly_1999"
 CUSTOM_TOKEN_AUDIENCE = (
     "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit"
 )
@@ -37,7 +41,8 @@ def expect(response: httpx.Response, step: str, *statuses: int) -> dict[str, Any
 
 
 class LiveCheck:
-    def __init__(self, client: httpx.Client, credentials_info: dict[str, Any], web_key: str, server_key: str):
+    def __init__(self, client: httpx.Client, credentials_info: dict[str, Any], web_key: str, server_key: str,
+                 stripe_key: str):
         credentials = service_account.Credentials.from_service_account_info(
             credentials_info, scopes=["https://www.googleapis.com/auth/cloud-platform"]
         )
@@ -47,13 +52,17 @@ class LiveCheck:
         self.info = credentials_info
         self.web_key = web_key
         self.server_key = server_key
+        self.stripe = {"Authorization": f"Bearer {stripe_key}"}
+        self.customer = ""
+        self.subscription = ""
+        self.payment_page = ""
         self.admin = {"Authorization": f"Bearer {credentials.token}"}
         self.accounts = f"{IDENTITY}/projects/{project}/accounts"
         self.documents = f"{FIRESTORE}/projects/{project}/databases/(default)/documents"
         self.uid = f"flipus-check-{secrets.token_hex(12)}"
         self.paths = [f"users/{self.uid}"] + [
             f"users/{self.uid}/{path}" for path in ("vehicles/check", "expenses/check", "entitlements/current")
-        ]
+        ] + [f"proReservations/{self.uid}"]
 
     def sign_in(self) -> str:
         """Creates the account and returns its ID token, as the app would send it."""
@@ -92,11 +101,42 @@ class LiveCheck:
         expect(response, "read a document", 200, 404)
         return response.status_code == 200
 
+    def stripe_call(self, method: str, path: str, step: str, data: dict[str, str] | None = None) -> dict[str, Any]:
+        return expect(self.client.request(method, f"{STRIPE}{path}", headers=self.stripe, data=data), step, 200)
+
+    def subscribe(self) -> None:
+        """A running Pro subscription paid with Stripe's test card, and a payment page left open."""
+        tags = {"metadata[app]": "flipus", "metadata[firebase_uid]": self.uid}
+        prices = self.stripe_call("GET", f"/prices?active=true&lookup_keys[]={PRO_PRICE}", "find the Pro price")
+        if not prices["data"]:
+            raise CheckFailed("the Pro price does not exist yet in Stripe's test mode")
+        item = {"price": prices["data"][0]["id"]}
+        self.customer = self.stripe_call("POST", "/customers", "create the customer", tags)["id"]
+        card = self.stripe_call(
+            "POST", "/payment_methods/pm_card_visa/attach", "attach the test card", {"customer": self.customer}
+        )
+        subscription = self.stripe_call("POST", "/subscriptions", "subscribe", {
+            **tags, "metadata[plan]": "PRO", "customer": self.customer,
+            "items[0][price]": item["price"], "default_payment_method": card["id"],
+        })
+        if subscription["livemode"] or subscription["status"] != "active":
+            raise CheckFailed("the test subscription is not running, nothing was tested")
+        self.subscription = subscription["id"]
+        self.payment_page = self.stripe_call("POST", "/checkout/sessions", "open a payment page", {
+            "customer": self.customer, "mode": "subscription", "success_url": SERVER,
+            "line_items[0][price]": item["price"], "line_items[0][quantity]": "1",
+        })["id"]
+
     def run(self) -> None:
         user = {"X-API-Key": self.server_key, "Authorization": f"Bearer {self.sign_in()}"}
+        self.subscribe()
         for path in self.paths:
-            # Pro, because alerts on the server are a Pro feature.
-            body = {"fields": {"plan": {"stringValue": "PRO"}}}
+            # Pro, because alerts on the server are a Pro feature. Same fields as a real purchase.
+            body = {"fields": {
+                "plan": {"stringValue": "PRO"},
+                "billingProvider": {"stringValue": "stripe"},
+                "stripeTestCustomerId": {"stringValue": self.customer},
+            }}
             response = self.client.patch(f"{self.documents}/{path}", headers=self.admin, json=body)
             expect(response, "write a document", 200)
         # Switched off: it must not start a scan of the real sites.
@@ -105,7 +145,7 @@ class LiveCheck:
         self.paths.append(f"server_alert_rules/{expect(response, 'create an alert', 201)['id']}")
         if not self.account_exists() or not all(self.document_exists(path) for path in self.paths):
             raise CheckFailed("the throwaway account is not complete, nothing was tested")
-        print(f"Throwaway account ready: sign-in, {len(self.paths) - 1} documents, 1 alert")
+        print(f"Throwaway account ready: sign-in, {len(self.paths) - 1} documents, 1 alert, 1 test subscription")
 
         if not self.can_stay_signed_in():
             raise CheckFailed("the sign-in cannot be renewed, so signing out was not tested")
@@ -117,6 +157,14 @@ class LiveCheck:
         print("Signed out everywhere: the sign-in can no longer be renewed")
 
         expect(self.client.delete(f"{SERVER}/v1/account", headers=user), "delete the account", 204)
+        subscription = self.stripe_call("GET", f"/subscriptions/{self.subscription}", "read the subscription")
+        if subscription["status"] != "canceled":
+            raise CheckFailed(f"the subscription is still {subscription['status']} after the deletion")
+        page = self.stripe_call("GET", f"/checkout/sessions/{self.payment_page}", "read the payment page")
+        if page["status"] != "expired":
+            raise CheckFailed(f"the payment page is still {page['status']} after the deletion")
+        print("Subscription cancelled and payment page closed")
+        time.sleep(15)  # Stripe now tells the server about the cancellation: it must not write the plan back.
         left = [path.split("/")[-2] for path in self.paths if self.document_exists(path)]
         if self.account_exists():
             left.append("sign-in")
@@ -126,6 +174,8 @@ class LiveCheck:
 
     def clean_up(self) -> None:
         """Leaves nothing behind when the check stops halfway."""
+        if self.customer:
+            self.client.delete(f"{STRIPE}/customers/{self.customer}", headers=self.stripe)
         for path in self.paths:
             self.client.delete(f"{self.documents}/{path}", headers=self.admin)
         if self.account_exists():
@@ -133,6 +183,10 @@ class LiveCheck:
 
 
 def main() -> int:
+    stripe_key = os.environ["STRIPE_SECRET_KEY"].strip()
+    if not stripe_key.startswith(("sk_test_", "rk_test_")):
+        print("::error::STRIPE_SECRET_KEY is not a test key")
+        return 1
     google_services = json.loads(os.environ["GOOGLE_SERVICES_JSON"])
     with httpx.Client(timeout=60.0) as client:
         check = LiveCheck(
@@ -140,6 +194,7 @@ def main() -> int:
             json.loads(os.environ["AUTOFLIP_FIREBASE_CREDENTIALS_JSON"]),
             google_services["client"][0]["api_key"][0]["current_key"],
             os.environ["AUTOFLIP_API_KEY"].strip(),
+            stripe_key,
         )
         try:
             check.run()
