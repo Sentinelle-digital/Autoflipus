@@ -162,3 +162,38 @@ input[type="range"].af-range::-moz-range-thumb {
 @keyframes hero-in { from { opacity: 0; transform: translateY(28px); } }
 @keyframes hero-zoom { from { transform: scale(1.08); } }
 @keyframes fade-in { from { opacity: 0; } }
+
+/* Burger en volume : des barres de métal à tranche mojito, comme le nom du bas de page */
+.burger { display: block; width: 28px; height: 24px; perspective: 160px; }
+.burger-body,
+.burger-bar { position: absolute; transform-style: preserve-3d; }
+.burger-body { position: relative; display: block; width: 100%; height: 100%; transform: rotateX(-20deg) rotateY(-28deg); }
+.burger-bar { left: 0; top: 50%; width: 28px; height: 4px; margin-top: -2px; }
+.burger-bar-1 { transform: translateY(-9.5px); }
+.burger-bar-3 { transform: translateY(9.5px); }
+.burger.is-open .burger-body { transform: rotateX(-14deg) rotateY(-200deg); }
+.burger.is-open .burger-bar-1 { transform: rotateZ(45deg); }
+.burger.is-open .burger-bar-2 { transform: scaleX(0); }
+.burger.is-open .burger-bar-3 { transform: rotateZ(-45deg); }
+.burger-face { position: absolute; left: 0; top: 0; width: 28px; height: 4px; background: linear-gradient(90deg, #b9c6c0, #fff 45%, #c9d5cf); }
+.burger-front { transform: translateZ(2.5px); }
+.burger-back { transform: rotateY(180deg) translateZ(2.5px); }
+.burger-top,
+.burger-bottom { height: 5px; top: -0.5px; background: #3fe0a3; }
+.burger-top { transform: rotateX(90deg) translateZ(2px); }
+.burger-bottom { transform: rotateX(-90deg) translateZ(2px); background: #0f6b4a; }
+.burger-left,
+.burger-right { left: 11.5px; width: 5px; background: #1c9d6e; }
+.burger-left { transform: rotateY(-90deg) translateZ(14px); }
+.burger-right { transform: rotateY(90deg) translateZ(14px); }
+
+.menu-link { transform-origin: 0 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .burger-body { transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .burger-bar { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  button:hover > .burger:not(.is-open) .burger-body { transform: rotateX(-26deg) rotateY(28deg); }
+  .menu-list { perspective: 900px; }
+  .menu-link { animation: menu-link 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s; }
+  .menu-link:hover { transform: rotateY(-14deg) translateZ(40px); }
+}
+@keyframes menu-link { from { opacity: 0; transform: rotateX(-80deg) translateY(30px); } }

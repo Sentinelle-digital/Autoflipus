@@ -50,6 +50,13 @@ export function useSmoothScroll(routeKey: string) {
   }, [routeKey]);
 }
 
+/** Arrête le défilement fluide et renvoie la fonction qui le relance. */
+export function pauseSmoothScroll(): () => void {
+  const lenis = (window as Window & { __afLenis?: Lenis }).__afLenis;
+  lenis?.stop();
+  return () => lenis?.start();
+}
+
 export function scrollToTarget(target: string) {
   const lenis = (window as Window & { __afLenis?: Lenis }).__afLenis;
   if (lenis) {

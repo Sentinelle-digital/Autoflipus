@@ -1,8 +1,13 @@
 import { LANG, localPath, t, type Lang } from '../../lib/i18n';
-import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { lazy, useEffect, useState } from 'react';
+import { pauseSmoothScroll } from '../../hooks/useSmoothScroll';
+import { setMenuOpen } from '../../lib/menu';
+import { Lazy3D } from '../three/Lazy3D';
+import { Burger3D } from './Burger3D';
 import { ANDROID_OPEN } from '../../data/android';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
+
+const FooterScene3D = lazy(() => import('../three/FooterScene3D'));
 
 export type AppRoute =
   | '/'
@@ -28,6 +33,8 @@ const NAV_ITEMS: { label: string; route: AppRoute }[] = [
   { label: t('Tarifs'), route: '/tarifs' },
   { label: t('Questions'), route: '/faq' },
 ];
+
+const MENU_ITEMS = [...NAV_ITEMS, { label: t('Contact'), route: '/contact' as AppRoute }];
 
 const LANGUAGES: { lang: Lang; short: string; name: string }[] = [
   { lang: 'fr', short: 'FR', name: 'Français' },
@@ -59,7 +66,8 @@ function LanguageSwitch({ route, className = '' }: { route: AppRoute; className?
 
 export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setOpen] = useState(false);
+  const [scene, setScene] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -69,28 +77,41 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
   }, []);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mobileOpen]);
+    // La page derrière le menu ne défile plus et n'est plus atteignable au clavier.
+    const behind = document.querySelectorAll('main, footer');
+    behind.forEach((el) => el.setAttribute('inert', ''));
+    document.documentElement.style.overflow = 'hidden';
+    setMenuOpen(true);
+    const resumeScroll = pauseSmoothScroll();
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      behind.forEach((el) => el.removeAttribute('inert'));
+      document.documentElement.style.overflow = '';
+      setMenuOpen(false);
+      resumeScroll();
+      setScene(false);
+    };
+  }, [menuOpen]);
 
   const handleLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     route: AppRoute
   ) => {
     e.preventDefault();
-    setMobileOpen(false);
+    setOpen(false);
     onNavigate(route);
   };
 
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-        scrolled || mobileOpen
-          ? 'bg-[#070908]/95 py-3'
+        scrolled || menuOpen
+          ? `py-3 ${menuOpen ? '' : 'bg-[#070908]/95'}`
           : 'bg-transparent py-5'
       }`}
     >
@@ -139,50 +160,60 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
 
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
             aria-controls="af-mobile-nav"
-            aria-label={mobileOpen ? t('Fermer le menu') : t('Ouvrir le menu')}
-            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/20 transition-colors"
+            aria-label={menuOpen ? t('Fermer le menu') : t('Ouvrir le menu')}
+            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/20 transition-colors"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <Burger3D open={menuOpen} />
           </button>
         </div>
       </div>
 
-      {/* Menu mobile accessible */}
-      {mobileOpen ? (
-        <div
-          id="af-mobile-nav"
-          className="lg:hidden h-[calc(100dvh-4.5rem)] overflow-y-auto bg-[#070908] px-5 pb-8 pt-4"
-        >
-          <nav aria-label={t('Navigation mobile')} className="flex flex-col">
-            {NAV_ITEMS.map((item) => {
-              const isActive = currentRoute === item.route;
-              return (
-                <a
-                  key={item.route}
-                  href={localPath(item.route)}
-                  onClick={(e) => handleLinkClick(e, item.route)}
-                  className={`flex min-h-[60px] items-center font-display text-2xl font-bold transition-colors ${
-                    isActive ? 'text-[#3FE0A3]' : 'text-[#F4F5F2] hover:text-[#3FE0A3]'
-                  }`}
-                >
-                  {item.label}
-                </a>
-              );
-            })}
-          </nav>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onOpenModal('discover');
-            }}
-            className="btn-main mt-5 w-full"
-          >
-            {ANDROID_OPEN ? t('Télécharger') : t('Application')}
-          </button>
+      {/* Menu plein écran, avec le nom et la voiture en 3D dans le bas */}
+      {menuOpen ? (
+        <div id="af-mobile-nav" className="fade-in fixed inset-0 -z-10 overflow-y-auto bg-[#070908]">
+          <div className="mx-auto flex min-h-full max-w-[1380px] flex-col px-5 pt-24 sm:px-8 lg:px-10 lg:pt-24">
+            <nav aria-label={t('Navigation mobile')} className="menu-list flex flex-col items-start">
+              {MENU_ITEMS.map((item, i) => {
+                const isActive = currentRoute === item.route;
+                return (
+                  <a
+                    key={item.route}
+                    href={localPath(item.route)}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, item.route)}
+                    style={{ animationDelay: `${60 + i * 60}ms` }}
+                    className={`menu-link flex min-h-[56px] items-center font-display text-3xl font-bold sm:text-4xl lg:min-h-[60px] ${
+                      isActive ? 'text-[#3FE0A3]' : 'text-[#F4F5F2] hover:text-[#3FE0A3]'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+            </nav>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onOpenModal('discover');
+              }}
+              className="btn-main mt-6 w-full sm:w-auto sm:self-start"
+            >
+              {ANDROID_OPEN ? t('Télécharger') : t('Application')}
+            </button>
+            <div className="relative -mx-5 mt-auto h-[200px] shrink-0 sm:-mx-8 lg:-mx-10 lg:h-[240px]">
+              <Lazy3D
+                className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
+                  scene ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <FooterScene3D inMenu onReady={setScene} />
+              </Lazy3D>
+            </div>
+          </div>
         </div>
       ) : null}
     </header>

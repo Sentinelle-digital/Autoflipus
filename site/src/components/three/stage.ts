@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MENU_EVENT, isMenuOpen } from '../../lib/menu';
 
 export interface Stage {
   renderer: THREE.WebGLRenderer;
@@ -14,6 +15,8 @@ interface StageOptions {
   container: HTMLElement;
   fov: number;
   onResize: (width: number, height: number) => void;
+  /** Scène du menu : la seule qui tourne quand il est ouvert. */
+  inMenu?: boolean;
   /** L'appareil ne suit pas, même en basse définition. */
   onTooSlow: () => void;
 }
@@ -25,7 +28,7 @@ const TOO_SLOW_MS = 55;
  * Rendu, boucle et nettoyage communs aux scènes du site. La boucle s'arrête
  * hors de l'écran et la définition baisse seule quand les images tardent.
  */
-export function createStage({ container, fov, onResize, onTooSlow }: StageOptions): Stage {
+export function createStage({ container, fov, onResize, onTooSlow, inMenu = false }: StageOptions): Stage {
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -97,13 +100,15 @@ export function createStage({ container, fov, onResize, onTooSlow }: StageOption
   const update = () => {
     cancelAnimationFrame(frameId);
     last = samples = total = 0;
-    if (frame && onScreen && !document.hidden) frameId = requestAnimationFrame(tick);
+    const covered = isMenuOpen() && !inMenu;
+    if (frame && onScreen && !covered && !document.hidden) frameId = requestAnimationFrame(tick);
   };
   const visibility = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     update();
   });
   document.addEventListener('visibilitychange', update);
+  window.addEventListener(MENU_EVENT, update);
 
   return {
     renderer,
@@ -122,6 +127,7 @@ export function createStage({ container, fov, onResize, onTooSlow }: StageOption
       observer.disconnect();
       visibility.disconnect();
       document.removeEventListener('visibilitychange', update);
+      window.removeEventListener(MENU_EVENT, update);
       window.removeEventListener('pointermove', onPointer);
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;

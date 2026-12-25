@@ -1,18 +1,19 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import { WORDMARK, WORDMARK_UNITS, WORDMARK_WIDTH } from '../../data/wordmark';
+import { WORDMARK, WORDMARK_WIDTH } from '../../data/wordmark';
 import { loadCar, type Car } from './car';
 import { createStage, glowTexture, neonEnvironment, type Stage } from './stage';
 
-const LETTER_SIZE = 2.6;
-const HALF_WIDTH = ((WORDMARK_WIDTH / WORDMARK_UNITS) * LETTER_SIZE) / 2;
+const HALF_WIDTH = 3.3;
+const SCALE = (HALF_WIDTH * 2) / WORDMARK_WIDTH;
+/** Le nom flotte au-dessus de la route : la voiture passe devant sans le cacher. */
+const BASELINE = 1.2;
 const ROAD_END = HALF_WIDTH + 7;
 const CAR_SPEED = 4.2;
 
-/** Lettres FLIPUS en volume, penchées comme le logo. */
+/** Les lettres du logo Flipus en volume, avec la feuille verte sur le « i ». */
 function buildLetters(): THREE.Group {
-  const scale = LETTER_SIZE / WORDMARK_UNITS;
   const face = new THREE.MeshPhysicalMaterial({
     color: 0xe6ecea,
     metalness: 1,
@@ -27,28 +28,35 @@ function buildLetters(): THREE.Group {
     metalness: 0.4,
     roughness: 0.4,
   });
-  const lean = new THREE.Matrix4().makeShear(0, 0, 0.2, 0, 0, 0);
+  const leaf = new THREE.MeshPhysicalMaterial({
+    color: 0x00803f,
+    emissive: 0x00a050,
+    emissiveIntensity: 0.3,
+    metalness: 0,
+    envMapIntensity: 0.35,
+    roughness: 0.25,
+    clearcoat: 0.25,
+  });
   const group = new THREE.Group();
   const loader = new SVGLoader();
 
-  for (const { path, x } of WORDMARK) {
+  for (const { id, path } of WORDMARK) {
     const { paths } = loader.parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${path}"/></svg>`);
     const geometry = new THREE.ExtrudeGeometry(paths[0].toShapes(), {
-      depth: 420,
+      depth: 42,
       bevelEnabled: true,
-      bevelThickness: 26,
-      bevelSize: 20,
+      bevelThickness: 3.5,
+      bevelSize: 2.2,
       bevelSegments: 3,
-      curveSegments: 6,
+      curveSegments: 14,
     });
-    geometry.scale(scale, scale, scale);
-    geometry.applyMatrix4(lean);
+    geometry.scale(SCALE, SCALE, SCALE);
     geometry.computeBoundingBox();
     const box = geometry.boundingBox!;
     const middle = (box.min.x + box.max.x) / 2;
     geometry.translate(-middle, 0, -(box.min.z + box.max.z) / 2);
-    const letter = new THREE.Mesh(geometry, [face, side]);
-    letter.position.x = x * scale + middle - HALF_WIDTH;
+    const letter = new THREE.Mesh(geometry, [id === 'leaf' ? leaf : face, side]);
+    letter.position.set(middle - HALF_WIDTH, BASELINE, 0);
     group.add(letter);
   }
   return group;
@@ -58,7 +66,13 @@ function buildLetters(): THREE.Group {
  * Bas de page : le nom Flipus en lettres de métal au bord de la route. La
  * voiture passe devant, ses phares éclairent les lettres, qui sautent un peu.
  */
-export default function FooterScene3D({ onReady }: { onReady: (ready: boolean) => void }) {
+export default function FooterScene3D({
+  onReady,
+  inMenu = false,
+}: {
+  onReady: (ready: boolean) => void;
+  inMenu?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -77,6 +91,7 @@ export default function FooterScene3D({ onReady }: { onReady: (ready: boolean) =
       stage = createStage({
         container,
         fov: 26,
+        inMenu,
         onTooSlow: stop,
         onResize: (w, h) => {
           // Les lettres tiennent toujours dans la largeur.
@@ -147,7 +162,7 @@ export default function FooterScene3D({ onReady }: { onReady: (ready: boolean) =
       let first = true;
       stage.start((dt, elapsed) => {
         camera.position.set(view.x + pointer.x * 1.6, view.y + pointer.y * -0.5, view.z);
-        camera.lookAt(0, 0.95, 0);
+        camera.lookAt(0, 1.22, 0);
         scene.environmentRotation.y = elapsed * 0.22;
 
         if (car) {
@@ -160,7 +175,7 @@ export default function FooterScene3D({ onReady }: { onReady: (ready: boolean) =
         const ease = 1 - Math.exp(-dt * 7);
         for (const letter of letters.children) {
           const near = car ? Math.max(0, 1 - Math.abs(rig.position.x + 0.6 - letter.position.x) / 1.7) : 0;
-          letter.position.y += (near * 0.24 - letter.position.y) * ease;
+          letter.position.y += (BASELINE + near * 0.2 - letter.position.y) * ease;
           const turn = pointer.x * 0.3 + Math.sin(elapsed * 0.6 + letter.position.x * 0.35) * 0.09;
           letter.rotation.y += (turn - letter.rotation.y) * ease;
           letter.rotation.x += (near * -0.12 - letter.rotation.x) * ease;
@@ -180,7 +195,7 @@ export default function FooterScene3D({ onReady }: { onReady: (ready: boolean) =
       stage?.dispose();
       stage = null;
     };
-  }, [onReady]);
+  }, [onReady, inMenu]);
 
   return <div ref={ref} className="absolute inset-0" />;
 }
