@@ -813,4 +813,13 @@ export const NL: Record<string, string | undefined> = {
   'Sécurité': 'Veiligheid',
   'Formules et essai': 'Formules en proefperiode',
   'Choisir un trajet': 'Kies een traject',
+  'Tableau de bord': 'Dashboard',
+  'Stock': 'Voorraad',
+  'Choisir un écran': 'Kies een scherm',
+  'Ouvrir la version web': 'Webversie openen',
+  'Tableau de bord Flipus : meilleure marge à saisir, choses à faire et argent investi': 'Flipus-dashboard: beste kans op marge, taken en geïnvesteerd geld',
+  'Stock Flipus : photos des voitures, étape et marge de chacune': 'Flipus-voorraad: foto’s van de auto’s, stap en marge van elke auto',
+  'Vos affaires d’un coup d’œil.': 'Je zaken in één oogopslag.',
+  'La meilleure marge à saisir, ce qu’il reste à faire et l’argent investi. Sur ordinateur, iPhone ou Android, avec le même compte.': 'De beste kans op marge, wat je nog moet doen en het geïnvesteerde geld. Op computer, iPhone of Android, met hetzelfde account.',
+  'Écrans réels, voitures et montants donnés en exemple.': 'Echte schermen, auto’s en bedragen als voorbeeld.',
 };

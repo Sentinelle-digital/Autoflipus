@@ -5,6 +5,7 @@ import { DownloadBanner } from './components/sections/DownloadBanner';
 import { HomeHero } from './components/home/HomeHero';
 import { HomeFile } from './components/home/HomeFile';
 import { HomeWork } from './components/home/HomeWork';
+import { HomeWeb } from './components/home/HomeWeb';
 import { HomeSources } from './components/home/HomeSources';
 import { HomeChecks } from './components/home/HomeChecks';
 import { HomeRoutes } from './components/home/HomeRoutes';
@@ -130,6 +131,7 @@ export default function App() {
             <HomeHero onNavigate={handleNavigate} />
             <HomeFile />
             <HomeWork />
+            <HomeWeb />
             <HomeSources />
             <HomeChecks />
             <HomeRoutes onNavigate={handleNavigate} />
