@@ -34,6 +34,8 @@ async def check_newest(settings: Settings, *, sources: list[str], query: str, ro
                     "database_path": str(Path(folder) / "check.db"),
                     "firestore_sync_enabled": False,
                     "alert_rules_firestore_enabled": False,
+                    # The alert of this check belongs to no account.
+                    "plan_enforcement_enabled": False,
                 }
             )
         )
