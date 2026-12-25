@@ -25,7 +25,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'web',
     question: t('Puis-je utiliser Flipus sur ordinateur ou iPhone ?'),
     answer:
-      t('Oui, sur app.flipus.be, avec le même compte et le même stock que sur Android. La version web cherche des annonces en Belgique et aux Pays-Bas. Les alertes arrivent seulement sur un téléphone Android.'),
+      t('Oui, sur app.flipus.be, avec le même compte et le même stock que sur Android. La version web cherche en Belgique et aux Pays-Bas, ou au choix en France, en Allemagne, en Espagne, en Italie, en Autriche ou au Portugal. Les alertes, prévues d’abord pour le téléphone Android, surveillent la Belgique et les Pays-Bas.'),
   },
   {
     id: 'countries',

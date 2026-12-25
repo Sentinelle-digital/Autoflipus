@@ -44,6 +44,10 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
         text: t('Elle utilise le même compte et les mêmes données que l’application Android. Quand vous cherchez une voiture, votre recherche est envoyée à notre serveur, hébergé par Fly.io à Francfort, qui lit les sites d’annonces à votre place. Les photos des annonces s’affichent depuis ces sites, qui voient donc votre adresse IP. Si vous vérifiez une plaque néerlandaise, votre navigateur l’envoie directement au registre officiel néerlandais (RDW). Si vous utilisez « Près de moi », votre position reste dans votre navigateur et n’est jamais envoyée.'),
       },
       {
+        title: t('La version web : alertes sur ordinateur'),
+        text: t('Ces alertes sont facultatives et coupées au départ. Si vous les activez, notre serveur garde un identifiant de notification de votre navigateur, fourni par Firebase Cloud Messaging, un service de Google, et la langue choisie. Ils sont effacés quand vous coupez les alertes, quand vous vous déconnectez ou quand vous supprimez votre compte. Votre navigateur garde aussi la liste des annonces déjà signalées, pour ne pas vous prévenir deux fois.'),
+      },
+      {
         title: t('Pourquoi ces données'),
         text: t('Elles servent à faire fonctionner l’application et à la protéger contre les abus. Elles ne sont ni vendues, ni utilisées pour la publicité. Elles sont gardées tant que votre compte existe, sauf l’empreinte décrite ci-dessous.'),
       },

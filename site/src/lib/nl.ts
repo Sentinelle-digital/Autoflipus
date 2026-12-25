@@ -83,8 +83,8 @@ export const NL: Record<string, string | undefined> = {
   'Sur iPhone ou sur ordinateur, rien à installer :': 'Op een iPhone of computer hoef je niets te installeren:',
   'ouvrez la version web': 'open de webversie',
   'Puis-je utiliser Flipus sur ordinateur ou iPhone ?': 'Kan ik Flipus gebruiken op een computer of iPhone?',
-  'Oui, sur app.flipus.be, avec le même compte et le même stock que sur Android. La version web cherche des annonces en Belgique et aux Pays-Bas. Les alertes arrivent seulement sur un téléphone Android.':
-    'Ja, op app.flipus.be, met hetzelfde account en dezelfde voorraad als op Android. De webversie zoekt advertenties in België en Nederland. Meldingen komen alleen aan op een Android-telefoon.',
+  'Oui, sur app.flipus.be, avec le même compte et le même stock que sur Android. La version web cherche en Belgique et aux Pays-Bas, ou au choix en France, en Allemagne, en Espagne, en Italie, en Autriche ou au Portugal. Les alertes, prévues d’abord pour le téléphone Android, surveillent la Belgique et les Pays-Bas.':
+    'Ja, op app.flipus.be, met hetzelfde account en dezelfde voorraad als op Android. De webversie zoekt in België en Nederland, of naar keuze in Frankrijk, Duitsland, Spanje, Italië, Oostenrijk of Portugal. De meldingen zijn in de eerste plaats bedoeld voor je Android-telefoon en volgen België en Nederland op.',
   'La version web : app.flipus.be': 'De webversie: app.flipus.be',
   'Elle utilise le même compte et les mêmes données que l’application Android. Quand vous cherchez une voiture, votre recherche est envoyée à notre serveur, hébergé par Fly.io à Francfort, qui lit les sites d’annonces à votre place. Les photos des annonces s’affichent depuis ces sites, qui voient donc votre adresse IP. Si vous vérifiez une plaque néerlandaise, votre navigateur l’envoie directement au registre officiel néerlandais (RDW). Si vous utilisez « Près de moi », votre position reste dans votre navigateur et n’est jamais envoyée.':
     'Ze gebruikt hetzelfde account en dezelfde gegevens als de Android-app. Als je een auto zoekt, gaat je zoekopdracht naar onze server, gehost door Fly.io in Frankfurt, die de advertentiesites voor jou leest. De foto’s van de advertenties worden vanaf die sites geladen, die dus je IP-adres zien. Controleer je een Nederlands kenteken, dan stuurt je browser het rechtstreeks naar het officiële Nederlandse register (RDW). Gebruik je ‘In de buurt’, dan blijft je locatie in je browser en wordt ze nooit verstuurd.',
@@ -846,8 +846,8 @@ export const NL: Record<string, string | undefined> = {
     'Zonder Flipus',
   'Avec Flipus':
     'Met Flipus',
-  'Neuf pays dans l’application Android, Belgique et Pays-Bas dans la version web. Flipus est indépendant des sites d’annonces.':
-    'Negen landen in de Android-app, België en Nederland in de webversie. Flipus staat los van de advertentiesites.',
+  'Neuf pays dans l’application Android. La version web cherche en Belgique et aux Pays-Bas, ou dans un autre pays au choix. Flipus est indépendant des sites d’annonces.':
+    'Negen landen in de Android-app. De webversie zoekt in België en Nederland, of in een ander land naar keuze. Flipus staat los van de advertentiesites.',
   'seule recherche à taper, pas une par site':
     'zoekopdracht typen, niet één per site',
   'Cherchez dans neuf pays d’un coup. Flipus compte les frais et vous montre ce qu’il devrait vous rester, avant le premier appel.':
@@ -856,4 +856,8 @@ export const NL: Record<string, string | undefined> = {
     'Je typt één keer een model. Flipus zoekt in negen landen en toont de geschatte marge naast de vraagprijs.',
   'L’application Android cherche aussi en Italie, en Autriche et au Portugal, pour y acheter.':
     'De Android-app zoekt ook in Italië, Oostenrijk en Portugal, om er te kopen.',
+  'La version web : alertes sur ordinateur':
+    'De webversie: meldingen op je computer',
+  'Ces alertes sont facultatives et coupées au départ. Si vous les activez, notre serveur garde un identifiant de notification de votre navigateur, fourni par Firebase Cloud Messaging, un service de Google, et la langue choisie. Ils sont effacés quand vous coupez les alertes, quand vous vous déconnectez ou quand vous supprimez votre compte. Votre navigateur garde aussi la liste des annonces déjà signalées, pour ne pas vous prévenir deux fois.':
+    'Deze meldingen zijn optioneel en staan standaard uit. Als je ze aanzet, bewaart onze server een meldings-ID van je browser, geleverd door Firebase Cloud Messaging, een dienst van Google, en de gekozen taal. Die worden gewist als je de meldingen uitzet, je afmeldt of je account verwijdert. Je browser bewaart ook de lijst van advertenties die al gemeld zijn, zodat je niet twee keer een melding krijgt.',
 };

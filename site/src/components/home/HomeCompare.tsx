@@ -49,7 +49,7 @@ export function HomeCompare() {
           ))}
         </div>
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-[#5A655F]">
-          {t('Neuf pays dans l’application Android, Belgique et Pays-Bas dans la version web. Flipus est indépendant des sites d’annonces.')}
+          {t('Neuf pays dans l’application Android. La version web cherche en Belgique et aux Pays-Bas, ou dans un autre pays au choix. Flipus est indépendant des sites d’annonces.')}
         </p>
       </div>
     </section>
