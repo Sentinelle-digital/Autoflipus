@@ -18,6 +18,7 @@ from .services.alerts import AlertService
 from .services.billing import BillingService
 from .services.entitlements import EntitlementService
 from .services.firestore_sync import FirestoreSyncService
+from .services.browsers import AlertBrowsers
 from .services.followed import FollowedAdverts
 from .services.rule_store import FirestoreRuleStore
 from .services.sales import SalesDesk
@@ -47,6 +48,7 @@ class Runtime:
     trial: TrialService | None = None
     sales: SalesDesk | None = None
     followed: FollowedAdverts | None = None
+    browsers: AlertBrowsers | None = None
     ai: AiService | None = None
     ai_limiter: ClientRateLimiter | None = None
     web_search: WebSearchService | None = None
@@ -152,11 +154,13 @@ def build_runtime(
                 project_id=settings.firebase_project_id,
             )
         )
+    browsers = AlertBrowsers(settings, entitlements)
     alert_service = AlertService(
         repository,
         settings,
         notifier=alert_notifier,
         entitlements=entitlements,
+        browsers=browsers,
     )
     if firestore_sync is None and settings.firestore_sync_enabled:
         firestore_sync = FirestoreSyncService(settings, repository)
@@ -189,11 +193,12 @@ def build_runtime(
         rule_store=rule_store,
         billing=billing,
         account_deletion=account_deletion
-        or AccountDeletionService(settings, repository, entitlements, billing, rule_store, followed),
+        or AccountDeletionService(settings, repository, entitlements, billing, rule_store, followed, browsers),
         trial=trial,
         sales=sales
         or SalesDesk(settings, repository, entitlements, billing, trial, alert_service.notifier),
         followed=followed,
+        browsers=browsers,
         ai=ai or AiService(settings, entitlements),
         ai_limiter=ClientRateLimiter(settings.ai_requests_per_minute),
         web_search=WebSearchService(

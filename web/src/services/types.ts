@@ -76,6 +76,12 @@ export interface Note {
   createdAtMs: number;
 }
 
+/**
+ * Alerts shown by this browser. `phone`: the Android app already shows them on this device.
+ * `blocked`: the person refused notifications for this site.
+ */
+export type BrowserAlerts = 'unsupported' | 'phone' | 'blocked' | 'off' | 'on';
+
 /** Error with a code the screens know (see `lib/errors.ts`). */
 export class ServiceError extends Error {
   constructor(readonly code: string) {
@@ -129,4 +135,10 @@ export interface Services {
   createAlert(filters: Filters, name: string): Promise<void>;
   setAlert(id: number, enabled: boolean): Promise<void>;
   deleteAlert(id: number): Promise<void>;
+
+  browserAlerts(): BrowserAlerts;
+  setBrowserAlerts(on: boolean): Promise<void>;
+  testBrowserAlerts(): Promise<void>;
+  /** At each visit: the browser's address changes now and then, and a browser serves one account. */
+  renewBrowserAlerts(): Promise<void>;
 }

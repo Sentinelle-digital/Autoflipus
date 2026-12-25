@@ -5,7 +5,7 @@ import { totals } from '../../lib/cars';
 import { useSession } from '../../lib/context';
 import { formatDate, signedEuro } from '../../lib/format';
 import { t } from '../../lib/i18n';
-import { Group, Row } from './parts';
+import { Group, Row } from '../../components/rows';
 
 export function ProfileSection() {
   const { account, settings, cars, go } = useSession();

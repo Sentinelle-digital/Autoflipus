@@ -22,6 +22,7 @@ from .core.client_rate_limit import ClientRateLimiter, client_ip_of
 from .config import Settings, get_settings
 from .core.logging import configure_logging
 from .runtime import Runtime, build_runtime
+from .services.browsers import AlertBrowsers
 from .services.rule_store import FirestoreRuleStore
 from .services.scheduler import ScrapeScheduler
 from .storage.repository import Repository
@@ -29,12 +30,12 @@ from .storage.repository import Repository
 logger = logging.getLogger(__name__)
 
 
-async def _restore_rules(rule_store: FirestoreRuleStore) -> None:
-    """Retry until the rules are back; the alert routes answer 503 in the meantime."""
+async def _restore(store: FirestoreRuleStore | AlertBrowsers) -> None:
+    """Retry until the stored alerts are back; their routes answer 503 in the meantime."""
     delay = 5.0
-    while not rule_store.ready:
+    while not store.ready:
         try:
-            await rule_store.restore()
+            await store.restore()
         except Exception as exc:
             logger.warning(
                 "alert_rules_restore_failed",
@@ -100,7 +101,9 @@ def create_app(
         app.state.runtime = runtime
         background: list[asyncio.Task] = []
         if runtime.rule_store is not None:
-            background.append(asyncio.create_task(_restore_rules(runtime.rule_store), name="alert-rules-restore"))
+            background.append(asyncio.create_task(_restore(runtime.rule_store), name="alert-rules-restore"))
+        if not runtime.browsers.ready:
+            background.append(asyncio.create_task(_restore(runtime.browsers), name="alert-browsers-restore"))
         if runtime.billing.live:
             background.append(asyncio.create_task(_announce_opening(runtime), name="announce-opening"))
         background.append(asyncio.create_task(runtime.ai.check(), name="ai-check"))

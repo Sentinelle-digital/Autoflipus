@@ -27,6 +27,17 @@ export function Avatar({ name, photoUrl, large }: { name: string; photoUrl?: str
   );
 }
 
+export function Switch({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: () => void }) {
+  return (
+    <button
+      type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onChange}
+      className={`flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors disabled:opacity-50 ${on ? 'justify-end bg-mojito' : 'bg-white/15'}`}
+    >
+      <span className="size-6 rounded-full bg-obsidian" />
+    </button>
+  );
+}
+
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error'; children: ReactNode }) {
   return (
     <div

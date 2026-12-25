@@ -92,6 +92,12 @@ function Home({ account }: { account: Account }) {
   }, [reloadEntitlement]);
 
   const name = settings.displayName || account.name || account.email;
+  const paid = entitlement && entitlement.plan !== 'FREE';
+  useEffect(() => {
+    // Not worth a message: the next visit tries again, and the alerts page shows the state.
+    if (paid) services.renewBrowserAlerts().catch(() => undefined);
+  }, [paid]);
+
   const session = useMemo<Session | undefined>(
     () => entitlement && {
       account, entitlement, reloadEntitlement, settings, vehicles, stockError, expenses, cars,

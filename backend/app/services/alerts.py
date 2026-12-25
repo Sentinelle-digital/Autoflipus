@@ -13,10 +13,13 @@ from ..core.firebase import SCOPE_FCM, FirebaseConfigError, FirebaseTokenProvide
 from ..core.normalize import canonical_seller_type, clean_text, matches_query
 from ..models import Listing, utcnow
 from ..storage.repository import Repository
+from .browsers import AlertBrowsers
 
 logger = logging.getLogger(__name__)
 
 FCM_ENDPOINT = "https://fcm.googleapis.com/v1/projects/{project_id}/messages:send"
+
+ANNOUNCED_KEPT = 5_000
 
 PUSH_WORDS = {
     "fr": {"new": "Nouvelle annonce", "price": "Prix à vérifier", "advert": "Annonce"},
@@ -215,6 +218,8 @@ class AlertNotifier:
 
     @staticmethod
     def fcm_message(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if payload.get("browser"):
+            return AlertNotifier.browser_message(token, payload)
         notice = payload.get("notice")
         if notice:  # A message from Flipus itself, about an advert when it has a url.
             message = {
@@ -227,11 +232,7 @@ class AlertNotifier:
             return {"message": message}
         alert = payload.get("alert") or {}
         listing = payload.get("listing") or {}
-        words = PUSH_WORDS.get(alert.get("language") or "fr", PUSH_WORDS["fr"])
-        price = listing.get("price")
-        price_label = f"{float(price):.0f} €" if isinstance(price, (int, float)) else words["price"]
-        title = f"{words['new']} — {alert.get('name') or 'Flipus'}"[:120]
-        body = f"{listing.get('title') or words['advert']} • {price_label}"[:240]
+        title, body = AlertNotifier._advert_text(alert, listing)
         return {
             "message": {
                 "token": token,
@@ -244,6 +245,40 @@ class AlertNotifier:
                     "url": str(listing.get("url") or ""),
                 },
                 "android": {"priority": "high"},
+            }
+        }
+
+    @staticmethod
+    def _advert_text(alert: dict[str, Any], listing: dict[str, Any]) -> tuple[str, str]:
+        words = PUSH_WORDS.get(alert.get("language") or "fr", PUSH_WORDS["fr"])
+        price = listing.get("price")
+        price_label = f"{float(price):.0f} €" if isinstance(price, (int, float)) else words["price"]
+        return (
+            f"{words['new']} — {alert.get('name') or 'Flipus'}"[:120],
+            f"{listing.get('title') or words['advert']} • {price_label}"[:240],
+        )
+
+    @staticmethod
+    def browser_message(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Data only: web/public/sw.js shows it, and drops an advert this browser already announced."""
+        notice, listing = payload.get("notice"), payload.get("listing") or {}
+        if notice:
+            data = {"title": notice["title"][:120], "body": notice["body"][:240]}
+        else:
+            title, body = AlertNotifier._advert_text(payload.get("alert") or {}, listing)
+            data = {
+                "title": title,
+                "body": body,
+                "id": str(listing.get("id") or ""),
+                "url": str(listing.get("url") or ""),
+                "image": str(listing.get("imageUrl") or ""),
+            }
+        return {
+            "message": {
+                "token": token,
+                "data": data,
+                # A computer switched off for a day does not need yesterday's adverts.
+                "webpush": {"headers": {"Urgency": "high", "TTL": "43200"}},
             }
         }
 
@@ -285,6 +320,7 @@ class AlertService:
         *,
         notifier: Any = None,
         entitlements: Any = None,
+        browsers: AlertBrowsers | None = None,
         now=utcnow,
     ):
         self._repository = repository
@@ -292,7 +328,10 @@ class AlertService:
         self._notifier = notifier or AlertNotifier(settings)
         self._owns_notifier = notifier is None
         self._entitlements = entitlements
+        self._browsers = browsers
         self._now = now
+        # (device, advert) pairs already announced, oldest first.
+        self._announced: dict[tuple[str, str], None] = {}
 
     @property
     def notifier(self) -> Any:
@@ -325,8 +364,6 @@ class AlertService:
         data = listing.model_dump()
         summary = listing_summary(data)
         events: list[dict[str, Any]] = []
-        # Phones already told about this advert: two saved searches can match the same one.
-        notified: set[str] = set()
         for rule in self._repository.list_enabled_alerts():
             # The match comes first: it is free, while reading a plan can cost a Firestore read.
             if not matches_alert(data, rule):
@@ -335,11 +372,45 @@ class AlertService:
                 continue
             token = clean_text(rule.get("fcm_token")) or self._phone_of(clean_text(rule.get("user_id")))
             rule = {**rule, "fcm_token": token}
-            created = await self._dispatch(rule, summary, skip_push=token in notified)
+            created = await self._dispatch(rule, summary, skip_push=self._was_told(token, summary))
             if token and any(event["channel"] == "fcm" and event["status"] == "sent" for event in created):
-                notified.add(token)
+                self._remember(token, summary)
+            if created:
+                await self._tell_browsers(rule, summary)
             events.extend(created)
         return events
+
+    def _was_told(self, token: str, summary: dict[str, Any]) -> bool:
+        """Two saved searches can match the same advert: one notification per device is enough."""
+        return (token, summary["id"]) in self._announced
+
+    def _remember(self, token: str, summary: dict[str, Any]) -> None:
+        self._announced[(token, summary["id"])] = None
+        while len(self._announced) > ANNOUNCED_KEPT:
+            del self._announced[next(iter(self._announced))]
+
+    async def _tell_browsers(self, rule: dict[str, Any], summary: dict[str, Any]) -> None:
+        uid = clean_text(rule.get("user_id"))
+        if self._browsers is None or not uid:
+            return
+        for browser in self._browsers.of(uid):
+            if self._was_told(browser.token, summary):
+                continue
+            alert = {"id": int(rule["id"]), "name": rule["name"], "language": browser.language}
+            try:
+                await self._notifier.send_fcm(browser.token, {"browser": True, "alert": alert, "listing": summary})
+                self._remember(browser.token, summary)
+            except AlertDeliveryError as exc:
+                logger.warning("browser_push_failed", extra={"event": "browser_push_failed", "error": str(exc)[:100]})
+                if str(exc) == "FCM HTTP 404":
+                    await self._drop_browser(uid, browser.token)
+
+    async def _drop_browser(self, uid: str, token: str) -> None:
+        """The person cleared this browser or took the permission back."""
+        try:
+            await self._browsers.remove(uid, token)
+        except Exception as exc:  # Tried again with the next advert.
+            logger.warning("browser_not_removed", extra={"event": "browser_not_removed", "error": str(exc)[:200]})
 
     def _phone_of(self, user_id: str) -> str:
         """An alert made in the web app has no phone: use the one of the same account's other alerts."""

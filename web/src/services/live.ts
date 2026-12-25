@@ -96,6 +96,50 @@ const COLLECTIONS = [
 ];
 const newest = (a: { createdAtMs: number }, b: { createdAtMs: number }) => b.createdAtMs - a.createdAtMs;
 
+const PUSH_KEY = 'flipus.push';
+/** The account whose alerts this browser shows, and its address for the server. */
+function savedPush(): { uid: string; token: string } | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PUSH_KEY) ?? 'null');
+    return typeof saved?.uid === 'string' && typeof saved.token === 'string' ? saved : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function pushTools() {
+  const { deleteToken, getMessaging, getToken } = await import('firebase/messaging');
+  return { deleteToken, getToken, messaging: getMessaging(app) };
+}
+
+async function startPush() {
+  const { getToken, messaging } = await pushTools();
+  await navigator.serviceWorker.register('/sw.js');
+  const token = await getToken(messaging, { serviceWorkerRegistration: await navigator.serviceWorker.ready });
+  const old = savedPush();
+  await call('/account/browsers', { method: 'PUT', body: JSON.stringify({ token, language: LANG }) });
+  localStorage.setItem(PUSH_KEY, JSON.stringify({ uid: user().uid, token }));
+  if (old && old.uid === user().uid && old.token !== token) await removePush(old.token);
+}
+
+const removePush = (token: string) =>
+  call<void>('/account/browsers/remove', { method: 'POST', body: JSON.stringify({ token, language: LANG }) });
+
+/** Google stops delivering to this browser, even when our server cannot be told. */
+async function dropPush() {
+  const { deleteToken, messaging } = await pushTools();
+  await deleteToken(messaging);
+  localStorage.removeItem(PUSH_KEY);
+}
+
+async function stopPush() {
+  const saved = savedPush();
+  if (!saved) return;
+  await dropPush();
+  // Without this the server finds out by itself at the next advert.
+  await removePush(saved.token).catch(() => undefined);
+}
+
 const live: Services = {
   watchAccount: (onChange) =>
     onIdTokenChanged(auth, (current) => {
@@ -130,7 +174,11 @@ const live: Services = {
     await user().reload();
     await user().getIdToken(true);
   },
-  signOut: () => signOut(auth),
+  async signOut() {
+    // The next person on this computer must not see these alerts. A failure never keeps anyone signed in.
+    if (savedPush()) await Promise.race([stopPush().catch(() => undefined), new Promise((done) => setTimeout(done, 4000))]);
+    await signOut(auth);
+  },
   async confirmIdentity(password) {
     if (password !== undefined) {
       await reauthenticateWithCredential(user(), EmailAuthProvider.credential(user().email ?? '', password));
@@ -140,6 +188,7 @@ const live: Services = {
   },
   async deleteAccount() {
     await call('/account', { method: 'DELETE' });
+    if (savedPush()) await dropPush().catch(() => undefined);
     await signOut(auth);
   },
   async setPassword(password) {
@@ -154,6 +203,7 @@ const live: Services = {
   changeEmail: (email) => verifyBeforeUpdateEmail(user(), email),
   async signOutEverywhere() {
     await call('/account/sign-out-everywhere', { method: 'POST' });
+    if (savedPush()) await dropPush().catch(() => undefined);
     await signOut(auth);
   },
   async exportData() {
@@ -304,6 +354,29 @@ const live: Services = {
     }),
   setAlert: (id, enabled) => call(`/alerts/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   deleteAlert: (id) => call(`/alerts/${id}`, { method: 'DELETE' }),
+
+  browserAlerts() {
+    // The Android app already shows them there: the same advert would ring twice.
+    if (/Android/i.test(navigator.userAgent)) return 'phone';
+    if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    return Notification.permission === 'granted' && savedPush()?.uid === user().uid ? 'on' : 'off';
+  },
+  async setBrowserAlerts(on) {
+    if (!on) return stopPush();
+    // Asked first, straight after the click: some browsers refuse the question later.
+    if ((await Notification.requestPermission()) !== 'granted') throw new ServiceError('notifications_refused');
+    await startPush();
+  },
+  async testBrowserAlerts() {
+    await call('/account/browsers/test', { method: 'POST', body: JSON.stringify({ token: savedPush()?.token ?? '', language: LANG }) });
+  },
+  async renewBrowserAlerts() {
+    const saved = savedPush();
+    if (!saved) return;
+    if (saved.uid !== user().uid) await dropPush();
+    else if (live.browserAlerts() === 'on') await startPush();
+  },
 };
 
 export const services = live;

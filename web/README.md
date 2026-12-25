@@ -9,6 +9,8 @@ and account. Same Firebase account, same plan and same stock as on the phone.
   page holds no key. A browser cannot read the advert sites itself.
 - **Account** (`/compte`): name, preferences, plan, sign-in methods, sign-out of every device, download
   and deletion of the data. The settings are the ones of the phone app; the language is kept per browser.
+- Alerts on the computer: off until the person turns them on. `public/sw.js` shows them and remembers what it
+  announced, so an advert rings once per browser. Not offered on Android, where the app already notifies.
 - **Plate check**: open data of the Dutch register (RDW), straight from the browser.
 - **Position** ("Près de moi"): used in the page only, never sent.
 

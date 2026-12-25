@@ -316,6 +316,9 @@ val request = Request.Builder()
 | GET | `/v1/alerts/{id}/events` | Événements et statuts de livraison d'une règle (propriétaire uniquement avec contrôle actif) |
 | GET | `/v1/alert-events` | Événements (`alert_id`, `status`, pagination) ; avec contrôle actif, seulement ceux des règles du propriétaire authentifié |
 | POST | `/v1/account/trial` | Démarre l'essai Pro ou relit sa fin |
+| PUT | `/v1/account/browsers` | Affiche aussi les alertes du compte dans ce navigateur (5 au plus, Pro ou essai) |
+| POST | `/v1/account/browsers/remove` | Coupe les alertes dans ce navigateur (tous les forfaits) |
+| POST | `/v1/account/browsers/test` | Envoie une notification d'essai à ce navigateur |
 | PUT | `/v1/account/followed` | Remplace la liste des annonces suivies du compte (30 au plus, Pro ou essai). Une liste vide arrête le suivi |
 | POST | `/v1/ai/{listing,screenshot,negotiation,audit}` | Analyse IA, comptée sur le compte. **503** `ai_not_configured` tant que l'IA est coupée |
 | DELETE | `/v1/account` | Supprime le compte du jeton Firebase : abonnement, alertes, données, connexion (voir « Suppression de compte ») |
