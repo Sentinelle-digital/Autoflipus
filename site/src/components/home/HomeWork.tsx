@@ -6,12 +6,12 @@ import { SectionTitle } from '../ui/SectionTitle';
 const CHAPTERS = [
   {
     title: t('Trouver'),
-    text: t('Vous tapez un modèle une fois. Flipus cherche dans six pays et affiche la marge estimée à côté du prix demandé.'),
+    text: t('Vous tapez un modèle une fois. Flipus cherche dans neuf pays et affiche la marge estimée à côté du prix demandé.'),
     points: [
       t('Prix, année, kilométrage, carburant et boîte'),
       t('Voitures, motos, utilitaires et camping-cars'),
       t('Distance depuis votre ville avec « Près de moi »'),
-      t('Annonces WhatsApp et Facebook à coller vous-même'),
+      t('Groupes Facebook belges conseillés, à ajouter en un geste'),
     ],
     image: ASSETS.demoHatch,
     alt: t('Compacte sportive grise dans un showroom'),

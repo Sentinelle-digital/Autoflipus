@@ -13,7 +13,7 @@ const HeroScene3D = lazy(() => import('../three/HeroScene3D'));
 
 const FACTS = [
   { value: '1', label: t('seule recherche à taper, pas une par site') },
-  { value: '6', label: t('pays, de la Belgique à l’Espagne') },
+  { value: '6', label: t('pays, du Portugal à l’Autriche') },
   { value: '4', label: t('langues pour écrire au vendeur') },
   { value: '0 €', label: t('pour commencer, sans carte') },
 ];
@@ -50,7 +50,7 @@ export function HomeHero({ onNavigate }: { onNavigate: (route: AppRoute) => void
       <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 items-start px-5 pb-10 pt-28 lg:items-center lg:pt-32 sm:px-8 lg:px-10">
         <div className="max-w-[44rem]">
           <h1 className="hero-in font-display text-[clamp(2.6rem,5.6vw,5.1rem)] font-semibold leading-[0.99] tracking-[-0.045em] text-white">{t('Connaissez votre marge avant d’acheter.')}</h1>
-          <p className="hero-in mt-7 max-w-lg text-lg leading-relaxed text-[#D5DCD8] [animation-delay:120ms] sm:text-xl">{t('Cherchez dans six pays d’un coup. Flipus compte les frais et vous montre ce qu’il devrait vous rester, avant le premier appel.')}</p>
+          <p className="hero-in mt-7 max-w-lg text-lg leading-relaxed text-[#D5DCD8] [animation-delay:120ms] sm:text-xl">{t('Cherchez dans neuf pays d’un coup. Flipus compte les frais et vous montre ce qu’il devrait vous rester, avant le premier appel.')}</p>
           <div className="hero-in mt-10 flex flex-wrap gap-3 [animation-delay:220ms]">
             <button type="button" onClick={() => onNavigate('/telecharger')} className="btn-main">
               <Download className="h-5 w-5" />

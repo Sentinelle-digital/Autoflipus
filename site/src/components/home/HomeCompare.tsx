@@ -5,7 +5,7 @@ const ROWS = [
   {
     step: t('Chercher'),
     alone: t('Un onglet par site, un site par pays, et tout à refaire demain.'),
-    flipus: t('Vous tapez le modèle une fois. Six pays répondent au même endroit.'),
+    flipus: t('Vous tapez le modèle une fois. Neuf pays répondent au même endroit.'),
   },
   {
     step: t('Trier'),
@@ -30,7 +30,7 @@ export function HomeCompare() {
     <section className="bg-[#EFF1EC] py-20 text-[#0B0F0D] sm:py-28">
       <div className="wrap">
         <SectionTitle
-          title={t('Une seule recherche. Six pays.')}
+          title={t('Une seule recherche. Neuf pays.')}
           text={t('Gardez votre temps pour les voitures qui en valent la peine.')}
         />
         <div className="reveal mt-12 border-t border-[#0B0F0D]">
@@ -49,7 +49,7 @@ export function HomeCompare() {
           ))}
         </div>
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-[#5A655F]">
-          {t('Six pays dans l’application Android, Belgique et Pays-Bas dans la version web. Flipus est indépendant des sites d’annonces.')}
+          {t('Neuf pays dans l’application Android, Belgique et Pays-Bas dans la version web. Flipus est indépendant des sites d’annonces.')}
         </p>
       </div>
     </section>

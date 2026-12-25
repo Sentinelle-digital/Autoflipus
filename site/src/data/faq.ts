@@ -12,7 +12,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'what-is',
     question: t('Qu’est-ce que Flipus ?'),
     answer:
-      t('Une application pour acheter et revendre des voitures. Elle cherche les annonces dans six pays, calcule votre marge avec tous les frais, vous aide à repérer les annonces douteuses et suit votre stock.'),
+      t('Une application pour acheter et revendre des voitures. Elle cherche les annonces dans neuf pays, calcule votre marge avec tous les frais, vous aide à repérer les annonces douteuses et suit votre stock.'),
   },
   {
     id: 'access',
@@ -31,7 +31,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'countries',
     question: t('Dans quels pays cherche Flipus ?'),
     answer:
-      t('En Belgique, aux Pays-Bas, au Luxembourg, en France, en Allemagne et en Espagne. Les annonces affichées dépendent des sites disponibles au moment de votre recherche.'),
+      t('En Belgique, aux Pays-Bas, au Luxembourg, en France, en Allemagne et en Espagne, et aussi en Italie, en Autriche et au Portugal pour acheter. Les annonces affichées dépendent des sites disponibles au moment de votre recherche.'),
   },
   {
     id: 'profitability',
@@ -61,7 +61,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'private-messages',
     question: t('Flipus lit-il mes messages WhatsApp ou Facebook ?'),
     answer:
-      t('Non. Si une annonce vous intéresse, vous collez son texte dans l’application. Flipus ne lit rien d’autre.'),
+      t('Non. Vous collez ou partagez une annonce dans l’application. Vous pouvez aussi y ouvrir un groupe avec votre compte : Flipus relève alors les annonces affichées, sans rien publier. Il n’ouvre rien tout seul.'),
   },
   {
     id: 'free-plan',

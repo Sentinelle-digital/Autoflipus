@@ -54,7 +54,7 @@ export const PRICING_COMPARISON: { feature: string; free: string; pro: string }[
   { feature: t('Résultats par recherche'), free: '10', pro: t('Illimités') },
   { feature: t('Voitures en stock'), free: '5', pro: t('Illimitées') },
   { feature: t('Surveillance des recherches'), free: t('Non'), pro: t('Toutes les 15 min au mieux') },
-  { feature: t('Six pays européens'), free: t('Oui'), pro: t('Oui') },
+  { feature: t('Neuf pays européens'), free: t('Oui'), pro: t('Oui') },
   { feature: t('Calcul de marge'), free: t('Oui'), pro: t('Oui') },
   { feature: t('Radar anti-arnaque'), free: t('Oui'), pro: t('Oui') },
   { feature: t('Vérification des plaques néerlandaises'), free: t('Oui'), pro: t('Oui') },

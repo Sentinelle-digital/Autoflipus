@@ -30,7 +30,7 @@ export const SAMSUNG_S26_SCREENS: Record<PhoneScreenTab, PhoneScreenPreset> = {
     id: 'sourcing',
     tabLabel: t('Trouver'),
     headerTitle: 'Flipus',
-    headerSubtitle: t('Six pays en une recherche'),
+    headerSubtitle: t('Neuf pays en une recherche'),
     vehicleName: 'Audi Q8 55 TFSI S-Line',
     vehicleMeta: 'DE · Düsseldorf · 2021 · 58 400 km',
     priceLabel: t('Prix affiché'),

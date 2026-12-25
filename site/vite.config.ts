@@ -23,13 +23,13 @@ const PAGE_TITLES: Record<string, string> = {
 const SITE = 'https://flipus.be';
 const HOME_TITLE = 'Flipus – Connaissez votre marge avant d’acheter';
 const DESCRIPTION =
-  'Trouvez des voitures dans six pays, comptez tous les frais et voyez ce qu’il vous restera vraiment. Gratuit sur Android.';
+  'Trouvez des voitures dans neuf pays, comptez tous les frais et voyez ce qu’il vous restera vraiment. Gratuit sur Android.';
 const DESCRIPTION_NL =
-  'Vind auto’s in zes landen, tel alle kosten mee en zie wat je echt overhoudt. Gratis op Android.';
+  'Vind auto’s in negen landen, tel alle kosten mee en zie wat je echt overhoudt. Gratis op Android.';
 const APP_DESCRIPTION =
-  "Application d'achat-revente de voitures : recherche dans six pays, calcul de marge, radar anti-arnaque, négociation et suivi de stock.";
+  "Application d'achat-revente de voitures : recherche dans neuf pays, calcul de marge, radar anti-arnaque, négociation et suivi de stock.";
 const APP_DESCRIPTION_NL =
-  "App om auto's te kopen en te verkopen: zoeken in zes landen, margeberekening, radar tegen oplichting, onderhandelen en voorraad beheren.";
+  "App om auto's te kopen en te verkopen: zoeken in negen landen, margeberekening, radar tegen oplichting, onderhandelen en voorraad beheren.";
 
 function pageUrl(page: string, lang: 'fr' | 'nl'): string {
   return `${SITE}/${lang === 'nl' ? 'nl/' : ''}${page}`;

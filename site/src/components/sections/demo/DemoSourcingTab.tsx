@@ -85,7 +85,7 @@ export function DemoSourcingTab({
           >
             {MARKET_OPTIONS.map((code) => (
               <option key={code} value={code}>
-                {code === 'ALL' ? t('Les six pays') : code}
+                {code === 'ALL' ? t('Tous les pays') : code}
               </option>
             ))}
           </select>

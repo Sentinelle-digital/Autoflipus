@@ -62,8 +62,6 @@ export const NL: Record<string, string | undefined> = {
   'Import et préparation': 'Import en voorbereiding',
   'Voitures et montants donnés en exemple.': 'Auto’s en bedragen zijn voorbeelden.',
   'Trouvez': 'Vind',
-  'Une seule recherche pour les annonces de six pays. Vous gardez vos critères, Flipus fait le tour.':
-    'Eén zoekopdracht voor de advertenties van zes landen. Jij bewaart je criteria, Flipus zoekt.',
   'Compacte sportive grise dans un showroom': 'Grijze sportieve hatchback in een showroom',
   'Calculez': 'Bereken',
   'Transport, import, préparation : tout est compté. Vous connaissez le prix à ne pas dépasser.':
@@ -120,8 +118,6 @@ export const NL: Record<string, string | undefined> = {
     'Kijk de papieren na, herbereken je marge en doe je bod zonder de parking van de verkoper te verlaten.',
   'Comment l’installer': 'Zo installeer je hem',
   'Choisir un marché européen': 'Kies een Europese markt',
-  'Carte des six marchés européens couverts par Flipus : Belgique, Pays-Bas, Luxembourg, France, Allemagne et Espagne':
-    'Kaart van de zes Europese markten in Flipus: België, Nederland, Luxemburg, Frankrijk, Duitsland en Spanje',
   'Papiers à vérifier': 'Papieren om na te kijken',
   'Zones basses émissions': 'Lage-emissiezones',
   'On y trouve surtout': 'Wat je er vooral vindt',
@@ -226,7 +222,8 @@ export const NL: Record<string, string | undefined> = {
   'Marque ou modèle': 'Merk of model',
   'Audi, Golf R...': 'Audi, Golf R...',
   'Pays': 'Land',
-  'Les six pays': 'De zes landen',
+  'Tous les pays':
+    'Alle landen',
   'Catégorie': 'Categorie',
   'Toutes catégories': 'Alle categorieën',
   'Prix maximum': 'Maximumprijs',
@@ -278,16 +275,16 @@ export const NL: Record<string, string | undefined> = {
   'Gratuit · 24 Mo · Android 7 ou plus récent · En français et en néerlandais':
     'Gratis · 24 MB · Android 7 of recenter · In het Nederlands en het Frans',
   'Qu’est-ce que Flipus ?': 'Wat is Flipus?',
-  'Une application pour acheter et revendre des voitures. Elle cherche les annonces dans six pays, calcule votre marge avec tous les frais, vous aide à repérer les annonces douteuses et suit votre stock.':
-    'Een app om auto’s te kopen en te verkopen. Hij zoekt advertenties in zes landen, berekent je marge met alle kosten, helpt je verdachte advertenties te herkennen en volgt je voorraad op.',
+  'Une application pour acheter et revendre des voitures. Elle cherche les annonces dans neuf pays, calcule votre marge avec tous les frais, vous aide à repérer les annonces douteuses et suit votre stock.':
+    'Een app om auto’s te kopen en te verkopen. Hij zoekt advertenties in negen landen, berekent je marge met alle kosten, helpt je verdachte advertenties te herkennen en volgt je voorraad op.',
   'Comment installer Flipus ?': 'Hoe installeer ik Flipus?',
   'Quand pourrai-je l’utiliser ?': 'Wanneer kan ik hem gebruiken?',
   'Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas sur le Play Store. Sur iPhone ou sur ordinateur, utilisez la version web, sans rien installer : app.flipus.be.':
     'Open op een Android-telefoon de pagina Downloaden en volg de vier stappen. Flipus staat niet in de Play Store. Op een iPhone of computer gebruik je de webversie, zonder iets te installeren: app.flipus.be.',
   'Le téléchargement est fermé pour le moment.': 'De download is voorlopig gesloten.',
   'Dans quels pays cherche Flipus ?': 'In welke landen zoekt Flipus?',
-  'En Belgique, aux Pays-Bas, au Luxembourg, en France, en Allemagne et en Espagne. Les annonces affichées dépendent des sites disponibles au moment de votre recherche.':
-    'In België, Nederland, Luxemburg, Frankrijk, Duitsland en Spanje. Welke advertenties je ziet, hangt af van de sites die op het moment van je zoekopdracht beschikbaar zijn.',
+  'En Belgique, aux Pays-Bas, au Luxembourg, en France, en Allemagne et en Espagne, et aussi en Italie, en Autriche et au Portugal pour acheter. Les annonces affichées dépendent des sites disponibles au moment de votre recherche.':
+    'In België, Nederland, Luxemburg, Frankrijk, Duitsland en Spanje, en ook in Italië, Oostenrijk en Portugal om te kopen. Welke advertenties je ziet, hangt af van de sites die op het moment van je zoekopdracht beschikbaar zijn.',
   'Comment la marge est-elle calculée ?': 'Hoe wordt de marge berekend?',
   'Flipus part du prix de revente estimé, puis retire le prix d’achat, le transport, l’import et la préparation. Vous voyez le résultat selon trois scénarios, et le prix d’achat à ne pas dépasser.':
     'Flipus vertrekt van de geschatte verkoopprijs en trekt er de aankoopprijs, het transport, de import en de voorbereiding van af. Je ziet het resultaat in drie scenario’s, en de aankoopprijs die je niet mag overschrijden.',
@@ -303,8 +300,8 @@ export const NL: Record<string, string | undefined> = {
     'Ja. De app volgt de taal van je telefoon: Nederlands op een Nederlandstalige telefoon, anders Frans. Vanaf Android 13 kun je de taal van Flipus ook kiezen in de instellingen van je telefoon.',
   'Flipus lit-il mes messages WhatsApp ou Facebook ?':
     'Leest Flipus mijn berichten op WhatsApp of Facebook?',
-  'Non. Si une annonce vous intéresse, vous collez son texte dans l’application. Flipus ne lit rien d’autre.':
-    'Nee. Als een advertentie je interesseert, plak je de tekst in de app. Verder leest Flipus niets.',
+  'Non. Vous collez ou partagez une annonce dans l’application. Vous pouvez aussi y ouvrir un groupe avec votre compte : Flipus relève alors les annonces affichées, sans rien publier. Il n’ouvre rien tout seul.':
+    'Nee. Je plakt of deelt een advertentie in de app. Je kunt er ook een groep openen met je eigen account: Flipus neemt dan de getoonde advertenties over, zonder iets te plaatsen. Het opent niets uit zichzelf.',
   'Que contient la formule Gratuit ?': 'Wat zit er in de formule Gratis?',
   'Comment marche l’essai de Pro ?': 'Hoe werkt de proefperiode van Pro?',
   'Chaque nouveau compte reçoit 14 jours de Pro complet, une fois par personne, dès que l’adresse e-mail est confirmée. Tant que l’abonnement n’est pas en vente, l’essai continue. L’application vous prévient au moins 7 jours avant la vraie fin. Ensuite, vous repassez en Gratuit et vos données restent.':
@@ -581,7 +578,8 @@ export const NL: Record<string, string | undefined> = {
   'Zones de bajas emisiones (ZBE) dans les grandes agglomérations espagnoles.':
     'Zonas de bajas emisiones (ZBE) in de grote Spaanse steden.',
   'Coupés, cabriolets, modèles essence': 'Coupés, cabrio’s, benzinemodellen',
-  'Six pays en une recherche': 'Zes landen in één zoekopdracht',
+  'Neuf pays en une recherche':
+    'Negen landen in één zoekopdracht',
   'Prix affiché': 'Vraagprijs',
   'Golf R 2.0 TSI · NL': 'Golf R 2.0 TSI · NL',
   'Plafond Q8 conseillé': 'Maximumprijs Q8',
@@ -630,7 +628,8 @@ export const NL: Record<string, string | undefined> = {
   'Surveillance des recherches': 'Zoekopdrachten bewaken',
   'Non': 'Nee',
   'Toutes les 15 min au mieux': 'Op zijn best elke 15 min.',
-  'Six pays européens': 'Zes Europese landen',
+  'Neuf pays européens':
+    'Negen Europese landen',
   'Oui': 'Ja',
   'Calcul de marge': 'Margeberekening',
   'Radar anti-arnaque': 'Radar tegen oplichting',
@@ -688,8 +687,8 @@ export const NL: Record<string, string | undefined> = {
   'Pour offrir l’essai une seule fois par personne, notre serveur garde une empreinte de votre adresse e-mail : un code calculé à partir de l’adresse, qui ne l’affiche pas. Cette empreinte est conservée même après la suppression du compte. Si vous réservez Pro, la réservation est effacée avec votre compte. Si vous envoyez une demande de rétractation, elle est conservée pour pouvoir la traiter.':
     'Om de proefperiode maar één keer per persoon te geven, bewaart onze server een vingerafdruk van je e-mailadres: een code die uit het adres wordt berekend en het niet toont. Die vingerafdruk blijft bewaard, ook nadat je account is verwijderd. Reserveer je Pro, dan wordt de reservering samen met je account gewist. Stuur je een herroepingsverzoek, dan wordt het bewaard om het te kunnen behandelen.',
   'Vos messages privés': 'Je privéberichten',
-  'Vous choisissez les annonces à ajouter. Flipus ne lit pas vos conversations WhatsApp ou Facebook.':
-    'Jij kiest welke advertenties je toevoegt. Flipus leest je gesprekken op WhatsApp of Facebook niet.',
+  'Flipus ne lit pas vos conversations WhatsApp ou Facebook. Vous choisissez les annonces à coller ou à partager. Si vous ouvrez un groupe dans l’application avec votre compte, elle relève les annonces affichées à l’écran. Elle n’ouvre aucun groupe toute seule et ne publie rien.':
+    'Flipus leest je WhatsApp- of Facebookgesprekken niet. Je kiest zelf welke advertenties je plakt of deelt. Als je in de app een groep opent met je eigen account, neemt de app de advertenties op het scherm over. Ze opent zelf geen enkele groep en plaatst niets.',
   'Vos droits': 'Je rechten',
   'Vous pouvez demander à voir, corriger, récupérer ou effacer vos données, ou supprimer votre compte. La suppression se fait dans l’application, onglet Compte. Vous pouvez aussi tout demander à contact@flipus.be depuis l’adresse de votre compte. Nous répondons dans un délai d’un mois. Vous pouvez aussi vous adresser à l’Autorité de protection des données, en Belgique.':
     'Je kunt vragen om je gegevens in te zien, te verbeteren, op te halen of te wissen, of je account verwijderen. Verwijderen doe je in de app, op het tabblad Account. Je kunt ook alles vragen via contact@flipus.be, vanaf het adres van je account. We antwoorden binnen een maand. Je kunt ook terecht bij de Gegevensbeschermingsautoriteit in België.',
@@ -710,7 +709,8 @@ export const NL: Record<string, string | undefined> = {
   'La formule Gratuit ne coûte rien. Chaque nouveau compte reçoit 14 jours de Pro, une fois par personne et sans carte. Tant que l’abonnement n’est pas en vente, l’essai continue, et sa vraie fin est annoncée dans l’application au moins 7 jours avant. Les prix de Pro et Business sont annoncés à l’avance. Aucun abonnement n’est encore en vente et aucun paiement n’est possible sur ce site.':
     'De formule Gratis kost niets. Elke nieuwe account krijgt 14 dagen Pro, één keer per persoon en zonder kaart. Zolang het abonnement niet te koop is, loopt de proefperiode door. Het echte einde wordt minstens 7 dagen vooraf in de app gemeld. De prijzen van Pro en Business worden vooraf aangekondigd. Er is nog geen abonnement te koop en op deze site kun je niet betalen.',
   'Lire les questions': 'Lees de vragen',
-  'Six pays. Zéro mauvaise surprise.': 'Zes landen. Geen nare verrassingen.',
+  'Pays par pays. Zéro mauvaise surprise.':
+    'Land per land. Geen nare verrassingen.',
   'Papiers, frais, délais : ce qu’il faut savoir avant d’acheter une voiture à l’étranger.':
     'Papieren, kosten, termijnen: wat je moet weten voor je een auto in het buitenland koopt.',
   'Gratuit pour démarrer. Pro pour foncer.': 'Gratis om te starten. Pro om te knallen.',
@@ -771,7 +771,8 @@ export const NL: Record<string, string | undefined> = {
   'Faites varier le prix d’achat': 'Verander de aankoopprijs',
   'Selon la revente': 'Afhankelijk van de verkoop',
   'Avant de payer': 'Voor je betaalt',
-  'pays, de la Belgique à l’Espagne': 'landen, van België tot Spanje',
+  'pays, du Portugal à l’Autriche':
+    'landen, van Portugal tot Oostenrijk',
   'langues pour écrire au vendeur': 'talen om de verkoper te schrijven',
   'pour commencer, sans carte': 'om te beginnen, zonder kaart',
   'Ce qu’on nous demande.': 'Wat men ons vraagt.',
@@ -781,7 +782,8 @@ export const NL: Record<string, string | undefined> = {
   'Prix, année, kilométrage, carburant et boîte': 'Prijs, bouwjaar, kilometerstand, brandstof en versnellingsbak',
   'Voitures, motos, utilitaires et camping-cars': 'Auto’s, motoren, bestelwagens en campers',
   'Distance depuis votre ville avec « Près de moi »': 'Afstand vanaf je stad met ‘In de buurt’',
-  'Annonces WhatsApp et Facebook à coller vous-même': 'WhatsApp- en Facebook-advertenties plak je zelf',
+  'Groupes Facebook belges conseillés, à ajouter en un geste':
+    'Aanbevolen Belgische Facebookgroepen, met één tik toegevoegd',
   'Un acompte versé trop vite coûte plus cher qu’une mauvaise voiture. Le radar relit l’annonce avant vous.': 'Een te snel betaald voorschot kost meer dan een slechte auto. De radar leest de advertentie voor jou na.',
   'Prix anormalement bas pour le modèle': 'Abnormaal lage prijs voor het model',
   'Demande de paiement à distance': 'Vraag om op afstand te betalen',
@@ -822,8 +824,8 @@ export const NL: Record<string, string | undefined> = {
     'Beslissen',
   'Un onglet par site, un site par pays, et tout à refaire demain.':
     'Een tabblad per site, een site per land, en morgen alles opnieuw.',
-  'Vous tapez le modèle une fois. Six pays répondent au même endroit.':
-    'Je typt het model één keer. Zes landen antwoorden op één plek.',
+  'Vous tapez le modèle une fois. Neuf pays répondent au même endroit.':
+    'Je typt het model één keer. Negen landen antwoorden op één plek.',
   'Des prix à la suite, sans savoir lesquels laissent de la marge.':
     'Prijzen op een rij, zonder te weten waar marge op zit.',
   'La marge estimée s’affiche à côté du prix demandé.':
@@ -836,20 +838,22 @@ export const NL: Record<string, string | undefined> = {
     'Transport, taksen en herstellingen die je pas na de aankoop ontdekt.',
   'Les frais sont comptés avant. Vous partez avec un prix à ne pas dépasser.':
     'De kosten zijn vooraf berekend. Je vertrekt met een prijs die je niet overschrijdt.',
-  'Une seule recherche. Six pays.':
-    'Eén zoekopdracht. Zes landen.',
+  'Une seule recherche. Neuf pays.':
+    'Eén zoekopdracht. Negen landen.',
   'Gardez votre temps pour les voitures qui en valent la peine.':
     'Hou je tijd voor de auto’s die het waard zijn.',
   'Sans Flipus':
     'Zonder Flipus',
   'Avec Flipus':
     'Met Flipus',
-  'Six pays dans l’application Android, Belgique et Pays-Bas dans la version web. Flipus est indépendant des sites d’annonces.':
-    'Zes landen in de Android-app, België en Nederland in de webversie. Flipus staat los van de advertentiesites.',
+  'Neuf pays dans l’application Android, Belgique et Pays-Bas dans la version web. Flipus est indépendant des sites d’annonces.':
+    'Negen landen in de Android-app, België en Nederland in de webversie. Flipus staat los van de advertentiesites.',
   'seule recherche à taper, pas une par site':
     'zoekopdracht typen, niet één per site',
-  'Cherchez dans six pays d’un coup. Flipus compte les frais et vous montre ce qu’il devrait vous rester, avant le premier appel.':
-    'Zoek in zes landen tegelijk. Flipus telt de kosten en toont wat je zou moeten overhouden, nog vóór je eerste telefoontje.',
-  'Vous tapez un modèle une fois. Flipus cherche dans six pays et affiche la marge estimée à côté du prix demandé.':
-    'Je typt één keer een model. Flipus zoekt in zes landen en toont de geschatte marge naast de vraagprijs.',
+  'Cherchez dans neuf pays d’un coup. Flipus compte les frais et vous montre ce qu’il devrait vous rester, avant le premier appel.':
+    'Zoek in negen landen tegelijk. Flipus telt de kosten en toont wat je zou moeten overhouden, nog vóór je eerste telefoontje.',
+  'Vous tapez un modèle une fois. Flipus cherche dans neuf pays et affiche la marge estimée à côté du prix demandé.':
+    'Je typt één keer een model. Flipus zoekt in negen landen en toont de geschatte marge naast de vraagprijs.',
+  'L’application Android cherche aussi en Italie, en Autriche et au Portugal, pour y acheter.':
+    'De Android-app zoekt ook in Italië, Oostenrijk en Portugal, om er te kopen.',
 };

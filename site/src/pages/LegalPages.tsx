@@ -53,7 +53,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
       },
       {
         title: t('Vos messages privés'),
-        text: t('Vous choisissez les annonces à ajouter. Flipus ne lit pas vos conversations WhatsApp ou Facebook.'),
+        text: t('Flipus ne lit pas vos conversations WhatsApp ou Facebook. Vous choisissez les annonces à coller ou à partager. Si vous ouvrez un groupe dans l’application avec votre compte, elle relève les annonces affichées à l’écran. Elle n’ouvre aucun groupe toute seule et ne publie rien.'),
       },
       {
         title: t('Vos droits'),

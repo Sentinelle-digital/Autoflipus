@@ -38,6 +38,7 @@ export function EuropeanMarketsSection() {
             ))}
           </dl>
         </div>
+        <p className="mt-12 text-base text-[#8F9A94]">{t('L’application Android cherche aussi en Italie, en Autriche et au Portugal, pour y acheter.')}</p>
       </div>
     </section>
   );
