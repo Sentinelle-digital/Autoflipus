@@ -38,6 +38,12 @@ def brands_in(text: str) -> list[str]:
     return list(dict.fromkeys(named))
 
 
+def model_in(text: str) -> str:
+    """Longest catalogue model named in an advert title ("golf gti"), or an empty text."""
+    _, models = _catalog()
+    return next((phrase for phrase in _phrases(text) if phrase in models), "")
+
+
 def alert_brands(rule: dict) -> list[str]:
     """Brand slugs an alert rule is about; empty when the rule is open to every brand."""
     return brands_in(clean_text(rule.get("brand"))) or brands_in(clean_text(rule.get("query")))

@@ -17,14 +17,33 @@ from .serializers import serialize_listing
 
 logger = logging.getLogger(__name__)
 
+# What the web app calls. Everything else keeps asking for the app key.
+SIGNED_IN_PATHS = ("/v1/web/", "/v1/account", "/v1/alerts", "/v1/alert-events")
 
-def require_api_key(request: Request, x_api_key: str | None = Header(default=None)) -> None:
-    """Require X-API-Key in production. Dev mode must be enabled explicitly."""
+
+async def require_api_key(
+    request: Request,
+    x_api_key: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
+) -> None:
+    """Require X-API-Key in production. Dev mode must be enabled explicitly.
+
+    The web app has no key to hide in a page: a signed-in Firebase account is enough
+    instead, on the routes that work for one account.
+    """
     settings = request.app.state.runtime.settings
     if settings.is_dev_mode:
         return
     expected = settings.api_key
     supplied = (x_api_key or "").strip()
+    if (
+        not supplied
+        and settings.plan_enforcement_enabled
+        and request.url.path.startswith(SIGNED_IN_PATHS)
+        and _bearer_token(authorization)
+    ):
+        await authenticated_uid(request.app.state.runtime, authorization)
+        return
     if (
         not expected
         or not supplied

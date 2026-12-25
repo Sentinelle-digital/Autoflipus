@@ -23,6 +23,7 @@ from .services.rule_store import FirestoreRuleStore
 from .services.sales import SalesDesk
 from .services.scraper_service import ScrapeService
 from .services.trial import TrialService
+from .services.web_search import WebSearchService
 from .sources.registry import build_adapters
 from .storage.repository import Repository
 
@@ -48,8 +49,12 @@ class Runtime:
     followed: FollowedAdverts | None = None
     ai: AiService | None = None
     ai_limiter: ClientRateLimiter | None = None
+    web_search: WebSearchService | None = None
+    web_limiter: ClientRateLimiter | None = None
 
     async def aclose(self) -> None:
+        if self.web_search is not None:
+            await self.web_search.aclose()
         close = getattr(self.fetcher, "aclose", None)
         if close is not None:
             result = close()
@@ -191,4 +196,8 @@ def build_runtime(
         followed=followed,
         ai=ai or AiService(settings, entitlements),
         ai_limiter=ClientRateLimiter(settings.ai_requests_per_minute),
+        web_search=WebSearchService(
+            service.adapters, repository, fetcher_obj, soft_mode, rate_limiter=rate_limiter
+        ),
+        web_limiter=ClientRateLimiter(settings.web_searches_per_minute),
     )

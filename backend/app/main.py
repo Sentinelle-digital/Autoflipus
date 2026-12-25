@@ -17,6 +17,7 @@ from .api.billing import public_router as billing_public_router
 from .api.billing import router as billing_router
 from .api.legal import router as legal_router
 from .api.routes import router as api_router
+from .api.web import router as web_router
 from .core.client_rate_limit import ClientRateLimiter, client_ip_of
 from .config import Settings, get_settings
 from .core.logging import configure_logging
@@ -135,16 +136,6 @@ def create_app(
     )
     limiter = ClientRateLimiter(app_settings.api_rate_limit_per_minute)
 
-    if app_settings.cors_origins.strip():
-        origins = [origin.strip() for origin in app_settings.cors_origins.split(",") if origin.strip()]
-        app.add_middleware(
-            CORSMiddleware,
-            allow_origins=origins or ["*"],
-            allow_credentials=False,
-            allow_methods=["*"],
-            allow_headers=["*"],
-        )
-
     @app.middleware("http")
     async def security_headers_and_rate_limit(request, call_next):
         if request.url.path.startswith("/v1/") and limiter.enabled:
@@ -191,9 +182,21 @@ def create_app(
         )
         return response
 
+    # Added last, so that it also covers the refusals of the rate limit.
+    if app_settings.cors_origins.strip():
+        origins = [origin.strip() for origin in app_settings.cors_origins.split(",") if origin.strip()]
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins or ["*"],
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+
     app.include_router(api_router)
     app.include_router(account_router)
     app.include_router(ai_router)
+    app.include_router(web_router)
     app.include_router(billing_router)
     app.include_router(billing_public_router)
     app.include_router(legal_router)

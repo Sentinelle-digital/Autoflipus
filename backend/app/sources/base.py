@@ -33,6 +33,13 @@ class SourceAdapter(ABC):
         """Category page used by the minute-by-minute watch; `brand` is empty for all cars."""
         raise NotImplementedError
 
+    # True when the page of build_query_url already holds only what was typed.
+    searches_text: bool = False
+
+    def build_query_url(self, query: str) -> str:
+        """Page of the site for a text typed in the web app; empty when the site has none we can read."""
+        return ""
+
     @abstractmethod
     def parse_search_page(self, html: str, url: str, country: str) -> ParseResult:
         raise NotImplementedError
