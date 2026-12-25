@@ -6,7 +6,7 @@ import { Field, Notice, Spinner, useAction } from '../components/ui';
 import { t } from '../lib/i18n';
 
 const POINTS = [
-  'Une seule recherche en Belgique et aux Pays-Bas',
+  'Une seule recherche, en Belgique et chez les voisins',
   'Ta marge calculée, frais compris',
   'Le même stock que sur ton téléphone',
 ];

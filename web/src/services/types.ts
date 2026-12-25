@@ -33,6 +33,8 @@ export interface Settings {
 
 export interface SearchAnswer {
   items: Listing[];
+  /** Adverts of the resale country, to compare prices only. */
+  peers?: Listing[];
   total: number;
   sources: { source: string; label: string; status: 'ok' | 'busy' | 'unavailable'; count: number }[];
   plan: Plan;
@@ -129,7 +131,7 @@ export interface Services {
   addNote(vehicleId: string, content: string): Promise<void>;
   deleteNote(id: string): Promise<void>;
 
-  search(filters: Filters, signal: AbortSignal): Promise<SearchAnswer>;
+  search(filters: Filters, signal: AbortSignal, market: string): Promise<SearchAnswer>;
   alerts(): Promise<Alert[]>;
   alertEvents(): Promise<AlertEvent[]>;
   createAlert(filters: Filters, name: string): Promise<void>;

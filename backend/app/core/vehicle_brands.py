@@ -44,6 +44,16 @@ def model_in(text: str) -> str:
     return next((phrase for phrase in _phrases(text) if phrase in models), "")
 
 
+def page_target(query: str) -> tuple[str, str]:
+    """Brand and model of the page a site has for a typed search; the model can be empty."""
+    brands = brands_in(query)
+    if not brands:
+        return "", ""
+    model = model_in(query).partition(" ")[0]
+    # "golf gti" has a page for "golf", but "classe a" has none for "classe".
+    return brands[0], model if model and model_in(model) == model else ""
+
+
 def alert_brands(rule: dict) -> list[str]:
     """Brand slugs an alert rule is about; empty when the rule is open to every brand."""
     return brands_in(clean_text(rule.get("brand"))) or brands_in(clean_text(rule.get("query")))

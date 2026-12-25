@@ -3,7 +3,7 @@ import { parseAmount, safeUrl } from '../lib/format';
 import { distanceKm, marketView, warnings, type Listing } from '../lib/market';
 import { normalizePlate, readPlate } from '../lib/plate';
 import { firstOffer, importCost, report, retailPrice, suggestDeal } from '../lib/profit';
-import { NO_FILTERS, directLinks, serverQuery } from '../lib/search';
+import { NO_FILTERS, directLinks, serverQuery, type Filters } from '../lib/search';
 import { cleanFields, firstRisk, type Vehicle } from '../lib/vehicle';
 
 let next = 0;
@@ -47,7 +47,7 @@ describe('profit', () => {
     expect(report(vehicle({ finalPurchasePrice: 9_000, salePrice: 10_500, crmStatus: 'SOLD' })).sold).toBe(1_500);
   });
   it('counts the import only across a border', () => {
-    expect([importCost('BE', 'BE'), importCost('NL', 'BE'), importCost('BE', 'DE')]).toEqual([0, 380, 470]);
+    expect([importCost('BE', 'BE'), importCost('NL', 'BE'), importCost('BE', 'DE'), importCost('DE', 'BE'), importCost('IT', 'BE')]).toEqual([0, 380, 470, 490, 930]);
   });
 });
 
@@ -117,11 +117,14 @@ describe('stored fields', () => {
 describe('search', () => {
   it('sends only what is filled in', () => {
     expect(serverQuery({ ...NO_FILTERS, q: ' golf ', maxPrice: 9000 })).toBe('q=golf&max_price=9000');
+    expect(serverQuery({ ...NO_FILTERS, q: 'golf', country: 'DE' }, 'BE')).toBe('q=golf&country=DE&market=BE');
   });
   it('opens the sites of the chosen country', () => {
-    const labels = (country: '' | 'BE' | 'NL') => directLinks({ ...NO_FILTERS, q: 'golf', country }).map((link) => link.label);
+    const labels = (country: Filters['country']) => directLinks({ ...NO_FILTERS, q: 'golf', country }).map((link) => link.label);
     expect(labels('BE')).toEqual(['AutoScout24 BE', 'mobile.de']);
     expect(labels('')).toHaveLength(3);
+    expect(labels('DE')).toEqual(['AutoScout24 DE', 'mobile.de']);
+    expect(labels('PT')).toEqual(['mobile.de']);
   });
   it('reads amounts and refuses strange links', () => {
     expect([parseAmount('12 500 €'), parseAmount('abc')]).toEqual([12_500, undefined]);

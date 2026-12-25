@@ -18,6 +18,7 @@ from .services.alerts import AlertService
 from .services.billing import BillingService
 from .services.entitlements import EntitlementService
 from .services.firestore_sync import FirestoreSyncService
+from .sources.portals import build_portals
 from .services.browsers import AlertBrowsers
 from .services.followed import FollowedAdverts
 from .services.rule_store import FirestoreRuleStore
@@ -202,7 +203,7 @@ def build_runtime(
         ai=ai or AiService(settings, entitlements),
         ai_limiter=ClientRateLimiter(settings.ai_requests_per_minute),
         web_search=WebSearchService(
-            service.adapters, repository, fetcher_obj, soft_mode, rate_limiter=rate_limiter
+            service.adapters, repository, fetcher_obj, soft_mode, portals=build_portals(), rate_limiter=rate_limiter
         ),
         web_limiter=ClientRateLimiter(settings.web_searches_per_minute),
     )

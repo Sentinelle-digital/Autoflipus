@@ -249,7 +249,7 @@ function Market({ cars }: { cars: Car[] }) {
     const newest = cars[0]?.vehicle;
     return recentSearches(account.uid)[0] ?? { ...NO_FILTERS, q: newest ? `${newest.brand} ${newest.model}` : 'Volkswagen Golf' };
   });
-  const id = JSON.stringify(filters);
+  const id = `${JSON.stringify(filters)}|${settings.defaultMarket}`;
   const [answer, setAnswer] = useState(() => kept(account.uid, id));
   const [problem, setProblem] = useState<string>();
   // A free account has a few searches a day: none is used without a click.
@@ -260,7 +260,7 @@ function Market({ cars }: { cars: Car[] }) {
     if (!asked || answer) return;
     const stop = new AbortController();
     setProblem(undefined);
-    services.search(filters, stop.signal).then((found) => {
+    services.search(filters, stop.signal, settings.defaultMarket).then((found) => {
       if (stop.signal.aborted) return;
       setAnswer(found);
       try {
@@ -274,9 +274,9 @@ function Market({ cars }: { cars: Car[] }) {
       setAsked(false);
     });
     return () => stop.abort();
-  }, [asked, answer, filters, id, account.uid]);
+  }, [asked, answer, filters, id, account.uid, settings.defaultMarket]);
 
-  const shown = useMemo(() => answer && bestFirst(toResults(answer.items, settings.defaultMarket)).slice(0, 8), [answer, settings.defaultMarket]);
+  const shown = useMemo(() => answer && bestFirst(toResults(answer.items, settings.defaultMarket, undefined, answer.peers)).slice(0, 8), [answer, settings.defaultMarket]);
   return (
     <Section
       className="mt-12" title={t('En vente maintenant : {search}', { search: filters.q })}
