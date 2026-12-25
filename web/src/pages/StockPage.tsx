@@ -3,7 +3,7 @@ import { ArrowDown, CarFront, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { CarPhoto, Empty, Field, Notice, NumberField, PageTitle, Spinner, Drawer, useAction } from '../components/ui';
 import { VehicleDrawer } from '../components/VehicleDrawer';
-import { GROUPS, groupOf, marginOf, totals, type Car, type Group } from '../lib/cars';
+import { GROUPS, STOCK_ORDERS, groupOf, marginOf, matching, totals, type Car, type Group } from '../lib/cars';
 import { FREE_STOCK, useSession } from '../lib/context';
 import { euro, km, signedEuro } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -15,14 +15,17 @@ export function StockPage() {
   const [openId, setOpenId] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [table, setTable] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [order, setOrder] = useState(0);
   if (stockError) return <Notice tone="error">{t('Ton stock ne se charge pas. Recharge la page.')}</Notice>;
   if (!cars) return <div className="grid h-60 place-items-center text-mist" role="status" aria-label={t('Chargement')}><Spinner /></div>;
 
   const full = entitlement.plan === 'FREE' && cars.length >= FREE_STOCK;
   const open = cars.find((car) => car.vehicle.id === openId);
   const figures = totals(cars);
-  const of = (name: Group) => cars.filter((car) => groupOf(car.vehicle.crmStatus) === name);
-  const shown = group ? of(group) : cars;
+  const found = matching(cars, typed);
+  const of = (name: Group) => found.filter((car) => groupOf(car.vehicle.crmStatus) === name);
+  const shown = (group ? of(group) : found).sort(STOCK_ORDERS[order][1]);
 
   return (
     <>
@@ -43,8 +46,21 @@ export function StockPage() {
             <Figure label={t('Argent investi')} value={euro(figures.invested)} />
             <Figure label={t('Marge gagnée')} value={signedEuro(figures.earned)} accent={figures.earned > 0} />
           </dl>
+          {cars.length > 3 && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              <input
+                type="search" className="field min-w-56 flex-1" maxLength={80} aria-label={t('Chercher dans ton stock')}
+                placeholder={t('Chercher dans ton stock')} value={typed} onChange={(event) => setTyped(event.target.value)}
+              />
+              {!table && (
+                <select className="chip min-h-12 bg-obsidian" aria-label={t('Trier')} value={order} onChange={(event) => setOrder(Number(event.target.value))}>
+                  {STOCK_ORDERS.map(([label], i) => <option key={label} value={i}>{t(label)}</option>)}
+                </select>
+              )}
+            </div>
+          )}
           <div className="mb-5 flex flex-wrap items-center gap-2">
-            <button type="button" className="chip" aria-pressed={!group} onClick={() => setGroup(undefined)}>{t('Tout')} ({cars.length})</button>
+            <button type="button" className="chip" aria-pressed={!group} onClick={() => setGroup(undefined)}>{t('Tout')} ({found.length})</button>
             {(Object.keys(GROUPS) as Group[]).map((name) => (
               <button key={name} type="button" className="chip" aria-pressed={group === name} onClick={() => setGroup(name)}>{t(name)} ({of(name).length})</button>
             ))}
@@ -53,7 +69,7 @@ export function StockPage() {
               <button type="button" className="chip" aria-pressed={table} onClick={() => setTable(true)}><Table2 className="size-4" aria-hidden />{t('Tableau')}</button>
             </div>
           </div>
-          {shown.length === 0 && <p className="py-10 text-mist">{t('Rien ici pour le moment.')}</p>}
+          {shown.length === 0 && <p className="py-10 text-mist">{typed.trim() ? t('Aucune voiture ne correspond.') : t('Rien ici pour le moment.')}</p>}
           {shown.length > 0 && (table ? <Compare cars={shown} onOpen={setOpenId} /> : (
             <ul className="grid gap-x-4 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((car) => <li key={car.vehicle.id}><Card car={car} onOpen={() => setOpenId(car.vehicle.id)} /></li>)}

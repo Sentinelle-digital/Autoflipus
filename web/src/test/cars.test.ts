@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { largePhoto } from '../components/ui';
-import { tasks, toCars, totals } from '../lib/cars';
+import { matching, tasks, toCars, totals } from '../lib/cars';
 import type { Vehicle } from '../lib/vehicle';
 
 const car = (id: string, fields: Partial<Vehicle>): Vehicle => ({
@@ -51,4 +51,14 @@ it('does not take the notes of the phone app for the person’s reminders', () =
 it('asks the large photo only from sites that serve several sizes', () => {
   expect(largePhoto('https://images.marktplaats.com/x?rule=ecg_mp_eps$_83.jpg')).toBe('https://images.marktplaats.com/x?rule=ecg_mp_eps$_86.jpg');
   expect(largePhoto('https://example.com/a_83.jpg')).toBe('https://example.com/a_83.jpg');
+});
+
+it('finds a car by any words of its sheet, accents or not', () => {
+  const base = { mileageKm: 1, askingPrice: 1, negotiatedPrice: 1, originCountry: 'BE', sellerType: 'PRIVATE', crmStatus: 'TO_CONTACT', riskScore: 1, riskLevel: 'LOW', createdAtMs: 1 } as const;
+  const cars = toCars([
+    { ...base, id: 'a', brand: 'Citroën', model: 'C3', year: 2019, fuel: 'Essence', location: 'Liège' },
+    { ...base, id: 'b', brand: 'Audi', model: 'A3', year: 2019, fuel: 'Diesel' },
+  ], []);
+  const ids = (typed: string) => matching(cars, typed).map((car) => car.vehicle.id);
+  expect([ids('citroen LIEGE'), ids('2019 diesel'), ids(' '), ids('golf')]).toEqual([['a'], ['b'], ['a', 'b'], []]);
 });
