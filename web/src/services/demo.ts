@@ -1,6 +1,6 @@
 import type { Listing } from '../lib/market';
 import type { Expense, Vehicle } from '../lib/vehicle';
-import { ServiceError, type Account, type Alert, type Note, type Services } from './types';
+import { ServiceError, type Account, type Alert, type BrowserAlerts, type Note, type Services } from './types';
 
 // Made-up data to look at the screens without an account. Only used by `npm run dev -- --mode demo`.
 const query = new URLSearchParams(location.search);
@@ -62,6 +62,7 @@ const enter = async () => {
 };
 
 let reserved = false;
+let browser: BrowserAlerts = query.has('blocked') ? 'blocked' : 'off';
 const checks = new Set(['b_seen_physically', 'b_car_pass_checked']);
 let notes: (Note & { vehicleId: string })[] = [
   { id: 'o1', vehicleId: 'b', content: 'Vendeur joignable après 18 h. Deuxième clé à demander.', createdAtMs: Date.now() - 864e5 },
@@ -198,4 +199,11 @@ export const services: Services = {
   async deleteAlert(id) {
     alerts = alerts.filter((alert) => alert.id !== id);
   },
+  browserAlerts: () => browser,
+  async setBrowserAlerts(on) {
+    await wait();
+    browser = on ? 'on' : 'off';
+  },
+  testBrowserAlerts: () => wait().then(() => undefined),
+  renewBrowserAlerts: async () => undefined,
 };

@@ -6,7 +6,7 @@ import { FREE_STOCK, useSession } from '../../lib/context';
 import { formatDate } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import type { Entitlement } from '../../services/types';
-import { Group, Row } from './parts';
+import { Group, Row } from '../../components/rows';
 
 const OFFERS = [
   { plan: 'FREE', name: 'Gratuit', price: '0 €', perks: ['5 recherches par jour, 10 résultats visibles', '5 voitures en stock', 'Contrôle de plaque néerlandaise'] },

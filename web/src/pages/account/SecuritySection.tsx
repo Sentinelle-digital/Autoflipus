@@ -4,7 +4,7 @@ import { Drawer, Field, Notice, Spinner, useAction } from '../../components/ui';
 import { useSession } from '../../lib/context';
 import { formatDate } from '../../lib/format';
 import { t } from '../../lib/i18n';
-import { Group, Row } from './parts';
+import { Group, Row } from '../../components/rows';
 
 type Panel = 'password' | 'email' | 'devices';
 

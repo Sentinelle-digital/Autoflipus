@@ -1,16 +1,17 @@
 import { services } from '@services';
 import { useId, useState } from 'react';
+import { BrowserAlertsRow } from '../../components/BrowserAlertsRow';
 import { LanguageSwitch } from '../../components/LanguageSwitch';
 import { Notice, NumberField, useAction } from '../../components/ui';
 import { useSession } from '../../lib/context';
 import { t } from '../../lib/i18n';
 import type { Settings } from '../../services/types';
-import { Group, Row } from './parts';
+import { Group, Row } from '../../components/rows';
 
 const MARKETS = [['BE', 'Belgique'], ['NL', 'Pays-Bas'], ['LU', 'Luxembourg'], ['FR', 'France'], ['DE', 'Allemagne'], ['ES', 'Espagne']];
 
 export function PreferencesSection() {
-  const { settings, go } = useSession();
+  const { settings, entitlement, go } = useSession();
   const { error, run } = useAction();
   const [saved, setSaved] = useState(false);
   const market = useId();
@@ -34,9 +35,10 @@ export function PreferencesSection() {
       </Group>
 
       <Group title={t('Notifications')}>
-        <Row title={t('Alertes de recherche')} text={t('Elles arrivent sur ton téléphone, dans l’appli Android. Choisis ici lesquelles sont actives.')}>
+        <Row title={t('Alertes de recherche')} text={t('Choisis lesquelles sont actives. Elles arrivent sur ton téléphone, dans l’appli Android.')}>
           <button type="button" className="btn btn-soft" onClick={() => go('/alertes')}>{t('Gérer mes alertes')}</button>
         </Row>
+        {entitlement.plan !== 'FREE' && <BrowserAlertsRow />}
       </Group>
     </>
   );

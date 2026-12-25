@@ -6,7 +6,7 @@ import { useSession } from '../../lib/context';
 import { saveFile, stockCsv } from '../../lib/files';
 import { t } from '../../lib/i18n';
 import { forgetSearches, recentSearches } from '../../lib/recent';
-import { Group, Row } from './parts';
+import { Group, Row } from '../../components/rows';
 
 const LINKS = [
   ['Confidentialité', 'https://flipus.be/confidentialite'], ['Conditions', 'https://flipus.be/conditions'],

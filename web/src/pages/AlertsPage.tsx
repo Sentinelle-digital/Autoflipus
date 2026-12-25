@@ -1,7 +1,8 @@
 import { services } from '@services';
 import { Bell, ExternalLink, Lock, Smartphone, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { CarPhoto, Empty, Notice, PageTitle, Spinner, useAction } from '../components/ui';
+import { BrowserAlertsRow } from '../components/BrowserAlertsRow';
+import { CarPhoto, Empty, Notice, PageTitle, Spinner, Switch, useAction } from '../components/ui';
 import { useSession } from '../lib/context';
 import { euro, formatDate, km, safeUrl } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -60,7 +61,8 @@ export function AlertsPage() {
       )}
       {!!alerts?.length && (
         <>
-          <p className="mb-4 flex items-center gap-3 text-mist"><Smartphone className="size-5 shrink-0 text-mojito" aria-hidden />{t('Les notifications arrivent sur ton téléphone, dans l’appli Flipus.')}</p>
+          <p className="mb-4 flex items-center gap-3 text-mist"><Smartphone className="size-5 shrink-0 text-mist" aria-hidden />{t('Les notifications arrivent sur ton téléphone, dans l’appli Flipus.')}</p>
+          <div className="panel mb-4"><BrowserAlertsRow /></div>
           <ul className="panel divide-y divide-line">
             {alerts.map((alert) => (
               <li key={alert.id} className="flex items-center gap-4 p-4">
@@ -68,13 +70,7 @@ export function AlertsPage() {
                   <p className="truncate font-semibold">{alert.name}</p>
                   <p className="text-sm text-mist">{details(alert)}</p>
                 </div>
-                <button
-                  type="button" role="switch" aria-checked={alert.enabled} aria-label={alert.name}
-                  onClick={() => change(() => services.setAlert(alert.id, !alert.enabled))}
-                  className={`flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${alert.enabled ? 'justify-end bg-mojito' : 'bg-white/15'}`}
-                >
-                  <span className="size-6 rounded-full bg-obsidian" />
-                </button>
+                <Switch label={alert.name} on={alert.enabled} onChange={() => change(() => services.setAlert(alert.id, !alert.enabled))} />
                 <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-coral" aria-label={t('Supprimer {name}', { name: alert.name })} onClick={() => change(() => services.deleteAlert(alert.id))}>
                   <Trash2 className="size-5" aria-hidden />
                 </button>

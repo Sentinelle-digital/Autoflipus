@@ -333,6 +333,15 @@ class FollowedList(BaseModel):
     adverts: list[FollowedAdvert] = Field(default_factory=list, max_length=30)
 
 
+class AlertBrowser(BaseModel):
+    """A browser of the web app that shows the alerts."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    token: str = Field(min_length=20, max_length=4096)
+    language: Literal["fr", "nl"] = "fr"
+
+
 class ScrapeRequest(BaseModel):
     sources: list[str] = Field(default_factory=list)
     countries: list[str] = Field(default_factory=list)
