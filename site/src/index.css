@@ -130,6 +130,10 @@ input[type="range"].af-range::-moz-range-thumb {
   background: rgba(63, 224, 163, 0.45);
 }
 
+/* Rangées d'onglets : elles défilent sans montrer de barre */
+.tab-row { scrollbar-width: none; }
+.tab-row::-webkit-scrollbar { display: none; }
+
 /* Client design */
 @utility wrap {
   margin-inline: auto;

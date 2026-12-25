@@ -9,7 +9,7 @@ interface TextTabsProps<K extends string> {
 /** Onglets en texte, soulignés, qui défilent sur téléphone. */
 export function TextTabs<K extends string>({ label, tabs, active, onChange, className = '' }: TextTabsProps<K>) {
   return (
-    <div role="tablist" aria-label={label} className={`flex gap-7 overflow-x-auto border-b border-white/9 ${className}`}>
+    <div role="tablist" aria-label={label} className={`tab-row flex gap-7 overflow-x-auto overflow-y-hidden border-b border-white/9 ${className}`}>
       {tabs.map((tab) => (
         <button
           key={tab.key}

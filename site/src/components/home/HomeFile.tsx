@@ -52,14 +52,14 @@ export function HomeFile() {
           text={t('Déplacez le prix d’achat : les comptes, les scénarios et le verdict se mettent à jour.')}
         />
 
-        <div className="reveal mt-10 flex gap-7 overflow-x-auto border-b border-white/9" role="group" aria-label={t('Choisir une voiture')}>
+        <div className="reveal tab-row mt-10 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-white/9" role="group" aria-label={t('Choisir une voiture')}>
           {DEMO_LISTINGS.map((l, i) => (
             <button
               key={l.id}
               type="button"
               aria-pressed={i === index}
               onClick={() => select(i)}
-              className={`-mb-px min-h-[52px] shrink-0 border-b-2 text-base font-semibold transition-colors ${
+              className={`min-h-[52px] shrink-0 border-b-2 text-base font-semibold transition-colors ${
                 i === index ? 'border-white text-white' : 'border-transparent text-[#8F9A94] hover:text-white'
               }`}
             >
