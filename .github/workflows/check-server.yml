@@ -13,6 +13,7 @@ on:
         description: One site at a time, the server is small (2ememain or marktplaats)
         type: choice
         options: [2ememain, marktplaats]
+        default: 2ememain
 
       check:
         description: Newest adverts, or the price written on advert pages (all sites)
