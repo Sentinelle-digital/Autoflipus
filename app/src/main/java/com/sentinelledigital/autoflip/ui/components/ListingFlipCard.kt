@@ -1,5 +1,12 @@
 package com.sentinelledigital.autoflip.ui.components
 
+import com.sentinelledigital.autoflip.ui.theme.AutoFlipSize
+import com.sentinelledigital.autoflip.data.location.NearMeStore
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.filled.Place
 import com.sentinelledigital.autoflip.data.security.SafeLinks
 
 import android.content.Intent
@@ -172,7 +179,7 @@ fun LiveWebListingCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(Surface)
+                .background(CardBrush)
                 .border(1.dp, borderColor, shape)
                 .clickable(interactionSource = interactionSource, indication = null) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -238,10 +245,23 @@ private fun ListingFront(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(210.dp)
+            .height(AutoFlipSize.vehicleImageHeight)
             .background(SurfaceElevated)
     ) {
         ListingPhoto(listing, Modifier.fillMaxSize())
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color(0x590A0C10),
+                        0.35f to Color.Transparent,
+                        0.65f to Color.Transparent,
+                        1f to Color(0xB30A0C10)
+                    )
+                )
+        )
+        PlacePill(listing, Modifier.align(Alignment.BottomStart).padding(12.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -249,7 +269,7 @@ private fun ListingFront(
                 .padding(12.dp)
         ) {
             Surface(
-                color = Color(0xCC0F1115),
+                color = Color(0xCC0A0C10),
                 shape = RoundedCornerShape(AutoFlipRadius.pill),
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -266,7 +286,7 @@ private fun ListingFront(
             }
             if (category != VehicleCategory.TOUTES) {
                 Surface(
-                    color = Color(0xCC0F1115),
+                    color = Color(0xCC0A0C10),
                     shape = RoundedCornerShape(AutoFlipRadius.pill),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -326,7 +346,7 @@ private fun ListingFront(
             ) {
                 specs.forEach { chip ->
                     val color = specToneColor(chip.tone)
-                    SubtlePill(chip.text, color, color.copy(alpha = 0.14f))
+                    SubtlePill(chip.text, color, if (color == TextPrimary) SurfaceElevated else color.copy(alpha = 0.14f))
                 }
             }
         }
@@ -509,9 +529,9 @@ private fun ColumnScope.ListingBack(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color(0x400F1115),
+                            0f to Color(0x400A0C10),
                             0.5f to Color.Transparent,
-                            1f to Color(0xF20F1115)
+                            1f to Color(0xF20A0C10)
                         )
                     )
             )
@@ -962,17 +982,41 @@ private fun NoPhoto(listing: LiveWebListing) {
 /** One colour per meaning: green good, amber check, red brake; fuel and gearbox get their own. */
 internal fun specToneColor(tone: SpecTone): Color = when (tone) {
     SpecTone.GOOD -> Success
-    SpecTone.NEUTRAL -> Color(0xFF8AB4F8)
     SpecTone.CAUTION -> Warning
     SpecTone.BAD -> Danger
-    SpecTone.ELECTRIC -> Color(0xFF40C4FF)
-    SpecTone.HYBRID -> Color(0xFF64FFDA)
-    SpecTone.DIESEL -> Color(0xFFFFD54F)
-    SpecTone.PETROL -> Color(0xFFFF8A65)
-    SpecTone.GAS -> Color(0xFFCE93D8)
-    SpecTone.AUTOMATIC -> Color(0xFFB39DDB)
-    SpecTone.MANUAL -> Color(0xFFB0BEC5)
-    SpecTone.POWER -> Color(0xFFFF80AB)
+    // Plain facts (fuel, gearbox, power) stay neutral: only what helps to decide is coloured.
+    else -> TextPrimary
+}
+
+/** Town of the advert, with the distance once "Près de moi" is set. */
+@Composable
+private fun PlacePill(listing: LiveWebListing, modifier: Modifier = Modifier) {
+    if (listing.location.isBlank()) return
+    val context = LocalContext.current
+    val nearMe by remember { NearMeStore.observe(context) }.collectAsState()
+    val distance by produceState<Int?>(null, listing.id, listing.location, nearMe) {
+        value = nearMe?.let { withContext(Dispatchers.Default) { it.distanceKm(listing.location, listing.originCountry) } }
+    }
+    Surface(
+        color = Color(0xCC0A0C10),
+        shape = RoundedCornerShape(AutoFlipRadius.pill),
+        modifier = modifier.widthIn(max = 260.dp).testTag("place_${listing.id}")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.Place, contentDescription = null, tint = Primary, modifier = Modifier.size(13.dp))
+            AdvertText(
+                text = listing.location + distance?.let { " · ${it.coerceAtLeast(1)} km" }.orEmpty(),
+                style = BadgeTextStyle,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable

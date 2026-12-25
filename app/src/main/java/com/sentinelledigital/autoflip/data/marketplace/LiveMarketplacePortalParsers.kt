@@ -53,7 +53,7 @@ internal object LiveMarketplacePortalParsers {
                     val itemDescription = item.str("categorySpecificDescription").ifBlank { item.str("description") }
                     val structuredFuel = LiveMarketplaceFetcher.normalizeNextDataFuel(vehicleObj?.str("fuel").orEmpty())
                     val structuredGearbox = LiveMarketplaceFetcher.normalizeNextDataGearbox(vehicleObj?.str("transmission").orEmpty())
-                    val locCity = item.obj("location")?.str("city").orEmpty()
+                    val locCity = item.obj("location")?.let { it.str("city").ifBlank { it.str("cityName") } }.orEmpty()
                     val fullListingUrl = LiveMarketplaceFetcher.resolveUrl(baseUrl, rawUrl).ifBlank { baseUrl }
                     val nextImage = listOfNotNull(item["images"], item["imageUrls"], item["pictures"], item["thumbnail"], item["image"], vehicleObj?.get("images"))
                         .firstNotNullOfOrNull { LiveMarketplaceFetcher.extractJsonImageField(it, fullListingUrl).takeIf(String::isNotBlank) }.orEmpty()

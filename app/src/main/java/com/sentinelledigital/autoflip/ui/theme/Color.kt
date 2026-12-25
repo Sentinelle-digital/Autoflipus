@@ -5,9 +5,9 @@ import androidx.compose.ui.graphics.Color
 // AutoFlip Design System — dark premium palette (fintech / marketplace).
 // Single accent: vivid green. Amber and red are reserved for risk and warnings.
 
-val Background = Color(0xFF0F1115)
-val Surface = Color(0xFF1A1D23)
-val SurfaceElevated = Color(0xFF22262E)
+val Background = Color(0xFF0A0C10)
+val Surface = Color(0xFF14171C)
+val SurfaceElevated = Color(0xFF1E222A)
 
 val Primary = Color(0xFF00C853)
 val PrimaryHover = Color(0xFF00E676)
@@ -23,8 +23,8 @@ val Danger = Color(0xFFFF5252)
 val DangerMuted = Color(0x26FF5252)
 val WarningMuted = Color(0x26FFB300)
 
-val Border = Color(0x14FFFFFF)
-val BorderStrong = Color(0x1FFFFFFF)
+val Border = Color(0x17FFFFFF)
+val BorderStrong = Color(0x2EFFFFFF)
 
 // Historical names kept so every screen picks up the new palette automatically.
 val TerminalObsidian = Background

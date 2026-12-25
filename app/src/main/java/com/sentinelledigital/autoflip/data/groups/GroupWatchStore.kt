@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.data.groups
 
+import com.sentinelledigital.autoflip.data.security.LocalCrypto
 import android.content.Context
 import com.sentinelledigital.autoflip.domain.engine.GroupWatchEngine
 import com.sentinelledigital.autoflip.domain.engine.SharedListingAnalyzer
@@ -41,14 +42,17 @@ object GroupWatchStore {
     @Synchronized
     fun loadPosts(context: Context): List<GroupWatchPost> {
         val raw = prefs(context).getString(KEY_POSTS, null) ?: return emptyList()
-        return runCatching { json.decodeFromString<List<GroupWatchPost>>(raw) }
+        val posts = runCatching { json.decodeFromString<List<GroupWatchPost>>(LocalCrypto.decrypt(raw)) }
             .getOrDefault(emptyList())
             .sortedByDescending { it.receivedAtMs }
+        // Older versions wrote the posts, with sellers' numbers, in clear.
+        if (posts.isNotEmpty() && !LocalCrypto.isEncrypted(raw)) savePosts(context, posts)
+        return posts
     }
 
     @Synchronized
     private fun savePosts(context: Context, posts: List<GroupWatchPost>) {
-        prefs(context).edit().putString(KEY_POSTS, json.encodeToString(posts.take(MAX_POSTS))).apply()
+        prefs(context).edit().putString(KEY_POSTS, LocalCrypto.encrypt(json.encodeToString(posts.take(MAX_POSTS)))).apply()
     }
 
     /** Records a raw shared/pasted text. Returns null for chatter or a duplicate capture. */

@@ -2,6 +2,7 @@ package com.sentinelledigital.autoflip
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,10 +24,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import com.sentinelledigital.autoflip.data.location.NearMeStore
+import com.sentinelledigital.autoflip.domain.engine.NearMe
 import com.sentinelledigital.autoflip.domain.model.LiveWebListing
 import com.sentinelledigital.autoflip.domain.model.LiveWebSearchResult
 import com.sentinelledigital.autoflip.domain.model.Vehicle
@@ -37,6 +42,7 @@ import com.sentinelledigital.autoflip.ui.screens.AntiScamRadarScreen
 import com.sentinelledigital.autoflip.ui.screens.CrmPipelineScreen
 import com.sentinelledigital.autoflip.ui.screens.MarketAndLezScreen
 import com.sentinelledigital.autoflip.ui.screens.MarketplaceSearchScreen
+import com.sentinelledigital.autoflip.ui.screens.PrivacyCard
 import com.sentinelledigital.autoflip.ui.screens.TerminalDashboardScreen
 import com.sentinelledigital.autoflip.ui.theme.AutoFlipTheme
 import com.sentinelledigital.autoflip.ui.theme.SignalOrange
@@ -115,11 +121,18 @@ class StoreScreenshots {
         Triple("3-accueil", 0) { Page(0) { Dashboard() } },
         Triple("4-stock", 0) { Page(2) { Stock(stock) } },
         Triple("5-marge", 0) { Page(-1) { Market(stock) } },
-        Triple("6-radar", 1) { Page(-1) { Radar(stock) } }
+        Triple("6-radar", 1) { Page(-1) { Radar(stock) } },
+        Triple("7-filtres", 0) { Page(1) { Search() } },
+        Triple("8-proche", 0) { Page(1) { Search() } },
+        Triple("9-compte", 0) { Page(3) { Box(Modifier.padding(16.dp)) { PrivacyCard() } } }
     )
+
+    /** Panels opened before the picture. */
+    private val opened = mapOf("7-filtres" to "open_filters", "8-proche" to "open_near_me")
 
     private fun draw(language: String, locale: Locale) {
         Locale.setDefault(locale)
+        NearMeStore.save(compose.activity, NearMe("Namur", 50.467, 4.867, 100))
         val shown = mutableIntStateOf(0)
         // Some screens hold endless animations: the clock moves by hand.
         compose.mainClock.autoAdvance = false
@@ -134,10 +147,17 @@ class StoreScreenshots {
                 compose.onRoot().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.25f, durationMillis = 600) }
                 compose.mainClock.advanceTimeBy(2_000)
             }
+            opened[name]?.let {
+                compose.onNodeWithTag(it).performClick()
+                compose.mainClock.advanceTimeBy(3_000)
+            }
             compose.waitForIdle()
             val view = compose.activity.window.decorView
             val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            compose.runOnUiThread { view.draw(Canvas(image)) }
+            compose.runOnUiThread {
+                // A panel is a window of its own, above the screen.
+                WindowInspector.getGlobalWindowViews().forEach { it.draw(Canvas(image)) }
+            }
             File(folder!!, language).apply { mkdirs() }.resolve("$name.png").outputStream().use {
                 image.compress(Bitmap.CompressFormat.PNG, 100, it)
             }

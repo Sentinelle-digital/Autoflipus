@@ -3,6 +3,7 @@ package com.sentinelledigital.autoflip.data.security
 import android.content.Context
 import android.util.Log
 import androidx.work.WorkManager
+import com.sentinelledigital.autoflip.data.location.NearMeStore
 
 /**
  * Efface à la déconnexion les données locales liées au compte (recherches sauvegardées, posts de
@@ -20,7 +21,8 @@ object UserDataWiper {
         "autoflip_listing_history",
         "autoflip_followed_listings",
         "autoflip_server_alerts",
-        "autoflip_followed_server"
+        "autoflip_followed_server",
+        NearMeStore.PREF_NAME
     )
 
     private val BACKGROUND_WORK = listOf("autoflip_background_live_watch", "autoflip_followed_listings_check")
@@ -30,6 +32,7 @@ object UserDataWiper {
         ACCOUNT_PREFS.forEach { name ->
             runCatching { app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit() }
         }
+        NearMeStore.forget()
         runCatching {
             val work = WorkManager.getInstance(app)
             BACKGROUND_WORK.forEach(work::cancelUniqueWork)

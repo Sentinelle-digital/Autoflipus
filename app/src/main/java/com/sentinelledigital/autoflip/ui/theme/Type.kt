@@ -39,9 +39,9 @@ val TerminalMonoNumberStyle = TextStyle(
 val PriceTextStyle = TextStyle(
     fontFamily = SpaceGroteskFontFamily,
     fontWeight = FontWeight.Bold,
-    fontSize = 26.sp,
-    lineHeight = 32.sp,
-    letterSpacing = (-0.5).sp,
+    fontSize = 28.sp,
+    lineHeight = 34.sp,
+    letterSpacing = (-0.7).sp,
     fontFeatureSettings = "tnum"
 )
 

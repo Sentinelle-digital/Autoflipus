@@ -9,9 +9,9 @@ Références : AutoScout24 (clarté), Linear / Raycast (élégance dark), Revolu
 
 | Token | Valeur | Usage |
 |---|---|---|
-| `Background` | `#0F1115` | Fond de l'app |
-| `Surface` | `#1A1D23` | Cartes, barre de recherche, nav |
-| `SurfaceElevated` | `#22262E` | Panneaux d'analyse, boutons icône, chips inactives |
+| `Background` | `#0A0C10` | Fond de l'app |
+| `Surface` | `#14171C` | Cartes, barre de recherche, nav |
+| `SurfaceElevated` | `#1E222A` | Panneaux d'analyse, boutons icône, chips inactives |
 | `Primary` | `#00C853` | Accent unique, actions, prix cible |
 | `PrimaryHover` | `#00E676` | Survol / accent clair |
 | `PrimaryMuted` | `rgba(0,200,83,0.15)` | Pills sélectionnées, badges discrets |
@@ -22,8 +22,8 @@ Références : AutoScout24 (clarté), Linear / Raycast (élégance dark), Revolu
 | `Warning` | `#FFB300` | Vigilance, estimation |
 | `Danger` | `#FF5252` | Erreur, risque élevé |
 | `DangerMuted` | `rgba(255,82,82,0.15)` | Badge risque (discret) |
-| `Border` | `rgba(255,255,255,0.08)` | Bordure par défaut |
-| `BorderStrong` | `rgba(255,255,255,0.12)` | Séparateurs, contours actifs |
+| `Border` | `rgba(255,255,255,0.09)` | Bordure par défaut |
+| `BorderStrong` | `rgba(255,255,255,0.18)` | Séparateurs, contours actifs |
 
 Les anciens noms (`TerminalObsidian`, `SignalOrange`, `MojitoGreen`, `MarketCyan`…) sont conservés comme alias des nouveaux tokens pour que tous les écrans héritent du thème sans régression.
 
@@ -31,7 +31,7 @@ Les anciens noms (`TerminalObsidian`, `SignalOrange`, `MojitoGreen`, `MarketCyan
 
 | Rôle | Style | Police |
 |---|---|---|
-| Prix | 26 sp / Bold / blanc, chiffres tabulaires | Space Grotesk |
+| Prix | 28 sp / Bold / blanc, chiffres tabulaires | Space Grotesk |
 | Titre véhicule | 17 sp / SemiBold | Inter |
 | Meta (année, km, carburant) | 14 sp / Regular / `TextSecondary` | Inter |
 | Caption / badge | 12 sp / Medium | Inter |
@@ -40,14 +40,16 @@ Les anciens noms (`TerminalObsidian`, `SignalOrange`, `MojitoGreen`, `MarketCyan
 ### Espacement & rayons (`ui/theme/Dimens.kt`)
 
 - `Spacing` : xs 4, sm 8, md 12, lg 16, xl 20, xxl 24, xxxl 32.
-- `AutoFlipRadius` : carte 18, bouton 12, recherche 12, chip 20, panneau 12, image 14, pill 50.
-- `AutoFlipSize` : barre de navigation 80, chip 36, bouton 48, barre de recherche 48, photo véhicule 210.
+- `AutoFlipRadius` : carte 20, bouton 12, recherche 12, chip 20, panneau 12, image 14, pill 50.
+- `AutoFlipSize` : barre de navigation 80, chip 36, bouton 48, barre de recherche 48, photo véhicule 224.
 
 ### Principes visuels
 
 - Beaucoup d'espace, coins arrondis 16–20 px, ombres absentes.
-- Bordures en filet `rgba(255,255,255,0.08)`.
+- Bordures en filet `rgba(255,255,255,0.09)`.
 - Hiérarchie stricte : Photo → Prix → Titre → Infos → Actions.
+- Les cartes sont un peu plus claires en haut (`CardBrush`), comme éclairées.
+- Carburant, boîte et puissance restent neutres : seules les infos qui aident à décider sont en couleur.
 - Un seul accent vert. Les badges de risque sont dans des fonds à 15 % d'opacité et ne crient jamais plus fort que le véhicule.
 
 ## 2. Composants (`ui/components/DesignSystem.kt`)
@@ -58,9 +60,11 @@ Les anciens noms (`TerminalObsidian`, `SignalOrange`, `MojitoGreen`, `MarketCyan
 | `AutoFlipPrimaryButton` | Hauteur 48 (40 en variante compacte), rayon 12, fond `Primary`, texte sombre |
 | `AutoFlipFilterChip` | Hauteur 36, rayon 20, fond `Surface` inactif, `PrimaryMuted` + texte `Primary` actif |
 | `AutoFlipIconButton` | Carré 36, rayon 10, fond `SurfaceElevated`, filet `Border` |
-| `VehicleCardSkeleton` | Bloc photo 210 + barres prix/titre/meta/actions, pulsation douce 900 ms |
+| `VehicleCardSkeleton` | Bloc photo 224 + barres prix/titre/meta/actions, pulsation douce 900 ms |
 | `StatusPill` | Pill 12 sp Medium, sans bordure, fond teinté |
 | `TerminalCardContainer` | Carte rayon 18, fond `Surface`, filet, padding 16, pas d'ombre |
+| `NearMeSheet` | Panneau « Près de moi » : ville ou position, rayon 25 à 200 km |
+| Panneau « Filtres » | Filtres courants, puis « Plus de filtres » ; bouton « Voir les annonces » toujours visible |
 | `ActiveSourcesSheet` | Panneau « Sources actives » (voir § 5) |
 
 ## 3. VehicleCard (`ui/components/ListingFlipCard.kt`)
