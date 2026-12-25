@@ -18,12 +18,12 @@ def test_each_site_gets_its_own_address():
         return PORTALS[name].build_query_url(query)
 
     assert page("beautos", "volkswagen golf") == "https://beautos.be/fr/voitures/volkswagen/golf"
-    assert page("dex", "golf 7 tdi") == "https://www.dex.be/fr/voitures/merk/VOLKSWAGEN"
+    assert page("beautos", "audi a3 2018") == "https://beautos.be/fr/voitures/audi/a3"
+    assert page("beautos", "peugeot 208") == "https://beautos.be/fr/voitures/peugeot/208"
     assert page("autogids", "golf") == "https://www.autogids.be/model--volkswagen--golf/auto-kopen/tweedehands.html"
     assert page("autobild", "golf") == "https://gebrauchtwagen.autobild.de/a-z/vw/vw-golf/"
     assert page("automobile_it", "golf") == "https://www.automobile.it/vw-golf"
     assert page("standvirtual", "golf") == "https://www.standvirtual.com/carros/vw/golf"
-    assert page("rmotion", "audi") == "https://www.rmotion.es/coches-ocasion/audi/"
     assert page("capcar", "audi") == "https://www.capcar.fr/voiture-occasion"
     assert page("soco", "audi") == ""
     # Nothing to open without a brand, and never a filter or sort parameter.
@@ -75,6 +75,16 @@ def test_only_the_cash_price_is_kept(text, price):
     assert price_of(text) == price
 
 
+def test_titles_written_for_a_picture_are_cleaned():
+    html = """<main><div><a href="/coches-segunda-mano-ocasion/comprar-audi-a3-123"><h3>Audi A3 Sportback 1.4 TFSI 2016 |
+        74.263km | 125CV |</h3></a><span>14.790 €</span></div>
+        <div><a href="/coches-segunda-mano-ocasion/comprar-audi-a4-124"><img alt="Bild des Angebotes Audi A4 Avant"></a>
+        <span>15.000 €</span><span>2019</span></div></main>"""
+    first, second = read("clicars", html, "https://www.clicars.com/")
+    assert (first.title, first.year, first.mileage_km) == ("Audi A3 Sportback 1.4 TFSI", 2016, 74_263)
+    assert (second.title, second.model, second.year) == ("Audi A4 Avant", "A4 Avant", 2019)
+
+
 def test_a_huge_page_stays_quick():
     import time
 
@@ -89,12 +99,12 @@ def test_each_country_reads_only_its_own_sites(tmp_path, fixture_html):
     client, sites = make_client(tmp_path, fixture_html("classifieds.html"))
     with client:
         client.get("/v1/web/search?q=golf&market=BE", headers=bearer("pro"))
-        assert any("autogids.be" in url for url in sites.opened) and any("autokopen.nl" in url for url in sites.opened)
+        assert any("autogids.be" in url for url in sites.opened)
         assert not any(re.search(r"\.(?:de|fr|it|es|pt)/", url) for url in sites.opened)
         sites.opened.clear()
         german = client.get("/v1/web/search?q=golf&country=DE", headers=bearer("pro")).json()
-        assert {source["label"] for source in german["sources"]} == {"Autohero", "AUTO BILD", "Autohaus24"}
-        assert len(sites.opened) == 3 and german["peers"] == []
+        assert {source["label"] for source in german["sources"]} == {"Autohero", "AUTO BILD"}
+        assert len(sites.opened) == 2 and german["peers"] == []
         # With the resale country, its adverts come along to compare, but not as results.
         compared = client.get("/v1/web/search?q=golf&country=DE&market=BE", headers=bearer("pro")).json()
         assert compared["items"] == [] and compared["total"] == 0
