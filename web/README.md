@@ -7,6 +7,8 @@ and account. Same Firebase account, same plan and same stock as on the phone.
   decides what an account may read and write.
 - **Search, trial and alerts**: the server in `backend/`, called with the Firebase sign-in token. The
   page holds no key. A browser cannot read the advert sites itself.
+  A search covers Belgium and the Netherlands, or one other country; `peers` then brings adverts of the
+  resale country, to compare prices only.
 - **Account** (`/compte`): name, preferences, plan, sign-in methods, sign-out of every device, download
   and deletion of the data. The settings are the ones of the phone app; the language is kept per browser.
 - Alerts on the computer: off until the person turns them on. `public/sw.js` shows them and remembers what it

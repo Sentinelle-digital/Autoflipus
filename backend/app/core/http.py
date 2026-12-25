@@ -29,6 +29,9 @@ _ACCEPT_LANGUAGE = {
     "NL": "nl-NL,nl;q=0.9,en;q=0.7",
     "ES": "es-ES,es;q=0.9,en;q=0.7",
     "LU": "fr-LU,fr;q=0.9,de;q=0.8,en;q=0.7",
+    "IT": "it-IT,it;q=0.9,en;q=0.7",
+    "AT": "de-AT,de;q=0.9,en;q=0.7",
+    "PT": "pt-PT,pt;q=0.9,en;q=0.7",
 }
 
 logger = logging.getLogger(__name__)

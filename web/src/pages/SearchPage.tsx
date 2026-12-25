@@ -12,13 +12,12 @@ import { t } from '../lib/i18n';
 import type { Place } from '../lib/market';
 import { recentSearches, rememberSearch } from '../lib/recent';
 import { toResults, type Result } from '../lib/results';
-import { FUELS, GEARBOXES, NO_FILTERS, activeFilters, directLinks, type Filters } from '../lib/search';
+import { COUNTRIES, FUELS, GEARBOXES, NO_FILTERS, activeFilters, canAlert, directLinks, type Filters } from '../lib/search';
 import { errorCode, errorText } from '../lib/errors';
 import type { SearchAnswer } from '../services/types';
 
 const EXAMPLES = [['Volkswagen Golf', golf], ['Audi A6', audiBreak], ['Audi Q8', audiSuv]];
 const RADII = [25, 50, 100, 200];
-const COUNTRIES: [Filters['country'], string][] = [['', 'Belgique + Pays-Bas'], ['BE', 'Belgique'], ['NL', 'Pays-Bas']];
 const SORTS = [
   ['found', 'Ordre des sites'], ['margin', 'Meilleure marge'], ['price', 'Prix le plus bas'],
   ['mileage', 'Moins de kilomètres'], ['distance', 'Plus proche'],
@@ -63,7 +62,7 @@ export function SearchPage() {
     setLoading(true);
     setFailure(undefined);
     try {
-      const found = await services.search(wanted, current.signal);
+      const found = await services.search(wanted, current.signal, settings.defaultMarket);
       if (!current.signal.aborted) setAnswer({ ...found, filters: wanted });
     } catch (error) {
       if (current.signal.aborted) return;
@@ -80,7 +79,7 @@ export function SearchPage() {
     if (wanted) void latest.current(wanted);
   }, [wanted]);
 
-  const results = useMemo(() => toResults(answer?.items ?? [], settings.defaultMarket, place), [answer, settings.defaultMarket, place]);
+  const results = useMemo(() => toResults(answer?.items ?? [], settings.defaultMarket, place, answer?.peers), [answer, settings.defaultMarket, place]);
   const near = place ? results.filter((result) => result.distance !== undefined && result.distance <= radius) : results;
   const unplaced = place ? results.filter((result) => result.distance === undefined).length : 0;
   const shown = sorted(near, sort);
@@ -111,9 +110,9 @@ export function SearchPage() {
           </button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {COUNTRIES.map(([country, label]) => (
-            <button key={country} type="button" className="chip" aria-pressed={filters.country === country} onClick={() => set({ country })}>{t(label)}</button>
-          ))}
+          <select className="chip bg-obsidian" aria-label={t('Pays')} value={filters.country} onChange={(event) => set({ country: event.target.value as Filters['country'] })}>
+            {COUNTRIES.map(([country, label]) => <option key={country} value={country}>{t(label)}</option>)}
+          </select>
           <button type="button" className="chip" aria-expanded={more} aria-pressed={activeFilters(filters) > 0} onClick={() => setMore(!more)}>
             <SlidersHorizontal className="size-4" aria-hidden />
             {t('Filtres')}{activeFilters(filters) > 0 && ` (${activeFilters(filters)})`}
@@ -174,7 +173,7 @@ export function SearchPage() {
             <select className="chip bg-obsidian" aria-label={t('Trier')} value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
               {SORTS.filter(([value]) => value !== 'distance' || place).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
             </select>
-            <CreateAlert key={JSON.stringify(answer.filters)} filters={answer.filters} />
+            {canAlert(answer.filters) && <CreateAlert key={JSON.stringify(answer.filters)} filters={answer.filters} />}
           </div>
           <Sources answer={answer} />
           {shown.length ? (
