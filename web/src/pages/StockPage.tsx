@@ -1,42 +1,28 @@
 import { services } from '@services';
-import { CarFront, ExternalLink, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
-import { Block, Line } from '../components/ListingDrawer';
-import { CarPhoto, Drawer, Empty, Field, Notice, NumberField, PageTitle, Spinner, useAction } from '../components/ui';
+import { ArrowDown, CarFront, LayoutGrid, Plus, Table2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { CarPhoto, Empty, Field, Notice, NumberField, PageTitle, Spinner, Drawer, useAction } from '../components/ui';
+import { VehicleDrawer } from '../components/VehicleDrawer';
+import { GROUPS, groupOf, marginOf, totals, type Car, type Group } from '../lib/cars';
 import { FREE_STOCK, useSession } from '../lib/context';
-import { euro, km, parseAmount, safeUrl, signedEuro } from '../lib/format';
+import { euro, km, signedEuro } from '../lib/format';
 import { t } from '../lib/i18n';
-import { prepReserve, report, retailPrice, suggestDeal, type Report } from '../lib/profit';
-import {
-  COST_FIELDS, STATUSES, STATUS_LABELS, vehicleTitle, type CrmStatus, type Expense, type NewVehicle, type Vehicle,
-} from '../lib/vehicle';
-
-const GROUPS: [string, CrmStatus[]][] = [
-  ['À acheter', ['TO_CONTACT', 'VISIT_PLANNED', 'NEGOTIATING']],
-  ['En stock', ['PURCHASED', 'IN_PREP', 'FOR_SALE']],
-  ['Archivé', ['SOLD', 'ABANDONED']],
-];
+import { prepReserve, retailPrice, suggestDeal } from '../lib/profit';
+import { STATUS_LABELS, vehicleTitle } from '../lib/vehicle';
 
 export function StockPage() {
-  const { vehicles, stockError, expenses, entitlement, go } = useSession();
+  const { cars, stockError, entitlement, go, stockGroup: group, setStockGroup: setGroup } = useSession();
   const [openId, setOpenId] = useState<string>();
   const [adding, setAdding] = useState(false);
-  const [group, setGroup] = useState<string>();
-  const cars = useMemo(
-    () => vehicles?.map((vehicle) => {
-      const own = expenses.filter((expense) => expense.vehicleId === vehicle.id);
-      return { vehicle, own, report: report(vehicle, own) };
-    }),
-    [vehicles, expenses],
-  );
+  const [table, setTable] = useState(false);
   if (stockError) return <Notice tone="error">{t('Ton stock ne se charge pas. Recharge la page.')}</Notice>;
-  if (!cars) return <div className="grid h-60 place-items-center text-mojito" role="status" aria-label={t('Chargement')}><Spinner /></div>;
+  if (!cars) return <div className="grid h-60 place-items-center text-mist" role="status" aria-label={t('Chargement')}><Spinner /></div>;
 
   const full = entitlement.plan === 'FREE' && cars.length >= FREE_STOCK;
   const open = cars.find((car) => car.vehicle.id === openId);
-  const inStock = cars.filter((car) => GROUPS[1][1].includes(car.vehicle.crmStatus));
-  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
-  const groups = GROUPS.map(([name, statuses]) => ({ name, cars: cars.filter((car) => statuses.includes(car.vehicle.crmStatus)) }));
+  const figures = totals(cars);
+  const of = (name: Group) => cars.filter((car) => groupOf(car.vehicle.crmStatus) === name);
+  const shown = group ? of(group) : cars;
 
   return (
     <>
@@ -47,34 +33,35 @@ export function StockPage() {
       </PageTitle>
 
       {cars.length === 0 ? (
-        <Empty icon={<CarFront className="size-6" />} title={t('Aucune voiture pour le moment')} text={t('Ajoute une annonce trouvée ou entre une voiture toi-même. Elle apparaît aussi sur ton téléphone.')}>
-          <button type="button" className="btn btn-soft" onClick={() => go('/')}>{t('Chercher une voiture')}</button>
+        <Empty icon={<CarFront className="size-8" strokeWidth={1.4} />} title={t('Aucune voiture pour le moment')} text={t('Ajoute une annonce trouvée ou entre une voiture toi-même. Elle apparaît aussi sur ton téléphone.')}>
+          <button type="button" className="btn btn-soft" onClick={() => go('/recherche')}>{t('Chercher une voiture')}</button>
         </Empty>
       ) : (
         <>
           <dl className="panel mb-6 grid grid-cols-3 divide-x divide-line">
-            <Figure label={t('Argent investi')} value={euro(sum(inStock.map((car) => car.report.total)))} />
-            <Figure label={t('Marge attendue')} value={signedEuro(sum(inStock.map((car) => car.report.realistic.margin)))} />
-            <Figure label={t('Marge gagnée')} value={signedEuro(sum(cars.map((car) => car.report.sold ?? 0)))} accent />
+            <Figure label={t('Marge possible')} value={signedEuro(figures.possible + figures.expected)} />
+            <Figure label={t('Argent investi')} value={euro(figures.invested)} />
+            <Figure label={t('Marge gagnée')} value={signedEuro(figures.earned)} accent={figures.earned > 0} />
           </dl>
-          <div className="mb-5 flex flex-wrap gap-2">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
             <button type="button" className="chip" aria-pressed={!group} onClick={() => setGroup(undefined)}>{t('Tout')} ({cars.length})</button>
-            {groups.map(({ name, cars: own }) => (
-              <button key={name} type="button" className="chip" aria-pressed={group === name} onClick={() => setGroup(name)}>{t(name)} ({own.length})</button>
+            {(Object.keys(GROUPS) as Group[]).map((name) => (
+              <button key={name} type="button" className="chip" aria-pressed={group === name} onClick={() => setGroup(name)}>{t(name)} ({of(name).length})</button>
             ))}
+            <div className="flex gap-2 md:ml-auto">
+              <button type="button" className="chip" aria-pressed={!table} onClick={() => setTable(false)}><LayoutGrid className="size-4" aria-hidden />{t('Photos')}</button>
+              <button type="button" className="chip" aria-pressed={table} onClick={() => setTable(true)}><Table2 className="size-4" aria-hidden />{t('Tableau')}</button>
+            </div>
           </div>
-          {groups.filter(({ name, cars: own }) => (group ? group === name : own.length)).map(({ name, cars: own }) => (
-            <section key={name} className="mb-8">
-              {!group && <h2 className="mb-3 text-lg font-bold text-mist">{t(name)}</h2>}
-              {own.length === 0 && <p className="text-mist">{t('Rien ici pour le moment.')}</p>}
-              <ul className="space-y-3">
-                {own.map((car) => <li key={car.vehicle.id}><Row {...car} onOpen={() => setOpenId(car.vehicle.id)} /></li>)}
-              </ul>
-            </section>
+          {shown.length === 0 && <p className="py-10 text-mist">{t('Rien ici pour le moment.')}</p>}
+          {shown.length > 0 && (table ? <Compare cars={shown} onOpen={setOpenId} /> : (
+            <ul className="grid gap-x-4 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((car) => <li key={car.vehicle.id}><Card car={car} onOpen={() => setOpenId(car.vehicle.id)} /></li>)}
+            </ul>
           ))}
         </>
       )}
-      {open && <VehicleDrawer {...open} onClose={() => setOpenId(undefined)} />}
+      {open && <VehicleDrawer car={open} onClose={() => setOpenId(undefined)} />}
       {adding && <AddDrawer onClose={() => setAdding(false)} onAdded={setOpenId} />}
     </>
   );
@@ -84,156 +71,80 @@ function Figure({ label, value, accent }: { label: string; value: string; accent
   return (
     <div className="px-3 py-4 md:px-6 md:py-5">
       <dt className="text-xs text-mist md:text-sm">{label}</dt>
-      <dd className={`mt-1 font-display text-lg font-extrabold tabular-nums md:text-3xl ${accent ? 'text-mojito' : ''}`}>{value}</dd>
+      <dd className={`mt-1 font-display text-lg font-semibold md:text-3xl ${accent ? 'text-mojito' : ''}`}>{value}</dd>
     </div>
   );
 }
 
-function Row({ vehicle, report: figures, onOpen }: { vehicle: Vehicle; report: Report; onOpen: () => void }) {
-  const margin = figures.sold ?? figures.realistic.margin;
+function Card({ car, onOpen }: { car: Car; onOpen: () => void }) {
+  const { vehicle, report: figures } = car;
+  const margin = marginOf(car);
   return (
-    <button type="button" onClick={onOpen} className="panel flex w-full items-center gap-4 p-3 text-left transition-colors hover:border-white/25">
-      <CarPhoto url={vehicle.imageUrl} className="h-16 w-22 shrink-0 rounded-xl md:h-20 md:w-32" />
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-semibold md:text-lg">{vehicleTitle(vehicle)}</span>
-        <span className="block truncate text-sm text-mist">{vehicle.year} · {km(vehicle.mileageKm)}</span>
-        <span className="mt-1 inline-block rounded-full bg-white/8 px-2.5 py-0.5 text-xs font-semibold text-mist">{t(STATUS_LABELS[vehicle.crmStatus])}</span>
+    <button type="button" onClick={onOpen} className="group w-full text-left">
+      <span className="relative block">
+        <CarPhoto url={vehicle.imageUrl} className="aspect-[16/10] w-full rounded-[0.875rem]" />
+        <span className="absolute bottom-3 left-3 rounded-md bg-obsidian/85 px-2.5 py-1 text-sm font-medium">{t(STATUS_LABELS[vehicle.crmStatus])}</span>
       </span>
-      <span className="shrink-0 text-right">
-        <span className={`block font-display text-lg font-extrabold tabular-nums md:text-xl ${margin >= 0 ? 'text-mojito' : 'text-coral'}`}>{signedEuro(margin)}</span>
-        <span className="block text-xs text-muted">{figures.sold !== undefined ? t('marge gagnée') : t('marge attendue')}</span>
+      <span className="mt-3 flex items-start justify-between gap-4">
+        <span className="min-w-0">
+          <span className="line-clamp-2 text-lg leading-snug font-medium group-hover:underline">{vehicleTitle(vehicle)}</span>
+          <span className="mt-1 block truncate text-sm text-mist">{vehicle.year} · {km(vehicle.mileageKm)} · {euro(figures.total)}</span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className={`block font-display text-xl font-semibold ${margin >= 0 ? 'text-mojito' : 'text-coral'}`}>{signedEuro(margin)}</span>
+          <span className="block text-sm text-muted">{figures.sold !== undefined ? t('marge gagnée') : t('marge attendue')}</span>
+        </span>
       </span>
     </button>
   );
 }
 
-function VehicleDrawer({ vehicle, own, report: figures, onClose }: { vehicle: Vehicle; own: Expense[]; report: Report; onClose: () => void }) {
-  const { error, run } = useAction();
-  const [confirming, setConfirming] = useState(false);
-  const save = (fields: Partial<NewVehicle>) => void run(() => services.updateVehicle(vehicle.id, fields));
-  const url = safeUrl(vehicle.listingUrl);
-  const margin = figures.sold ?? figures.realistic.margin;
+const COLUMNS: [string, (car: Car) => number, (value: number) => string][] = [
+  ['Année', (car) => car.vehicle.year, String],
+  ['Kilomètres', (car) => car.vehicle.mileageKm, km],
+  ['Prix demandé', (car) => car.vehicle.askingPrice, euro],
+  ['Coût total', (car) => car.report.total, euro],
+  ['Revente', (car) => (car.report.sold !== undefined ? car.vehicle.salePrice! : car.report.realistic.price), euro],
+  ['Marge', marginOf, signedEuro],
+  ['Rendement', (car) => car.report.roiPercent, (value) => `${Math.round(value)} %`],
+];
+
+function Compare({ cars, onOpen }: { cars: Car[]; onOpen: (id: string) => void }) {
+  const [{ column, up }, setSort] = useState({ column: 5, up: false });
+  const value = COLUMNS[column][1];
+  const sorted = [...cars].sort((a, b) => (up ? value(a) - value(b) : value(b) - value(a)));
   return (
-    <Drawer title={vehicleTitle(vehicle)} onClose={onClose}>
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-mist">{figures.sold !== undefined ? t('Marge gagnée') : t('Marge attendue')}</p>
-          <p className={`font-display text-4xl font-extrabold tabular-nums ${margin >= 0 ? 'text-mojito' : 'text-coral'}`}>{signedEuro(margin)}</p>
-        </div>
-        <p className="text-right text-mist">{t('soit {percent} %', { percent: Math.round(figures.roiPercent) })}</p>
-      </div>
-      {error && <div className="mt-4"><Notice tone="error">{error}</Notice></div>}
-
-      <div className="mt-5">
-        <Field label={t('Étape')}>
-          {(id) => (
-            <select id={id} className="field" value={vehicle.crmStatus} onChange={(event) => save({ crmStatus: event.target.value as CrmStatus })}>
-              {STATUSES.map((status) => <option key={status} value={status}>{t(STATUS_LABELS[status])}</option>)}
-            </select>
-          )}
-        </Field>
-      </div>
-
-      <Block title={t('Achat et revente')}>
-        <div className="grid grid-cols-2 gap-3">
-          <NumberField label={t('Prix demandé')} unit="€" value={vehicle.askingPrice} onSave={(value) => save({ askingPrice: value ?? 0 })} />
-          <NumberField label={t('Prix d’achat')} unit="€" value={vehicle.finalPurchasePrice} onSave={(finalPurchasePrice) => save({ finalPurchasePrice })} />
-          <NumberField label={t('Prix de revente visé')} unit="€" value={vehicle.resaleRealistic} onSave={(value) => save({ resaleRealistic: value ?? 0, resalePrudent: retailPrice((value ?? 0) * 0.94), resaleAmbitious: retailPrice((value ?? 0) * 1.06) })} />
-          <NumberField label={t('Vendue à')} unit="€" value={vehicle.salePrice} onSave={(salePrice) => save({ salePrice, ...(salePrice ? { crmStatus: 'SOLD' as const } : {}) })} />
-        </div>
-        <div className="mt-4 border-t border-line pt-3">
-          <Line label={vehicle.finalPurchasePrice ? t('Achat') : t('Achat, prix négocié')} value={euro(figures.purchase)} />
-          <Line label={t('Frais')} value={euro(figures.costs)} />
-          <Line label={t('Coût total')} value={euro(figures.total)} strong />
-        </div>
-      </Block>
-
-      <Block title={t('Frais')}>
-        <Expenses vehicleId={vehicle.id} own={own} />
-        <details className="mt-4 border-t border-line pt-3">
-          <summary className="cursor-pointer py-1 font-semibold text-mist">{t('Frais prévus')}</summary>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            {COST_FIELDS.map(([field, label]) => (
-              <NumberField key={field} label={t(label)} unit="€" value={vehicle[field]} onSave={(value) => save({ [field]: value ?? 0 })} />
+    <div className="panel overflow-x-auto">
+      <table className="w-full min-w-[58rem] text-right tabular-nums">
+        <thead className="border-b border-line text-sm text-mist">
+          <tr>
+            <th scope="col" className="px-4 py-3 text-left font-medium">{t('Voiture')}</th>
+            {COLUMNS.map(([label], i) => (
+              <th key={label} scope="col" aria-sort={i === column ? (up ? 'ascending' : 'descending') : undefined} className="px-2 last:pr-4">
+                <button type="button" className={`inline-flex min-h-11 items-center gap-1 font-medium hover:text-ivory ${i === column ? 'text-ivory' : ''}`} onClick={() => setSort({ column: i, up: i === column ? !up : false })}>
+                  {i === column && <ArrowDown className={`size-3.5 ${up ? 'rotate-180' : ''}`} aria-hidden />}{t(label)}
+                </button>
+              </th>
             ))}
-            <NumberField label={t('Frais de vente')} unit="€" value={vehicle.sellingFees} onSave={(value) => save({ sellingFees: value ?? 0 })} />
-          </div>
-        </details>
-      </Block>
-
-      <Block title={t('La voiture')}>
-        <div className="grid grid-cols-2 gap-3">
-          <NumberField plain label={t('Année')} value={vehicle.year} onSave={(value) => save({ year: value ?? vehicle.year })} />
-          <NumberField label={t('Kilomètres')} value={vehicle.mileageKm} onSave={(value) => save({ mileageKm: value ?? 0 })} />
-        </div>
-        <div className="mt-3 space-y-3">
-          <TextField label={t('Numéro de châssis (VIN)')} value={vehicle.vin} maxLength={40} onSave={(vin) => save({ vin })} />
-          <TextField label={t('Téléphone du vendeur')} type="tel" value={vehicle.sellerPhone} maxLength={40} onSave={(sellerPhone) => save({ sellerPhone })} />
-          <TextField label={t('À ne pas oublier')} value={vehicle.reminderText} maxLength={300} onSave={(reminderText) => save({ reminderText })} />
-        </div>
-        {url && <a className="btn btn-soft mt-4 w-full" href={url} target="_blank" rel="noreferrer">{t('Voir l’annonce')}<ExternalLink className="size-4" aria-hidden /></a>}
-      </Block>
-
-      {confirming ? (
-        <div className="mt-5 rounded-2xl border border-coral/35 p-4">
-          <p className="font-semibold">{t('Supprimer cette voiture, ici et sur ton téléphone ?')}</p>
-          <div className="mt-3 flex gap-3">
-            <button type="button" className="btn btn-soft" onClick={() => setConfirming(false)}>{t('Annuler')}</button>
-            <button type="button" className="btn bg-coral text-obsidian" onClick={async () => (await run(() => services.deleteVehicle(vehicle.id))) && onClose()}>{t('Supprimer')}</button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="btn mt-5 text-coral hover:bg-coral/10" onClick={() => setConfirming(true)}><Trash2 className="size-4" aria-hidden />{t('Supprimer la voiture')}</button>
-      )}
-    </Drawer>
-  );
-}
-
-function TextField({ label, value = '', type = 'text', maxLength, onSave }: { label: string; value?: string; type?: string; maxLength: number; onSave: (value: string) => void }) {
-  return (
-    <Field label={label}>
-      {(id) => (
-        <input
-          key={value} id={id} type={type} className="field" defaultValue={value} maxLength={maxLength} autoComplete="off"
-          onBlur={(event) => event.target.value.trim() !== value && onSave(event.target.value)}
-        />
-      )}
-    </Field>
-  );
-}
-
-function Expenses({ vehicleId, own }: { vehicleId: string; own: Expense[] }) {
-  const [label, setLabel] = useState('');
-  const [amount, setAmount] = useState('');
-  const { busy, error, run } = useAction();
-  const value = parseAmount(amount);
-  const add = async (event: FormEvent) => {
-    event.preventDefault();
-    if (value && (await run(() => services.addExpense(vehicleId, label, value)))) {
-      setLabel('');
-      setAmount('');
-    }
-  };
-  return (
-    <>
-      <ul>
-        {own.map((expense) => (
-          <li key={expense.id} className="flex items-center gap-3 border-b border-line py-1.5">
-            <span className="min-w-0 flex-1 truncate">{expense.label}</span>
-            <span className="font-semibold tabular-nums">{euro(expense.amount)}</span>
-            <button type="button" className="grid size-10 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-coral" aria-label={t('Supprimer {name}', { name: expense.label })} onClick={() => run(() => services.deleteExpense(expense.id))}>
-              <Trash2 className="size-4" aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={add} className="mt-3 flex gap-2">
-        <input className="field min-w-0 flex-1" aria-label={t('Nom du frais')} placeholder={t('Pneus, plaque…')} maxLength={160} required value={label} onChange={(event) => setLabel(event.target.value)} />
-        <input className="field w-24! shrink-0" aria-label={t('Montant')} placeholder="€" inputMode="numeric" required value={amount} onChange={(event) => setAmount(event.target.value)} />
-        <button type="submit" className="btn btn-soft w-12 shrink-0 p-0!" disabled={busy || !value || !label.trim()} aria-label={t('Ajouter le frais')}><Plus className="size-5" aria-hidden /></button>
-      </form>
-      {error && <div className="mt-3"><Notice tone="error">{error}</Notice></div>}
-    </>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {sorted.map((car) => (
+            <tr key={car.vehicle.id} className="hover:bg-white/4">
+              <th scope="row" className="max-w-72 text-left font-medium">
+                <button type="button" onClick={() => onOpen(car.vehicle.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:underline">
+                  <CarPhoto url={car.vehicle.imageUrl} className="h-11 w-16 shrink-0 rounded-md" />
+                  <span className="min-w-0"><span className="block truncate">{vehicleTitle(car.vehicle)}</span><span className="block text-sm font-normal text-muted">{t(STATUS_LABELS[car.vehicle.crmStatus])}</span></span>
+                </button>
+              </th>
+              {COLUMNS.map(([label, read, show]) => (
+                <td key={label} className={`px-2 whitespace-nowrap last:pr-4 ${label === 'Marge' ? `font-semibold ${read(car) >= 0 ? 'text-mojito' : 'text-coral'}` : ''}`}>{show(read(car))}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

@@ -53,6 +53,9 @@ export interface AlertEvent {
   title: string;
   listing_url: string;
   price: number | null;
+  image_url?: string | null;
+  year?: number | null;
+  mileage_km?: number | null;
   created_at: string;
 }
 

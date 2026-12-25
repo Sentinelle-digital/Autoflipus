@@ -39,8 +39,8 @@
 @layer components {
   .panel {
     border: 1px solid var(--color-line);
-    border-radius: 1.25rem;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 40%), var(--color-panel);
+    border-radius: 0.875rem;
+    background: var(--color-panel);
   }
   .btn {
     display: inline-flex;
@@ -48,9 +48,9 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 999px;
+    border-radius: 0.625rem;
     padding: 0 1.25rem;
-    font-weight: 650;
+    font-weight: 600;
     white-space: nowrap;
     transition: background-color 0.18s, border-color 0.18s, opacity 0.18s;
   }
@@ -63,14 +63,14 @@
     width: 100%;
     min-height: 2.875rem;
     border: 1px solid var(--color-line);
-    border-radius: 0.85rem;
+    border-radius: 0.625rem;
     background: rgb(255 255 255 / 0.04);
     padding: 0 0.9rem;
     font-size: 1rem;
     color: var(--color-ivory);
   }
   .field::placeholder { color: var(--color-muted); }
-  .field:focus { border-color: var(--color-mojito); outline: none; }
+  .field:focus { border-color: var(--color-ivory); outline: none; }
   select.field option { background: var(--color-raised); }
   .chip {
     display: inline-flex;
@@ -78,21 +78,28 @@
     align-items: center;
     gap: 0.4rem;
     border: 1px solid var(--color-line);
-    border-radius: 999px;
+    border-radius: 0.625rem;
     padding: 0 0.95rem;
     font-size: 0.925rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-mist);
     white-space: nowrap;
     transition: color 0.18s, border-color 0.18s, background-color 0.18s;
   }
   .chip:hover { color: var(--color-ivory); }
   .chip[aria-pressed="true"] {
-    border-color: rgb(63 224 163 / 0.5);
-    background: rgb(63 224 163 / 0.12);
-    color: var(--color-mojito);
+    border-color: rgb(255 255 255 / 0.4);
+    background: rgb(255 255 255 / 0.09);
+    color: var(--color-ivory);
   }
 }
+
+/* Text on a photo stays readable whatever the photo. */
+.shade { background: linear-gradient(0deg, rgb(7 9 8 / 0.95) 0%, rgb(7 9 8 / 0.82) 34%, rgb(7 9 8 / 0.5) 58%, transparent 88%); }
+/* For photos that are dark already, or carry one line only. */
+.shade-soft { background: linear-gradient(0deg, rgb(7 9 8 / 0.85) 0%, rgb(7 9 8 / 0.35) 40%, transparent 70%); }
+.strip { display: grid; grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.strip > * { scroll-snap-align: start; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes slide { from { transform: translateX(40px); opacity: 0; } }

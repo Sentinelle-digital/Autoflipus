@@ -7,7 +7,7 @@ import { LANG, t, translate, type Lang } from '../lib/i18n';
 import type { Listing } from '../lib/market';
 import { importCost, importCosts, prepReserve, retailPrice, suggestDeal } from '../lib/profit';
 import { vehicleTitle, type NewVehicle } from '../lib/vehicle';
-import type { Result } from '../pages/SearchPage';
+import type { Result } from '../lib/results';
 import { CarPhoto, Drawer, Notice, useAction } from './ui';
 
 export function toVehicle(listing: Listing, marginPercent: number, market: string, usualPrice?: number): NewVehicle {
@@ -84,8 +84,8 @@ export function ListingDrawer({ result: { listing, market, warnings, distance },
         </>
       }
     >
-      <CarPhoto url={listing.imageUrl} className="aspect-[16/10] w-full rounded-2xl" />
-      <p className="mt-5 font-display text-4xl font-extrabold tabular-nums">{listing.price ? euro(listing.price) : t('Prix à demander')}</p>
+      <CarPhoto large url={listing.imageUrl} className="aspect-[16/10] w-full rounded-[0.875rem]" />
+      <p className="mt-5 font-display text-4xl font-semibold tabular-nums">{listing.price ? euro(listing.price) : t('Prix à demander')}</p>
       <p className="mt-2 text-mist">
         {[
           listing.year || undefined, listing.mileageKm ? km(listing.mileageKm) : undefined, listing.fuel && t(listing.fuel),
@@ -99,7 +99,7 @@ export function ListingDrawer({ result: { listing, market, warnings, distance },
       {error && <div className="mt-4"><Notice tone="error">{error}</Notice></div>}
 
       {warnings.length > 0 && (
-        <div className="mt-5 rounded-2xl border border-coral/35 bg-coral/10 p-4">
+        <div className="mt-5 rounded-[0.875rem] border border-coral/35 bg-coral/10 p-4">
           <h3 className="flex items-center gap-2 font-bold text-coral"><TriangleAlert className="size-5" aria-hidden />{t('À vérifier avant de payer')}</h3>
           <ul className="mt-2 list-disc space-y-1 pl-6">{warnings.map((sign) => <li key={sign}>{t(sign)}</li>)}</ul>
         </div>

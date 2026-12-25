@@ -186,6 +186,7 @@ def test_scrape_triggers_webhook_fcm_and_stored_events_once(tmp_path, fixture_ht
         assert fcm_payload["listing"]["title"].startswith("Ford Focus")
 
         events = client.get("/v1/alert-events", headers=headers).json()
+        assert "image_url" in events["events"][0]
         assert events["total"] == 3
         by_alert = {}
         for event in events["events"]:
