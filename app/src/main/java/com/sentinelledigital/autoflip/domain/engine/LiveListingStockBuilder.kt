@@ -22,7 +22,7 @@ object LiveListingStockBuilder {
         val importEstimate = if (!listing.originCountry.equals(target, ignoreCase = true) && listing.askingPrice > 0) {
             ImportCostEstimator.estimate(
                 originCountry = listing.originCountry, targetCountry = target, askingPrice = listing.askingPrice,
-                year = listing.year, mileageKm = listing.mileageKm, powerHp = listing.powerHp,
+                year = listing.year, mileageKm = listing.mileageKm,
                 region = BelgianRegion.fromName(listing.marketTargetRegion)
             )
         } else null

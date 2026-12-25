@@ -147,7 +147,11 @@ async def withdraw(request: Request) -> HTMLResponse:
             '<input type="hidden" name="confirm" value="yes"><button>Confirmer la rétractation</button></form>'
             '<p><a href="/retractation">Revenir en arrière</a></p>',
         )
-    client_ip = client_ip_of(request, trust_forwarded_for=runtime.settings.trust_forwarded_for)
+    client_ip = client_ip_of(
+        request,
+        trust_forwarded_for=runtime.settings.trust_forwarded_for,
+        client_ip_header=runtime.settings.client_ip_header,
+    )
     if not runtime.sales.withdrawal_limiter.allow(client_ip):
         return _page("Réessaie dans une minute", f"<p>Ou écris à {CONTACT}.</p>", 429)
     try:

@@ -1,6 +1,6 @@
 # Sécurité de Flipus
 
-Mise à jour : 25 décembre 2026. Couvre l'application Android, le serveur, les règles Firestore et GitHub Actions.
+Mise à jour : 25 décembre 2026. Couvre l'application Android, la version web, le serveur, les règles Firestore et GitHub Actions.
 
 **Signaler une faille** : écris à contact@flipus.be, sans ouvrir d'issue publique.
 
@@ -33,7 +33,8 @@ Mise à jour : 25 décembre 2026. Couvre l'application Android, le serveur, les 
   de l'APK ne permet plus de vider le budget Apify.
 - Webhooks d'alerte : https uniquement, adresses internes refusées à l'enregistrement et à l'envoi
   (résolution DNS), redirections désactivées (anti-SSRF).
-- Limite de 120 appels/minute par client (`AUTOFLIP_API_RATE_LIMIT_PER_MINUTE`).
+- Limite de 120 appels/minute par client (`AUTOFLIP_API_RATE_LIMIT_PER_MINUTE`), comptée sur l'adresse donnée
+  par Fly.io (`Fly-Client-IP`).
 - `/docs` et `/openapi.json` masqués en production ; CORS fermé par défaut ; en-têtes de sécurité.
 - Alertes : seul le propriétaire peut lire, modifier ou supprimer les siennes ; le forfait est revérifié à l'envoi.
 - Paiement : signature des webhooks Stripe vérifiée, et seul le serveur écrit le forfait.
@@ -42,13 +43,17 @@ Mise à jour : 25 décembre 2026. Couvre l'application Android, le serveur, les 
 
 **Publication**
 - La version publiée est un build release signé avec une clé privée, gardée dans les secrets GitHub.
-  La clé de test du dépôt (`debug.keystore.base64`) ne sert qu'aux builds de développement.
+  Sans cette clé, la publication s'arrête : une version signée avec une clé de test ne sort jamais.
+- Aucune clé de signature dans le dépôt. L'ancienne clé de test Android (mot de passe public « android ») reste
+  visible dans l'historique Git : elle n'a jamais signé la version publiée actuelle et ne sert plus.
+- Les actions GitHub externes qui touchent au serveur ou à la publication sont figées sur une version précise.
 - `build-apk.yml` : droits en lecture seule, écriture réservée au job qui publie la version.
 - `facebook-sync.yml` : les secrets ne sont donnés qu'aux étapes qui en ont besoin.
 - Les journaux GitHub Actions sont publics : aucun secret ni journal du serveur ne doit y être affiché.
 
 ## Risques connus, à traiter
-- **Limites du forfait Gratuit** : contrôlées par l'application, sauf les alertes. Un APK modifié peut les contourner.
+- **Limites du forfait Gratuit** : contrôlées par l'application, sauf les alertes et les
+  recherches de la version web, comptées par le serveur. Un APK modifié peut les contourner.
 - **IA** : coupée. Les appels passent par le serveur avec une limite par compte ; pas encore essayé avec une vraie clé.
 - **Clé API du serveur** : elle est dans l'APK, donc publique. Elle donne accès aux
   annonces publiques et à l'état des sources ; les alertes et le compte exigent en plus un jeton Firebase.

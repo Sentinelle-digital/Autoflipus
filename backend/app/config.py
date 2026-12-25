@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     web_searches_per_minute: int = Field(default=12, ge=0, le=1000)
     # Behind Render/another proxy: take the client IP from the last X-Forwarded-For hop.
     trust_forwarded_for: bool = False
+    # Header where the proxy writes the client IP by itself (Fly.io: Fly-Client-IP). Set it only behind a
+    # proxy that overwrites the header, else a client could choose its own address.
+    client_ip_header: str = ""
 
     # Logging
     log_level: str = "INFO"

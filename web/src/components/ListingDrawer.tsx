@@ -5,7 +5,7 @@ import { FREE_STOCK, useSession, type Page } from '../lib/context';
 import { euro, km, safeUrl, signedEuro } from '../lib/format';
 import { LANG, t, translate, type Lang } from '../lib/i18n';
 import type { Listing } from '../lib/market';
-import { importCost, importCosts, prepReserve, retailPrice, suggestDeal } from '../lib/profit';
+import { importCosts, retailPrice, suggestDeal, type LocalTax } from '../lib/profit';
 import { vehicleTitle, type NewVehicle } from '../lib/vehicle';
 import type { Result } from '../lib/results';
 import { CarPhoto, Drawer, Notice, useAction } from './ui';
@@ -14,7 +14,7 @@ export function toVehicle(listing: Listing, marginPercent: number, market: strin
   const price = listing.price ?? 0;
   const deal = suggestDeal(price, marginPercent, listing.country);
   const resale = usualPrice ? Math.round(usualPrice) : deal.resale;
-  const arrival = importCosts(listing.country, market);
+  const arrival = importCosts(listing.country, market, listing);
   const words = listing.title.split(' ');
   return {
     brand: listing.brand || words[0] || 'Véhicule',
@@ -33,8 +33,9 @@ export function toVehicle(listing: Listing, marginPercent: number, market: strin
     negotiatedPrice: deal.offer,
     transportCost: arrival.transport,
     inspectionCost: arrival.inspection,
+    otherCost: arrival.vat,
     // The preparation counted in the search results stays counted in the stock.
-    repairCost: prepReserve(price),
+    repairCost: deal.fees,
     resalePrudent: retailPrice(resale * 0.94),
     resaleRealistic: resale,
     resaleAmbitious: retailPrice(resale * 1.06),
@@ -45,9 +46,17 @@ export function toVehicle(listing: Listing, marginPercent: number, market: strin
     missingFields: [
       ...(price ? [] : ['Prix demandé']), ...(listing.year ? [] : ['Année']),
       ...(listing.mileageKm ? [] : ['Kilométrage']), 'VIN (17 caractères)',
+      // Same words as LiveListingStockBuilder in the phone app.
+      ...(arrival.tax ? [`${arrival.tax} : à calculer avant d'acheter`] : []),
     ],
   };
 }
+
+const TAX_TEXTS: Record<LocalTax, string> = {
+  BPM: 'La taxe BPM s’ajoute : calcule-la avant d’acheter.',
+  'Malus écologique (import)': 'Le malus écologique français peut s’ajouter : calcule-le avant d’acheter.',
+  'Impuesto de matriculación': 'La taxe d’immatriculation espagnole peut s’ajouter : calcule-la avant d’acheter.',
+};
 
 export function ListingDrawer({ result: { listing, market, warnings, distance }, onClose }: { result: Result; onClose: () => void }) {
   const { settings, vehicles, entitlement, go } = useSession();
@@ -60,7 +69,8 @@ export function ListingDrawer({ result: { listing, market, warnings, distance },
     onClose();
     go(page);
   };
-  const transport = importCost(listing.country, settings.defaultMarket);
+  const arrival = importCosts(listing.country, settings.defaultMarket, listing);
+  const imported = arrival.transport + arrival.inspection + arrival.vat;
 
   return (
     <Drawer
@@ -108,9 +118,10 @@ export function ListingDrawer({ result: { listing, market, warnings, distance },
       {!!listing.price && (
         <Block title={t('Ton offre')}>
           <Line label={t('Offre à proposer en premier')} value={euro(deal.offer)} strong />
-          <Line label={t('Préparation à prévoir')} value={euro(prepReserve(listing.price))} />
-          {transport > 0 && <Line label={t('Import, estimation')} value={euro(transport)} />}
-          {transport > 0 && settings.defaultMarket === 'NL' && <p className="pt-2 text-sm text-amber">{t('La taxe BPM s’ajoute : calcule-la avant d’acheter.')}</p>}
+          <Line label={t('Préparation à prévoir')} value={euro(deal.fees)} />
+          {imported > 0 && <Line label={t('Import, estimation')} value={euro(imported)} />}
+          {arrival.vat > 0 && <p className="pt-2 text-sm text-amber">{t('Voiture presque neuve : la TVA du pays d’arrivée est comptée dans l’import.')}</p>}
+          {arrival.tax && <p className="pt-2 text-sm text-amber">{t(TAX_TEXTS[arrival.tax])}</p>}
         </Block>
       )}
 

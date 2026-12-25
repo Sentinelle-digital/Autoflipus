@@ -77,14 +77,41 @@ const ROAD_KM: Record<string, Record<string, number>> = {
 };
 const ARRIVAL: Record<string, number> = { BE: 130, NL: 110, LU: 150, FR: 80, DE: 110, ES: 250 };
 
-/** Truck and inspection for a car bought in Belgium or the Netherlands, without the local taxes. */
-export function importCosts(from: string, to: string): { transport: number; inspection: number } {
-  const road = ROAD_KM[from]?.[to];
-  if (from === to || !road) return { transport: 0, inspection: 0 };
-  return { transport: Math.round(Math.max(250, road * 0.8) / 10) * 10, inspection: ARRIVAL[to] ?? 0 };
+
+/** What the tax office of the arrival country adds and nobody can compute without the CO₂ figure. */
+export type LocalTax = 'BPM' | 'Malus écologique (import)' | 'Impuesto de matriculación';
+
+export interface ImportCosts {
+  transport: number;
+  inspection: number;
+  /** Only for a nearly new car: its VAT is paid where it arrives. */
+  vat: number;
+  tax?: LocalTax;
 }
 
-export function importCost(from: string, to: string): number {
-  const { transport, inspection } = importCosts(from, to);
-  return transport + inspection;
+const VAT: Record<string, number> = { BE: 21, FR: 20, NL: 21, DE: 19, LU: 17, ES: 21 };
+
+/** Costs of bringing in a car bought in Belgium or the Netherlands. */
+export function importCosts(
+  from: string, to: string, car: { year?: number; mileageKm?: number; price?: number | null } = {}, thisYear = new Date().getFullYear(),
+): ImportCosts {
+  const road = ROAD_KM[from]?.[to];
+  if (from === to || !road) return { transport: 0, inspection: 0, vat: 0 };
+  const { year = 0, mileageKm = 0 } = car;
+  const age = year >= 1950 && year <= thisYear ? thisYear - year : -1;
+  const isNew = mileageKm > 0 && ((age === 0 && mileageKm < 6000) || ((age === 0 || age === 1) && mileageKm < 1000));
+  const tax: LocalTax | undefined =
+    to === 'NL' && age < 18 ? 'BPM' : to === 'FR' ? 'Malus écologique (import)' : to === 'ES' ? 'Impuesto de matriculación' : undefined;
+  return {
+    transport: Math.round(Math.max(250, road * 0.8) / 10) * 10,
+    // France asks for no inspection before four years.
+    inspection: to === 'FR' && age >= 0 && age <= 3 ? 0 : (ARRIVAL[to] ?? 0),
+    vat: isNew ? ((car.price ?? 0) * (VAT[to] ?? 21)) / 100 : 0,
+    tax,
+  };
+}
+
+export function importCost(...args: Parameters<typeof importCosts>): number {
+  const { transport, inspection, vat } = importCosts(...args);
+  return transport + inspection + vat;
 }

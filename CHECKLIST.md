@@ -6,6 +6,7 @@ Mise à jour : 25 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 
 - [x] Application Android signée avec la clé privée, téléchargeable sur [flipus.be/telecharger](https://flipus.be/telecharger).
 - [x] Site [flipus.be](https://flipus.be), avec politique de confidentialité.
+- [x] Version web [app.flipus.be](https://app.flipus.be) : recherche, stock, alertes et compte.
 - [x] Projet Firebase de production : connexion, Firestore, notifications.
 - [x] Serveur d'alertes sur Fly.io, une machine à Francfort.
 - [x] Alertes reçues sur un vrai téléphone, envoyées par le serveur.
@@ -13,7 +14,7 @@ Mise à jour : 25 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 
 ## Application
 
-- [x] Recherche dans 6 pays, liste « Sources actives » avec l'état de chaque site.
+- [x] Recherche dans 9 pays (revente dans 6), liste « Sources actives » avec l'état de chaque site.
 - [x] « M'alerter » en un geste, avec prix, année, kilométrage, carburant et boîte.
 - [x] Analyse d'une annonce collée, partagée ou depuis son lien, sans IA.
 - [x] Marge, prix cible, frais d'import, formalités et zones à faibles émissions.
@@ -61,8 +62,9 @@ Mise à jour : 25 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 
 ## Qualité et sécurité
 
-- [x] 290 tests Android, 350 tests du serveur, 7 tests des règles Firestore, lancés par GitHub Actions.
+- [x] 315 tests Android, 405 tests du serveur, 47 tests de la version web, 7 tests des règles Firestore, lancés par GitHub Actions.
 - [x] Stock local chiffré, HTTPS obligatoire, règles Firestore par propriétaire.
 - [x] Alertes réservées à leur propriétaire, forfait vérifié par le serveur.
+- [x] Marge vérifiée sur les mêmes cas dans l'application et la version web.
 - [ ] Points ouverts listés dans [SECURITY.md](SECURITY.md).
 - [ ] Licence du dépôt à choisir.

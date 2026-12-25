@@ -142,7 +142,11 @@ def create_app(
     @app.middleware("http")
     async def security_headers_and_rate_limit(request, call_next):
         if request.url.path.startswith("/v1/") and limiter.enabled:
-            client_ip = client_ip_of(request, trust_forwarded_for=app_settings.trust_forwarded_for)
+            client_ip = client_ip_of(
+                request,
+                trust_forwarded_for=app_settings.trust_forwarded_for,
+                client_ip_header=app_settings.client_ip_header,
+            )
             if not limiter.allow(client_ip):
                 return JSONResponse({"detail": "rate_limited"}, status_code=429, headers={"Retry-After": "60"})
         response = await call_next(request)

@@ -14,7 +14,8 @@ swap_size_mb = 512
   # Fewer memory pools: the machine has 256 MB.
   MALLOC_ARENA_MAX = "2"
   AUTOFLIP_LOG_JSON = "true"
-  AUTOFLIP_TRUST_FORWARDED_FOR = "true"
+  # Written by Fly's proxy. The last X-Forwarded-For address is the app's own, the same for everybody.
+  AUTOFLIP_CLIENT_IP_HEADER = "Fly-Client-IP"
   AUTOFLIP_ROBOTS_ENFORCE = "true"
   AUTOFLIP_PLAN_ENFORCEMENT_ENABLED = "true"
   # Firestore gives 50 000 free reads a day. Payments and trials refresh the plan at once.

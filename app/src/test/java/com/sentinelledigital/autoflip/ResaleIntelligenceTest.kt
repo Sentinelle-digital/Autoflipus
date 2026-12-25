@@ -2,6 +2,7 @@ package com.sentinelledigital.autoflip
 
 import com.sentinelledigital.autoflip.domain.engine.AlertFrequency
 import com.sentinelledigital.autoflip.domain.engine.AlertType
+import com.sentinelledigital.autoflip.domain.engine.BelgianRegion
 import com.sentinelledigital.autoflip.domain.engine.CommercialOpportunityEngine
 import com.sentinelledigital.autoflip.domain.engine.ImportCostEstimator
 import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
@@ -75,30 +76,27 @@ class ResaleIntelligenceTest {
 
     @Test
     fun sameCountryHasNoImportCost() {
-        val e = ImportCostEstimator.estimate("BE", "BE", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
+        val e = ImportCostEstimator.estimate("BE", "BE", 20_000.0, 2018, 90_000, currentYear = 2026)
         assertFalse(e.isCrossBorder)
         assertEquals(0.0, e.total, 0.0)
     }
 
     @Test
     fun germanyToBelgiumCountsTransportAndInspectionButNotTheBuyersRegistrationTax() {
-        val e = ImportCostEstimator.estimate("DE", "BE", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
+        val e = ImportCostEstimator.estimate("DE", "BE", 20_000.0, 2018, 90_000, currentYear = 2026)
         assertEquals(360.0, ImportCostEstimator.transportCost("DE", "BE"), 0.0)
-        // 150 ch = 110 kW → 867 € base, 8 years old → 40 %.
-        assertEquals(346.8, ImportCostEstimator.belgianTmc(110, 8), 0.01)
         // The TMC and the plate are paid by whoever registers the car (as for any Belgian
         // used car): shown, never deducted.
         assertEquals(360.0 + 130.0, e.total, 0.01)
-        val tmc = e.informational.single { it.label == "Taxe de mise en circulation" }
-        assertEquals(346.8, tmc.amount!!, 0.01)
+        assertNull(e.informational.single { it.label == "Taxe de mise en circulation" }.amount)
         assertTrue(e.unknowns.isEmpty())
         assertTrue(e.vatNote.contains("pas de TVA"))
     }
 
     @Test
     fun flandersShowsBivWithTheOfficialSimulator() {
-        val e = ImportCostEstimator.estimate("DE", "BE", 20_000.0, 2018, 90_000, 150, currentYear = 2026,
-            region = com.sentinelledigital.autoflip.domain.engine.BelgianRegion.FLANDRE)
+        val e = ImportCostEstimator.estimate("DE", "BE", 20_000.0, 2018, 90_000, currentYear = 2026,
+            region = BelgianRegion.FLANDRE)
         val biv = e.informational.single { it.label.startsWith("BIV") }
         assertNull(biv.amount)
         assertEquals(ImportCostEstimator.FLANDERS_BIV_URL, biv.officialUrl)
@@ -107,39 +105,44 @@ class ResaleIntelligenceTest {
 
     @Test
     fun dutchBpmIsCountedButUnknownAndLinksToTheTaxOffice() {
-        val e = ImportCostEstimator.estimate("BE", "NL", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
+        val e = ImportCostEstimator.estimate("BE", "NL", 20_000.0, 2018, 90_000, currentYear = 2026)
         val bpm = e.items.single { it.label == "BPM" }
         assertTrue(bpm.counted)
         assertEquals(ImportCostEstimator.NL_BPM_URL, bpm.officialUrl)
-        val old = ImportCostEstimator.estimate("BE", "NL", 5_000.0, 2006, 200_000, 100, currentYear = 2026)
+        val old = ImportCostEstimator.estimate("BE", "NL", 5_000.0, 2006, 200_000, currentYear = 2026)
         assertEquals(0.0, old.items.single { it.label == "BPM" }.amount!!, 0.0)
     }
 
     @Test
     fun nearlyNewCarPaysDestinationVat() {
-        val e = ImportCostEstimator.estimate("DE", "BE", 30_000.0, 2026, 2_000, 150, currentYear = 2026)
+        val e = ImportCostEstimator.estimate("DE", "BE", 30_000.0, 2026, 2_000, currentYear = 2026)
         assertTrue(e.items.any { it.label.startsWith("TVA") && it.amount == 6_300.0 })
     }
 
     @Test
-    fun unknownPowerGivesARangeButNoAmount() {
-        val e = ImportCostEstimator.estimate("LU", "BE", 40_000.0, 2020, 40_000, 0, currentYear = 2026)
-        val tmc = e.items.single { it.label == "Taxe de mise en circulation" }
-        assertNull(tmc.amount)
-        // 6 years old → 50 % of the 4 957 € top rate.
-        assertTrue(tmc.note, tmc.note.contains("2 479"))
+    fun belgianRegistrationTaxIsLeftToTheCalculatorOfEachRegion() {
+        mapOf(
+            BelgianRegion.WALLONIE to ImportCostEstimator.WALLONIA_TMC_URL,
+            BelgianRegion.BRUXELLES to ImportCostEstimator.BRUSSELS_TMC_URL,
+            BelgianRegion.WALLONIE_BRUXELLES to ""
+        ).forEach { (region, url) ->
+            val e = ImportCostEstimator.estimate("LU", "BE", 40_000.0, 2020, 40_000, currentYear = 2026, region = region)
+            val tmc = e.informational.single { it.label == "Taxe de mise en circulation" }
+            assertNull(tmc.amount)
+            assertEquals(url, tmc.officialUrl)
+        }
     }
 
     @Test
     fun franceImportMalusIsCountedButCarteGriseIsNot() {
-        val e = ImportCostEstimator.estimate("BE", "FR", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
+        val e = ImportCostEstimator.estimate("BE", "FR", 20_000.0, 2018, 90_000, currentYear = 2026)
         assertTrue("Malus écologique (import)" in e.unknowns)
         assertTrue(e.informational.any { it.label == "Carte grise" })
     }
 
     @Test
     fun netherlandsBpmIsFlaggedAsUnknown() {
-        val e = ImportCostEstimator.estimate("BE", "NL", 20_000.0, 2018, 90_000, 150, currentYear = 2026)
+        val e = ImportCostEstimator.estimate("BE", "NL", 20_000.0, 2018, 90_000, currentYear = 2026)
         assertTrue("BPM" in e.unknowns)
     }
 

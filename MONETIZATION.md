@@ -28,8 +28,10 @@ Quand l'IA est allumée, Gratuit donne 2 analyses par jour ; Pro donne les analy
 |---|---|
 | Alertes du serveur | **Serveur** : jeton Firebase, propriétaire et forfait vérifiés à la création et à l'envoi |
 | Forfait, essai, crédits | **Serveur** : l'application ne peut que les lire |
-| Recherches par jour, résultats, stock, recherches sauvegardées | Application seulement |
-| Analyses IA par jour | Application seulement, à déplacer sur le serveur avant de rallumer l'IA |
+| Analyses IA par jour | **Serveur** : limite par compte (IA coupée pour l'instant) |
+| Recherches par jour et résultats, version web | **Serveur** |
+| Recherches par jour et résultats, téléphone | Application seulement |
+| Stock, recherches sauvegardées | Application seulement |
 
 Seules les recherches lancées par la personne comptent, pas la recherche automatique à l'ouverture. Le détail des contrôles d'alertes est dans [backend/README.md](backend/README.md), section 8 bis.
 
