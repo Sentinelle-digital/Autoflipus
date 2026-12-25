@@ -33,7 +33,7 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
     <div className="grid gap-8 lg:grid-cols-12">
       {/* Jauge de risque */}
       <div className="lg:col-span-4 flex flex-col justify-between">
-        <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6 text-center">
+        <div className="rounded-[10px] border border-white/10 bg-[#0B0F0D] p-6 text-center">
           <p className="text-sm text-[#8F9A94] mb-4">{t('Niveau de risque')}</p>
           <div className="relative mx-auto h-36 w-36 flex items-center justify-center">
             <svg className="h-36 w-36 -rotate-90" viewBox="0 0 140 140">
@@ -75,7 +75,7 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
           <p className="mt-1 text-sm text-[#8F9A94]">{listing.title}</p>
         </div>
 
-        <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 flex items-start gap-3">
+        <div className="mt-4 rounded-[10px] border border-amber-400/20 bg-amber-400/5 p-4 flex items-start gap-3">
           <ShieldAlert className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
           <p className="text-sm leading-relaxed text-[#D8D3C4]">{t('Une aide pour vérifier, pas une garantie contre les arnaques ou les défauts cachés.')}</p>
         </div>
@@ -97,7 +97,7 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
                   ) : (
                     <Check
                       className={`h-4 w-4 shrink-0 mt-0.5 ${
-                        sig.level === 'ok' ? 'text-[#3FE0A3]' : 'text-[#8F9A94]'
+                        sig.level === 'ok' ? 'text-white' : 'text-[#8F9A94]'
                       }`}
                     />
                   )}
@@ -146,14 +146,14 @@ export function DemoRadarTab({ listing }: DemoRadarTabProps) {
                   aria-pressed={isDone}
                   className={`w-full flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-base transition-colors ${
                     isDone
-                      ? 'border-[#3FE0A3]/35 bg-[#0F241C]/70 text-[#F4F5F2]'
+                      ? 'border-white/25 bg-white/5 text-[#F4F5F2]'
                       : 'border-white/8 bg-[#0B0F0D] text-[#B2BBB6] hover:border-white/20'
                   }`}
                 >
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                       isDone
-                        ? 'border-[#3FE0A3] bg-[#3FE0A3] text-[#070908]'
+                        ? 'border-white bg-white text-[#070908]'
                         : 'border-white/25'
                     }`}
                   >

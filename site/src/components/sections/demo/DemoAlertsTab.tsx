@@ -33,7 +33,7 @@ export function DemoAlertsTab() {
             >
               <div>
                 <p className="text-base font-medium text-[#F4F5F2] flex items-center gap-2">
-                  <Bell className="h-3.5 w-3.5 text-[#3FE0A3] shrink-0" />
+                  <Bell className="h-3.5 w-3.5 text-white shrink-0" />
                   <span>{alert.name}</span>
                 </p>
                 <p className="mt-1 text-sm text-[#9AA59F] pl-5.5">
@@ -51,8 +51,8 @@ export function DemoAlertsTab() {
       </div>
 
       {/* Import volontaire par partage ou collage */}
-      <div className="lg:col-span-5 rounded-xl border border-white/10 bg-[#0B0F0D] p-5 sm:p-6">
-        <div className="flex items-center gap-2 text-sm font-medium text-[#3FE0A3] mb-2">
+      <div className="lg:col-span-5 rounded-[10px] border border-white/10 bg-[#0B0F0D] p-5 sm:p-6">
+        <div className="flex items-center gap-2 text-sm font-medium text-white mb-2">
           <Share2 className="h-3.5 w-3.5" />
           <span>{t('Ajouter une annonce')}</span>
         </div>
@@ -66,7 +66,7 @@ export function DemoAlertsTab() {
             rows={3}
             value={pastedText}
             onChange={(e) => setPastedText(e.target.value)}
-            className="w-full rounded-xl bg-[#070908] border border-white/12 p-4 text-sm leading-relaxed text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none resize-none"
+            className="w-full rounded-[10px] bg-[#070908] border border-white/12 p-4 text-sm leading-relaxed text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none resize-none"
           />
           <button
             type="submit"
@@ -74,7 +74,7 @@ export function DemoAlertsTab() {
           >
             {imported ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#3FE0A3]" />
+                <Check className="h-3.5 w-3.5 text-white" />
                 <span>{t('Annonce ajoutée')}</span>
               </>
             ) : (

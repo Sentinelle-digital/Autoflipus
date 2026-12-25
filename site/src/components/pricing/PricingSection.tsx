@@ -1,5 +1,4 @@
 import { t } from '../../lib/i18n';
-import { Check } from 'lucide-react';
 import { PRICING_COMPARISON, PRICING_PLANS, type PricingPlan } from '../../data/pricing';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
 
@@ -7,12 +6,6 @@ const MODAL_BY_PLAN: Record<PricingPlan['id'], AccessModalMode> = {
   free: 'discover',
   pro: 'notify',
   business: 'contact',
-};
-
-const CARD_STYLE: Record<PricingPlan['id'], string> = {
-  free: 'bg-white text-[#0B0F0D]',
-  pro: 'bg-[#3FE0A3] text-[#0B0F0D] lg:-my-5 lg:py-14',
-  business: 'bg-[#0B0F0D] text-white',
 };
 
 interface PricingSectionProps {
@@ -23,54 +16,42 @@ interface PricingSectionProps {
 
 export function PricingSection({ title, showComparison = false, onOpenModal }: PricingSectionProps) {
   return (
-    <section className="bg-[#F1F3EE] py-24 text-[#0B0F0D] sm:py-32">
+    <section className="bg-[#EFF1EC] py-24 text-[#0B0F0D] sm:py-32">
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-10">
         {title ? (
-          <h2 className="reveal mb-16 max-w-3xl font-display text-[clamp(2.2rem,4.8vw,4.2rem)] font-bold leading-[1.02] tracking-[-0.04em]">
+          <h2 className="reveal mb-16 max-w-3xl font-display text-[clamp(2rem,3.7vw,3.35rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
             {title}
           </h2>
         ) : null}
 
-        <div className="grid items-stretch gap-5 lg:grid-cols-3">
+        <div className="reveal grid overflow-hidden rounded-[14px] border border-[#0B0F0D]/15 bg-white lg:grid-cols-3">
           {PRICING_PLANS.map((plan) => (
             <article
               key={plan.id}
-              className={`reveal flex flex-col rounded-[28px] p-7 sm:p-10 ${CARD_STYLE[plan.id]}`}
+              className={`flex flex-col border-[#0B0F0D]/15 p-7 not-first:border-t sm:p-10 lg:not-first:border-l lg:not-first:border-t-0 ${
+                plan.id === 'pro' ? 'bg-[#0B0F0D] text-white' : ''
+              }`}
             >
-              <h3 className="font-display text-2xl font-bold">
+              <h3 className="flex items-baseline justify-between gap-4 font-display text-2xl font-semibold">
                 {plan.name}
-                {plan.soon ? (
-                  <span className="ml-3 rounded-full bg-white/14 px-3 py-1 align-middle font-sans text-sm font-semibold tracking-normal">{t('Bientôt')}</span>
-                ) : null}
-                {plan.offer ? (
-                  <span className="ml-3 inline-block rounded-full bg-[#0B0F0D] px-3 py-1 align-middle font-sans text-sm font-semibold tracking-normal text-white">
-                    {plan.offer}
-                  </span>
+                {plan.soon || plan.offer ? (
+                  <span className="font-sans text-sm font-medium tracking-normal opacity-75">{plan.soon ? t('Bientôt') : plan.offer}</span>
                 ) : null}
               </h3>
               <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
-                <span className="font-display text-5xl font-bold tracking-[-0.05em] sm:text-6xl">
-                  {plan.price}
-                </span>
-                {plan.per ? <span className="text-base font-medium">{plan.per}</span> : null}
+                <span className="font-display text-5xl font-semibold tracking-[-0.045em]">{plan.price}</span>
+                {plan.per ? <span className="text-base opacity-75">{plan.per}</span> : null}
               </p>
-              <p className="mt-4 text-base font-medium">{plan.pitch}</p>
-              <ul className="mb-10 mt-8 space-y-3.5 text-base leading-snug">
+              <p className="mt-4 text-base opacity-75">{plan.pitch}</p>
+              <ul className="mb-10 mt-8 text-base leading-snug">
                 {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-3">
-                    <Check className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.6} />
-                    {f}
-                  </li>
+                  <li key={f} className={`border-t py-3 ${plan.id === 'pro' ? 'border-white/14' : 'border-[#0B0F0D]/12'}`}>{f}</li>
                 ))}
               </ul>
               <button
                 type="button"
                 onClick={() => onOpenModal(MODAL_BY_PLAN[plan.id])}
-                className={`mt-auto min-h-[56px] rounded-full px-6 text-base font-bold transition-colors ${
-                  plan.soon
-                    ? 'bg-white/14 text-white hover:bg-white/24'
-                    : 'bg-[#0B0F0D] text-white hover:bg-[#26302B]'
-                }`}
+                className={`mt-auto ${plan.id === 'pro' ? 'btn-main' : 'btn-line'}`}
               >
                 {plan.soon ? t('En savoir plus') : plan.offer ? t('Essayer Pro gratuitement') : t('Choisir Gratuit')}
               </button>
@@ -84,15 +65,15 @@ export function PricingSection({ title, showComparison = false, onOpenModal }: P
 
         {showComparison ? (
           <div className="mt-24">
-            <h2 className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{t('Gratuit ou Pro ?')}</h2>
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{t('Gratuit ou Pro ?')}</h2>
             <table className="mt-8 w-full border-collapse text-left text-base">
               <thead>
                 <tr className="border-b-2 border-[#0B0F0D]">
                   <th className="py-4 pr-4 font-semibold">
                     <span className="sr-only">{t('Fonction')}</span>
                   </th>
-                  <th className="w-[24%] py-4 pr-4 font-display text-lg font-bold">{t('Gratuit')}</th>
-                  <th className="w-[30%] py-4 font-display text-lg font-bold">Pro</th>
+                  <th className="w-[24%] py-4 pr-4 font-display text-lg font-semibold">{t('Gratuit')}</th>
+                  <th className="w-[30%] py-4 font-display text-lg font-semibold">Pro</th>
                 </tr>
               </thead>
               <tbody>

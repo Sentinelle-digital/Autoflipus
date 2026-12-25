@@ -47,14 +47,14 @@ export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }
           <div className="grid grid-cols-2 gap-10 sm:gap-24">
             {LINKS.map((group) => (
               <div key={group.title}>
-                <h2 className="font-display text-base font-bold text-white">{group.title}</h2>
+                <h2 className="font-display text-base font-semibold text-white">{group.title}</h2>
                 <ul className="mt-3 text-base text-[#C2CBC6]">
                   {group.items.map((item) => (
                     <li key={item.route}>
                       <a
                         href={localPath(item.route)}
                         onClick={(e) => go(e, item.route)}
-                        className="inline-block py-1.5 transition-colors hover:text-[#3FE0A3]"
+                        className="inline-block py-1.5 transition-colors hover:text-white"
                       >
                         {item.label}
                       </a>

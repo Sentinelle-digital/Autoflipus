@@ -45,7 +45,7 @@ const LANGUAGES: { lang: Lang; short: string; name: string }[] = [
 /** Lien vers la même page dans l’autre langue. */
 function LanguageSwitch({ route, className = '' }: { route: AppRoute; className?: string }) {
   return (
-    <div className={`flex items-center gap-1 text-base font-bold ${className}`}>
+    <div className={`flex items-center gap-1 text-base font-semibold ${className}`}>
       {LANGUAGES.map(({ lang, short, name }) => (
         <a
           key={lang}
@@ -54,8 +54,8 @@ function LanguageSwitch({ route, className = '' }: { route: AppRoute; className?
           lang={lang}
           aria-label={name}
           aria-current={lang === LANG ? 'true' : undefined}
-          className={`inline-flex h-11 min-w-10 items-center justify-center rounded-full px-2 transition-colors ${
-            lang === LANG ? 'text-[#3FE0A3]' : 'text-white/75 hover:text-white'
+          className={`inline-flex h-11 min-w-10 items-center justify-center rounded-[10px] px-2 transition-colors ${
+            lang === LANG ? 'text-white' : 'text-white/55 hover:text-white'
           }`}
         >
           {short}
@@ -139,7 +139,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
                 onClick={(e) => handleLinkClick(e, item.route)}
                 className={`relative text-base font-semibold whitespace-nowrap shrink-0 transition-colors pb-1 border-b-2 ${
                   isActive
-                    ? 'text-[#3FE0A3] border-[#3FE0A3]'
+                    ? 'text-white border-white'
                     : 'text-white border-transparent hover:border-white/40'
                 }`}
               >
@@ -153,14 +153,14 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
           <LanguageSwitch route={currentRoute} />
           <a
             href={WEB_APP_URL}
-            className="hidden h-12 items-center rounded-full border border-white/25 px-5 text-base font-bold whitespace-nowrap text-white transition-colors hover:border-white/60 xl:inline-flex"
+            className="hidden h-12 items-center rounded-[10px] border border-white/25 px-5 text-base font-semibold whitespace-nowrap text-white transition-colors hover:border-white/60 xl:inline-flex"
           >
             {t('Se connecter')}
           </a>
           <button
             type="button"
             onClick={() => onOpenModal('discover')}
-            className="hidden sm:inline-flex h-12 items-center justify-center rounded-full bg-[#3FE0A3] px-6 text-base font-bold text-[#070908] hover:bg-[#62E8B5] transition-colors whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex h-12 items-center justify-center rounded-[10px] bg-[#3FE0A3] px-6 text-base font-semibold text-[#070908] hover:bg-[#62E8B5] transition-colors whitespace-nowrap shrink-0"
           >
             {ANDROID_OPEN ? t('Télécharger') : t('Application')}
           </button>
@@ -171,7 +171,7 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
             aria-expanded={menuOpen}
             aria-controls="af-mobile-nav"
             aria-label={menuOpen ? t('Fermer le menu') : t('Ouvrir le menu')}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/20 transition-colors"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-[10px] bg-white/12 text-white hover:bg-white/20 transition-colors"
           >
             <Burger3D open={menuOpen} />
           </button>
@@ -192,8 +192,8 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
                     aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => handleLinkClick(e, item.route)}
                     style={{ animationDelay: `${60 + i * 60}ms` }}
-                    className={`menu-link flex min-h-[56px] items-center font-display text-3xl font-bold sm:text-4xl lg:min-h-[60px] ${
-                      isActive ? 'text-[#3FE0A3]' : 'text-[#F4F5F2] hover:text-[#3FE0A3]'
+                    className={`menu-link flex min-h-[56px] items-center font-display text-3xl font-semibold sm:text-4xl lg:min-h-[60px] ${
+                      isActive ? 'text-white' : 'text-[#B2BBB6] hover:text-white'
                     }`}
                   >
                     {item.label}

@@ -62,7 +62,7 @@ export function EarlyAccessModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-lg rounded-[28px] bg-[#F1F3EE] p-7 text-[#0B0F0D] sm:p-10">
+      <div className="relative w-full max-w-lg rounded-[14px] bg-[#EFF1EC] p-7 text-[#0B0F0D] sm:p-10">
         <button
           type="button"
           onClick={onClose}
@@ -74,7 +74,7 @@ export function EarlyAccessModal({
 
         <h2
           id="af-modal-title"
-          className="pr-8 text-3xl font-bold"
+          className="pr-8 text-3xl font-semibold"
         >
           {copy.title}
         </h2>
@@ -94,7 +94,7 @@ export function EarlyAccessModal({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="min-h-[56px] rounded-full px-6 font-bold transition-colors hover:bg-black/8"
+            className="min-h-[52px] rounded-[10px] px-6 font-semibold transition-colors hover:bg-black/8"
           >{t('Fermer')}</button>
         </div>
       </div>

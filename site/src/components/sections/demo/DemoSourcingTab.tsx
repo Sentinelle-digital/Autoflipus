@@ -67,7 +67,7 @@ export function DemoSourcingTab({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Audi, Golf R...')}
-              className="w-full h-12 rounded-xl bg-[#070908] border border-white/12 pl-9 pr-3 text-base text-[#F4F5F2] placeholder:text-[#7F8A84] focus:border-[#3FE0A3] focus:outline-none"
+              className="w-full h-12 rounded-[10px] bg-[#070908] border border-white/12 pl-9 pr-3 text-base text-[#F4F5F2] placeholder:text-[#7F8A84] focus:border-[#3FE0A3] focus:outline-none"
             />
           </div>
         </div>
@@ -81,7 +81,7 @@ export function DemoSourcingTab({
             id="af-src-country"
             value={country}
             onChange={(e) => setCountry(e.target.value as 'ALL' | MarketCode)}
-            className="w-full h-12 rounded-xl bg-[#070908] border border-white/12 px-3 text-base text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
+            className="w-full h-12 rounded-[10px] bg-[#070908] border border-white/12 px-3 text-base text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
           >
             {MARKET_OPTIONS.map((code) => (
               <option key={code} value={code}>
@@ -102,7 +102,7 @@ export function DemoSourcingTab({
             onChange={(e) =>
               setCategory(e.target.value as 'ALL' | VehicleCategory)
             }
-            className="w-full h-12 rounded-xl bg-[#070908] border border-white/12 px-3 text-base text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
+            className="w-full h-12 rounded-[10px] bg-[#070908] border border-white/12 px-3 text-base text-[#F4F5F2] focus:border-[#3FE0A3] focus:outline-none"
           >
             {CATEGORY_OPTIONS.map((cat) => (
               <option key={cat} value={cat}>
@@ -143,7 +143,7 @@ export function DemoSourcingTab({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/8 bg-[#070908] p-10 text-center">
+        <div className="rounded-[10px] border border-white/8 bg-[#070908] p-10 text-center">
           <p className="text-base text-[#B2BBB6]">{t('Aucune voiture ne correspond à ces filtres.')}</p>
           <button
             type="button"
@@ -168,7 +168,7 @@ export function DemoSourcingTab({
             return (
               <article
                 key={item.id}
-                className={`rounded-xl border overflow-hidden flex flex-col bg-[#0B0F0D] transition-colors ${
+                className={`rounded-[10px] border overflow-hidden flex flex-col bg-[#0B0F0D] transition-colors ${
                   isSelected
                     ? 'border-[#3FE0A3]/60'
                     : 'border-white/10 hover:border-white/25'

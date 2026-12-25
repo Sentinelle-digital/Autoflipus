@@ -35,7 +35,7 @@ export function DemoNegotiationTab() {
               onClick={() => setLang('fr')}
               className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
                 lang === 'fr'
-                  ? 'bg-[#0F241C] text-[#3FE0A3]'
+                  ? 'bg-white/12 text-white'
                   : 'text-[#8F9A94] hover:text-[#F4F5F2]'
               }`}
             >
@@ -46,7 +46,7 @@ export function DemoNegotiationTab() {
               onClick={() => setLang('nl')}
               className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
                 lang === 'nl'
-                  ? 'bg-[#0F241C] text-[#3FE0A3]'
+                  ? 'bg-white/12 text-white'
                   : 'text-[#8F9A94] hover:text-[#F4F5F2]'
               }`}
             >
@@ -67,7 +67,7 @@ export function DemoNegotiationTab() {
                   onClick={() => setTemplateId(item.id)}
                   className={`w-full rounded-lg border px-4 py-3 text-left transition-colors ${
                     active
-                      ? 'border-[#3FE0A3]/50 bg-[#0F241C]/60'
+                      ? 'border-white/50 bg-white/8'
                       : 'border-white/8 bg-[#0B0F0D] hover:border-white/20'
                   }`}
                 >
@@ -83,13 +83,13 @@ export function DemoNegotiationTab() {
       </div>
 
       {/* Interface de conversation illustrative */}
-      <div className="lg:col-span-8 rounded-xl border border-white/10 bg-[#070908] p-5 sm:p-7 flex flex-col justify-between">
+      <div className="lg:col-span-8 rounded-[10px] border border-white/10 bg-[#070908] p-5 sm:p-7 flex flex-col justify-between">
         <div className="space-y-5">
           <div className="flex items-center justify-between border-b border-white/8 pb-3 text-sm text-[#8F9A94]">
             <span>Volkswagen Golf R</span>
           </div>
 
-          <div className="max-w-lg rounded-xl bg-[#111613] border border-white/8 p-4">
+          <div className="max-w-lg rounded-[10px] bg-[#111613] border border-white/8 p-4">
             <p className="text-sm text-[#7F8A84] mb-1">{t('Vendeur')}</p>
             <p className="text-base leading-relaxed text-[#C7D0CB]">
               {lang === 'fr'
@@ -98,8 +98,8 @@ export function DemoNegotiationTab() {
             </p>
           </div>
 
-          <div className="ml-auto max-w-xl rounded-xl bg-[#0F241C] border border-[#3FE0A3]/25 p-4">
-            <p className="text-sm text-[#3FE0A3] mb-1">{t('Votre message')}</p>
+          <div className="ml-auto max-w-xl rounded-[10px] bg-white/8 border border-white/15 p-4">
+            <p className="text-sm text-[#B2BBB6] mb-1">{t('Votre message')}</p>
             <p className="text-base leading-relaxed text-[#F4F5F2]">
               {messageText}
             </p>
@@ -115,7 +115,7 @@ export function DemoNegotiationTab() {
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#3FE0A3]" />
+                <Check className="h-3.5 w-3.5 text-white" />
                 <span>{t('Message copié')}</span>
               </>
             ) : (

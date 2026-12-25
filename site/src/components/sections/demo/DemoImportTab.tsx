@@ -17,7 +17,7 @@ export function DemoImportTab() {
             onClick={() => setMarketCode(m.code)}
             className={`h-9 rounded-lg border px-3.5 text-sm font-medium transition-colors whitespace-nowrap ${
               m.code === marketCode
-                ? 'border-[#3FE0A3]/60 bg-[#0F241C] text-[#3FE0A3]'
+                ? 'border-white/50 bg-white/12 text-white'
                 : 'border-white/10 bg-[#0B0F0D] text-[#A3AEA8] hover:text-[#F4F5F2]'
             }`}
           >
@@ -27,19 +27,19 @@ export function DemoImportTab() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6">
+        <div className="rounded-[10px] border border-white/10 bg-[#0B0F0D] p-6">
           <h4 className="text-base font-semibold text-[#F4F5F2]">{t('Les papiers')}</h4>
           <p className="mt-3 text-base leading-relaxed text-[#B2BBB6]">
             {market.importNote}
           </p>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6">
+        <div className="rounded-[10px] border border-white/10 bg-[#0B0F0D] p-6">
           <h4 className="text-base font-semibold text-[#F4F5F2]">{t('La TVA')}</h4>
           <p className="mt-3 text-base leading-relaxed text-[#B2BBB6]">{t('Demandez si la TVA est récupérable. Une voiture de moins de 6 mois ou de moins de 6 000 km est traitée comme neuve. Hors Union européenne, comptez aussi la douane.')}</p>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#0B0F0D] p-6">
+        <div className="rounded-[10px] border border-white/10 bg-[#0B0F0D] p-6">
           <h4 className="text-base font-semibold text-[#F4F5F2]">{t('Les zones basses émissions')}</h4>
           <p className="mt-3 text-base leading-relaxed text-[#B2BBB6]">
             {market.lezNote}

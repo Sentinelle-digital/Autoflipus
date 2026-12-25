@@ -107,14 +107,14 @@ export function LegalPages({ route, onNavigate }: LegalPagesProps) {
   return (
     <article className="min-h-[80vh] bg-[#070908] pb-28 pt-40 sm:pt-48">
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
-        <h1 className="font-display text-[clamp(2.5rem,5.6vw,4.5rem)] font-bold leading-none tracking-[-0.045em] text-white">
+        <h1 className="font-display text-[clamp(2.5rem,5.6vw,4.5rem)] font-semibold leading-none tracking-[-0.045em] text-white">
           {page.title}
         </h1>
         <div className="mt-12 space-y-10">
           {page.sections.map((s) => (
             <section key={s.title ?? s.text}>
               {s.title ? (
-                <h2 className="mb-3 font-display text-2xl font-bold text-white">{s.title}</h2>
+                <h2 className="mb-3 font-display text-2xl font-semibold text-white">{s.title}</h2>
               ) : null}
               <p className="text-lg leading-relaxed text-[#C2CBC6]">{s.text}</p>
             </section>

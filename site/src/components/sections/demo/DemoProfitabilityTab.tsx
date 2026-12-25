@@ -161,7 +161,7 @@ export function DemoProfitabilityTab({ listing }: DemoProfitabilityTabProps) {
                   onClick={() => setScenario(key)}
                   className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                     scenario === key
-                      ? 'bg-[#0F241C] text-[#3FE0A3]'
+                      ? 'bg-white/12 text-white'
                       : 'text-[#8F9A94] hover:text-[#F4F5F2]'
                   }`}
                 >

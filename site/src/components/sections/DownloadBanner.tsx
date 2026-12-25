@@ -2,6 +2,7 @@ import { localPath, t } from '../../lib/i18n';
 import { lazy, Suspense, useRef } from 'react';
 import { ArrowRight, Download } from 'lucide-react';
 import { ANDROID_CTA, ANDROID_OPEN, APK_FACTS, APK_URL, TRIAL_FACT } from '../../data/android';
+import { WEB_APP_URL } from '../../data/webApp';
 import { useNearViewport } from '../../hooks/useNearViewport';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
 
@@ -14,10 +15,10 @@ export function DownloadBanner({ onOpenModal }: { onOpenModal: (mode: AccessModa
   const near = useNearViewport(phoneRef);
 
   return (
-    <section id="android" className="relative overflow-hidden bg-[#0C1713] py-20 sm:py-28">
+    <section id="android" className="relative overflow-hidden bg-[#0C0F0D] py-20 sm:py-28">
       <div className="mx-auto grid max-w-[1380px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:gap-14 lg:px-10">
         <div className="reveal">
-          <h2 className="font-display text-[clamp(2.2rem,4.8vw,4.2rem)] font-bold leading-[1.02] tracking-[-0.04em] text-white">
+          <h2 className="font-display text-[clamp(2rem,3.7vw,3.35rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-white">
             {ANDROID_OPEN
               ? t('L’application Android est là.')
               : t('Devant la voiture, tout est dans votre poche.')}
@@ -34,6 +35,10 @@ export function DownloadBanner({ onOpenModal }: { onOpenModal: (mode: AccessModa
               </div>
               <p className="mt-6 text-base font-semibold text-white">{TRIAL_FACT}</p>
               <p className="mt-1 text-base text-[#C2CBC6]">{APK_FACTS}</p>
+              <p className="mt-8 border-t border-white/9 pt-5 text-base text-[#C2CBC6]">
+                {t('Sur iPhone ou sur ordinateur, rien à installer :')}{' '}
+                <a href={WEB_APP_URL} className="font-semibold text-white underline underline-offset-4">{t('ouvrez la version web')}</a>
+              </p>
             </>
           ) : (
             <button type="button" onClick={() => onOpenModal('discover')} className="btn-main mt-9">

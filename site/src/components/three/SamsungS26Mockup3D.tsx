@@ -438,27 +438,6 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
     phone.add(screenMesh);
 
     // Anneaux lumineux ajustés à la taille du S26 pour ne pas forcer un dézoom excessif
-    const haloRingGeo = new THREE.RingGeometry(1.76, 1.785, 96);
-    const haloRingMat = new THREE.MeshBasicMaterial({
-      color: 0x3fe0a3,
-      transparent: true,
-      opacity: 0.3,
-      side: THREE.DoubleSide,
-    });
-    const haloRing = new THREE.Mesh(haloRingGeo, haloRingMat);
-    haloRing.position.set(0, 0, -0.75);
-    scene.add(haloRing);
-
-    const haloRing2Geo = new THREE.RingGeometry(2.04, 2.055, 96);
-    const haloRing2Mat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.11,
-      side: THREE.DoubleSide,
-    });
-    const haloRing2 = new THREE.Mesh(haloRing2Geo, haloRing2Mat);
-    haloRing2.position.set(0, 0, -1.1);
-    scene.add(haloRing2);
 
     disposables.geometries.push(
       chassisGeo,
@@ -468,8 +447,6 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
       btnGeo,
       powerGeo,
       screenGeo,
-      haloRingGeo,
-      haloRing2Geo
     );
     disposables.materials.push(
       titaniumMat,
@@ -477,8 +454,6 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
       ringMat,
       lensMat,
       screenMat,
-      haloRingMat,
-      haloRing2Mat
     );
     disposables.textures.push(screenTex);
 
@@ -590,8 +565,6 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
         );
         phone.rotation.x = THREE.MathUtils.damp(phone.rotation.x, targetRot.x, 3.4, dt);
         phone.position.y = Math.sin(elapsed * 1.1) * 0.075;
-        haloRing.rotation.z = elapsed * 0.18;
-        haloRing2.rotation.z = -elapsed * 0.1;
         renderer.render(scene, camera);
       }
 
@@ -628,12 +601,6 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
   return (
     <div className={`flex flex-col items-center w-full ${className}`}>
       <div className="relative -mx-4 sm:mx-0 w-[calc(100%+2rem)] sm:w-full max-w-[700px] h-[500px] sm:h-[600px] lg:h-[670px] flex items-center justify-center">
-        {/* Soft bokeh glow seamlessly floating behind the phone with no bounding box */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_48%,rgba(63,224,163,0.22)_0%,rgba(19,46,36,0.2)_38%,transparent_72%)]"
-        />
-
         {webglUnavailable ? (
           <div className="relative z-10 w-[240px] rounded-[34px] border-4 border-[#2F3834] bg-[#0B0F0D] p-4 shadow-2xl">
             <div className="mx-auto mb-3 h-2.5 w-2.5 rounded-full bg-black border border-white/15" />
@@ -680,15 +647,15 @@ export function SamsungS26Mockup3D({ className = '' }: SamsungS26Mockup3DProps) 
       </div>
 
       {/* Sélecteur d'écrans du Samsung S26 */}
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-black/30 p-1.5">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 rounded-[10px] border border-white/9 p-1">
         {(Object.keys(SAMSUNG_S26_SCREENS) as PhoneScreenTab[]).map((key) => (
           <button
             key={key}
             type="button"
             onClick={() => setActiveTab(key)}
-            className={`rounded-full px-5 py-2.5 text-base font-semibold transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] rounded-[7px] px-5 text-base font-semibold transition-colors whitespace-nowrap ${
               activeTab === key
-                ? 'bg-[#3FE0A3] text-[#070908]'
+                ? 'bg-white/12 text-white'
                 : 'text-[#D5DCD8] hover:text-white'
             }`}
           >

@@ -69,7 +69,7 @@ export function DemoStockTab() {
               onClick={() => setFilter(status)}
               className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                 filter === status
-                  ? 'bg-[#0F241C] text-[#3FE0A3] border border-[#3FE0A3]/40'
+                  ? 'bg-white/12 text-white border border-white/30'
                   : 'bg-[#0B0F0D] text-[#9AA59F] border border-white/8 hover:text-[#F4F5F2]'
               }`}
             >
@@ -90,19 +90,19 @@ export function DemoStockTab() {
 
       {/* Résumé portefeuille */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
+        <div className="rounded-[10px] bg-[#0B0F0D] border border-white/8 p-4">
           <p className="text-sm text-[#8F9A94]">{t('Argent investi')}</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#F4F5F2] tabular-nums">
             {formatEuro(totals.invested)}
           </p>
         </div>
-        <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
+        <div className="rounded-[10px] bg-[#0B0F0D] border border-white/8 p-4">
           <p className="text-sm text-[#8F9A94]">{t('Revente prévue')}</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#F4F5F2] tabular-nums">
             {formatEuro(totals.target)}
           </p>
         </div>
-        <div className="rounded-xl bg-[#0B0F0D] border border-white/8 p-4">
+        <div className="rounded-[10px] bg-[#0B0F0D] border border-white/8 p-4">
           <p className="text-sm text-[#8F9A94]">{t('Marge prévue')}</p>
           <p className="mt-1 font-mono text-xl font-medium text-[#3FE0A3] tabular-nums">
             +{formatEuro(totals.margin)}
@@ -111,7 +111,7 @@ export function DemoStockTab() {
       </div>
 
       {/* Tableau responsive sans écrasement */}
-      <div className="overflow-x-auto rounded-xl border border-white/8 bg-[#0B0F0D]">
+      <div className="overflow-x-auto rounded-[10px] border border-white/8 bg-[#0B0F0D]">
         <table className="w-full min-w-[680px] text-left text-base">
           <thead className="border-b border-white/8 text-sm text-[#7F8A84]">
             <tr>
@@ -133,7 +133,7 @@ export function DemoStockTab() {
                   key={row.id}
                   onClick={() => setSelectedId(row.id)}
                   className={`cursor-pointer transition-colors ${
-                    isSelected ? 'bg-[#0F241C]/45' : 'hover:bg-white/[0.03]'
+                    isSelected ? 'bg-white/6' : 'hover:bg-white/[0.03]'
                   }`}
                 >
                   <td className="py-3.5 px-4 font-mono text-sm text-[#8F9A94] tabular-nums">
@@ -165,7 +165,7 @@ export function DemoStockTab() {
       </div>
 
       {/* Note & documents du dossier sélectionné */}
-      <div className="rounded-xl border border-white/8 bg-[#0B0F0D] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="rounded-[10px] border border-white/8 bg-[#0B0F0D] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p className="text-sm text-[#8F9A94]">{t('Note sur la voiture')}</p>
           <p className="mt-1 text-base text-[#E6EAE7]">{activeItem.note}</p>

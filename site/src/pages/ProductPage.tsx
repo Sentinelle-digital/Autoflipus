@@ -2,7 +2,6 @@ import { t } from '../lib/i18n';
 import { ASSETS } from '../data/assets';
 import { ProductDemoSection } from '../components/sections/ProductDemoSection';
 import { DownloadBanner } from '../components/sections/DownloadBanner';
-import { FinalCtaSection } from '../components/sections/FinalCtaSection';
 import { PageHeaderBlock } from '../components/navigation/PageHierarchyNav';
 import type { AccessModalMode } from '../components/ui/EarlyAccessModal';
 
@@ -16,7 +15,6 @@ export function ProductPage({ onOpenModal }: { onOpenModal: (mode: AccessModalMo
       />
       <ProductDemoSection />
       <DownloadBanner onOpenModal={onOpenModal} />
-      <FinalCtaSection onOpenModal={onOpenModal} />
     </>
   );
 }

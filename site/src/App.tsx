@@ -3,9 +3,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { Header, type AppRoute } from './components/navigation/Header';
 import { DownloadBanner } from './components/sections/DownloadBanner';
 import { HomeHero } from './components/home/HomeHero';
-import { HomeSteps } from './components/home/HomeSteps';
-import { HomeSimulator } from './components/home/HomeSimulator';
-import { HomeFeatures } from './components/home/HomeFeatures';
+import { HomeFile } from './components/home/HomeFile';
+import { HomeWork } from './components/home/HomeWork';
+import { HomeSources } from './components/home/HomeSources';
+import { HomeChecks } from './components/home/HomeChecks';
+import { HomeRoutes } from './components/home/HomeRoutes';
+import { HomeQuestions } from './components/home/HomeQuestions';
 import { PricingSection } from './components/pricing/PricingSection';
 import { useReveal } from './hooks/useReveal';
 import { FinalCtaSection } from './components/sections/FinalCtaSection';
@@ -125,11 +128,14 @@ export default function App() {
         {route === '/' ? (
           <>
             <HomeHero onNavigate={handleNavigate} />
-            <HomeSteps />
-            <HomeSimulator />
-            <HomeFeatures onNavigate={handleNavigate} />
+            <HomeFile />
+            <HomeWork />
+            <HomeSources />
+            <HomeChecks />
+            <HomeRoutes onNavigate={handleNavigate} />
             <DownloadBanner onOpenModal={openModal} />
             <PricingSection title={t('Commencez gratuitement.')} onOpenModal={openModal} />
+            <HomeQuestions onNavigate={handleNavigate} />
             <FinalCtaSection onOpenModal={openModal} />
           </>
         ) : route === '/marches' ? (

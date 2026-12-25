@@ -56,7 +56,7 @@ export function DownloadPage() {
         subtitle={t('Quatre étapes, quelques minutes, et vous cherchez votre première affaire.')}
         image={ASSETS.ctaHorizon}
       />
-      <section className="bg-[#F1F3EE] py-16 text-[#0B0F0D] sm:py-24">
+      <section className="bg-[#EFF1EC] py-16 text-[#0B0F0D] sm:py-24">
         <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-10">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
             <DownloadButton />
@@ -64,16 +64,16 @@ export function DownloadPage() {
           </div>
           <p className="mt-6 text-lg text-[#47524C]">
             {t('Sur iPhone ou sur ordinateur, rien à installer :')}{' '}
-            <a href={WEB_APP_URL} className="font-bold text-[#0B7A52] underline underline-offset-4">
+            <a href={WEB_APP_URL} className="font-semibold text-[#0B7A52] underline underline-offset-4">
               {t('ouvrez la version web')}
             </a>
           </p>
-          <ol className="mt-12 grid gap-4 sm:grid-cols-2">
+          <ol className="mt-12 grid border-t border-[#0B0F0D] sm:grid-cols-2 sm:gap-x-12">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="flex gap-5 rounded-[28px] bg-white p-6 sm:p-8">
-                <span className="font-display text-5xl font-bold leading-none text-[#0E8F61]">{i + 1}</span>
+              <li key={step.title} className="flex gap-6 border-b border-[#0B0F0D]/15 py-8">
+                <span className="font-display w-8 shrink-0 text-3xl font-semibold leading-none text-[#5A655F]">{i + 1}</span>
                 <div>
-                  <h2 className="font-display text-2xl font-bold">{step.title}</h2>
+                  <h2 className="font-display text-2xl font-semibold">{step.title}</h2>
                   <p className="mt-3 text-lg leading-relaxed text-[#47524C]">{step.text}</p>
                 </div>
               </li>
@@ -84,8 +84,8 @@ export function DownloadPage() {
       <section className="bg-[#070908] py-16 sm:py-24">
         <div className="mx-auto grid max-w-[1380px] gap-10 px-5 sm:px-8 lg:grid-cols-3 lg:px-10">
           {NOTES.map((note) => (
-            <div key={note.title}>
-              <h2 className="font-display text-2xl font-bold text-white">{note.title}</h2>
+            <div key={note.title} className="border-t border-white/25 pt-6">
+              <h2 className="font-display text-2xl font-semibold text-white">{note.title}</h2>
               <p className="mt-3 text-lg leading-relaxed text-[#C2CBC6]">{note.text}</p>
             </div>
           ))}

@@ -20,7 +20,7 @@ export function PageHeaderBlock({ title, subtitle, image }: PageHeaderBlockProps
         className="absolute inset-0 bg-[linear-gradient(0deg,#070908_0%,rgba(7,9,8,0.35)_60%,rgba(7,9,8,0.7)_100%)] lg:bg-[linear-gradient(90deg,#070908_32%,rgba(7,9,8,0.72)_55%,rgba(7,9,8,0.1)_100%),linear-gradient(0deg,#070908_0%,rgba(7,9,8,0)_35%)]"
       />
       <div className="relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-10">
-        <h1 className="hero-in max-w-3xl font-display text-[clamp(2.5rem,5.6vw,4.9rem)] font-bold leading-[1] tracking-[-0.045em] text-white">
+        <h1 className="hero-in max-w-3xl font-display text-[clamp(2.4rem,4.8vw,4.3rem)] font-semibold leading-[1] tracking-[-0.045em] text-white">
           {title}
         </h1>
         <p className="hero-in mt-6 max-w-xl text-lg leading-relaxed text-[#D5DCD8] [animation-delay:120ms]">

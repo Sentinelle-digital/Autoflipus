@@ -3,13 +3,19 @@ import { lazy, useState } from 'react';
 import { Download } from 'lucide-react';
 import { TRIAL_FACT } from '../../data/android';
 import { ASSETS } from '../../data/assets';
+import { SOURCES_BY_COUNTRY, SOURCE_COUNT } from '../../data/sources';
 import { SafeImage } from '../ui/SafeImage';
 import { Lazy3D } from '../three/Lazy3D';
 import type { AppRoute } from '../navigation/Header';
 
 const HeroScene3D = lazy(() => import('../three/HeroScene3D'));
 
-const COUNTRIES = [t('Belgique'), t('Pays-Bas'), t('Luxembourg'), t('France'), t('Allemagne'), t('Espagne')];
+const FACTS = [
+  { value: String(SOURCE_COUNT), label: t('sites d’annonces lus par l’application Android') },
+  { value: String(SOURCES_BY_COUNTRY.length), label: t('pays, de la Belgique à l’Espagne') },
+  { value: '4', label: t('langues pour écrire au vendeur') },
+  { value: '0 €', label: t('pour commencer, sans carte') },
+];
 
 export function HomeHero({ onNavigate }: { onNavigate: (route: AppRoute) => void }) {
   // La photo s'affiche tout de suite et reste si la 3D ne peut pas démarrer.
@@ -42,7 +48,7 @@ export function HomeHero({ onNavigate }: { onNavigate: (route: AppRoute) => void
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 items-start px-5 pb-10 pt-28 lg:items-center lg:pt-32 sm:px-8 lg:px-10">
         <div className="max-w-[44rem]">
-          <h1 className="hero-in font-display text-[clamp(2.7rem,6.2vw,5.6rem)] font-bold leading-[0.99] tracking-[-0.045em] text-white">{t('Connaissez votre marge avant d’acheter.')}</h1>
+          <h1 className="hero-in font-display text-[clamp(2.6rem,5.6vw,5.1rem)] font-semibold leading-[0.99] tracking-[-0.045em] text-white">{t('Connaissez votre marge avant d’acheter.')}</h1>
           <p className="hero-in mt-7 max-w-lg text-lg leading-relaxed text-[#D5DCD8] [animation-delay:120ms] sm:text-xl">{t('Flipus trouve les voitures dans six pays, compte tous les frais et vous dit ce qu’il vous restera vraiment.')}</p>
           <div className="hero-in mt-10 flex flex-wrap gap-3 [animation-delay:220ms]">
             <button type="button" onClick={() => onNavigate('/telecharger')} className="btn-main">
@@ -57,11 +63,16 @@ export function HomeHero({ onNavigate }: { onNavigate: (route: AppRoute) => void
         </div>
       </div>
 
-      <ul className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-wrap gap-x-8 gap-y-2 px-5 pb-9 text-sm font-medium text-[#C2CBC6] sm:px-8 sm:text-base lg:justify-between lg:px-10">
-        {COUNTRIES.map((c) => (
-          <li key={c}>{c}</li>
-        ))}
-      </ul>
+      <dl className="wrap relative z-10 pb-10">
+        <div className="grid grid-cols-2 border-t border-white/20 lg:grid-cols-4">
+          {FACTS.map((fact) => (
+            <div key={fact.label} className="flex flex-col-reverse justify-end pr-5 pt-5">
+              <dt className="mt-1 max-w-[15rem] text-sm leading-snug text-[#C2CBC6] sm:text-base">{fact.label}</dt>
+              <dd className="font-display text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">{fact.value}</dd>
+            </div>
+          ))}
+        </div>
+      </dl>
     </section>
   );
 }
