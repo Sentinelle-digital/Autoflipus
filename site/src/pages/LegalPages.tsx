@@ -40,6 +40,10 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
         text: t('La fonction « Près de moi » est facultative, et vous pouvez taper votre ville au lieu de donner votre position. Si vous touchez « Utiliser ma position », Android vous demande l’autorisation de lire votre position approximative. Flipus la lit une seule fois à ce moment-là, l’arrondit à environ un kilomètre et la garde sur votre téléphone. Elle ne nous est jamais envoyée. Elle est effacée quand vous vous déconnectez ou quand vous choisissez « Ne plus filtrer par distance ».'),
       },
       {
+        title: t('La version web : app.flipus.be'),
+        text: t('Elle utilise le même compte et les mêmes données que l’application Android. Quand vous cherchez une voiture, votre recherche est envoyée à notre serveur, hébergé par Fly.io à Francfort, qui lit les sites d’annonces à votre place. Les photos des annonces s’affichent depuis ces sites, qui voient donc votre adresse IP. Si vous vérifiez une plaque néerlandaise, votre navigateur l’envoie directement au registre officiel néerlandais (RDW). Si vous utilisez « Près de moi », votre position reste dans votre navigateur et n’est jamais envoyée.'),
+      },
+      {
         title: t('Pourquoi ces données'),
         text: t('Elles servent à faire fonctionner l’application et à la protéger contre les abus. Elles ne sont ni vendues, ni utilisées pour la publicité. Elles sont gardées tant que votre compte existe, sauf l’empreinte décrite ci-dessous.'),
       },
@@ -62,7 +66,7 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
     sections: [
       {
         title: t('Le site'),
-        text: t('Flipus est une application Android gratuite. Contact : contact@flipus.be. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.'),
+        text: t('Flipus est une application gratuite, sur Android et sur le web. Contact : contact@flipus.be. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.'),
       },
       {
         title: t('Hébergement'),

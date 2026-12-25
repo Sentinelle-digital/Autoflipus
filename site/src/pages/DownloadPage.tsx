@@ -2,6 +2,7 @@ import { t } from '../lib/i18n';
 import { Download } from 'lucide-react';
 import { ASSETS } from '../data/assets';
 import { APK_FACTS, APK_URL } from '../data/android';
+import { WEB_APP_URL } from '../data/webApp';
 import { PageHeaderBlock } from '../components/navigation/PageHierarchyNav';
 
 const STEPS = [
@@ -61,6 +62,12 @@ export function DownloadPage() {
             <DownloadButton />
             <p className="text-base font-semibold text-[#47524C]">{APK_FACTS}</p>
           </div>
+          <p className="mt-6 text-lg text-[#47524C]">
+            {t('Sur iPhone ou sur ordinateur, rien à installer :')}{' '}
+            <a href={WEB_APP_URL} className="font-bold text-[#0B7A52] underline underline-offset-4">
+              {t('ouvrez la version web')}
+            </a>
+          </p>
           <ol className="mt-12 grid gap-4 sm:grid-cols-2">
             {STEPS.map((step, i) => (
               <li key={step.title} className="flex gap-5 rounded-[28px] bg-white p-6 sm:p-8">

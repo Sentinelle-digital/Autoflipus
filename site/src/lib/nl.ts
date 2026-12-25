@@ -83,6 +83,15 @@ export const NL: Record<string, string | undefined> = {
   'Navigation principale': 'Hoofdnavigatie',
   'Télécharger': 'Downloaden',
   'Application': 'App',
+  'Se connecter': 'Inloggen',
+  'Sur iPhone ou sur ordinateur, rien à installer :': 'Op een iPhone of computer hoef je niets te installeren:',
+  'ouvrez la version web': 'open de webversie',
+  'Puis-je utiliser Flipus sur ordinateur ou iPhone ?': 'Kan ik Flipus gebruiken op een computer of iPhone?',
+  'Oui, sur app.flipus.be, avec le même compte et le même stock que sur Android. La version web cherche des annonces en Belgique et aux Pays-Bas. Les alertes arrivent seulement sur un téléphone Android.':
+    'Ja, op app.flipus.be, met hetzelfde account en dezelfde voorraad als op Android. De webversie zoekt advertenties in België en Nederland. Meldingen komen alleen aan op een Android-telefoon.',
+  'La version web : app.flipus.be': 'De webversie: app.flipus.be',
+  'Elle utilise le même compte et les mêmes données que l’application Android. Quand vous cherchez une voiture, votre recherche est envoyée à notre serveur, hébergé par Fly.io à Francfort, qui lit les sites d’annonces à votre place. Les photos des annonces s’affichent depuis ces sites, qui voient donc votre adresse IP. Si vous vérifiez une plaque néerlandaise, votre navigateur l’envoie directement au registre officiel néerlandais (RDW). Si vous utilisez « Près de moi », votre position reste dans votre navigateur et n’est jamais envoyée.':
+    'Ze gebruikt hetzelfde account en dezelfde gegevens als de Android-app. Als je een auto zoekt, gaat je zoekopdracht naar onze server, gehost door Fly.io in Frankfurt, die de advertentiesites voor jou leest. De foto’s van de advertenties worden vanaf die sites geladen, die dus je IP-adres zien. Controleer je een Nederlands kenteken, dan stuurt je browser het rechtstreeks naar het officiële Nederlandse register (RDW). Gebruik je ‘In de buurt’, dan blijft je locatie in je browser en wordt ze nooit verstuurd.',
   'Fermer le menu': 'Menu sluiten',
   'Ouvrir le menu': 'Menu openen',
   'Navigation mobile': 'Mobiele navigatie',
@@ -275,8 +284,8 @@ export const NL: Record<string, string | undefined> = {
     'Een app om auto’s te kopen en te verkopen. Hij zoekt advertenties in zes landen, berekent je marge met alle kosten, helpt je verdachte advertenties te herkennen en volgt je voorraad op.',
   'Comment installer Flipus ?': 'Hoe installeer ik Flipus?',
   'Quand pourrai-je l’utiliser ?': 'Wanneer kan ik hem gebruiken?',
-  'Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas sur le Play Store, ni sur iPhone.':
-    'Open op een Android-telefoon de pagina Downloaden en volg de vier stappen. Flipus staat niet in de Play Store en is er niet voor iPhone.',
+  'Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas sur le Play Store. Sur iPhone ou sur ordinateur, utilisez la version web, sans rien installer : app.flipus.be.':
+    'Open op een Android-telefoon de pagina Downloaden en volg de vier stappen. Flipus staat niet in de Play Store. Op een iPhone of computer gebruik je de webversie, zonder iets te installeren: app.flipus.be.',
   'Le téléchargement est fermé pour le moment.': 'De download is voorlopig gesloten.',
   'Dans quels pays cherche Flipus ?': 'In welke landen zoekt Flipus?',
   'En Belgique, aux Pays-Bas, au Luxembourg, en France, en Allemagne et en Espagne. Les annonces affichées dépendent des sites disponibles au moment de votre recherche.':
@@ -687,8 +696,8 @@ export const NL: Record<string, string | undefined> = {
   'Vous pouvez demander à voir, corriger, récupérer ou effacer vos données, ou supprimer votre compte. La suppression se fait dans l’application, onglet Compte. Vous pouvez aussi tout demander à contact@flipus.be depuis l’adresse de votre compte. Nous répondons dans un délai d’un mois. Vous pouvez aussi vous adresser à l’Autorité de protection des données, en Belgique.':
     'Je kunt vragen om je gegevens in te zien, te verbeteren, op te halen of te wissen, of je account verwijderen. Verwijderen doe je in de app, op het tabblad Account. Je kunt ook alles vragen via contact@flipus.be, vanaf het adres van je account. We antwoorden binnen een maand. Je kunt ook terecht bij de Gegevensbeschermingsautoriteit in België.',
   'Le site': 'De site',
-  'Flipus est une application Android gratuite. Contact : contact@flipus.be. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.':
-    'Flipus is een gratis Android-app. Contact: contact@flipus.be. Er is nog geen bedrijf opgericht en op deze site wordt niets verkocht. De identiteit en de contactgegevens van de uitgever worden hier gepubliceerd voor er iets wordt verkocht.',
+  'Flipus est une application gratuite, sur Android et sur le web. Contact : contact@flipus.be. Aucune société n’est encore créée, et rien n’est vendu sur ce site. L’identité et les coordonnées de l’éditeur seront publiées ici avant toute vente.':
+    'Flipus is een gratis app, op Android en op het web. Contact: contact@flipus.be. Er is nog geen bedrijf opgericht en op deze site wordt niets verkocht. De identiteit en de contactgegevens van de uitgever worden hier gepubliceerd voor er iets wordt verkocht.',
   'Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis (cloudflare.com).':
     'Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, Verenigde Staten (cloudflare.com).',
   'Marques et images': 'Merken en beelden',

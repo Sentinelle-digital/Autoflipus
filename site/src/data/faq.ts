@@ -18,8 +18,14 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'access',
     question: ANDROID_OPEN ? t('Comment installer Flipus ?') : t('Quand pourrai-je l’utiliser ?'),
     answer: ANDROID_OPEN
-      ? t('Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas sur le Play Store, ni sur iPhone.')
+      ? t('Sur un téléphone Android, ouvrez la page Télécharger et suivez les quatre étapes. Flipus n’est pas sur le Play Store. Sur iPhone ou sur ordinateur, utilisez la version web, sans rien installer : app.flipus.be.')
       : t('Le téléchargement est fermé pour le moment.'),
+  },
+  {
+    id: 'web',
+    question: t('Puis-je utiliser Flipus sur ordinateur ou iPhone ?'),
+    answer:
+      t('Oui, sur app.flipus.be, avec le même compte et le même stock que sur Android. La version web cherche des annonces en Belgique et aux Pays-Bas. Les alertes arrivent seulement sur un téléphone Android.'),
   },
   {
     id: 'countries',

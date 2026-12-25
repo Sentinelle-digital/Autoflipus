@@ -5,6 +5,7 @@ import { setMenuOpen } from '../../lib/menu';
 import { Lazy3D } from '../three/Lazy3D';
 import { Burger3D } from './Burger3D';
 import { ANDROID_OPEN } from '../../data/android';
+import { WEB_APP_URL } from '../../data/webApp';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
 
 const FooterScene3D = lazy(() => import('../three/FooterScene3D'));
@@ -150,6 +151,12 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <LanguageSwitch route={currentRoute} />
+          <a
+            href={WEB_APP_URL}
+            className="hidden h-12 items-center rounded-full border border-white/25 px-5 text-base font-bold whitespace-nowrap text-white transition-colors hover:border-white/60 xl:inline-flex"
+          >
+            {t('Se connecter')}
+          </a>
           <button
             type="button"
             onClick={() => onOpenModal('discover')}
@@ -194,16 +201,21 @@ export function Header({ currentRoute, onNavigate, onOpenModal }: HeaderProps) {
                 );
               })}
             </nav>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onOpenModal('discover');
-              }}
-              className="btn-main mt-6 w-full sm:w-auto sm:self-start"
-            >
-              {ANDROID_OPEN ? t('Télécharger') : t('Application')}
-            </button>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenModal('discover');
+                }}
+                className="btn-main flex-1 sm:flex-none"
+              >
+                {ANDROID_OPEN ? t('Télécharger') : t('Application')}
+              </button>
+              <a href={WEB_APP_URL} className="btn-ghost flex-1 sm:flex-none">
+                {t('Se connecter')}
+              </a>
+            </div>
             <div className="relative mx-[calc(50%-50vw)] mt-auto h-[200px] shrink-0 lg:h-[240px]">
               <Lazy3D
                 className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
