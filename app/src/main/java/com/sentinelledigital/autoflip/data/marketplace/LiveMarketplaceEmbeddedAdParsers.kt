@@ -277,6 +277,7 @@ internal object LiveMarketplaceEmbeddedAdParsers {
             .firstNotNullOfOrNull { el -> LiveMarketplaceFetcher.extractJsonImageField(el, url.ifBlank { baseUrl }).takeIf(String::isNotBlank) }.orEmpty()
         val locationObj = obj.obj("location")
         val location = locationObj?.str("city").orEmpty()
+            .ifBlank { locationObj?.str("cityName").orEmpty() } // 2ememain, 2dehands, Marktplaats
             .ifBlank { locationObj?.str("name").orEmpty() }
             .ifBlank { locationObj?.str("town").orEmpty() }
             .ifBlank { jsonStringOf(obj["city"]) }

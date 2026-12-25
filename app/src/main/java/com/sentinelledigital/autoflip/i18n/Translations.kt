@@ -63,7 +63,8 @@ class TextCatalogue(val entries: List<Pair<String, String>>) {
     }
 
     private val exact = entries.filterNot { PLACEHOLDER in it.first }.associate { plain(it.first) to it.second }
-    private val capitals = exact.entries.associate { it.key.uppercase(Locale.FRENCH) to it.value }
+    /** Not for two letters: "LU" is Luxembourg, not the "Lu" button. */
+    private val capitals = exact.entries.filter { it.key.length > 2 }.associate { it.key.uppercase(Locale.FRENCH) to it.value }
     private val templates = entries.filter { PLACEHOLDER in it.first }
         .map { Template(plain(it.first), it.second) }
         .sortedByDescending { it.weight }

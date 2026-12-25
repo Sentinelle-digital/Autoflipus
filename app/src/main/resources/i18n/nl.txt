@@ -1913,9 +1913,6 @@ Merk of model: Audi, RS3, Golf…
 Trouver
 Zoeken
 
-Marques & modèles (liste complète)
-Merken & modellen (volledige lijst)
-
 Prix · ≤ {} €
 Prijs · ≤ {} €
 
@@ -1996,9 +1993,6 @@ Aan • elke nieuwe advertentie gaat naar je voorraad
 
 Off • les nouvelles annonces restent dans Sourcing
 Uit • nieuwe advertenties blijven in Sourcing
-
-Masquer les options
-Opties verbergen
 
 Recherche en cours sur les sites partenaires…
 Bezig met zoeken op de partnersites…
@@ -2115,18 +2109,6 @@ Je volgt deze zoekopdracht al. Tik op de knop om ze opnieuw naar de server te st
 
 Reçois une notification dès qu'une nouvelle annonce sort pour cette recherche.
 Krijg een melding zodra er een nieuwe advertentie voor deze zoekopdracht verschijnt.
-
-L'alerte garde la recherche, le pays, le prix, l'année, les km, le carburant et la boîte. Le type de vendeur, le type de véhicule et la norme Euro ne comptent pas.
-De melding onthoudt je zoekwoord, land, prijs, jaar, km, brandstof en versnellingsbak. Soort verkoper, soort voertuig en euronorm tellen niet mee.
-
-Les notifications sont bloquées : autorise-les dans Paramètres Android > Applications > Flipus.
-Meldingen zijn geblokkeerd: sta ze toe in Android-instellingen > Apps > Flipus.
-
-Fermer mes alertes
-Mijn meldingen sluiten
-
-Voir et régler mes alertes
-Mijn meldingen bekijken en instellen
 
 ## ui/screens/SavedSearchesSection.kt
 
@@ -2552,9 +2534,6 @@ Gerealiseerde winst
 
 Ta prochaine bonne affaire t'attend.
 Je volgende goede deal wacht op je.
-
-On fouille les annonces de 6 pays, on calcule tes frais et on te sort les meilleurs plans.
-We doorzoeken advertenties in 6 landen, berekenen je kosten en tonen je de beste deals.
 
 Colle le lien d'une annonce ou envoie une capture d'écran : l'IA lit le véhicule, le prix et les signes d'arnaque.
 Plak de link van een advertentie of stuur een schermafbeelding: de AI leest het voertuig, de prijs en tekenen van oplichting.
@@ -5261,3 +5240,171 @@ log opnieuw in
 
 limite d'analyses atteinte
 limiet voor analyses bereikt
+
+Déverrouille pour ouvrir ton stock et tes marges.
+Ontgrendel om je voorraad en marges te openen.
+
+Flipus est verrouillé
+Flipus is vergrendeld
+
+Utilise l'empreinte ou le code de ton téléphone.
+Gebruik de vingerafdruk of code van je telefoon.
+
+Déverrouiller
+Ontgrendelen
+
+Position introuvable. Active la localisation du téléphone ou tape ta ville.
+Locatie niet gevonden. Zet de locatie van je telefoon aan of typ je stad.
+
+Position refusée. Tape ta ville, ça marche aussi bien.
+Locatie geweigerd. Typ je stad, dat werkt even goed.
+
+Près de moi
+In mijn buurt
+
+Ma position
+Mijn locatie
+
+Vois d'abord les voitures les plus proches, avec la distance à vol d'oiseau.
+Zie eerst de dichtstbijzijnde auto's, met de afstand in vogelvlucht.
+
+Ta ville
+Je stad
+
+Recherche de ta position…
+Je locatie wordt gezocht…
+
+Utiliser ma position
+Mijn locatie gebruiken
+
+Position approximative, lue une seule fois. Elle reste sur ton téléphone.
+Locatie bij benadering, één keer gelezen. Ze blijft op je telefoon.
+
+Ouvrir les réglages Android
+Android-instellingen openen
+
+Départ :
+Vertrek:
+
+Voir les annonces proches
+Advertenties in de buurt tonen
+
+Ne plus filtrer par distance
+Niet meer op afstand filteren
+
+Trouver une voiture
+Een auto vinden
+
+23 sites, 6 pays, en direct
+23 sites, 6 landen, live
+
+Filtres · {#}
+Filters · {#}
+
+Filtres
+Filters
+
+Marques et modèles
+Merken en modellen
+
+{#} annonce(s) à moins de {#} km
+{#} advertentie(s) binnen {#} km
+
+Cacher les {#} annonce(s) sans ville connue
+{#} advertentie(s) zonder bekende stad verbergen
+
+Voir aussi {#} annonce(s) sans ville connue
+Ook {#} advertentie(s) zonder bekende stad tonen
+
+Rien à moins de {#} km
+Niets binnen {#} km
+
+Agrandis la distance dans « Près de moi » ou regarde les annonces sans ville.
+Vergroot de afstand in ‘In mijn buurt’ of bekijk de advertenties zonder stad.
+
+Tout effacer
+Alles wissen
+
+Pays
+Land
+
+Type de véhicule
+Type voertuig
+
+Moins de filtres
+Minder filters
+
+Plus de filtres
+Meer filters
+
+Voir les annonces
+Advertenties tonen
+
+Sécurité et autorisations
+Beveiliging en machtigingen
+
+Verrouiller Flipus
+Flipus vergrendelen
+
+Demande ton empreinte ou ton code à l'ouverture.
+Vraagt je vingerafdruk of code bij het openen.
+
+Mets d'abord un code ou une empreinte sur ton téléphone.
+Stel eerst een code of vingerafdruk in op je telefoon.
+
+Notifications
+Meldingen
+
+Autorisées
+Toegestaan
+
+Bloquées
+Geblokkeerd
+
+Pour te prévenir d'une nouvelle annonce ou d'une baisse de prix.
+Om je te verwittigen bij een nieuwe advertentie of een prijsdaling.
+
+Position approximative
+Locatie bij benadering
+
+Autorisée
+Toegestaan
+
+Non utilisée
+Niet gebruikt
+
+Seulement pour « Près de moi ». Elle reste sur ton téléphone.
+Alleen voor ‘In mijn buurt’. Ze blijft op je telefoon.
+
+Flipus ne demande ni tes contacts, ni tes photos, ni ton micro.
+Flipus vraagt geen toegang tot je contacten, foto's of microfoon.
+
+Régler
+Instellen
+
+Mes alertes
+Mijn meldingen
+
+L'alerte garde la recherche, le pays, le prix, l'année, les km, le carburant et la boîte. Le type de vendeur, le type de véhicule, la norme Euro et la distance ne comptent pas.
+De melding bewaart de zoekopdracht, het land, de prijs, het jaar, de km, de brandstof en de versnellingsbak. Type verkoper, type voertuig, Euronorm en afstand tellen niet mee.
+
+Les notifications sont bloquées : tu ne verras les nouvelles annonces que dans l'appli.
+Meldingen zijn geblokkeerd: je ziet nieuwe advertenties alleen in de app.
+
+Autoriser les notifications
+Meldingen toestaan
+
+Dossiers en cours
+Lopende dossiers
+
+Quelle voiture cherches-tu ?
+Welke auto zoek je?
+
+23 sites dans 6 pays, frais compris, les meilleurs plans d'abord.
+23 sites in 6 landen, kosten inbegrepen, de beste deals eerst.
+
+Calculer
+Berekenen
+
+Liste des villes : GeoNames.org (CC BY 4.0)
+Stedenlijst: GeoNames.org (CC BY 4.0)

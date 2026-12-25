@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip.ui.components
 
+import androidx.compose.ui.graphics.SolidColor
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -97,6 +98,9 @@ import com.sentinelledigital.autoflip.ui.theme.TextMuted
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
 import com.sentinelledigital.autoflip.ui.theme.TextSecondary
 
+/** Cards are a touch lighter at the top, as if lit from above. */
+internal val CardBrush = Brush.verticalGradient(listOf(Color(0xFF1A1E25), TerminalCard))
+
 @Composable
 fun TerminalCardContainer(
     modifier: Modifier = Modifier,
@@ -105,14 +109,14 @@ fun TerminalCardContainer(
     sheenPhase: Float? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    // Clean premium card: 18dp radius, surface #1A1D23, hairline border, no shadow.
+    // Clean premium card: 18dp radius, surface lit from above, hairline border, no shadow.
     val shape = RoundedCornerShape(18.dp)
     val effectiveBorder = if (borderColor == TerminalBorder) TerminalBorder else borderColor.copy(alpha = minOf(borderColor.alpha, 0.4f))
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (containerColor == TerminalCard) TerminalCard else containerColor)
+            .background(if (containerColor == TerminalCard) CardBrush else SolidColor(containerColor))
             .border(1.dp, effectiveBorder, shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
