@@ -34,6 +34,19 @@ async def delete_account(request: Request, authorization: str | None = Header(de
     return Response(status_code=204)
 
 
+@router.post("/sign-out-everywhere", status_code=204)
+async def sign_out_everywhere(request: Request, authorization: str | None = Header(default=None)) -> Response:
+    """Close every session of the signed-in account, this one included."""
+    runtime = request.app.state.runtime
+    uid = await authenticated_uid(runtime, authorization)
+    try:
+        await runtime.account_deletion.sign_out_everywhere(uid)
+    except AccountDeletionError as exc:
+        logger.warning("sign_out_failed", extra={"event": "sign_out_failed", "error": str(exc)[:200]})
+        raise HTTPException(status_code=503, detail="sign_out_failed") from exc
+    return Response(status_code=204)
+
+
 @router.post("/trial")
 async def start_trial(request: Request, authorization: str | None = Header(default=None)) -> dict[str, Any]:
     """Give the free Pro days, or the end date they already have. Safe to call again."""

@@ -7,6 +7,11 @@ export interface Account {
   name: string;
   email: string;
   emailVerified: boolean;
+  photoUrl?: string;
+  createdAt?: string;
+  lastSignInAt?: string;
+  google: boolean;
+  password: boolean;
 }
 
 export type Plan = 'FREE' | 'PRO' | 'BUSINESS';
@@ -59,6 +64,18 @@ export interface AlertEvent {
   created_at: string;
 }
 
+/** A line of the inspection list, shared with the phone. */
+export interface VehicleCheck {
+  checkKey: string;
+  completed: boolean;
+}
+
+export interface Note {
+  id: string;
+  content: string;
+  createdAtMs: number;
+}
+
 /** Error with a code the screens know (see `lib/errors.ts`). */
 export class ServiceError extends Error {
   constructor(readonly code: string) {
@@ -77,10 +94,20 @@ export interface Services {
   signOut(): Promise<void>;
   /** Asks for the sign-in again, which must come before the account is erased. */
   confirmIdentity(password?: string): Promise<void>;
-  usesPassword(): boolean;
   deleteAccount(): Promise<void>;
+  /** Changes the password, or adds one to an account made with Google. */
+  setPassword(password: string): Promise<void>;
+  linkGoogle(): Promise<void>;
+  /** The address changes once the link sent to the new one is opened. */
+  changeEmail(email: string): Promise<void>;
+  signOutEverywhere(): Promise<void>;
+  /** Everything Flipus keeps about this account, as the person may ask for it. */
+  exportData(): Promise<Record<string, unknown>>;
 
   entitlement(): Promise<Entitlement>;
+  /** Is Pro on sale for this account, and did it ask to be told? */
+  proStatus(): Promise<{ open: boolean; reserved: boolean }>;
+  reservePro(): Promise<void>;
   watchSettings(onChange: (settings: Settings) => void): () => void;
   saveSettings(settings: Settings): Promise<void>;
   watchVehicles(onChange: (vehicles: Vehicle[]) => void, onError: () => void): () => void;
@@ -90,6 +117,11 @@ export interface Services {
   deleteVehicle(id: string): Promise<void>;
   addExpense(vehicleId: string, label: string, amount: number): Promise<void>;
   deleteExpense(id: string): Promise<void>;
+  watchChecks(vehicleId: string, onChange: (checks: VehicleCheck[]) => void, onError: () => void): () => void;
+  setCheck(vehicleId: string, checkKey: string, label: string, completed: boolean): Promise<void>;
+  watchNotes(vehicleId: string, onChange: (notes: Note[]) => void, onError: () => void): () => void;
+  addNote(vehicleId: string, content: string): Promise<void>;
+  deleteNote(id: string): Promise<void>;
 
   search(filters: Filters, signal: AbortSignal): Promise<SearchAnswer>;
   alerts(): Promise<Alert[]>;

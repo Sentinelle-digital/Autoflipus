@@ -192,12 +192,20 @@ function Pipeline({ cars }: { cars: Car[] }) {
 
 /** Same scale for every car, so the bars compare; the figures stay readable without them. */
 function Margins({ cars, onOpen }: { cars: Car[]; onOpen: (id: string) => void }) {
-  const { go } = useSession();
+  const { go, settings } = useSession();
   const top = cars.filter((car) => car.vehicle.crmStatus !== 'ABANDONED').sort(byMargin).slice(0, 6);
   const most = Math.max(1, ...top.map((car) => Math.abs(marginOf(car))));
+  const open = cars.filter((car) => groupOf(car.vehicle.crmStatus) !== 'Archivé');
+  const reached = open.filter((car) => Math.round(car.report.roiPercent) >= settings.targetMarginPercent).length;
   if (!top.length) return null;
   return (
     <Section title={t('Marge par voiture')} action={<More label={t('Comparer')} onClick={() => go('/stock')} />}>
+      {open.length > 0 && (
+        <p className="-mt-2 mb-3 text-mist">
+          {t('{count} sur {total} atteignent ta marge visée de {percent} %.', { count: reached, total: open.length, percent: settings.targetMarginPercent })}{' '}
+          <button type="button" className="underline hover:text-ivory" onClick={() => go('/compte/preferences')}>{t('Changer')}</button>
+        </p>
+      )}
       <ul className="space-y-1">
         {top.map((car) => {
           const margin = marginOf(car);
@@ -333,7 +341,7 @@ function Watch() {
   return (
     <Section title={t('Surveillance')} action={!free && <More label={t('Gérer')} onClick={() => go('/alertes')} />}>
       <div className="panel divide-y divide-line">
-        {free && <Door title={t('Sois prévenu avant les autres')} text={t('Avec Pro, tes alertes arrivent sur ton téléphone.')} onClick={() => go('/compte')} />}
+        {free && <Door title={t('Sois prévenu avant les autres')} text={t('Avec Pro, tes alertes arrivent sur ton téléphone.')} onClick={() => go('/compte/forfait')} />}
         {failed && <p className="p-5 text-mist">{t('Tes alertes ne se chargent pas pour le moment.')}</p>}
         {alerts && !running.length && <Door icon={<Plus className="size-5" aria-hidden />} title={t('Créer une alerte')} text={t('Fais une recherche, puis touche « M’alerter ».')} onClick={() => go('/recherche')} />}
         {running.slice(0, 3).map((alert) => (

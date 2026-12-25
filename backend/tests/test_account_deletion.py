@@ -1,4 +1,5 @@
 import json
+import time
 
 import httpx
 import pytest
@@ -25,6 +26,7 @@ class FakeGoogle:
         self.rules: dict[str, dict] = {}
         self.refuse = ""
         self.steps: list[str] = []
+        self.valid_since: dict[str, str] = {}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
@@ -35,6 +37,9 @@ class FakeGoogle:
         if path == "projects/demo-project/accounts:lookup":
             uid = body["localId"][0]
             return httpx.Response(200, json={"users": [{"localId": uid}]} if uid in self.accounts else {})
+        if path == "projects/demo-project/accounts:update":
+            self.valid_since[body["localId"]] = body["validSince"]
+            return httpx.Response(200, json={"localId": body["localId"]})
         if path == "projects/demo-project/accounts:delete":
             self.steps.append("sign-in")
             self.accounts.remove(body["localId"])
@@ -211,3 +216,22 @@ def test_deletion_works_without_any_payment_setup(tmp_path):
         assert client.delete("/v1/account", headers=HEADERS).status_code == 204
     assert world.of(UID) == set() and UID not in world.google.accounts
     assert world.shop.stripe.calls == []
+
+
+def test_sign_out_everywhere_closes_the_sessions_of_this_account_only(tmp_path):
+    world = World(tmp_path)
+    world.add_user(UID)
+    before = int(time.time())
+    with TestClient(world.app) as client:
+        wait_ready(client)
+        url = "/v1/account/sign-out-everywhere"
+        assert client.post(url).status_code == 401
+        assert client.post(url, headers={**HEADERS, "Authorization": "Bearer bad"}).status_code == 401
+        assert world.google.valid_since == {}
+        assert client.post(url, headers=HEADERS).status_code == 204
+        assert list(world.google.valid_since) == [UID]
+        assert before <= int(world.google.valid_since[UID]) <= time.time()
+        world.google.refuse = "accounts:update"
+        answer = client.post(url, headers=HEADERS)
+        assert (answer.status_code, answer.json()["detail"]) == (503, "sign_out_failed")
+    assert UID in world.google.accounts and world.of(UID)

@@ -1,10 +1,11 @@
 import { services } from '@services';
 import { Bell, CarFront, IdCard, LayoutGrid, MailWarning, Search, Settings2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Spinner, useAction } from './components/ui';
-import { SessionContext, type Page, type Session } from './lib/context';
+import { Avatar, Spinner, useAction } from './components/ui';
+import { ACCOUNT_PATHS, SessionContext, type AccountPath, type Page, type Session } from './lib/context';
 import { toCars, type Group } from './lib/cars';
 import { t } from './lib/i18n';
+import { PLAN_NAMES } from './lib/plans';
 import { NO_FILTERS, type Filters } from './lib/search';
 import type { Expense, Vehicle } from './lib/vehicle';
 import { AccountPage } from './pages/AccountPage';
@@ -25,7 +26,12 @@ const NAV: { page: Page; label: string; icon: typeof Search }[] = [
   { page: '/compte', label: 'Compte', icon: Settings2 },
 ];
 
-const pageOf = (path: string): Page => NAV.find((item) => item.page === path)?.page ?? '/';
+const PAGES: Page[] = [...NAV.map((item) => item.page), ...ACCOUNT_PATHS];
+const pageOf = (path: string): Page => PAGES.find((page) => page === path) ?? '/';
+/** The entry of the menu a page belongs to. */
+const sectionOf = (page: Page): Page => (page.startsWith('/compte') ? '/compte' : page);
+
+const isAccount = (page: Page): page is AccountPath => sectionOf(page) === '/compte';
 
 function usePage(): [Page, (page: Page) => void] {
   const [page, setPage] = useState(() => pageOf(location.pathname));
@@ -85,6 +91,7 @@ function Home({ account }: { account: Account }) {
     return () => stops.forEach((stop) => stop());
   }, [reloadEntitlement]);
 
+  const name = settings.displayName || account.name || account.email;
   const session = useMemo<Session | undefined>(
     () => entitlement && {
       account, entitlement, reloadEntitlement, settings, vehicles, stockError, expenses, cars,
@@ -97,11 +104,11 @@ function Home({ account }: { account: Account }) {
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line px-4 py-7 lg:flex">
         <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="mb-9 ml-3 h-13 w-auto self-start" />
-        <Navigation page={page} go={go} />
+        <Navigation page={sectionOf(page)} go={go} />
         <button type="button" onClick={() => go('/compte')} className="mt-auto flex items-center gap-3 rounded-[0.625rem] border-t border-line px-3 pt-5 pb-1 text-left">
-          <Initial name={settings.displayName || account.name || account.email} />
+          <Avatar name={name} photoUrl={account.photoUrl} />
           <span className="min-w-0">
-            <span className="block truncate font-semibold">{settings.displayName || account.name || account.email}</span>
+            <span className="block truncate font-semibold">{name}</span>
             <span className="block text-sm text-muted">{entitlement && t(PLAN_NAMES[entitlement.plan])}</span>
           </span>
         </button>
@@ -109,7 +116,7 @@ function Home({ account }: { account: Account }) {
       <main className="mx-auto w-full max-w-[84rem] px-4 pt-4 pb-28 sm:px-6 lg:px-10 lg:py-9">
         <div className="mb-6 flex items-center justify-between lg:hidden">
           <img src="/logo-flipus.webp" alt="Flipus" width={400} height={194} className="h-10 w-auto" />
-          <button type="button" onClick={() => go('/compte')} aria-label={t('Compte')}><Initial name={settings.displayName || account.name || account.email} /></button>
+          <button type="button" onClick={() => go('/compte')} aria-label={t('Compte')}><Avatar name={name} photoUrl={account.photoUrl} /></button>
         </div>
         {session ? (
           <SessionContext value={session}>
@@ -120,23 +127,17 @@ function Home({ account }: { account: Account }) {
             {page === '/stock' && <StockPage />}
             {page === '/alertes' && <AlertsPage />}
             {page === '/plaque' && <PlatePage />}
-            {page === '/compte' && <AccountPage />}
+            {isAccount(page) && <AccountPage path={page} />}
           </SessionContext>
         ) : (
           <div className="grid h-60 place-items-center text-mojito" role="status" aria-label={t('Chargement')}><Spinner /></div>
         )}
       </main>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-obsidian/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-        <Navigation page={page} go={go} />
+        <Navigation page={sectionOf(page)} go={go} />
       </div>
     </div>
   );
-}
-
-const PLAN_NAMES = { FREE: 'Gratuit', PRO: 'Pro', BUSINESS: 'Business' } as const;
-
-function Initial({ name }: { name: string }) {
-  return <span className="grid size-10 shrink-0 place-items-center rounded-[0.625rem] bg-raised font-display font-semibold uppercase" aria-hidden>{name.trim().charAt(0)}</span>;
 }
 
 function Navigation({ page, go }: { page: Page; go: (page: Page) => void }) {

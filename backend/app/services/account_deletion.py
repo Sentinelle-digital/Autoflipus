@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 from urllib.parse import quote
 
@@ -114,6 +115,15 @@ class AccountDeletionService:
                 "alert_rules": rules,
                 "documents": documents,
             },
+        )
+
+    async def sign_out_everywhere(self, uid: str) -> None:
+        """No device can renew its sign-in after this; the pass it already holds lasts an hour at most."""
+        project_id = await self._project_id()
+        await self._google(
+            "POST",
+            f"{self._identity_api}/projects/{quote(project_id, safe='')}/accounts:update",
+            json={"localId": uid, "validSince": str(int(time.time()))},
         )
 
     async def _delete_alert_rules(self, uid: str) -> int:

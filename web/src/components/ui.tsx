@@ -15,6 +15,18 @@ export function PageTitle({ title, children }: { title: string; children?: React
   );
 }
 
+/** The Google photo of the account, else the first letter of the name. */
+export function Avatar({ name, photoUrl, large }: { name: string; photoUrl?: string; large?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-[0.625rem] bg-raised font-display font-semibold uppercase ${large ? 'size-18 text-3xl' : 'size-10'}`} aria-hidden>
+      {photoUrl?.startsWith('https://') && !failed
+        ? <img src={photoUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="size-full object-cover" />
+        : name.trim().charAt(0)}
+    </span>
+  );
+}
+
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error'; children: ReactNode }) {
   return (
     <div
