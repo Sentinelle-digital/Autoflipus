@@ -38,7 +38,7 @@ Mise à jour : 25 décembre 2026. Couvre l'application Android, le serveur, les 
 - Alertes : seul le propriétaire peut lire, modifier ou supprimer les siennes ; le forfait est revérifié à l'envoi.
 - Paiement : signature des webhooks Stripe vérifiée, et seul le serveur écrit le forfait.
 - Suppression de compte : abonnement, alertes, données et connexion effacés par le serveur.
-- FastAPI 0.121.3 / Starlette 0.50.0 (CVE-2025-54121, CVE-2025-62727).
+- FastAPI 0.168.4 / Starlette 1.11.2, sans faille connue au 25 décembre 2026.
 
 **Publication**
 - La version publiée est un build release signé avec une clé privée, gardée dans les secrets GitHub.
@@ -54,5 +54,4 @@ Mise à jour : 25 décembre 2026. Couvre l'application Android, le serveur, les 
   annonces publiques et à l'état des sources ; les alertes et le compte exigent en plus un jeton Firebase.
 - **Annonces partagées** : `autoflip_listings` est lisible par tout compte connecté. Le miroir n'est pas activé
   sur le serveur en ligne.
-- **Dépendances du serveur** : `pytest` (tests seulement) a une mise à jour en attente.
 - **Obfuscation R8** : désactivée ; à activer avec des règles de conservation et un test du build release.
