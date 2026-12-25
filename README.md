@@ -6,18 +6,19 @@
 
 **L'application Android pour acheter et revendre des véhicules d'occasion** en Belgique, aux Pays-Bas, au Luxembourg, en France, en Allemagne et en Espagne.
 
-Une seule recherche, six pays. Flipus calcule ta marge, signale les annonces louches et te prévient quand une nouvelle annonce correspond à ta recherche.
+Une seule recherche, neuf pays : les six ci-dessus pour acheter et revendre, plus l'Italie, l'Autriche et le Portugal pour acheter. Flipus calcule ta marge, signale les annonces louches et te prévient quand une nouvelle annonce correspond à ta recherche.
 
 **[Site web](https://flipus.be)** · **[Télécharger pour Android](https://flipus.be/telecharger)** · [Dernier APK](https://github.com/Sentinelle-digital/Autoflipus/releases/tag/latest-apk) · [Confidentialité](https://flipus.be/confidentialite)
 
 > Anciennement « AutoFlip Pro ». L'ancien nom reste dans le code (package `com.sentinelledigital.autoflip`, variables `AUTOFLIP_*`).
 
-## État au 24 décembre 2026
+## État au 25 décembre 2026
 
 | Élément | État |
 |---|---|
 | Application Android | En ligne, téléchargement public et gratuit (Android 7 ou plus récent) |
 | Site [flipus.be](https://flipus.be) | En ligne |
+| Version web [app.flipus.be](https://app.flipus.be) | En ligne, même compte et même stock que le téléphone |
 | Serveur d'alertes | En ligne sur Fly.io |
 | Essai Pro | 14 jours offerts à chaque nouveau compte, sans carte. Tant que Pro n'est pas en vente, l'essai ne s'arrête pas |
 | Vente de Pro | Codée et testable avec Stripe, **pas encore ouverte** : on peut réserver Pro dans l'application |
@@ -28,7 +29,7 @@ Une seule recherche, six pays. Flipus calcule ta marge, signale les annonces lou
 ## Ce que fait l'application
 
 **Trouver**
-- Une seule recherche pour six pays : voitures, motos, utilitaires, camions, camping-cars et autres.
+- Une seule recherche pour neuf pays : voitures, motos, utilitaires, camions, camping-cars et autres.
 - Filtres de prix, année, kilométrage, carburant et boîte.
 - Chaînes Telegram publiques ajoutées par l'utilisateur, et annonces partagées ou collées depuis WhatsApp et Facebook.
 - Catalogue intégré : 164 marques, 2 459 modèles, 3 937 générations.
@@ -73,7 +74,7 @@ Détails : [MONETIZATION.md](MONETIZATION.md).
 
 ## D'où viennent les annonces
 
-De sites d'annonces publics, dans les six pays. Un site qui refuse l'application est retiré, sans contourner son refus. Un site peut changer ses pages et cesser de répondre : l'état de chacun se voit dans « Sources actives », dans l'application. Flipus est indépendant de ces sites.
+De sites d'annonces publics, dans les neuf pays. Un site qui refuse l'application est retiré, sans contourner son refus. Un site peut changer ses pages et cesser de répondre : l'état de chacun se voit dans « Sources actives », dans l'application. Flipus est indépendant de ces sites.
 
 ---
 
@@ -85,6 +86,7 @@ De sites d'annonces publics, dans les six pays. Un site qui refuse l'application
 |---|---|
 | `app/` | Application Android (Kotlin, Jetpack Compose) |
 | `backend/` | Serveur d'alertes, de paiement et de comptes (Python, FastAPI) |
+| `web/` | Version web, app.flipus.be (React, TypeScript) |
 | `catalog/` | Catalogue de véhicules et script qui le génère |
 | `firestore.rules`, `firestore.test.js` | Règles d'accès Firestore et leurs tests |
 | `.github/workflows/` | Tests, publication de l'APK, déploiement du serveur |
@@ -93,6 +95,7 @@ De sites d'annonces publics, dans les six pays. Un site qui refuse l'application
 | Document | Sujet |
 |---|---|
 | [backend/README.md](backend/README.md) | Serveur : API, déploiement, configuration, paiements |
+| [web/README.md](web/README.md) | Version web : fonctions, commandes, mode démo |
 | [CHECKLIST.md](CHECKLIST.md) | Ce qui est fait et ce qui reste |
 | [MONETIZATION.md](MONETIZATION.md) | Forfaits, essai, paiement et contrôles |
 | [SECURITY.md](SECURITY.md) | Protections en place et risques connus |
@@ -107,6 +110,7 @@ De sites d'annonces publics, dans les six pays. Un site qui refuse l'application
 | Android | `minSdk 24`, `targetSdk 36`, `compileSdk 36.1` |
 | Compte et données | Firebase Auth, Firestore, Cloud Messaging, App Check |
 | Serveur | Python 3.12, FastAPI, SQLite, httpx, sur Fly.io |
+| Version web | React, Vite, TypeScript, sur Cloudflare Pages |
 | Paiement | Stripe |
 | Build | Gradle 9.3.1, AGP 9.1.1, JDK 21, GitHub Actions |
 
@@ -119,7 +123,7 @@ app/src/main/java/com/sentinelledigital/autoflip/
 └── worker/      # veille en arrière-plan
 ```
 
-L'interface observe `AutoFlipViewModel`, qui appelle les moteurs de `domain/` et enregistre via `AutoFlipDataSource` : fichier local chiffré sans compte, Firestore avec un compte. Les recherches partent du téléphone vers les sites. Le serveur ne sert qu'aux alertes, à l'essai, aux paiements et à la suppression de compte.
+L'interface observe `AutoFlipViewModel`, qui appelle les moteurs de `domain/` et enregistre via `AutoFlipDataSource` : fichier local chiffré sans compte, Firestore avec un compte. Les recherches partent du téléphone vers les sites. Le serveur sert aux alertes, à l'essai, aux paiements, à la suppression de compte et aux recherches de la version web.
 
 Conventions : code en anglais, textes affichés en français, traduction néerlandaise dans `app/src/main/resources/i18n/nl.txt` (un test échoue s'il manque un texte d'écran), règles chiffrées dans `domain/` et jamais dans les écrans.
 
@@ -129,7 +133,9 @@ Prérequis : JDK 21, Android SDK (plateforme 36.1) et un `app/google-services.js
 
 ```bash
 cp .env.example .env
-base64 -d debug.keystore.base64 > debug.keystore
+# Clé de test propre à ta machine, jamais versionnée
+keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android \
+  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 ./gradlew testDebugUnitTest assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -145,11 +151,14 @@ Le serveur se lance à part : voir [backend/README.md](backend/README.md).
 
 ## Tests
 
-Au 24 décembre 2026 : 290 tests Android, 350 tests du serveur et 7 tests des règles Firestore.
+Au 25 décembre 2026 : 315 tests Android, 415 tests du serveur, 54 tests de la version web et 7 tests des règles Firestore.
+
+Le téléphone et la version web calculent la marge chacun de leur côté : `app/src/test/resources/margin-cases.json` contient des cas communs, vérifiés des deux côtés.
 
 ```bash
 ./gradlew testDebugUnitTest
 (cd backend && pip install -r requirements-dev.txt && pytest)
+(cd web && npm ci && npm run lint && npm test)
 npm install --no-save firebase-tools@13.35.1 @firebase/rules-unit-testing firebase
 npx firebase emulators:exec --only firestore --project demo-no-project "node --test firestore.test.js"
 ```
@@ -160,6 +169,8 @@ npx firebase emulators:exec --only firestore --project demo-no-project "node --t
 |---|---|---|
 | Build AutoFlip Pro APK | Chaque push | Tests et APK. **Sur `main`, publie une nouvelle version** et l'annonce aux téléphones |
 | Backend CI | Chaque push | Tests du serveur et image Docker |
+| Web app checks | Changement dans `web/` | Tests et build de la version web, sans la publier |
+| Play Store files | À la main | Captures et fichier pour Google Play |
 | Deploy alert server | À la main | Met à jour le serveur Fly.io |
 | Check alert server | À la main | Vérifie la lecture des sites depuis le serveur |
 | Check account deletion | À la main | Vérifie la suppression avec un compte jetable |

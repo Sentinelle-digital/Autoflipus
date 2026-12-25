@@ -97,56 +97,38 @@ object ImportCostEstimator {
 
     const val NL_BPM_URL = "https://www.belastingdienst.nl/wps/wcm/connect/nl/bpm/content/personenauto-bpm-tarief-berekenen"
     const val FLANDERS_BIV_URL = "https://belastingen.fenb.be/ui/public/simulaties/vkb"
+    const val WALLONIA_TMC_URL = "https://finances.wallonie.be/home/fiscalite/taxe-de-mise-en-circulation.html"
+    const val BRUSSELS_TMC_URL = "https://fisc.brussels/mytax/fr/contact#road-tax"
     const val FR_REGISTRATION_URL = "https://www.service-public.gouv.fr/particuliers/vosdroits/F34300"
 
     /**
      * Registration tax in Belgium. It is due at every registration, for local used cars too,
-     * by whoever registers the car: never counted as an import cost.
+     * by whoever registers the car: never counted as an import cost. No amount is given: Wallonia
+     * has counted CO₂ and weight too since July 2025, and Brussels raises its scale every July.
      */
-    private fun belgianRegistrationTax(region: BelgianRegion, powerKw: Int, age: Int): ImportCostItem {
+    private fun belgianRegistrationTax(region: BelgianRegion): ImportCostItem {
         val payer = "payée par celui qui immatricule (ton acheteur si tu revends sans l'immatriculer à ton nom)"
-        return when {
-            region == BelgianRegion.FLANDRE -> ImportCostItem(
+        return when (region) {
+            BelgianRegion.FLANDRE -> ImportCostItem(
                 "BIV (Flandre)", null, "Calculée selon le CO₂, la norme Euro et l'âge, $payer",
                 counted = false, officialUrl = FLANDERS_BIV_URL
             )
-            powerKw > 0 && age >= 0 -> ImportCostItem(
-                "Taxe de mise en circulation", belgianTmc(powerKw, age),
-                "Barème Wallonie/Bruxelles, $payer" + if (region == BelgianRegion.WALLONIE) ". Wallonie : éco-malus possible selon le CO₂" else "",
+            BelgianRegion.WALLONIE -> ImportCostItem(
+                "Taxe de mise en circulation", null, "Calculée selon la puissance, le CO₂, le poids, le carburant et l'âge, $payer",
+                counted = false, officialUrl = WALLONIA_TMC_URL
+            )
+            BelgianRegion.BRUXELLES -> ImportCostItem(
+                "Taxe de mise en circulation", null, "Calculée selon la puissance et l'âge, $payer",
+                counted = false, officialUrl = BRUSSELS_TMC_URL
+            )
+            BelgianRegion.WALLONIE_BRUXELLES -> ImportCostItem(
+                "Taxe de mise en circulation", null, "Le calcul change selon la région, à choisir dans « Compte », $payer",
                 counted = false
             )
-            age >= 0 -> ImportCostItem(
-                "Taxe de mise en circulation", null,
-                "Puissance inconnue : entre 62 € et ${ProfitabilityEngine.formatEuroInt(belgianTmc(Int.MAX_VALUE, age))} € pour ce millésime, $payer",
-                counted = false
-            )
-            else -> ImportCostItem("Taxe de mise en circulation", null, "Dépend de la puissance (kW) et de l'âge, $payer", counted = false)
         }
     }
 
     private val vatRates = mapOf("BE" to 21.0, "FR" to 20.0, "NL" to 21.0, "DE" to 19.0, "LU" to 17.0, "ES" to 21.0)
-
-    /**
-     * Belgian registration tax (TMC, Wallonia/Brussels scale) from power in kW and age in
-     * years. Flanders uses a CO₂-based formula, so the figure is only an estimate there.
-     */
-    fun belgianTmc(powerKw: Int, ageYears: Int): Double {
-        val base = when {
-            powerKw <= 70 -> 61.50
-            powerKw <= 85 -> 123.0
-            powerKw <= 100 -> 495.0
-            powerKw <= 110 -> 867.0
-            powerKw <= 120 -> 1_239.0
-            powerKw <= 155 -> 2_478.0
-            else -> 4_957.0
-        }
-        val factor = when (ageYears.coerceAtLeast(0)) {
-            0 -> 1.0; 1 -> 0.9; 2 -> 0.8; 3 -> 0.7; 4 -> 0.6; 5 -> 0.55; 6 -> 0.5; 7 -> 0.45
-            8 -> 0.4; 9 -> 0.35; 10 -> 0.3; 11 -> 0.25; 12 -> 0.2; 13 -> 0.15; 14 -> 0.1
-            else -> 0.0
-        }
-        return maxOf(61.50, (base * factor * 100).roundToInt() / 100.0)
-    }
 
     fun estimate(
         originCountry: String,
@@ -154,7 +136,6 @@ object ImportCostEstimator {
         askingPrice: Double,
         year: Int = 0,
         mileageKm: Int = 0,
-        powerHp: Int = 0,
         currentYear: Int = Calendar.getInstance().get(Calendar.YEAR),
         /** Belgian region of the reseller (registration tax rules differ). */
         region: BelgianRegion = BelgianRegion.WALLONIE_BRUXELLES
@@ -164,14 +145,13 @@ object ImportCostEstimator {
         if (origin == target) return ImportCostEstimate(origin, target, emptyList(), "Achat dans ton pays : pas de TVA en plus.")
 
         val age = if (year in 1950..currentYear) currentYear - year else -1
-        val powerKw = if (powerHp > 0) (powerHp * 0.7355).roundToInt() else 0
         val items = mutableListOf(
             ImportCostItem("Transport camion", transportCost(origin, target), "Le chercher toi-même : plaques de transit + carburant, souvent moins cher")
         )
         when (target) {
             "BE" -> {
                 items += ImportCostItem("Contrôle technique d'importation", 130.0, "Formulaire 705 de la douane (gratuit) puis visite d'immatriculation et Car-Pass")
-                items += belgianRegistrationTax(region, powerKw, age)
+                items += belgianRegistrationTax(region)
                 items += ImportCostItem("Plaque DIV", 30.0, "Payée par celui qui immatricule", counted = false)
             }
             "FR" -> {

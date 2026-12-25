@@ -3661,17 +3661,14 @@ Berekend op CO₂, euronorm en leeftijd, {}
 Taxe de mise en circulation
 Belasting op de inverkeerstelling
 
-Barème Wallonie/Bruxelles, {}
-Tarief Wallonië/Brussel, {}
+Calculée selon la puissance, le CO₂, le poids, le carburant et l'âge, {}
+Berekend op vermogen, CO₂, gewicht, brandstof en leeftijd, {}
 
-Wallonie : éco-malus possible selon le CO₂
-Wallonië: ecomalus mogelijk volgens de CO₂
+Calculée selon la puissance et l'âge, {}
+Berekend op vermogen en leeftijd, {}
 
-Puissance inconnue : entre 62 € et {} € pour ce millésime, {}
-Vermogen onbekend: tussen 62 € en {} € voor dit bouwjaar, {}
-
-Dépend de la puissance (kW) et de l'âge, {}
-Hangt af van het vermogen (kW) en de leeftijd, {}
+Le calcul change selon la région, à choisir dans « Compte », {}
+De berekening verschilt per gewest, te kiezen in “Account”, {}
 
 Achat dans ton pays : pas de TVA en plus.
 Aankoop in je eigen land: geen extra btw.

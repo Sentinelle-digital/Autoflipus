@@ -112,3 +112,33 @@ def test_send_time_dns_check_blocks_internal_resolution(monkeypatch):
             await assert_public_url("https://rebind.example/hook")
 
     asyncio.run(run())
+
+
+def test_rate_limit_is_per_visitor_behind_fly(tmp_path):
+    settings = make_settings(tmp_path / "fly.db", api_rate_limit_per_minute=1, client_ip_header="Fly-Client-IP")
+    with TestClient(create_app(settings)) as client:
+
+        def call(client_ip: str, forwarded: str) -> int:
+            # Fly ends X-Forwarded-For with the address of the app, the same for every visitor.
+            headers = {
+                "X-API-Key": "test-secret",
+                "Fly-Client-IP": client_ip,
+                "X-Forwarded-For": f"{forwarded}, 66.241.0.1",
+            }
+            return client.get("/v1/sources", headers=headers).status_code
+
+        assert call("198.51.100.1", "198.51.100.1") == 200
+        assert call("198.51.100.2", "198.51.100.2") == 200
+        # A made-up X-Forwarded-For does not give a fresh allowance.
+        assert call("198.51.100.1", "203.0.113.9") == 429
+
+
+def test_last_forwarded_hop_is_used_behind_other_proxies(tmp_path):
+    settings = make_settings(tmp_path / "proxy.db", api_rate_limit_per_minute=1, trust_forwarded_for=True)
+    with TestClient(create_app(settings)) as client:
+
+        def call(forwarded: str) -> int:
+            headers = {"X-API-Key": "test-secret", "X-Forwarded-For": forwarded}
+            return client.get("/v1/sources", headers=headers).status_code
+
+        assert [call("198.51.100.1"), call("198.51.100.2"), call("203.0.113.9, 198.51.100.1")] == [200, 200, 429]

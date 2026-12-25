@@ -2,9 +2,9 @@ name: Web app checks
 
 on:
   push:
-    paths: ["web/**", ".github/workflows/web-ci.yml"]
+    paths: ["web/**", "app/src/test/resources/margin-cases.json", ".github/workflows/web-ci.yml"]
   pull_request:
-    paths: ["web/**", ".github/workflows/web-ci.yml"]
+    paths: ["web/**", "app/src/test/resources/margin-cases.json", ".github/workflows/web-ci.yml"]
 
 permissions:
   contents: read

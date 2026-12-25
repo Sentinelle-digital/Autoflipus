@@ -63,7 +63,7 @@ backend/
 │   │   ├── quality_audit.py    # Recontrôle des annonces enregistrées
 │   │   └── scheduler.py        # Scheduler périodique par source (intervalles configurables)
 │   └── storage/repository.py   # SQLite : listings, prix, runs, alertes, soft mode, rate limits, migrations
-├── tests/                      # 350 tests pytest
+├── tests/                      # 415 tests pytest
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt / requirements-dev.txt
@@ -550,7 +550,8 @@ Voir [`.env.example`](.env.example) pour la liste complète. Les valeurs numéri
 | `AUTOFLIP_CORS_ORIGINS` | vide | Origines CORS autorisées (liste séparée par des virgules) ; vide = aucune |
 | `AUTOFLIP_ADMIN_TOKEN` | vide | Exigé par `POST /v1/scrape` (en-tête `X-Admin-Token`) ; vide = route fermée |
 | `AUTOFLIP_API_RATE_LIMIT_PER_MINUTE` | `120` | Appels par minute et par client (`0` = sans limite) |
-| `AUTOFLIP_TRUST_FORWARDED_FOR` | `false` | Lit l'adresse du client dans `X-Forwarded-For` (derrière Fly.io ou Render) |
+| `AUTOFLIP_TRUST_FORWARDED_FOR` | `false` | Lit l'adresse du client dans `X-Forwarded-For` (derrière Render) |
+| `AUTOFLIP_CLIENT_IP_HEADER` | vide | En-tête où le proxy écrit l'adresse du client (`Fly-Client-IP` sur Fly.io, où la dernière adresse de `X-Forwarded-For` est celle de l'application) |
 | `AUTOFLIP_LOG_LEVEL` | `INFO` | `DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL` |
 | `AUTOFLIP_LOG_JSON` | `false` | Logs JSON structurés |
 | `AUTOFLIP_DATABASE_PATH` | `data/autoflip_scraper.db` | Base SQLite (Docker : `/data/autoflip_scraper.db`) |

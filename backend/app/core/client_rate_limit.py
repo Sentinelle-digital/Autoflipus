@@ -34,8 +34,16 @@ class ClientRateLimiter:
             return True
 
 
-def client_ip_of(request, *, trust_forwarded_for: bool) -> str:
-    """IP du client ; derrière un proxy de confiance, le dernier saut X-Forwarded-For (non falsifiable)."""
+def client_ip_of(request, *, trust_forwarded_for: bool, client_ip_header: str = "") -> str:
+    """IP du client ; derrière un proxy de confiance, son en-tête dédié ou le dernier saut X-Forwarded-For.
+
+    Fly.io ajoute l'adresse de l'application elle-même à la fin de X-Forwarded-For, la même pour tous les
+    visiteurs : là-bas, seul Fly-Client-IP désigne le client (client_ip_header).
+    """
+    if client_ip_header:
+        client_ip = request.headers.get(client_ip_header, "").strip()
+        if client_ip:
+            return client_ip
     if trust_forwarded_for:
         forwarded = request.headers.get("x-forwarded-for", "")
         hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]

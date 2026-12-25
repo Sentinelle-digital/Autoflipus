@@ -75,7 +75,7 @@ export function marketView(target: Listing, pool: Listing[], market: string): Ma
   });
   if (peers.length < 3) return undefined;
   const usual = median(peers.map((peer) => peer.price!));
-  const costs = prepReserve(target.price) + importCost(target.country, market);
+  const costs = prepReserve(target.price, target.country) + importCost(target.country, market, target);
   return {
     median: usual,
     peers,

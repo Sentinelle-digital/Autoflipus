@@ -1,0 +1,32 @@
+{
+  "currentYear": 2026,
+  "cases": [
+    {"from":"BE","to":"BE","year":2018,"mileageKm":90000,"price":200,"marginPercent":15,"expected":{"offer":200,"fees":350,"resale":1390,"ceiling":200,"import":0,"tax":null}},
+    {"from":"BE","to":"BE","year":2018,"mileageKm":90000,"price":2500,"marginPercent":15,"expected":{"offer":2300,"fees":350,"resale":3490,"ceiling":2300,"import":0,"tax":null}},
+    {"from":"NL","to":"BE","year":2018,"mileageKm":90000,"price":4999,"marginPercent":15,"expected":{"offer":4600,"fees":500,"resale":5900,"ceiling":4600,"import":380,"tax":null}},
+    {"from":"NL","to":"BE","year":2018,"mileageKm":90000,"price":5000,"marginPercent":15,"expected":{"offer":4650,"fees":650,"resale":6490,"ceiling":5000,"import":380,"tax":null}},
+    {"from":"NL","to":"BE","year":2026,"mileageKm":2000,"price":30000,"marginPercent":15,"expected":{"offer":28200,"fees":1000,"resale":33490,"ceiling":28100,"import":6680,"tax":null}},
+    {"from":"NL","to":"BE","year":2025,"mileageKm":900,"price":28000,"marginPercent":15,"expected":{"offer":26300,"fees":1000,"resale":31490,"ceiling":26350,"import":6260,"tax":null}},
+    {"from":"NL","to":"BE","year":2025,"mileageKm":5000,"price":28000,"marginPercent":15,"expected":{"offer":26300,"fees":1000,"resale":31490,"ceiling":26350,"import":380,"tax":null}},
+    {"from":"BE","to":"NL","year":2018,"mileageKm":90000,"price":11999,"marginPercent":15,"expected":{"offer":11150,"fees":500,"resale":13490,"ceiling":11200,"import":360,"tax":"BPM"}},
+    {"from":"BE","to":"NL","year":2006,"mileageKm":210000,"price":3000,"marginPercent":15,"expected":{"offer":2750,"fees":350,"resale":3900,"ceiling":2750,"import":360,"tax":null}},
+    {"from":"BE","to":"FR","year":2024,"mileageKm":30000,"price":15000,"marginPercent":20,"expected":{"offer":13950,"fees":650,"resale":17490,"ceiling":13900,"import":260,"tax":"Malus écologique (import)"}},
+    {"from":"BE","to":"FR","year":2016,"mileageKm":150000,"price":8750,"marginPercent":15,"expected":{"offer":8150,"fees":500,"resale":9900,"ceiling":8100,"import":340,"tax":"Malus écologique (import)"}},
+    {"from":"BE","to":"FR","year":0,"mileageKm":0,"price":9000,"marginPercent":15,"expected":{"offer":8350,"fees":500,"resale":10490,"ceiling":8650,"import":340,"tax":"Malus écologique (import)"}},
+    {"from":"BE","to":"ES","year":2019,"mileageKm":80000,"price":25001,"marginPercent":10,"expected":{"offer":23500,"fees":850,"resale":26900,"ceiling":23600,"import":1450,"tax":"Impuesto de matriculación"}},
+    {"from":"NL","to":"ES","year":2019,"mileageKm":80000,"price":25000,"marginPercent":15,"expected":{"offer":23500,"fees":800,"resale":27900,"ceiling":23450,"import":1690,"tax":"Impuesto de matriculación"}},
+    {"from":"BE","to":"DE","year":2020,"mileageKm":70000,"price":15001,"marginPercent":30,"expected":{"offer":14100,"fees":650,"resale":19490,"ceiling":14400,"import":470,"tax":null}},
+    {"from":"NL","to":"DE","year":2020,"mileageKm":70000,"price":12000,"marginPercent":15,"expected":{"offer":11150,"fees":800,"resale":13900,"ceiling":11300,"import":430,"tax":null}},
+    {"from":"BE","to":"LU","year":2021,"mileageKm":45000,"price":18900,"marginPercent":15,"expected":{"offer":17750,"fees":650,"resale":21490,"ceiling":18050,"import":400,"tax":null}},
+    {"from":"NL","to":"LU","year":2015,"mileageKm":160000,"price":6450,"marginPercent":5,"expected":{"offer":6000,"fees":650,"resale":7490,"ceiling":6000,"import":470,"tax":null}},
+    {"from":"NL","to":"FR","year":2022,"mileageKm":60000,"price":22500,"marginPercent":50,"expected":{"offer":21150,"fees":800,"resale":32900,"ceiling":21100,"import":480,"tax":"Malus écologique (import)"}},
+    {"from":"NL","to":"NL","year":2017,"mileageKm":120000,"price":7990,"marginPercent":15,"expected":{"offer":7450,"fees":650,"resale":9490,"ceiling":7600,"import":0,"tax":null}},
+    {"from":"DE","to":"BE","year":2018,"mileageKm":90000,"price":20000,"marginPercent":15,"expected":{"offer":18800,"fees":800,"resale":22490,"ceiling":18750,"import":490,"tax":null}},
+    {"from":"DE","to":"FR","year":2023,"mileageKm":40000,"price":19500,"marginPercent":15,"expected":{"offer":18350,"fees":800,"resale":21900,"ceiling":18200,"import":480,"tax":"Malus écologique (import)"}},
+    {"from":"IT","to":"BE","year":2017,"mileageKm":110000,"price":9500,"marginPercent":20,"expected":{"offer":8850,"fees":500,"resale":11490,"ceiling":9100,"import":930,"tax":null}},
+    {"from":"AT","to":"DE","year":2019,"mileageKm":85000,"price":17000,"marginPercent":15,"expected":{"offer":16000,"fees":650,"resale":19490,"ceiling":16300,"import":590,"tax":null}},
+    {"from":"PT","to":"ES","year":2016,"mileageKm":130000,"price":7200,"marginPercent":15,"expected":{"offer":6700,"fees":500,"resale":8490,"ceiling":6900,"import":750,"tax":"Impuesto de matriculación"}},
+    {"from":"FR","to":"NL","year":2008,"mileageKm":180000,"price":4100,"marginPercent":15,"expected":{"offer":3750,"fees":350,"resale":4900,"ceiling":3750,"import":510,"tax":null}},
+    {"from":"LU","to":"DE","year":2026,"mileageKm":3000,"price":41000,"marginPercent":12,"expected":{"offer":38550,"fees":850,"resale":44490,"ceiling":38900,"import":8150,"tax":null}}
+  ]
+}

@@ -7,7 +7,7 @@ import { GROUPS, groupOf, marginOf, totals, type Car, type Group } from '../lib/
 import { FREE_STOCK, useSession } from '../lib/context';
 import { euro, km, signedEuro } from '../lib/format';
 import { t } from '../lib/i18n';
-import { prepReserve, retailPrice, suggestDeal } from '../lib/profit';
+import { retailPrice, suggestDeal } from '../lib/profit';
 import { STATUS_LABELS, vehicleTitle } from '../lib/vehicle';
 
 export function StockPage() {
@@ -166,7 +166,7 @@ function AddDrawer({ onClose, onAdded }: { onClose: () => void; onAdded: (id: st
     const done = await run(async () => {
       id = await services.addVehicle({
         brand, model, year, mileageKm: mileageKm ?? 0, askingPrice, fuel: 'À vérifier', originCountry: settings.defaultMarket,
-        sellerType: 'UNKNOWN', negotiatedPrice: deal.offer, repairCost: prepReserve(askingPrice), resaleRealistic: deal.resale,
+        sellerType: 'UNKNOWN', negotiatedPrice: deal.offer, repairCost: deal.fees, resaleRealistic: deal.resale,
         resalePrudent: retailPrice(deal.resale * 0.94), resaleAmbitious: retailPrice(deal.resale * 1.06),
         crmStatus: 'TO_CONTACT', sourcePlatform: 'Manuel', missingFields: ['VIN (17 caractères)'],
       }, '');

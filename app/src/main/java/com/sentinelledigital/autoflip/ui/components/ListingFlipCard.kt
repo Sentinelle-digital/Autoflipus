@@ -1127,7 +1127,7 @@ private fun ImportCostBlock(listing: LiveWebListing) {
     val estimate = remember(listing) {
         ImportCostEstimator.estimate(
             originCountry = listing.originCountry, targetCountry = target, askingPrice = listing.askingPrice,
-            year = listing.year, mileageKm = listing.mileageKm, powerHp = listing.powerHp,
+            year = listing.year, mileageKm = listing.mileageKm,
             region = BelgianRegion.fromName(listing.marketTargetRegion)
         )
     }
@@ -1164,7 +1164,7 @@ private fun ImportCostBlock(listing: LiveWebListing) {
         }
     }
     val co2 = remember(listing.title, listing.summary) { ImportCostEstimator.extractCo2("${listing.title} ${listing.summary}") }
-    if (estimate.items.any { it.officialUrl.isNotBlank() }) {
+    if (estimate.items.any { it.officialUrl.isNotBlank() && it.officialUrl != ImportCostEstimator.BRUSSELS_TMC_URL }) {
         Text(
             if (co2 != null) "CO₂ indiqué dans l'annonce : $co2 g/km (à saisir dans le calculateur officiel)."
             else "CO₂ non indiqué dans l'annonce : demande-le au vendeur (certificat de conformité) avant de calculer la taxe.",

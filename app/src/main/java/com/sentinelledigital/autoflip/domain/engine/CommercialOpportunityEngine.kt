@@ -132,7 +132,7 @@ object CommercialOpportunityEngine {
             ImportCostEstimator.estimate(
                 originCountry = listing.originCountry, targetCountry = targetMarket,
                 askingPrice = listing.askingPrice, year = listing.year,
-                mileageKm = listing.mileageKm, powerHp = listing.powerHp, region = region
+                mileageKm = listing.mileageKm, region = region
             ).total
         } else 0.0
         // The market score uses the landed price (asking price + import), not the sticker price.
