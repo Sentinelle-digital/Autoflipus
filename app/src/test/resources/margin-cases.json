@@ -20,6 +20,13 @@
     {"from":"BE","to":"LU","year":2021,"mileageKm":45000,"price":18900,"marginPercent":15,"expected":{"offer":17750,"fees":650,"resale":21490,"ceiling":18050,"import":400,"tax":null}},
     {"from":"NL","to":"LU","year":2015,"mileageKm":160000,"price":6450,"marginPercent":5,"expected":{"offer":6000,"fees":650,"resale":7490,"ceiling":6000,"import":470,"tax":null}},
     {"from":"NL","to":"FR","year":2022,"mileageKm":60000,"price":22500,"marginPercent":50,"expected":{"offer":21150,"fees":800,"resale":32900,"ceiling":21100,"import":480,"tax":"Malus écologique (import)"}},
-    {"from":"NL","to":"NL","year":2017,"mileageKm":120000,"price":7990,"marginPercent":15,"expected":{"offer":7450,"fees":650,"resale":9490,"ceiling":7600,"import":0,"tax":null}}
+    {"from":"NL","to":"NL","year":2017,"mileageKm":120000,"price":7990,"marginPercent":15,"expected":{"offer":7450,"fees":650,"resale":9490,"ceiling":7600,"import":0,"tax":null}},
+    {"from":"DE","to":"BE","year":2018,"mileageKm":90000,"price":20000,"marginPercent":15,"expected":{"offer":18800,"fees":800,"resale":22490,"ceiling":18750,"import":490,"tax":null}},
+    {"from":"DE","to":"FR","year":2023,"mileageKm":40000,"price":19500,"marginPercent":15,"expected":{"offer":18350,"fees":800,"resale":21900,"ceiling":18200,"import":480,"tax":"Malus écologique (import)"}},
+    {"from":"IT","to":"BE","year":2017,"mileageKm":110000,"price":9500,"marginPercent":20,"expected":{"offer":8850,"fees":500,"resale":11490,"ceiling":9100,"import":930,"tax":null}},
+    {"from":"AT","to":"DE","year":2019,"mileageKm":85000,"price":17000,"marginPercent":15,"expected":{"offer":16000,"fees":650,"resale":19490,"ceiling":16300,"import":590,"tax":null}},
+    {"from":"PT","to":"ES","year":2016,"mileageKm":130000,"price":7200,"marginPercent":15,"expected":{"offer":6700,"fees":500,"resale":8490,"ceiling":6900,"import":750,"tax":"Impuesto de matriculación"}},
+    {"from":"FR","to":"NL","year":2008,"mileageKm":180000,"price":4100,"marginPercent":15,"expected":{"offer":3750,"fees":350,"resale":4900,"ceiling":3750,"import":510,"tax":null}},
+    {"from":"LU","to":"DE","year":2026,"mileageKm":3000,"price":41000,"marginPercent":12,"expected":{"offer":38550,"fees":850,"resale":44490,"ceiling":38900,"import":8150,"tax":null}}
   ]
 }

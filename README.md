@@ -18,7 +18,7 @@ Une seule recherche, neuf pays : les six ci-dessus pour acheter et revendre, plu
 |---|---|
 | Application Android | En ligne, téléchargement public et gratuit (Android 7 ou plus récent) |
 | Site [flipus.be](https://flipus.be) | En ligne |
-| Version web [app.flipus.be](https://app.flipus.be) | En ligne, même compte et même stock que le téléphone. Recherche en Belgique et aux Pays-Bas |
+| Version web [app.flipus.be](https://app.flipus.be) | En ligne, même compte et même stock que le téléphone |
 | Serveur d'alertes | En ligne sur Fly.io |
 | Essai Pro | 14 jours offerts à chaque nouveau compte, sans carte. Tant que Pro n'est pas en vente, l'essai ne s'arrête pas |
 | Vente de Pro | Codée et testable avec Stripe, **pas encore ouverte** : on peut réserver Pro dans l'application |
@@ -151,7 +151,7 @@ Le serveur se lance à part : voir [backend/README.md](backend/README.md).
 
 ## Tests
 
-Au 25 décembre 2026 : 315 tests Android, 405 tests du serveur, 47 tests de la version web et 7 tests des règles Firestore.
+Au 25 décembre 2026 : 315 tests Android, 415 tests du serveur, 54 tests de la version web et 7 tests des règles Firestore.
 
 Le téléphone et la version web calculent la marge chacun de leur côté : `app/src/test/resources/margin-cases.json` contient des cas communs, vérifiés des deux côtés.
 

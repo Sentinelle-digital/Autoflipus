@@ -63,7 +63,7 @@ backend/
 │   │   ├── quality_audit.py    # Recontrôle des annonces enregistrées
 │   │   └── scheduler.py        # Scheduler périodique par source (intervalles configurables)
 │   └── storage/repository.py   # SQLite : listings, prix, runs, alertes, soft mode, rate limits, migrations
-├── tests/                      # 405 tests pytest
+├── tests/                      # 415 tests pytest
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt / requirements-dev.txt

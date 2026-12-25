@@ -33,7 +33,8 @@ def _matches(item: dict[str, Any], bounds: dict[str, float | None], fuel: str, g
 async def search(
     request: Request,
     q: str = Query(default="", max_length=120),
-    country: str = Query(default="", pattern="^(BE|NL)?$"),
+    country: str = Query(default="", pattern="^(BE|NL|FR|DE|ES|IT|AT|PT)?$"),
+    market: str = Query(default="", pattern="^(BE|NL|LU|FR|DE|ES)?$"),
     min_price: float | None = Query(default=None, ge=0),
     max_price: float | None = Query(default=None, ge=0),
     min_year: int | None = Query(default=None, ge=1950, le=2039),
@@ -54,7 +55,7 @@ async def search(
         left = service.searches_left(uid, f"{q} {country}", FREE_SEARCHES_PER_DAY)
         if left is None:
             raise HTTPException(status_code=403, detail="daily_searches_reached")
-    answer = await service.search(q, country)
+    answer = await service.search(q, country, market)
     bounds = {
         "min_price": min_price, "max_price": max_price, "min_year": min_year, "max_year": max_year,
         "min_mileage": None, "max_mileage": max_mileage,
@@ -63,6 +64,8 @@ async def search(
     total = len(items)
     return {
         "items": items[:FREE_RESULTS_PER_SEARCH] if plan == "FREE" else items,
+        # Adverts of the resale country to compare with, never shown as results.
+        "peers": [] if plan == "FREE" else answer["peers"],
         "total": total,
         "sources": answer["sources"],
         "plan": plan,

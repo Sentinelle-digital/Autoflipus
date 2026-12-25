@@ -62,7 +62,7 @@ Mise à jour : 25 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 
 ## Qualité et sécurité
 
-- [x] 315 tests Android, 405 tests du serveur, 47 tests de la version web, 7 tests des règles Firestore, lancés par GitHub Actions.
+- [x] 315 tests Android, 415 tests du serveur, 54 tests de la version web, 7 tests des règles Firestore, lancés par GitHub Actions.
 - [x] Stock local chiffré, HTTPS obligatoire, règles Firestore par propriétaire.
 - [x] Alertes réservées à leur propriétaire, forfait vérifié par le serveur.
 - [x] Marge vérifiée sur les mêmes cas dans l'application et la version web.

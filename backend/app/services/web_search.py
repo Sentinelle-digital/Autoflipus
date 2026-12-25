@@ -22,15 +22,17 @@ from ..core.soft_mode import SoftModeController
 from ..core.vehicle_brands import brands_in, model_in
 from ..models import Listing, ListingQuery
 from ..sources.base import SourceAdapter
+from ..sources.portals import PortalAdapter
 from ..storage.repository import Repository
 
 logger = logging.getLogger(__name__)
 
 CACHE_SECONDS = 600
-MAX_CACHED_PAGES = 40
+MAX_CACHED_PAGES = 80
 # A visitor does not wait longer than this for one site; the others still answer.
 SOURCE_TIMEOUT_SECONDS = 25.0
 STORED_PER_SEARCH = 100
+DEFAULT_COUNTRIES = ("BE", "NL")
 
 LABELS = {
     "2ememain": "2ememain",
@@ -61,7 +63,7 @@ def _coordinates(extra: dict[str, Any]) -> tuple[float | None, float | None]:
     return round(float(lat), 3), round(float(lon), 3)
 
 
-def web_listing(item: dict[str, Any]) -> dict[str, Any]:
+def web_listing(item: dict[str, Any], label: str = "") -> dict[str, Any]:
     """What the web app shows of one advert. No name or phone number of the seller."""
     text = f"{clean_text(item.get('brand'))} {clean_text(item.get('title'))}"
     model = normalize_query(clean_text(item.get("model"))) or model_in(clean_text(item.get("title")))
@@ -70,7 +72,7 @@ def web_listing(item: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": f"{item['source']}:{item['source_listing_id']}",
         "source": item["source"],
-        "sourceLabel": LABELS.get(item["source"], item["source"]),
+        "sourceLabel": label or LABELS.get(item["source"], item["source"]),
         "url": clean_text(item.get("url")),
         "title": clean_text(item.get("title"))[:160],
         "brand": clean_text(item.get("brand")),
@@ -103,11 +105,21 @@ class WebSearchService:
         fetcher: Any,
         soft_mode: SoftModeController,
         *,
+        portals: dict[str, PortalAdapter] | None = None,
         rate_limiter: RateLimiter | None = None,
         clock=time.time,
         timeout_seconds: float = SOURCE_TIMEOUT_SECONDS,
     ):
-        self._adapters = adapters
+        self._adapters = {
+            name: adapter for name, adapter in adapters.items() if name in LABELS and name != "2dehands"
+        }
+        self._labels = {name: LABELS[name] for name in self._adapters}
+        for name, portal in (portals or {}).items():
+            self._adapters[name] = portal
+            self._labels[name] = portal.label
+        self._stored = set(self._labels) & set(LABELS)
+        # One page at a time in memory, next to the event loop: the alerts keep running meanwhile.
+        self._reading = asyncio.Lock()
         self._repository = repository
         self._fetcher = fetcher
         self._soft_mode = soft_mode
@@ -135,20 +147,29 @@ class WebSearchService:
         return limit - len(done)
 
     # ----------------------------------------------------------------- search
-    async def search(self, query: str, country: str = "") -> dict[str, Any]:
-        """Adverts of every site for this text. Without text: the newest ones already known."""
+    async def search(self, query: str, country: str = "", market: str = "") -> dict[str, Any]:
+        """Adverts of every site for this text. Without text: the newest ones already known.
+
+        `peers` holds adverts of the resale country (`market`) when the search itself does not cover it:
+        the usual price there is what a margin is worked out from.
+        """
+        wanted = {country} if country else set(DEFAULT_COUNTRIES)
+        if not market or market in wanted or not normalize_query(query):
+            return {**await self._search(query, wanted), "peers": []}
+        found, peers = await asyncio.gather(self._search(query, wanted), self._search(query, {market}))
+        return {**found, "peers": peers["items"]}
+
+    async def _search(self, query: str, countries: set[str]) -> dict[str, Any]:
         cleaned = normalize_query(query)
         adapters = [
-            adapter
-            for name, adapter in self._adapters.items()
-            if name in LABELS and name != "2dehands" and (not country or adapter.supports(country))
+            adapter for adapter in self._adapters.values() if any(adapter.supports(country) for country in countries)
         ]
         live = [(adapter, adapter.build_query_url(cleaned)) for adapter in adapters] if cleaned else []
         live = [(adapter, url) for adapter, url in live if url]
         answers = await asyncio.gather(*(self._site(adapter, url) for adapter, url in live))
         items: dict[str, dict[str, Any]] = {}
         reports: dict[str, dict[str, Any]] = {
-            adapter.name: {"source": adapter.name, "label": LABELS[adapter.name], "status": "ok", "count": 0}
+            adapter.name: {"source": adapter.name, "label": self._labels[adapter.name], "status": "ok", "count": 0}
             for adapter in adapters
         }
         for (adapter, _), (status, found) in zip(live, answers):
@@ -157,10 +178,11 @@ class WebSearchService:
                 if not adapter.searches_text and not _named(item, cleaned):
                     continue
                 items.setdefault(item["id"], item)
-        if adapters:
+        known = [adapter.name for adapter in adapters if adapter.name in self._stored]
+        if known:
             stored, _ = self._repository.list_listings(
                 ListingQuery(
-                    query=cleaned, sources=[adapter.name for adapter in adapters], page_size=STORED_PER_SEARCH
+                    query=cleaned, sources=known, page_size=STORED_PER_SEARCH
                 )
             )
             for row in stored:
@@ -202,7 +224,12 @@ class WebSearchService:
                 interval_multiplier=self._soft_mode.interval_multiplier(adapter.name),
             )
             self._soft_mode.record_success(adapter.name)
-            found = [web_listing(item) for item in self._kept(adapter.parse_search_page(html, url, country).listings)]
+            async with self._reading:
+                page = await asyncio.to_thread(adapter.parse_search_page, html, url, country)
+            del html
+            if not page.listings:
+                logger.info("web_search_empty", extra={"event": "web_search_empty", "source": adapter.name})
+            found = [web_listing(item, self._labels[adapter.name]) for item in self._kept(page.listings)]
         except (SourcePaused, RobotsDisallowed) as exc:
             logger.info(
                 "web_search_skipped",

@@ -7,9 +7,9 @@ export interface Result {
   distance?: number;
 }
 
-export const toResults = (items: Listing[], market: string, place?: Place): Result[] =>
+export const toResults = (items: Listing[], market: string, place?: Place, peers: Listing[] = []): Result[] =>
   items.map((listing) => {
-    const view = marketView(listing, items, market);
+    const view = marketView(listing, [...items, ...peers], market);
     return { listing, market: view, warnings: warnings(listing, view), distance: place && distanceKm(place, listing) };
   });
 

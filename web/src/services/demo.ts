@@ -166,14 +166,17 @@ export const services: Services = {
     await wait(700);
     if (query.has('offline')) throw new ServiceError('unreachable');
     if (FREE && ++searches > 5) throw new ServiceError('daily_searches_reached');
-    const items = listings.filter(
+    const pool = ['', 'BE', 'NL'].includes(filters.country)
+      ? listings
+      : listings.map((item) => ({ ...item, id: `f-${item.id}`, url: `${item.url}?f`, country: filters.country, location: '', lat: null, lon: null, sourceLabel: 'Autohaus24' }));
+    const items = pool.filter(
       (item) =>
         item.title.toLowerCase().includes(filters.q.toLowerCase()) &&
         (!filters.country || item.country === filters.country) &&
         (!filters.maxPrice || (item.price ?? Infinity) <= filters.maxPrice),
     );
     return {
-      items: FREE ? items.slice(0, 10) : items, total: items.length, plan: FREE ? 'FREE' : 'PRO',
+      items: FREE ? items.slice(0, 10) : items, peers: FREE || pool === listings ? [] : listings, total: items.length, plan: FREE ? 'FREE' : 'PRO',
       searches_left: FREE ? 5 - searches : null,
       sources: [
         { source: '2ememain', label: '2ememain', status: 'ok', count: 16 },

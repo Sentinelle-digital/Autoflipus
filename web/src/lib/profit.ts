@@ -71,12 +71,14 @@ export function report(vehicle: Vehicle, expenses: Expense[] = []): Report {
 }
 
 // Kilometres by road between the main car markets, and the paperwork on arrival.
-const ROAD_KM: Record<string, Record<string, number>> = {
-  BE: { NL: 200, LU: 220, FR: 320, DE: 450, ES: 1500 },
-  NL: { BE: 200, LU: 400, FR: 500, DE: 400, ES: 1800 },
+const ROAD_KM: Record<string, number> = {
+  'BE-NL': 200, 'BE-LU': 220, 'BE-FR': 320, 'BE-DE': 450, 'BE-ES': 1500, 'LU-NL': 400, 'FR-NL': 500, 'DE-NL': 400,
+  'ES-NL': 1800, 'FR-LU': 350, 'DE-LU': 300, 'ES-LU': 1400, 'DE-FR': 600, 'ES-FR': 1000, 'DE-ES': 1900,
+  'BE-IT': 1000, 'IT-NL': 1100, 'IT-LU': 750, 'FR-IT': 850, 'DE-IT': 900, 'ES-IT': 1500,
+  'AT-BE': 1100, 'AT-NL': 1150, 'AT-LU': 900, 'AT-FR': 1200, 'AT-DE': 600, 'AT-ES': 2300,
+  'BE-PT': 2050, 'NL-PT': 2250, 'LU-PT': 2050, 'FR-PT': 1750, 'DE-PT': 2600, 'ES-PT': 630,
 };
 const ARRIVAL: Record<string, number> = { BE: 130, NL: 110, LU: 150, FR: 80, DE: 110, ES: 250 };
-
 
 /** What the tax office of the arrival country adds and nobody can compute without the CO₂ figure. */
 export type LocalTax = 'BPM' | 'Malus écologique (import)' | 'Impuesto de matriculación';
@@ -91,11 +93,11 @@ export interface ImportCosts {
 
 const VAT: Record<string, number> = { BE: 21, FR: 20, NL: 21, DE: 19, LU: 17, ES: 21 };
 
-/** Costs of bringing in a car bought in Belgium or the Netherlands. */
+/** Costs of bringing in a car bought in another country. */
 export function importCosts(
   from: string, to: string, car: { year?: number; mileageKm?: number; price?: number | null } = {}, thisYear = new Date().getFullYear(),
 ): ImportCosts {
-  const road = ROAD_KM[from]?.[to];
+  const road = ROAD_KM[[from, to].sort().join('-')];
   if (from === to || !road) return { transport: 0, inspection: 0, vat: 0 };
   const { year = 0, mileageKm = 0 } = car;
   const age = year >= 1950 && year <= thisYear ? thisYear - year : -1;

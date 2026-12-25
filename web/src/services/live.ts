@@ -338,7 +338,7 @@ const live: Services = {
     }),
   deleteNote: (id) => deleteDoc(mine('notes', id)),
 
-  search: (filters, signal) => call(`/web/search?${serverQuery(filters)}`, { signal }),
+  search: (filters, signal, market) => call(`/web/search?${serverQuery(filters, market)}`, { signal }),
   alerts: async () => (await call<{ alerts: Awaited<ReturnType<Services['alerts']>> }>('/alerts?limit=100')).alerts,
   alertEvents: async () =>
     (await call<{ events: Awaited<ReturnType<Services['alertEvents']>> }>('/alert-events?limit=30')).events,
