@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.sentinelledigital.autoflip.data.groups.CommunityGroup
 import com.sentinelledigital.autoflip.data.groups.CommunityGroupStore
 import com.sentinelledigital.autoflip.data.groups.CommunityNetwork
+import com.sentinelledigital.autoflip.data.groups.SuggestedGroups
 import com.sentinelledigital.autoflip.data.groups.GroupWatchStore
 import com.sentinelledigital.autoflip.domain.engine.GroupWatchEngine
 import com.sentinelledigital.autoflip.domain.engine.ProfitabilityEngine
@@ -210,6 +211,48 @@ fun CommunityGroupsSection(
                         colors = AssistChipDefaults.assistChipColors(containerColor = TerminalCard, labelColor = TextPrimary),
                         border = BorderStroke(1.dp, TerminalBorder)
                     )
+                }
+
+                val suggestions = SuggestedGroups.notYetIn(groups)
+                if (suggestions.isNotEmpty()) {
+                    TerminalCardContainer(borderColor = TerminalBorder) {
+                        Text("Groupes Facebook conseillés", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                        Text(
+                            text = "De gros groupes publics, actifs tous les jours. Ajoute-les, puis lis leurs annonces dans Flipus avec 🔍.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            suggestions.forEach { group ->
+                                AssistChip(
+                                    onClick = {
+                                        groups = CommunityGroupStore.upsert(context, group.copy(createdAtMs = System.currentTimeMillis()))
+                                    },
+                                    // Names of real groups: never translated.
+                                    label = { androidx.compose.material3.Text(group.name) },
+                                    leadingIcon = { Icon(Icons.Filled.Add, null, modifier = Modifier.size(14.dp)) },
+                                    colors = AssistChipDefaults.assistChipColors(containerColor = TerminalCard, labelColor = TextPrimary),
+                                    border = BorderStroke(1.dp, TerminalBorder)
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                val now = System.currentTimeMillis()
+                                suggestions.forEach { group -> groups = CommunityGroupStore.upsert(context, group.copy(createdAtMs = now)) }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MarketCyan, contentColor = TerminalObsidian),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.testTag("community_groups_add_all")
+                        ) {
+                            Text("Tout ajouter")
+                        }
+                    }
                 }
 
                 // Agent de veille : capture les annonces partagées ou collées depuis les groupes.

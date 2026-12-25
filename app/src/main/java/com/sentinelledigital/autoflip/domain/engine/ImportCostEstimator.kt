@@ -80,7 +80,13 @@ object ImportCostEstimator {
         setOf("BE", "NL") to 200, setOf("BE", "LU") to 220, setOf("BE", "FR") to 320, setOf("BE", "DE") to 450,
         setOf("BE", "ES") to 1_500, setOf("NL", "LU") to 400, setOf("NL", "FR") to 500, setOf("NL", "DE") to 400,
         setOf("NL", "ES") to 1_800, setOf("LU", "FR") to 350, setOf("LU", "DE") to 300, setOf("LU", "ES") to 1_400,
-        setOf("FR", "DE") to 600, setOf("FR", "ES") to 1_000, setOf("DE", "ES") to 1_900
+        setOf("FR", "DE") to 600, setOf("FR", "ES") to 1_000, setOf("DE", "ES") to 1_900,
+        setOf("IT", "BE") to 1_000, setOf("IT", "NL") to 1_100, setOf("IT", "LU") to 750, setOf("IT", "FR") to 850,
+        setOf("IT", "DE") to 900, setOf("IT", "ES") to 1_500,
+        setOf("AT", "BE") to 1_100, setOf("AT", "NL") to 1_150, setOf("AT", "LU") to 900, setOf("AT", "FR") to 1_200,
+        setOf("AT", "DE") to 600, setOf("AT", "ES") to 2_300,
+        setOf("PT", "BE") to 2_050, setOf("PT", "NL") to 2_250, setOf("PT", "LU") to 2_050, setOf("PT", "FR") to 1_750,
+        setOf("PT", "DE") to 2_600, setOf("PT", "ES") to 630
     )
 
     /** Car-transporter price: about 0.80 €/km for one car, 250 € minimum. */

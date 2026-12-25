@@ -2,6 +2,7 @@ package com.sentinelledigital.autoflip
 
 import com.sentinelledigital.autoflip.data.groups.CommunityGroup
 import com.sentinelledigital.autoflip.data.groups.CommunityNetwork
+import com.sentinelledigital.autoflip.data.groups.SuggestedGroups
 import com.sentinelledigital.autoflip.data.groups.publicTelegramHandle
 import com.sentinelledigital.autoflip.data.groups.telegramSourcesOf
 import com.sentinelledigital.autoflip.data.marketplace.LiveMarketplaceSourcePlanner
@@ -43,10 +44,40 @@ class OpenPortalSourcesTest {
     }
 
     @Test
+    fun `sites that write brands their own way get their own address`() {
+        assertTrue("https://www.autogids.be/model--volkswagen--golf/auto-kopen/tweedehands.html" in urls("golf", "BE"))
+        assertTrue("https://gebrauchtwagen.autobild.de/a-z/vw/vw-golf/" in urls("golf", "DE"))
+        assertTrue("https://www.dasweltauto.at/s/vw/vw-golf" in urls("golf", "AT"))
+        assertTrue("https://www.automobile.it/vw-golf" in urls("golf", "IT"))
+        assertTrue("https://www.standvirtual.com/carros/vw/golf" in urls("golf", "PT"))
+        assertTrue("https://www.quattroruote.it/auto-usate/annunci/marca-volkswagen/modello-golf" in urls("golf", "IT"))
+    }
+
+    @Test
+    fun `an ad without its model gets the one of the page`() {
+        val html = """<main><div><a href="/detail-id--11737441--volkswagen-1-5-tsi-act-life/tweedehands.html"><h3>Volkswagen 1.5 TSI ACT Life</h3></a>
+            <span>17.299 €</span><span>09/2022</span><span>114.173 km</span></div></main>"""
+        val page = OpenPortalSources.plan("volkswagen golf", setOf("BE"), isMoto = false, thorough = true).first { it.portal.id == "autogids_be" }
+        assertEquals("Golf", page.model)
+        val ad = OpenPortalSources.parse(html, page.url, page.portal).map { OpenPortalSources.withModel(it, page.model) }.single()
+        assertEquals("Volkswagen Golf 1.5 TSI ACT Life", ad.title)
+        assertEquals("Golf", ad.model)
+        assertEquals(2022, ad.year)
+        assertEquals(17_299.0, ad.askingPrice, 0.01)
+    }
+
+    @Test
+    fun `suggested groups disappear once followed`() {
+        val first = SuggestedGroups.all.first()
+        assertEquals(SuggestedGroups.all, SuggestedGroups.notYetIn(emptyList()))
+        assertTrue(SuggestedGroups.notYetIn(listOf(first.copy(id = "mine", url = first.url.trimEnd('/')))).none { it.id == first.id })
+    }
+
+    @Test
     fun `closed query parameters are never requested`() {
         val closed = Regex("""[?&](?:sort|price|year|mileage|marca|modelo|km_)""")
         listOf("", "golf", "volkswagen", "bmw serie 3 2018 max 15000 €").forEach { query ->
-            val all = OpenPortalSources.plan(query, setOf("BE", "NL", "LU", "FR", "DE", "ES"), isMoto = false, thorough = true)
+            val all = OpenPortalSources.plan(query, setOf("BE", "NL", "LU", "FR", "DE", "ES", "IT", "AT", "PT"), isMoto = false, thorough = true)
             assertTrue(all.none { closed.containsMatchIn(it.url) })
             // dex.be and autotrack.nl close every query string.
             assertTrue(all.filter { it.portal.domain in setOf("dex.be", "autotrack.nl") }.none { '?' in it.url })
