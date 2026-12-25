@@ -2,6 +2,8 @@
 # Deployed by .github/workflows/deploy-server.yml.
 app = "flipus-alertes"
 primary_region = "fra"
+# A short memory peak slows the machine down instead of stopping the server.
+swap_size_mb = 512
 
 [build]
   dockerfile = "Dockerfile"

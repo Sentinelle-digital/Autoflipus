@@ -47,5 +47,11 @@ jobs:
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
-          flyctl ssh console --app flipus-alertes --user autoflip --quiet \
-            -C "sh -c 'cd /app && python -m app.cli check-prices'"
+          # One process per site: the machine has 256 MB, already shared with the server.
+          failed=""
+          for site in 2ememain 2dehands marktplaats vroom viabovag autotrack; do
+            flyctl ssh console --app flipus-alertes --user autoflip --quiet \
+              -C "sh -c 'cd /app && grep -E \"MemAvailable|SwapFree\" /proc/meminfo && python -m app.cli check-prices --sources $site'" \
+              || failed="$failed $site"
+          done
+          test -z "$failed" || { echo "Failed:$failed"; exit 1; }
