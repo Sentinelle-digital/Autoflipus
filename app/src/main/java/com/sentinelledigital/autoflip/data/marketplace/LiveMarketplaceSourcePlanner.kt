@@ -387,7 +387,9 @@ internal object LiveMarketplaceSourcePlanner {
                 if (includeDe) add("DE")
                 if (includeEs) add("ES")
                 // Countries to buy from only: Flipus does not resell there.
-                listOf("IT", "AT", "PT").filterTo(this) { upperCountry == "TOUS" || upperCountry == it }
+                for (code in listOf("IT", "AT", "PT")) {
+                    if (upperCountry == "TOUS" || upperCountry == code) add(code)
+                }
             }
             if (isMoto || queryCategory in OPEN_PORTAL_CATEGORIES) {
                 OpenPortalSources.plan(searchKeyword, openCountries, isMoto, thorough = onPartial != null).forEach { request ->
