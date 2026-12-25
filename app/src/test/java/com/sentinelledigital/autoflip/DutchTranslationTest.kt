@@ -83,6 +83,12 @@ class DutchTranslationTest {
     }
 
     @Test
+    fun `country codes stay as they are`() {
+        listOf("BE", "NL", "LU", "FR", "DE", "ES").forEach { assertEquals(it, tr(it)) }
+        assertEquals("Gelezen", tr("Lu"))
+    }
+
+    @Test
     fun `the server is told which language to use`() {
         val search = SavedSearch(id = "s", name = "Golf", query = "golf")
         fun language() = ServerAlertSync.alertPayloadJson(search, "token")["language"].toString()

@@ -104,7 +104,7 @@ private fun PermissionRow(title: String, state: String, isGood: Boolean, why: St
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-            Text(state, style = MaterialTheme.typography.labelMedium, color = if (isGood) Primary else Warning)
+            Text(state, style = MaterialTheme.typography.labelMedium, color = if (isGood) TextSecondary else Warning)
             Text(why, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
         TextButton(onClick = onOpen) { Text("Régler", color = Primary) }
