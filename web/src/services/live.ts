@@ -1,13 +1,14 @@
 import { initializeApp } from 'firebase/app';
 import {
   EmailAuthProvider, GoogleAuthProvider, browserLocalPersistence, browserPopupRedirectResolver,
-  connectAuthEmulator, createUserWithEmailAndPassword, initializeAuth, onIdTokenChanged, reauthenticateWithCredential,
+  connectAuthEmulator, createUserWithEmailAndPassword, initializeAuth, linkWithCredential, linkWithPopup, onIdTokenChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
-  signInWithPopup, signOut, type User,
+  signInWithPopup, signOut, updatePassword, verifyBeforeUpdateEmail, type User,
 } from 'firebase/auth';
 import {
-  Timestamp, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getFirestore, onSnapshot, serverTimestamp, setDoc,
-  updateDoc, writeBatch, type DocumentData,
+  Timestamp, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot, query,
+  serverTimestamp, setDoc, updateDoc, where, writeBatch, type DocumentData,
 } from 'firebase/firestore';
 import { LANG } from '../lib/i18n';
 import { serverQuery } from '../lib/search';
@@ -65,8 +66,13 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 /** The phone writes this document too: whichever is first creates it. */
 async function ensureProfile(current: User) {
   const ref = doc(db, 'users', current.uid);
-  if ((await getDoc(ref)).exists()) return;
   const email = (current.email ?? '').slice(0, 160);
+  const known = await getDoc(ref);
+  if (known.exists()) {
+    // The address can change from the security page: the profile follows.
+    if (email && known.data().email !== email) await updateDoc(ref, { email, updatedAt: serverTimestamp() });
+    return;
+  }
   await setDoc(ref, {
     userId: current.uid,
     displayName: (current.displayName || email.split('@')[0] || 'Acheteur Pro').slice(0, 120),
@@ -79,6 +85,15 @@ async function ensureProfile(current: User) {
 }
 
 const time = (value: unknown) => (value instanceof Timestamp ? value.toMillis() : undefined);
+/** Firestore values as plain JSON, dates included. */
+const plain = (data: DocumentData | undefined) =>
+  data && Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value instanceof Timestamp ? value.toDate().toISOString() : value]));
+const hasProvider = (current: User, id: string) => current.providerData.some((provider) => provider.providerId === id);
+// Every collection of firestore.rules under users/{uid}.
+const COLLECTIONS = [
+  'vehicles', 'expenses', 'vehicleChecks', 'notes', 'transactions', 'documents', 'listings', 'marketComparables',
+  'riskAssessments', 'notifications', 'entitlements', 'usage',
+];
 const newest = (a: { createdAtMs: number }, b: { createdAtMs: number }) => b.createdAtMs - a.createdAtMs;
 
 const live: Services = {
@@ -89,6 +104,11 @@ const live: Services = {
         name: current.displayName ?? '',
         email: current.email ?? '',
         emailVerified: current.emailVerified,
+        photoUrl: current.photoURL ?? undefined,
+        createdAt: current.metadata.creationTime,
+        lastSignInAt: current.metadata.lastSignInTime,
+        google: hasProvider(current, 'google.com'),
+        password: hasProvider(current, 'password'),
       };
       onChange(account);
     }),
@@ -111,7 +131,6 @@ const live: Services = {
     await user().getIdToken(true);
   },
   signOut: () => signOut(auth),
-  usesPassword: () => user().providerData.every((provider) => provider.providerId === 'password'),
   async confirmIdentity(password) {
     if (password !== undefined) {
       await reauthenticateWithCredential(user(), EmailAuthProvider.credential(user().email ?? '', password));
@@ -122,6 +141,43 @@ const live: Services = {
   async deleteAccount() {
     await call('/account', { method: 'DELETE' });
     await signOut(auth);
+  },
+  async setPassword(password) {
+    if (hasProvider(user(), 'password')) await updatePassword(user(), password);
+    else await linkWithCredential(user(), EmailAuthProvider.credential(user().email ?? '', password));
+    await live.refreshAccount();
+  },
+  async linkGoogle() {
+    await linkWithPopup(user(), new GoogleAuthProvider());
+    await live.refreshAccount();
+  },
+  changeEmail: (email) => verifyBeforeUpdateEmail(user(), email),
+  async signOutEverywhere() {
+    await call('/account/sign-out-everywhere', { method: 'POST' });
+    await signOut(auth);
+  },
+  async exportData() {
+    const current = user();
+    const [profile, rules, ...lists] = await Promise.all([
+      getDoc(mine()),
+      live.alerts().catch((error) => {
+        // A free account has no alerts to give back.
+        if (error instanceof ServiceError && error.code === 'plan_upgrade_required') return [];
+        throw error;
+      }),
+      ...COLLECTIONS.map((name) => getDocs(mineAll(name))),
+    ]);
+    return {
+      exportedAt: new Date().toISOString(),
+      account: {
+        uid: current.uid, email: current.email, name: current.displayName,
+        createdAt: current.metadata.creationTime, lastSignInAt: current.metadata.lastSignInTime,
+        signInMethods: current.providerData.map((provider) => provider.providerId),
+      },
+      profile: plain(profile.data()),
+      alerts: rules,
+      ...Object.fromEntries(lists.map((list, i) => [COLLECTIONS[i], list.docs.map((entry) => ({ id: entry.id, ...plain(entry.data()) }))])),
+    };
   },
 
   async entitlement() {
@@ -140,6 +196,8 @@ const live: Services = {
       return { plan: endsAt && endsAt > Date.now() ? 'PRO' : 'FREE', trialEndsAt: endsAt };
     }
   },
+  proStatus: () => call('/billing/status'),
+  reservePro: () => call('/billing/reservation', { method: 'POST' }),
   watchSettings: (onChange) =>
     onSnapshot(mine(), (snap) => {
       const data = snap.data();
@@ -203,6 +261,32 @@ const live: Services = {
     });
   },
   deleteExpense: (id) => deleteDoc(mine('expenses', id)),
+  watchChecks: (vehicleId, onChange, onError) =>
+    onSnapshot(query(mineAll('vehicleChecks'), where('vehicleId', '==', vehicleId)), (snap) => {
+      onChange(snap.docs.map((entry) => ({ checkKey: entry.data().checkKey, completed: entry.data().completed === true })));
+    }, onError),
+  async setCheck(vehicleId, checkKey, label, completed) {
+    const ref = mine('vehicleChecks', `${vehicleId}_${checkKey}`);
+    if ((await getDoc(ref)).exists()) {
+      await updateDoc(ref, { completed, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(ref, { userId: user().uid, vehicleId, checkKey, label, completed, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    }
+  },
+  watchNotes: (vehicleId, onChange, onError) =>
+    onSnapshot(query(mineAll('notes'), where('vehicleId', '==', vehicleId)), (snap) => {
+      onChange(
+        snap.docs
+          .map((entry) => ({ id: entry.id, content: String(entry.data().content ?? ''), createdAtMs: time(entry.data({ serverTimestamps: 'estimate' }).createdAt) ?? 0 }))
+          .sort(newest),
+      );
+    }, onError),
+  addNote: (vehicleId, content) =>
+    setDoc(doc(mineAll('notes')), {
+      userId: user().uid, vehicleId, noteType: 'NOTE', content: content.trim().slice(0, 4000),
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    }),
+  deleteNote: (id) => deleteDoc(mine('notes', id)),
 
   search: (filters, signal) => call(`/web/search?${serverQuery(filters)}`, { signal }),
   alerts: async () => (await call<{ alerts: Awaited<ReturnType<Services['alerts']>> }>('/alerts?limit=100')).alerts,

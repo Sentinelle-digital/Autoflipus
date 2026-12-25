@@ -4,7 +4,9 @@ import type { Car, Group } from './cars';
 import type { Filters } from './search';
 import type { Expense, Vehicle } from './vehicle';
 
-export type Page = '/' | '/recherche' | '/stock' | '/alertes' | '/plaque' | '/compte';
+export type AccountPath = '/compte' | '/compte/preferences' | '/compte/forfait' | '/compte/securite' | '/compte/donnees';
+export const ACCOUNT_PATHS: AccountPath[] = ['/compte', '/compte/preferences', '/compte/forfait', '/compte/securite', '/compte/donnees'];
+export type Page = '/' | '/recherche' | '/stock' | '/alertes' | '/plaque' | AccountPath;
 export const FREE_STOCK = 5;
 
 export interface Session {

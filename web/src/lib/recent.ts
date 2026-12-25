@@ -13,6 +13,14 @@ export function recentSearches(uid: string): Filters[] {
   }
 }
 
+export function forgetSearches(uid: string) {
+  try {
+    localStorage.removeItem(key(uid));
+  } catch {
+    // Closed storage holds nothing to erase.
+  }
+}
+
 export function rememberSearch(uid: string, filters: Filters) {
   const q = filters.q.trim();
   const others = recentSearches(uid).filter((item) => item.q.toLowerCase() !== q.toLowerCase());

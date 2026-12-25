@@ -1,11 +1,12 @@
 import { services } from '@services';
 import { ExternalLink, Plus, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { Car } from '../lib/cars';
-import { euro, km, parseAmount, safeUrl, signedEuro } from '../lib/format';
+import { euro, formatDate, km, parseAmount, safeUrl, signedEuro } from '../lib/format';
 import { t } from '../lib/i18n';
 import { retailPrice } from '../lib/profit';
-import { COST_FIELDS, STATUSES, STATUS_LABELS, vehicleTitle, type CrmStatus, type Expense, type NewVehicle } from '../lib/vehicle';
+import { CHECKLIST, COST_FIELDS, STATUSES, STATUS_LABELS, vehicleTitle, type CrmStatus, type Expense, type NewVehicle } from '../lib/vehicle';
+import type { Note, VehicleCheck } from '../services/types';
 import { Block, Line } from './ListingDrawer';
 import { CarPhoto, Drawer, Field, Notice, NumberField, useAction } from './ui';
 
@@ -91,6 +92,9 @@ export function VehicleDrawer({ car: { vehicle, own, report: figures }, onClose 
         {url && <a className="btn btn-soft mt-4 w-full" href={url} target="_blank" rel="noreferrer">{t('Voir l’annonce')}<ExternalLink className="size-4" aria-hidden /></a>}
       </Block>
 
+      <Block title={t('Contrôles avant achat')}><Checks vehicleId={vehicle.id} /></Block>
+      <Block title={t('Notes')}><Notes vehicleId={vehicle.id} /></Block>
+
       {confirming ? (
         <div className="mt-5 rounded-[0.875rem] border border-coral/35 p-4">
           <p className="font-semibold">{t('Supprimer cette voiture, ici et sur ton téléphone ?')}</p>
@@ -116,6 +120,71 @@ function TextField({ label, value = '', type = 'text', maxLength, onSave }: { la
         />
       )}
     </Field>
+  );
+}
+
+const NOT_LOADED = 'Cette partie ne se charge pas. Recharge la page.';
+
+function Checks({ vehicleId }: { vehicleId: string }) {
+  const [checks, setChecks] = useState<VehicleCheck[]>();
+  const [failed, setFailed] = useState(false);
+  const { error, run } = useAction();
+  useEffect(() => services.watchChecks(vehicleId, setChecks, () => setFailed(true)), [vehicleId]);
+  if (failed) return <Notice tone="error">{t(NOT_LOADED)}</Notice>;
+  const done = new Set(checks?.filter((check) => check.completed).map((check) => check.checkKey));
+  return (
+    <>
+      <p className="mb-2 text-mist">{t('{count} sur {total} faits', { count: CHECKLIST.filter(([key]) => done.has(key)).length, total: CHECKLIST.length })}</p>
+      <ul className="divide-y divide-line">
+        {CHECKLIST.map(([key, label]) => (
+          <li key={key}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
+              <input
+                type="checkbox" className="size-5 shrink-0 accent-mojito" disabled={!checks} checked={done.has(key)}
+                onChange={(event) => void run(() => services.setCheck(vehicleId, key, label, event.target.checked))}
+              />
+              <span className={done.has(key) ? 'text-mist' : ''}>{t(label)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {error && <div className="mt-3"><Notice tone="error">{error}</Notice></div>}
+    </>
+  );
+}
+
+function Notes({ vehicleId }: { vehicleId: string }) {
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [text, setText] = useState('');
+  const { busy, error, run } = useAction();
+  useEffect(() => services.watchNotes(vehicleId, setNotes, () => setFailed(true)), [vehicleId]);
+  if (failed) return <Notice tone="error">{t(NOT_LOADED)}</Notice>;
+  const add = async (event: FormEvent) => {
+    event.preventDefault();
+    if (text.trim() && (await run(() => services.addNote(vehicleId, text)))) setText('');
+  };
+  return (
+    <>
+      <form onSubmit={add}>
+        <textarea className="field min-h-24 py-3" aria-label={t('Nouvelle note')} placeholder={t('Ce que le vendeur a dit, un défaut vu sur place…')} maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} />
+        <button type="submit" className="btn btn-soft mt-2" disabled={busy || !text.trim()}>{t('Ajouter la note')}</button>
+      </form>
+      {error && <div className="mt-3"><Notice tone="error">{error}</Notice></div>}
+      <ul className="mt-3 divide-y divide-line">
+        {notes.map((note) => (
+          <li key={note.id} className="flex items-start gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="break-words whitespace-pre-wrap">{note.content}</p>
+              <p className="mt-1 text-sm text-muted">{formatDate(note.createdAtMs)}</p>
+            </div>
+            <button type="button" className="grid size-10 shrink-0 place-items-center rounded-[0.625rem] text-muted hover:bg-white/8 hover:text-coral" aria-label={t('Supprimer la note')} disabled={busy} onClick={() => run(() => services.deleteNote(note.id))}>
+              <Trash2 className="size-4" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

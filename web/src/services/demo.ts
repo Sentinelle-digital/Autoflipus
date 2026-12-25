@@ -1,6 +1,6 @@
 import type { Listing } from '../lib/market';
 import type { Expense, Vehicle } from '../lib/vehicle';
-import { ServiceError, type Account, type Alert, type Services } from './types';
+import { ServiceError, type Account, type Alert, type Note, type Services } from './types';
 
 // Made-up data to look at the screens without an account. Only used by `npm run dev -- --mode demo`.
 const query = new URLSearchParams(location.search);
@@ -46,7 +46,7 @@ let alerts: Alert[] = EMPTY ? [] : [
 
 let account: Account | null = query.has('signedout')
   ? null
-  : { uid: 'demo', name: 'Alex', email: 'alex@example.com', emailVerified: !query.has('unverified') };
+  : { uid: 'demo', name: 'Alex', email: 'alex@example.com', emailVerified: !query.has('unverified'), photoUrl: undefined, createdAt: '2026-03-14T09:00:00Z', lastSignInAt: new Date().toISOString(), google: !query.has('password'), password: query.has('password') };
 let settings = { displayName: 'Alex', defaultMarket: 'BE', targetMarginPercent: 15 };
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
@@ -57,10 +57,15 @@ function watch(run: () => void) {
 }
 const enter = async () => {
   await wait();
-  account = { uid: 'demo', name: 'Alex', email: 'alex@example.com', emailVerified: true };
+  account = { uid: 'demo', name: 'Alex', email: 'alex@example.com', emailVerified: true, photoUrl: undefined, createdAt: '2026-03-14T09:00:00Z', lastSignInAt: new Date().toISOString(), google: !query.has('password'), password: query.has('password') };
   changed();
 };
 
+let reserved = false;
+const checks = new Set(['b_seen_physically', 'b_car_pass_checked']);
+let notes: (Note & { vehicleId: string })[] = [
+  { id: 'o1', vehicleId: 'b', content: 'Vendeur joignable après 18 h. Deuxième clé à demander.', createdAtMs: Date.now() - 864e5 },
+];
 let searches = 0;
 export const services: Services = {
   watchAccount: (onChange) => watch(() => onChange(account)),
@@ -78,10 +83,31 @@ export const services: Services = {
     changed();
   },
   confirmIdentity: () => wait().then(() => undefined),
-  usesPassword: () => query.has('password'),
   async deleteAccount() {
     account = null;
     changed();
+  },
+  async setPassword() {
+    await wait();
+    account = account && { ...account, password: true };
+    changed();
+  },
+  async linkGoogle() {
+    await wait();
+    account = account && { ...account, google: true };
+    changed();
+  },
+  changeEmail: () => wait().then(() => undefined),
+  async signOutEverywhere() {
+    await wait();
+    account = null;
+    changed();
+  },
+  exportData: async () => ({ exportedAt: new Date().toISOString(), account, profile: settings, vehicles, expenses, alerts, notes }),
+  proStatus: async () => ({ open: false, reserved }),
+  async reservePro() {
+    await wait();
+    reserved = true;
   },
   entitlement: async () =>
     query.has('unverified')
@@ -118,6 +144,23 @@ export const services: Services = {
     expenses = expenses.filter((expense) => expense.id !== id);
     changed();
   },
+  watchChecks: (vehicleId, onChange) =>
+    watch(() => onChange([...checks].filter((id) => id.startsWith(`${vehicleId}_`)).map((id) => ({ checkKey: id.slice(vehicleId.length + 1), completed: true })))),
+  async setCheck(vehicleId, checkKey, _, completed) {
+    if (completed) checks.add(`${vehicleId}_${checkKey}`);
+    else checks.delete(`${vehicleId}_${checkKey}`);
+    changed();
+  },
+  watchNotes: (vehicleId, onChange) => watch(() => onChange(notes.filter((note) => note.vehicleId === vehicleId))),
+  async addNote(vehicleId, content) {
+    notes = [{ id: `o${Date.now()}`, vehicleId, content, createdAtMs: Date.now() }, ...notes];
+    changed();
+  },
+  async deleteNote(id) {
+    notes = notes.filter((note) => note.id !== id);
+    changed();
+  },
+
   async search(filters) {
     await wait(700);
     if (query.has('offline')) throw new ServiceError('unreachable');
