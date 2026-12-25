@@ -21,7 +21,7 @@ describe('Dutch texts', () => {
     // French is recognised by its accents or typographic apostrophe.
     const texts = [...source.matchAll(/'(\p{L}[^'\n]*[À-ÿ’][^'\n]*|[À-ÿ][^'\n]*)'|"([^"\n<>=]*[À-ÿ][^"\n<>=]*)"/gu)].map((match) => match[1] ?? match[2]);
     // Stored for the phone app, or already in its own language.
-    const NOT_SHOWN = ['Français', 'Véhicule', 'Kilométrage', 'VIN (17 caractères)'];
+    const NOT_SHOWN = ['Vérifier avant contact : ', 'Prix déjà baissé de ', 'Français', 'Véhicule', 'Kilométrage', 'VIN (17 caractères)'];
     const words = readFileSync(join(root, 'lib/market.ts'), 'utf8');
     const missing = [...new Set(texts)].filter(
       (text) => !(text in NL) && !NOT_SHOWN.includes(text) && !(text === text.toLowerCase() && words.includes(text)),

@@ -38,6 +38,16 @@ describe('next steps', () => {
   });
 });
 
+it('does not take the notes of the phone app for the person’s reminders', () => {
+  const [plain, risky] = tasks(toCars([
+    car('plain', { reminderText: 'Vérifier avant contact : Aucun contact vendeur public', resaleRealistic: 15000 }),
+    car('risky', { reminderText: 'Vérifier avant contact : Aucun contact vendeur public ; Acompte demandé' }),
+  ], []));
+  expect(plain).toMatchObject({ text: 'Contacter le vendeur' });
+  expect(risky).toMatchObject({ text: 'Contrôler l’annonce avant d’écrire au vendeur' });
+  expect(plain.own ?? risky.own).toBeUndefined();
+});
+
 it('asks the large photo only from sites that serve several sizes', () => {
   expect(largePhoto('https://images.marktplaats.com/x?rule=ecg_mp_eps$_83.jpg')).toBe('https://images.marktplaats.com/x?rule=ecg_mp_eps$_86.jpg');
   expect(largePhoto('https://example.com/a_83.jpg')).toBe('https://example.com/a_83.jpg');
