@@ -1,6 +1,6 @@
 # Avancement de Flipus
 
-Mise à jour : 24 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en réel, `[ ]` à faire.
+Mise à jour : 25 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en réel, `[ ]` à faire.
 
 ## En ligne
 
@@ -21,6 +21,7 @@ Mise à jour : 24 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 - [x] Stock, dépenses, registre CSV, sauvegarde et restauration JSON.
 - [x] Compte e-mail ou Google, utilisation sans compte, suppression du compte.
 - [~] Bouton de suppression : la route du serveur est vérifiée en réel avec un compte jetable, le bouton reste à essayer sur un téléphone.
+- [x] Application en néerlandais, selon la langue du téléphone.
 - [ ] Revue visuelle complète écran par écran et tests automatisés sur appareil.
 - [ ] Alléger `AutoFlipViewModel` (1 299 lignes).
 
@@ -31,7 +32,7 @@ Mise à jour : 24 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 - [x] Une seule notification par annonce et par téléphone.
 - [x] Règles d'alerte gardées dans Firestore, conservées après un redéploiement.
 - [~] Marktplaats demande une marque ou un modèle dans la recherche.
-- [ ] Baisses de prix signalées par le serveur.
+- [~] Baisses de prix signalées par le serveur pour les annonces suivies : prix lus justes sur 6 sites réels, première notification à confirmer sur un téléphone.
 - [ ] Facebook Marketplace et groupes publics : codé avec Apify (payant), non activé.
 - [ ] Mobile.de, Leboncoin et autres sites fermés : demande une API ou un accord.
 
@@ -44,13 +45,14 @@ Mise à jour : 24 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 - [~] Achat complet en mode test à confirmer.
 - [ ] Ouvrir la vente : numéro d'entreprise, envoi d'e-mails et date de fin des essais (voir [backend/README.md](backend/README.md)).
 - [ ] Business : plusieurs comptes et Facebook.
-- [ ] Publication sur Google Play.
+- [~] Google Play : fichier sans boutons d'achat, captures et fiche prêts (workflow « Play Store files »), compte développeur à créer.
 
 ## IA (coupée)
 
 - [x] Un seul réglage de build (`FLIPUS_AI=on`) pour la rallumer.
 - [ ] API Gemini payante, obligatoire pour un usage public en Europe.
-- [ ] Limite par compte contrôlée par le serveur, avant de rallumer l'IA.
+- [x] Appels à Gemini par le serveur, avec une limite par compte.
+- [ ] Essai réel de l'IA par le serveur, avec la clé payante, avant de la rallumer.
 - [ ] Crédits IA : codés, vente en pause.
 
 ## Qualité et sécurité
