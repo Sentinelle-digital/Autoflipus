@@ -5,7 +5,7 @@ import studio from '../assets/studio.webp';
 import { ListingDrawer } from '../components/ListingDrawer';
 import { VehicleDrawer } from '../components/VehicleDrawer';
 import { CarPhoto, Notice, Spinner } from '../components/ui';
-import { byMargin, groupOf, marginOf, tasks, totals, type Car } from '../lib/cars';
+import { byMargin, groupOf, marginOf, reachable, tasks, totals, type Car } from '../lib/cars';
 import { useSession } from '../lib/context';
 import { errorText } from '../lib/errors';
 import { euro, formatDate, km, safeUrl, signedEuro } from '../lib/format';
@@ -43,7 +43,7 @@ export function DashboardPage() {
       {!cars && !stockError && <div className="grid h-80 place-items-center text-mist" role="status" aria-label={t('Chargement')}><Spinner /></div>}
       {cars && (cars.length ? <Overview cars={cars} onOpen={setOpenId} /> : <Start />)}
       {(cars || stockError) && <Market cars={cars ?? []} />}
-      <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-[1.35fr_1fr]">
+      <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-12 xl:grid-cols-[1.35fr_1fr]">
         {!!cars?.length && <Margins cars={cars} onOpen={setOpenId} />}
         <Watch />
       </div>
@@ -71,15 +71,15 @@ function More({ label, onClick }: { label: string; onClick: () => void }) {
 function Overview({ cars, onOpen }: { cars: Car[]; onOpen: (id: string) => void }) {
   const figures = totals(cars);
   const wanted = cars.filter((car) => groupOf(car.vehicle.crmStatus) === 'À acheter').sort(byMargin);
-  const best = wanted[0] ?? [...cars].sort(byMargin)[0];
+  const best = wanted.find(reachable) ?? wanted[0] ?? [...cars].sort(byMargin)[0];
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-[1.75fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.75fr_1fr]">
         <Hero car={best} wanted={!!wanted.length} onOpen={() => onOpen(best.vehicle.id)} />
         <Todo cars={cars} onOpen={onOpen} />
       </div>
       <dl className="panel mt-4 grid grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-line">
-        <Figure label={t('Marge possible')} value={signedEuro(figures.possible)} note={figures.wanted === 1 ? t('sur 1 voiture à acheter') : t('sur {count} voitures à acheter', { count: figures.wanted })} />
+        <Figure label={t('Marge possible')} value={signedEuro(figures.possible)} note={figures.wanted === 1 ? t('sur 1 voiture, au prix d’achat visé') : t('sur {count} voitures, au prix d’achat visé', { count: figures.wanted })} />
         <Figure label={t('Budget nécessaire')} value={euro(figures.budget)} note={t('achat et frais compris')} />
         <Figure label={t('Argent investi')} value={euro(figures.invested)} note={figures.owned === 1 ? t('1 voiture en stock') : t('{count} voitures en stock', { count: figures.owned })} />
         <Figure label={t('Marge gagnée')} value={signedEuro(figures.earned)} note={figures.sold === 1 ? t('1 voiture vendue') : t('{count} voitures vendues', { count: figures.sold })} accent={figures.earned > 0} />
@@ -108,11 +108,12 @@ function Hero({ car, wanted, onOpen }: { car: Car; wanted: boolean; onOpen: () =
       <div className="shade absolute inset-0 -z-10" />
       <div className="p-5 md:p-8">
         <p className="text-ivory/85">{wanted ? t('Ta plus belle marge à saisir') : t('Ta plus belle marge')}</p>
-        <h2 className="mt-1 line-clamp-2 max-w-2xl text-2xl font-semibold md:text-4xl">{vehicleTitle(vehicle)}</h2>
+        <h2 className="mt-1 line-clamp-2 max-w-2xl pb-1 text-2xl font-semibold md:text-4xl">{vehicleTitle(vehicle)}</h2>
         <p className="mt-2 text-mist">{[vehicle.year, km(vehicle.mileageKm), vehicle.location].filter(Boolean).join(' · ')}</p>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-5">
-          <dl className="flex items-end gap-6 md:gap-10">
-            <Step label={t('Coût total')} value={euro(figures.total)} />
+          <dl className="grid grid-cols-2 items-end gap-x-6 gap-y-3 sm:flex md:gap-8">
+            {wanted && <Step label={t('Prix demandé')} value={euro(vehicle.askingPrice)} />}
+            <Step label={wanted ? t('Coût visé, frais compris') : t('Coût total')} value={euro(figures.total)} />
             <Step label={figures.sold !== undefined ? t('Vendue à') : t('Revente visée')} value={euro(figures.sold !== undefined ? vehicle.salePrice! : figures.realistic.price)} />
             <Step label={t('Marge')} value={signedEuro(marginOf(car))} tone={marginOf(car) >= 0 ? 'text-mojito' : 'text-coral'} />
           </dl>
@@ -143,15 +144,15 @@ function Todo({ cars, onOpen }: { cars: Car[]; onOpen: (id: string) => void }) {
       <h2 className="text-xl font-semibold">{t('À faire')}</h2>
       {all.length === 0 && <p className="mt-3 text-mist">{t('Rien en attente. Cherche ta prochaine voiture.')}</p>}
       <ul className="mt-3 divide-y divide-line">
-        {all.slice(0, 5).map(({ car: { vehicle }, text, own }) => (
+        {all.slice(0, 5).map(({ car, car: { vehicle }, text, own }) => (
           <li key={vehicle.id}>
-            <button type="button" onClick={() => onOpen(vehicle.id)} className="group flex w-full items-center gap-4 py-3 text-left">
+            <button type="button" onClick={() => onOpen(vehicle.id)} className="flex w-full items-center gap-4 rounded-lg py-3 text-left hover:bg-white/4">
               <CarPhoto url={vehicle.imageUrl} className="h-12 w-17 shrink-0 rounded-lg" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 leading-snug font-medium">{own ? text : t(text)}</span>
-                <span className="block truncate text-sm text-muted">{vehicleTitle(vehicle)}</span>
+                <span className="block truncate text-sm text-muted">{vehicle.year} · {vehicleTitle(vehicle)}</span>
               </span>
-              <ArrowRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ivory" aria-hidden />
+              <span className="shrink-0 text-sm font-medium">{signedEuro(marginOf(car))}</span>
             </button>
           </li>
         ))}

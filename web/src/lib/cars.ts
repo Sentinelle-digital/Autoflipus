@@ -26,6 +26,9 @@ export const toCars = (vehicles: Vehicle[], expenses: Expense[]): Car[] =>
 export const marginOf = ({ report: figures }: Car) => figures.sold ?? figures.realistic.margin;
 export const byMargin = (a: Car, b: Car) => marginOf(b) - marginOf(a);
 
+/** The offer aimed at is not a dream: far below the asking price, the margin shown would mislead. */
+export const reachable = ({ vehicle, report: figures }: Car) => figures.purchase >= vehicle.askingPrice * 0.8;
+
 const sum = (cars: Car[], value: (car: Car) => number) => cars.reduce((total, car) => total + value(car), 0);
 
 export function totals(cars: Car[]) {
@@ -61,16 +64,26 @@ const STEPS: [CrmStatus, string][] = [
   ['TO_CONTACT', 'Contacter le vendeur'],
 ];
 
+// Notes the phone app writes itself in the reminder field (LiveListingStockBuilder).
+const CHECK_FIRST = 'Vérifier avant contact : ';
+const PHONE_NOTES = [CHECK_FIRST, 'Prix déjà baissé de ', "Voir plus d'annonces similaires"];
+const phoneNote = (note = '') => PHONE_NOTES.some((start) => note.startsWith(start));
+/** Many honest adverts hide the phone number: alone, that is no reason to be careful. */
+const suspicious = (note = '') =>
+  note.startsWith(CHECK_FIRST) && note.slice(CHECK_FIRST.length).split(' ; ').some((sign) => sign !== 'Aucun contact vendeur public');
+
 /** One next step per car: the person's own reminders first, then the most advanced deals. */
 export function tasks(cars: Car[]): Task[] {
   const open = cars.filter((car) => groupOf(car.vehicle.crmStatus) !== 'Archivé');
-  const reminders = open.filter((car) => car.vehicle.reminderText?.trim());
+  const reminders = open.filter(({ vehicle: { reminderText } }) => reminderText?.trim() && !phoneNote(reminderText));
   const unpriced = cars.filter((car) => car.vehicle.crmStatus === 'SOLD' && !car.vehicle.salePrice);
   return [
     ...reminders.map((car) => ({ car, text: car.vehicle.reminderText!.trim(), own: true })),
     ...unpriced.map((car) => ({ car, text: 'Noter le prix de vente' })),
     ...STEPS.flatMap(([status, text]) =>
-      open.filter((car) => car.vehicle.crmStatus === status && !reminders.includes(car)).sort(byMargin).map((car) => ({ car, text })),
+      open.filter((car) => car.vehicle.crmStatus === status && !reminders.includes(car)).sort(byMargin).map((car) => ({
+        car, text: status === 'TO_CONTACT' && suspicious(car.vehicle.reminderText) ? 'Contrôler l’annonce avant d’écrire au vendeur' : text,
+      })),
     ),
   ];
 }
