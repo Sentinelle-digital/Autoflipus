@@ -526,6 +526,8 @@ fun SettingsScreen(
             }
         }
 
+        item { PrivacyCard() }
+
         // Backup, Optional Cloud Sync & Security Architecture Info
         item {
             TerminalCardContainer {

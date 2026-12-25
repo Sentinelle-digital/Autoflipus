@@ -22,6 +22,10 @@ Mise à jour : 25 décembre 2026. `[x]` fait, `[~]` partiel ou à confirmer en r
 - [x] Compte e-mail ou Google, utilisation sans compte, suppression du compte.
 - [~] Bouton de suppression : la route du serveur est vérifiée en réel avec un compte jetable, le bouton reste à essayer sur un téléphone.
 - [x] Application en néerlandais, selon la langue du téléphone.
+- [x] « Près de moi » : ville ou position approximative, distance sur les annonces, rayon de 25 à 200 km.
+- [~] « Près de moi » dépend de la ville écrite dans l'annonce ; celles sans ville connue sont proposées à part.
+- [x] Recherche simplifiée : une rangée de choix et un panneau « Filtres ».
+- [~] Verrouillage par empreinte ou code du téléphone : à essayer sur un vrai téléphone.
 - [ ] Revue visuelle complète écran par écran et tests automatisés sur appareil.
 - [ ] Alléger `AutoFlipViewModel` (1 299 lignes).
 

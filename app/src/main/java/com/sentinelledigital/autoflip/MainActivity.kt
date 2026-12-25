@@ -1,5 +1,6 @@
 package com.sentinelledigital.autoflip
 
+import com.sentinelledigital.autoflip.ui.components.AppLockGate
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             AutoFlipTheme {
-                AutoFlipApp()
+                AppLockGate { AutoFlipApp() }
             }
         }
     }

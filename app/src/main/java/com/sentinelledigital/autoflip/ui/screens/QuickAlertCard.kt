@@ -1,5 +1,22 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import com.sentinelledigital.autoflip.ui.theme.PrimaryMuted
+import com.sentinelledigital.autoflip.ui.theme.Primary
+import com.sentinelledigital.autoflip.data.security.AndroidSettings
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.BorderStroke
 import android.Manifest
 import android.content.Context
 import android.os.Build
@@ -30,7 +47,6 @@ import com.sentinelledigital.autoflip.domain.engine.SavedSearch
 import com.sentinelledigital.autoflip.domain.engine.SavedSearchAlertEngine
 import com.sentinelledigital.autoflip.domain.engine.VehicleFilters
 import com.sentinelledigital.autoflip.notifications.OfferNotificationManager
-import com.sentinelledigital.autoflip.ui.components.AutoFlipPrimaryButton
 import com.sentinelledigital.autoflip.ui.i18n.Text
 import com.sentinelledigital.autoflip.ui.theme.BullishGreen
 import com.sentinelledigital.autoflip.ui.theme.TextPrimary
@@ -84,7 +100,7 @@ fun rememberQuickAlertState(): QuickAlertState {
     return remember { QuickAlertState(context, scope) }
 }
 
-/** Big "M'alerter" button under the search box: saves the current search in one tap. */
+/** "M'alerter" button under the search box: saves the current search in one tap. */
 @Composable
 fun QuickAlertCard(
     state: QuickAlertState,
@@ -93,7 +109,7 @@ fun QuickAlertCard(
     maxBudget: String,
     includeCommercial: Boolean,
     vehicleFilters: VehicleFilters,
-    /** Seller, vehicle type, Euro norm: saved searches do not store them, so the alert ignores them. */
+    /** Seller, vehicle type, Euro norm, distance: saved searches do not store them, so the alert ignores them. */
     hasOtherFilters: Boolean,
     maxSavedSearches: Int,
     serverAlertUserId: String,
@@ -111,6 +127,10 @@ fun QuickAlertCard(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { notificationsAllowed = it }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        notificationsAllowed = OfferNotificationManager.hasNotificationPermission(context)
+    }
 
     val filters = SavedSearchAlertEngine.filtersForSave(null, query, countryFilter, maxBudget, includeCommercial, vehicleFilters)
     // Read again after a save, and each time the filters or the alerts list change.
@@ -144,18 +164,32 @@ fun QuickAlertCard(
     }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        AutoFlipPrimaryButton(
-            text = when {
-                state.isSending -> "Activation…"
-                isActive -> "Alerte active ✓"
-                else -> "M'alerter"
-            },
-            onClick = ::activate,
-            enabled = !state.isSending,
-            leadingIcon = Icons.Filled.Notifications,
-            modifier = Modifier.fillMaxWidth(),
-            testTag = "quick_alert_button"
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                onClick = ::activate,
+                enabled = !state.isSending,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Primary.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = PrimaryMuted, contentColor = Primary),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier.weight(1f).height(44.dp).testTag("quick_alert_button")
+            ) {
+                Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = when {
+                        state.isSending -> "Activation…"
+                        isActive -> "Alerte active ✓"
+                        else -> "M'alerter"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+            }
+            TextButton(onClick = onToggleAlertsList, modifier = Modifier.testTag("quick_alert_manage")) {
+                Text(if (alertsListOpen) "Fermer" else "Mes alertes")
+            }
+        }
         val outcome = state.outcome.takeIf { existing != null && existing.id == state.savedSearchId }
         val message = hint ?: outcome?.message
             ?: if (isActive) {
@@ -176,20 +210,21 @@ fun QuickAlertCard(
         )
         if (isActive && hasOtherFilters) {
             Text(
-                text = "L'alerte garde la recherche, le pays, le prix, l'année, les km, le carburant et la boîte. Le type de vendeur, le type de véhicule et la norme Euro ne comptent pas.",
+                text = "L'alerte garde la recherche, le pays, le prix, l'année, les km, le carburant et la boîte. Le type de vendeur, le type de véhicule, la norme Euro et la distance ne comptent pas.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
         }
         if (isActive && !notificationsAllowed) {
             Text(
-                text = "Les notifications sont bloquées : autorise-les dans Paramètres Android > Applications > Flipus.",
+                text = "Les notifications sont bloquées : tu ne verras les nouvelles annonces que dans l'appli.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextPrimary
             )
-        }
-        TextButton(onClick = onToggleAlertsList, modifier = Modifier.testTag("quick_alert_manage")) {
-            Text(if (alertsListOpen) "Fermer mes alertes" else "Voir et régler mes alertes")
+            TextButton(
+                onClick = { AndroidSettings.openNotifications(context) },
+                modifier = Modifier.testTag("quick_alert_open_settings")
+            ) { Text("Autoriser les notifications") }
         }
     }
 }

@@ -15,7 +15,7 @@ object Spacing {
 
 /** Corner radii used across the app. */
 object AutoFlipRadius {
-    val card = 18.dp
+    val card = 20.dp
     val button = 12.dp
     val search = 12.dp
     val chip = 20.dp
@@ -30,5 +30,5 @@ object AutoFlipSize {
     val filterChipHeight = 36.dp
     val buttonHeight = 48.dp
     val searchBarHeight = 48.dp
-    val vehicleImageHeight = 210.dp
+    val vehicleImageHeight = 224.dp
 }

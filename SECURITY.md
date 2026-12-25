@@ -1,6 +1,6 @@
 # Sécurité de Flipus
 
-Mise à jour : 24 décembre 2026. Couvre l'application Android, le serveur, les règles Firestore et GitHub Actions.
+Mise à jour : 25 décembre 2026. Couvre l'application Android, le serveur, les règles Firestore et GitHub Actions.
 
 **Signaler une faille** : écris à contact@flipus.be, sans ouvrir d'issue publique.
 
@@ -14,7 +14,13 @@ Mise à jour : 24 décembre 2026. Couvre l'application Android, le serveur, les 
 - Liens d'annonces : seuls les liens http(s) sont ouverts (`SafeLinks`), jamais `intent:`, `file:`, `content:`.
 - Stock local chiffré en AES-256-GCM avec une clé non exportable du Keystore Android (`LocalCrypto`),
   migration automatique de l'ancien fichier en clair.
-- Déconnexion : recherches sauvegardées, posts de groupes, cache de résultats, historique, veille et
+- Posts de groupes (numéros de vendeurs) chiffrés de la même façon ; les anciens sont réécrits à la première lecture.
+- Verrouillage facultatif par l'empreinte ou le code du téléphone (`AppLock`), à l'ouverture et après une minute
+  d'absence. Android 13 ou plus : l'aperçu dans les applis récentes est masqué quand il est activé.
+- Autorisations Android : notifications, et position approximative seulement après un appui sur « Utiliser ma
+  position ». Elle est lue une fois, arrondie à environ un kilomètre et gardée sur le téléphone. Les distances sont
+  calculées sur le téléphone avec une liste de villes embarquée.
+- Déconnexion : ville ou position de « Près de moi », recherches sauvegardées, posts de groupes, cache de résultats, historique, veille et
   jeton d'alertes sont effacés (`UserDataWiper`) ; le compte suivant ne voit rien.
 - Aucune sauvegarde Android ni transfert d'appareil à appareil des données locales.
 - HTTPS obligatoire (`network_security_config`), autorités système uniquement en release.
@@ -32,7 +38,7 @@ Mise à jour : 24 décembre 2026. Couvre l'application Android, le serveur, les 
 - Alertes : seul le propriétaire peut lire, modifier ou supprimer les siennes ; le forfait est revérifié à l'envoi.
 - Paiement : signature des webhooks Stripe vérifiée, et seul le serveur écrit le forfait.
 - Suppression de compte : abonnement, alertes, données et connexion effacés par le serveur.
-- FastAPI 0.121.3 / Starlette 0.50.0 (CVE-2025-54121, CVE-2025-62727).
+- FastAPI 0.168.4 / Starlette 1.11.2, sans faille connue au 25 décembre 2026.
 
 **Publication**
 - La version publiée est un build release signé avec une clé privée, gardée dans les secrets GitHub.
@@ -43,11 +49,9 @@ Mise à jour : 24 décembre 2026. Couvre l'application Android, le serveur, les 
 
 ## Risques connus, à traiter
 - **Limites du forfait Gratuit** : contrôlées par l'application, sauf les alertes. Un APK modifié peut les contourner.
-- **IA** : coupée. Avant de la rallumer, faire passer les appels par le serveur avec une limite par compte.
+- **IA** : coupée. Les appels passent par le serveur avec une limite par compte ; pas encore essayé avec une vraie clé.
 - **Clé API du serveur** : elle est dans l'APK, donc publique. Elle donne accès aux
   annonces publiques et à l'état des sources ; les alertes et le compte exigent en plus un jeton Firebase.
 - **Annonces partagées** : `autoflip_listings` est lisible par tout compte connecté. Le miroir n'est pas activé
   sur le serveur en ligne.
-- **Dépendances du serveur** : `pytest` (tests seulement) a une mise à jour en attente.
 - **Obfuscation R8** : désactivée ; à activer avec des règles de conservation et un test du build release.
-- Posts de groupes (numéros de vendeurs) encore en clair dans les préférences privées de l'application.

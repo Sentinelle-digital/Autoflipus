@@ -1,5 +1,7 @@
 package com.sentinelledigital.autoflip.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.sentinelledigital.autoflip.ui.theme.BorderStrong
 import com.sentinelledigital.autoflip.BuildConfig
 import com.sentinelledigital.autoflip.domain.engine.ListingHistoryEngine
 import com.sentinelledigital.autoflip.domain.engine.RealDealEngine
@@ -159,7 +161,7 @@ fun TerminalDashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isDiscreetClientMode) "DOSSIERS EN COURS" else "BÉNÉFICE RÉALISÉ (VENTES TERMINÉES)",
+                                text = if (isDiscreetClientMode) "Dossiers en cours" else "Bénéfice réalisé",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary
                             )
@@ -192,9 +194,6 @@ fun TerminalDashboardScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )
-                    }
-                    if (kpis.analyzedCount > 0 && !isDiscreetClientMode) {
-                        PipelinePerformanceBar(kpis = kpis)
                     }
                     if (kpis.analyzedCount > 0) {
                         TextButton(onClick = onGoToStock, modifier = Modifier.testTag("dashboard_open_stock")) {
@@ -230,24 +229,22 @@ fun TerminalDashboardScreen(
             }
         }
 
-        // Quick stats — 2x2 grid, always visible, masked in Discreet Client Mode.
+        // The first thing people come for: a search.
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("dashboard_quick_stats"),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Surface(
+                onClick = onGoToSearch,
+                color = TerminalCard,
+                border = BorderStroke(1.dp, BorderStrong),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().testTag("dashboard_search")
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickStatTile("Suivis", kpis.analyzedCount.toString(), TextPrimary, Modifier.weight(1f))
-                    QuickStatTile("En négociation", kpis.negotiatingCount.toString(), SignalOrange, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickStatTile("Vendus", kpis.soldCount.toString(), BullishGreen, Modifier.weight(1f))
-                    QuickStatTile(
-                        "Bénéfice réalisé",
-                        if (isDiscreetClientMode) "•••• €" else "${ProfitabilityEngine.formatEuroInt(kpis.cumulativeNetProfit)} €",
-                        if (kpis.cumulativeNetProfit >= 0) BullishGreen else AlertRed,
-                        Modifier.weight(1f)
-                    )
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = null, tint = SignalOrange, modifier = Modifier.size(22.dp))
+                    Text("Quelle voiture cherches-tu ?", style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
                 }
             }
         }
@@ -255,20 +252,13 @@ fun TerminalDashboardScreen(
         // 1. Hero — flat premium card: one promise, one primary action.
         item {
             TerminalCardContainer {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusPill(text = "6 PAYS", textColor = SignalOrange, containerColor = SignalOrangeContainer)
-                    StatusPill(text = "23 SITES", textColor = MarketCyan, containerColor = MarketCyanContainer)
-                }
                 Text(
                     text = "Ta prochaine bonne affaire t'attend.",
                     style = MaterialTheme.typography.headlineSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = "On fouille les annonces de 6 pays, on calcule tes frais et on te sort les meilleurs plans.",
+                    text = "23 sites dans 6 pays, frais compris, les meilleurs plans d'abord.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -720,37 +710,8 @@ fun TerminalDashboardScreen(
 }
 
 @Composable
-private fun QuickStatTile(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
-    Surface(
-        color = TerminalCard,
-        border = BorderStroke(1.dp, TerminalBorder),
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier.testTag("dashboard_stat_${label.lowercase().replace(' ', '_')}")
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge.merge(TerminalMonoNumberStyle),
-                color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
 private fun ProfessionalValuePanel(kpis: DashboardKpis) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
     var subscription by remember { mutableStateOf("") }
     var deals by remember { mutableStateOf("") }
     var hoursSaved by remember { mutableStateOf("") }
@@ -765,8 +726,14 @@ private fun ProfessionalValuePanel(kpis: DashboardKpis) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(
             title = "Est-ce que ça vaut le coup ?",
-            subtitle = "Calcule le temps que l'app te fait gagner"
+            subtitle = "Calcule le temps que l'app te fait gagner",
+            trailing = {
+                TextButton(onClick = { isOpen = !isOpen }, modifier = Modifier.testTag("pro_value_toggle")) {
+                    Text(if (isOpen) "Fermer" else "Calculer", color = SignalOrange)
+                }
+            }
         )
+        if (!isOpen) return@Column
         TerminalCardContainer(borderColor = SignalOrange.copy(alpha = 0.42f)) {
             Text("Ce que l'app t'apporte", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
             Text("Repérer les bonnes annonces dans plusieurs pays • comparer les prix • voir ton prix max d'achat • préparer ta négociation • suivre ton dossier dans ton stock.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
@@ -808,55 +775,5 @@ private fun MiniStat(
             style = MaterialTheme.typography.labelSmall,
             color = TextSecondary
         )
-    }
-}
-
-@Composable
-private fun PipelinePerformanceBar(kpis: DashboardKpis) {
-    val total = kpis.analyzedCount.coerceAtLeast(1).toFloat()
-    val oppRatio = (kpis.opportunitiesCount / total).coerceIn(0f, 1f)
-    val negoRatio = (kpis.negotiatingCount / total).coerceIn(0f, 1f)
-    val soldRatio = (kpis.soldCount / total).coerceIn(0f, 1f)
-    val riskRatio = (kpis.riskyCount / total).coerceIn(0f, 1f)
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-        ) {
-            drawRoundRect(
-                color = TerminalElevated,
-                cornerRadius = CornerRadius(8f, 8f),
-                size = size
-            )
-            var currentX = 0f
-            val segments = listOf(
-                soldRatio to BullishGreen,
-                oppRatio to MarketCyan,
-                negoRatio to SignalOrange,
-                riskRatio to AlertRed
-            )
-            segments.forEach { (ratio, color) ->
-                val segWidth = (size.width * ratio).coerceAtMost(size.width - currentX)
-                if (segWidth > 2f) {
-                    drawRect(
-                        color = color,
-                        topLeft = Offset(currentX, 0f),
-                        size = Size(segWidth, size.height)
-                    )
-                    currentX += segWidth
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("● Vendus ${kpis.soldCount}", style = MaterialTheme.typography.labelSmall, color = BullishGreen)
-            Text("● Bons plans ${kpis.opportunitiesCount}", style = MaterialTheme.typography.labelSmall, color = MarketCyan)
-            Text("● En négo ${kpis.negotiatingCount}", style = MaterialTheme.typography.labelSmall, color = SignalOrange)
-            Text("● À vérifier ${kpis.riskyCount}", style = MaterialTheme.typography.labelSmall, color = AlertRed)
-        }
     }
 }
