@@ -36,6 +36,10 @@ const PAGES: Record<LegalRoute, { title: string; sections: { title?: string; tex
         text: t('Votre téléphone consulte directement les sites d’annonces, qui voient donc votre adresse IP. Si vous utilisez les alertes rapides, votre recherche et l’identifiant de notification de votre téléphone sont envoyés à notre serveur, hébergé par Fly.io à Francfort. Si vous vérifiez une plaque néerlandaise, votre téléphone envoie cette plaque au registre officiel néerlandais (RDW), et rien d’autre.'),
       },
       {
+        title: t('L’application : votre position'),
+        text: t('La fonction « Près de moi » est facultative, et vous pouvez taper votre ville au lieu de donner votre position. Si vous touchez « Utiliser ma position », Android vous demande l’autorisation de lire votre position approximative. Flipus la lit une seule fois à ce moment-là, l’arrondit à environ un kilomètre et la garde sur votre téléphone. Elle ne nous est jamais envoyée. Elle est effacée quand vous vous déconnectez ou quand vous choisissez « Ne plus filtrer par distance ».'),
+      },
+      {
         title: t('Pourquoi ces données'),
         text: t('Elles servent à faire fonctionner l’application et à la protéger contre les abus. Elles ne sont ni vendues, ni utilisées pour la publicité. Elles sont gardées tant que votre compte existe, sauf l’empreinte décrite ci-dessous.'),
       },
