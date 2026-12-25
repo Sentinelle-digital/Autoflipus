@@ -1,10 +1,18 @@
 import { localPath, t } from '../../lib/i18n';
+import { lazy, Suspense, useRef } from 'react';
 import { ArrowRight, Download } from 'lucide-react';
 import { ANDROID_CTA, ANDROID_OPEN, APK_FACTS, APK_URL, TRIAL_FACT } from '../../data/android';
-import { SamsungS26Mockup3D } from '../three/SamsungS26Mockup3D';
+import { useNearViewport } from '../../hooks/useNearViewport';
 import type { AccessModalMode } from '../ui/EarlyAccessModal';
 
+const SamsungS26Mockup3D = lazy(() =>
+  import('../three/SamsungS26Mockup3D').then((m) => ({ default: m.SamsungS26Mockup3D }))
+);
+
 export function DownloadBanner({ onOpenModal }: { onOpenModal: (mode: AccessModalMode) => void }) {
+  const phoneRef = useRef<HTMLDivElement>(null);
+  const near = useNearViewport(phoneRef);
+
   return (
     <section id="android" className="relative overflow-hidden bg-[#0C1713] py-20 sm:py-28">
       <div className="mx-auto grid max-w-[1380px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:gap-14 lg:px-10">
@@ -34,7 +42,13 @@ export function DownloadBanner({ onOpenModal }: { onOpenModal: (mode: AccessModa
             </button>
           )}
         </div>
-        <SamsungS26Mockup3D />
+        <div ref={phoneRef} className="min-h-[570px] sm:min-h-[670px] lg:min-h-[740px]">
+          {near ? (
+            <Suspense fallback={null}>
+              <SamsungS26Mockup3D />
+            </Suspense>
+          ) : null}
+        </div>
       </div>
     </section>
   );

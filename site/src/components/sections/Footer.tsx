@@ -1,6 +1,10 @@
 import { localPath, t } from '../../lib/i18n';
+import { lazy, useState } from 'react';
+import { WORDMARK, WORDMARK_WIDTH } from '../../data/wordmark';
 import type { AppRoute } from '../navigation/Header';
-import { FooterScene3D } from '../three/FooterScene3D';
+import { Lazy3D } from '../three/Lazy3D';
+
+const FooterScene3D = lazy(() => import('../three/FooterScene3D'));
 
 const LINKS: { title: string; items: { label: string; route: AppRoute }[] }[] = [
   {
@@ -24,18 +28,14 @@ const LINKS: { title: string; items: { label: string; route: AppRoute }[] }[] = 
 ];
 
 export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }) {
+  const [scene, setScene] = useState(false);
   const go = (e: React.MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
     e.preventDefault();
     onNavigate(route);
   };
 
   return (
-    <footer className="relative overflow-hidden bg-[#070908] pb-24 pt-20 sm:pb-28">
-      <FooterScene3D />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070908]/92 via-[#070908]/70 to-[#070908]/25"
-      />
+    <footer className="relative overflow-hidden bg-[#070908] pt-20">
       <div className="relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-10">
         <div className="flex flex-col gap-12 lg:flex-row lg:justify-between">
           <div>
@@ -65,10 +65,41 @@ export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }
             ))}
           </div>
         </div>
-        <div className="mt-16 flex flex-col gap-2 text-sm text-[#A3AEA8] sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Flipus</p>
-          <p>{t('Voiture 3D : vicent091036 (CC BY 4.0)')}</p>
-        </div>
+      </div>
+
+      <div className="relative mt-10 h-[210px] sm:h-[340px] lg:h-[430px]">
+        {/* Le nom en grand reste affiché quand la 3D ne démarre pas. */}
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${WORDMARK_WIDTH + 300} 1500`}
+          className={`absolute inset-x-0 bottom-[14%] mx-auto w-[86%] max-w-[1080px] transition-opacity duration-1000 ${
+            scene ? 'opacity-0' : ''
+          }`}
+        >
+          <defs>
+            <linearGradient id="af-wordmark" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stopColor="#3FE0A3" stopOpacity="0.15" />
+              <stop offset="1" stopColor="#3FE0A3" stopOpacity="0.75" />
+            </linearGradient>
+          </defs>
+          <g transform="translate(0 1470) scale(1 -1) skewX(11)" fill="url(#af-wordmark)">
+            {WORDMARK.map(({ letter, x, path }) => (
+              <path key={letter} d={path} transform={`translate(${x} 0)`} />
+            ))}
+          </g>
+        </svg>
+        <Lazy3D
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${
+            scene ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <FooterScene3D onReady={setScene} />
+        </Lazy3D>
+      </div>
+
+      <div className="mx-auto flex max-w-[1380px] flex-col gap-2 px-5 pb-8 pt-4 text-sm text-[#A3AEA8] sm:flex-row sm:justify-between sm:px-8 lg:px-10">
+        <p>© {new Date().getFullYear()} Flipus</p>
+        <p>{t('Voiture 3D : vicent091036 (CC BY 4.0)')}</p>
       </div>
     </footer>
   );
