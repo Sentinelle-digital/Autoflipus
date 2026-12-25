@@ -165,7 +165,7 @@ def test_deletion_needs_a_signed_in_account(tmp_path):
         wait_ready(client)
         assert client.delete("/v1/account", headers={"X-API-Key": "test-secret"}).status_code == 401
         assert client.delete("/v1/account", headers={**HEADERS, "Authorization": "Bearer bad"}).status_code == 401
-        assert client.delete("/v1/account", headers={"Authorization": f"Bearer {UID}"}).status_code == 401
+        assert client.delete("/v1/account").status_code == 401
     assert world.of(UID) and UID in world.google.accounts
 
 

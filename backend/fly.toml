@@ -28,6 +28,8 @@ swap_size_mb = 512
   # The disk is wiped at each deployment: the rules live in Firestore.
   AUTOFLIP_ALERT_RULES_FIRESTORE_ENABLED = "true"
   AUTOFLIP_PUBLIC_BASE_URL = "https://flipus-alertes.fly.dev"
+  # The web app.
+  AUTOFLIP_CORS_ORIGINS = "https://app.flipus.be"
   AUTOFLIP_SCHEDULER_ENABLED = "true"
   # 2dehands is left out: same adverts as 2ememain.
   AUTOFLIP_SCHEDULER_SOURCES = "2ememain,marktplaats,vroom,viabovag,autotrack"

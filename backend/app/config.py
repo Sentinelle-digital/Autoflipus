@@ -37,12 +37,14 @@ class Settings(BaseSettings):
         default="production",
         validation_alias=AliasChoices("AUTOFLIP_ENVIRONMENT", "ENVIRONMENT"),
     )
-    # Native app only: no browser origin needs the API. Set explicit origins if a web client appears.
+    # Addresses of the web app, comma separated. Empty = no browser may call the API.
     cors_origins: str = ""
     # Secret for operator routes (/v1/scrape). Never shipped in the app; empty = route disabled.
     admin_token: SecretStr = SecretStr("")
     # Per-client limit on API calls (requests per minute, 0 = off).
     api_rate_limit_per_minute: int = Field(default=120, ge=0, le=100_000)
+    # Searches one account may make in the web app (requests per minute, 0 = off).
+    web_searches_per_minute: int = Field(default=12, ge=0, le=1000)
     # Behind Render/another proxy: take the client IP from the last X-Forwarded-For hop.
     trust_forwarded_for: bool = False
 

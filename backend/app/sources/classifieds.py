@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote_plus
 
 from ..core.normalize import (
     absolute_url,
@@ -24,6 +25,8 @@ from .base import SourceAdapter
 
 class ClassifiedsAdapter(SourceAdapter):
     """Adapter for the eBay Classifieds Next.js group: 2dehands, 2ememain and Marktplaats."""
+
+    searches_text = True
 
     def __init__(
         self,
@@ -51,6 +54,9 @@ class ClassifiedsAdapter(SourceAdapter):
     def build_newest_url(self, brand: str, page: int) -> str:
         base = f"{self.site_url}{self.search_path}" + (f"{brand}/" if brand else "")
         return base if page <= 1 else f"{base}p/{page}/"
+
+    def build_query_url(self, query: str) -> str:
+        return f"{self.site_url}{self.search_path}q/{quote_plus(query)}/"
 
     def parse_search_page(self, html: str, url: str, country: str) -> ParseResult:
         payload = next_data(html)

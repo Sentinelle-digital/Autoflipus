@@ -16,6 +16,7 @@ from ..core.normalize import (
     parse_year,
     unique_strings,
 )
+from ..core.vehicle_brands import brands_in, model_in
 from ..models import Listing, ParseResult
 from .base import SourceAdapter
 
@@ -49,6 +50,15 @@ class ViaBovagAdapter(SourceAdapter):
     def build_search_url(self, country: str, page: int = 1) -> str:
         base = f"{self.site_url}/auto/occasion"
         return base if page <= 1 else f"{base}/pagina-{page}"
+
+    def build_query_url(self, query: str) -> str:
+        brands = brands_in(query)
+        if not brands:
+            return ""
+        brand = f"{self.site_url}/auto/merk-{brands[0]}"
+        model = model_in(query).partition(" ")[0]
+        # "golf gti" has a page for "golf", but "classe a" has none for "classe".
+        return f"{brand}/model-{model}" if model and model_in(model) == model else brand
 
     def parse_search_page(self, html: str, url: str, country: str) -> ParseResult:
         soup = BeautifulSoup(html, "html.parser")

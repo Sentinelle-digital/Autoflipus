@@ -333,12 +333,22 @@ class AlertService:
                 continue
             if not await self._rule_allowed(rule):
                 continue
-            token = clean_text(rule.get("fcm_token"))
+            token = clean_text(rule.get("fcm_token")) or self._phone_of(clean_text(rule.get("user_id")))
+            rule = {**rule, "fcm_token": token}
             created = await self._dispatch(rule, summary, skip_push=token in notified)
             if token and any(event["channel"] == "fcm" and event["status"] == "sent" for event in created):
                 notified.add(token)
             events.extend(created)
         return events
+
+    def _phone_of(self, user_id: str) -> str:
+        """An alert made in the web app has no phone: use the one of the same account's other alerts."""
+        if not user_id:
+            return ""
+        rules, _ = self._repository.list_alerts(limit=100, offset=0, user_id=user_id)
+        known = [rule for rule in rules if clean_text(rule.get("fcm_token"))]
+        newest = max(known, key=lambda rule: str(rule.get("updated_at") or ""), default=None)
+        return clean_text(newest["fcm_token"]) if newest else ""
 
     async def _dispatch(
         self, rule: dict[str, Any], summary: dict[str, Any], *, skip_push: bool = False
